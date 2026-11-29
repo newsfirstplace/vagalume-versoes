@@ -180,36 +180,93 @@
       vinheta(c);
     },
     pingpong(c) {
-      c.fillStyle = linear(c, 0, 0, 0, BASE_A, ['#0c1838', '#060b1c']); c.fillRect(0, 0, BASE_L, BASE_A);
-      brilhoDeLuz(c, 160, -10, 170, 'rgba(120,170,255,.35)');
-      for (let i = 0; i < 9; i++) { c.fillStyle = 'rgba(255,255,255,' + (.05 + (i % 3) * .03) + ')'; c.fillRect(8 + i * 36, 34, 22, 3); } // luzes da arquibancada
-      const p = plano([[78, 74], [242, 74], [326, 168], [-6, 168]]);
-      c.fillStyle = '#0a1a38'; c.beginPath(); const fe = p(0, 1), fd = p(1, 1); c.moveTo(fe[0], fe[1]); c.lineTo(fd[0], fd[1]); c.lineTo(fd[0] - 4, fd[1] + 9); c.lineTo(fe[0] + 4, fe[1] + 9); c.fill();
-      c.fillStyle = linear(c, 0, 74, 0, 168, ['#2b6fd4', '#1650a8']); quad(c, p, 0, 0, 1, 1); c.fill();
-      c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 1.6;
-      quad(c, p, .015, .02, .985, .985); c.stroke();
-      c.lineWidth = 1; const ct = p(.5, .02), cb = p(.5, .985); c.beginPath(); c.moveTo(ct[0], ct[1]); c.lineTo(cb[0], cb[1]); c.stroke();
+      // Ping-pong no jeito do hotel: um quarto em isométrico (paredes listradas, rodapé de madeira, a faixa do torneio,
+      // janela com a noite, chão de tacos e tapete vermelho), a mesa como um mobi, as raquetes e a bola em arco.
+      // As cores são as do quarto de dentro do jogo; as etiquetas do cartão ficam no canto de cima.
+      const a = 17, N = 9, X0 = 160, Y0 = 60, H = 70;
+      const P = (r, k, h) => [X0 + (k - r) * a, Y0 + (k + r) * a / 2 - (h || 0)];
+      const poli = (pts, cor, linha, lw) => { c.beginPath(); pts.forEach((q, n) => (n ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.closePath();
+        if (cor) { c.fillStyle = cor; c.fill(); } if (linha) { c.strokeStyle = linha; c.lineWidth = lw || 1; c.stroke(); } };
+      const area = (r0, k0, r1, k1, h, cor, linha, lw) => poli([P(r0, k0, h), P(r0, k1, h), P(r1, k1, h), P(r1, k0, h)], cor, linha, lw);
+      c.fillStyle = '#07080c'; c.fillRect(0, 0, BASE_L, BASE_A);
+      // Paredes: cada uma desenhada no próprio plano (inclinada como no hotel).
+      const parede = (m, comp, cor, listra, rodape, friso, topo, enfeite) => {
+        c.save(); c.setTransform.apply(c, m);
+        c.fillStyle = cor; c.fillRect(0, -H, comp, H);
+        c.fillStyle = listra; for (let u = 5; u < comp; u += 6) c.fillRect(u, -H + 4, 1, H - 12);
+        c.fillStyle = rodape; c.fillRect(0, -7, comp, 7); c.fillStyle = friso; c.fillRect(0, -8, comp, 1); c.fillStyle = '#2e1c0e'; c.fillRect(0, -9, comp, 1);
+        c.fillStyle = topo; c.fillRect(0, -H, comp, 3); c.fillStyle = '#2b3d50'; c.fillRect(0, -H + 3, comp, 1);
+        if (enfeite) enfeite();
+        c.restore();
+      };
+      const k0 = c.getTransform(), m = (b) => [k0.a, b * k0.d, 0, k0.d, k0.e + X0 * k0.a, k0.f + Y0 * k0.d];
+      // esquerda (vai de cima para a esquerda): o quadro com as duas cartas
+      parede([k0.a * -1, 0.5 * k0.d, 0, k0.d, k0.e + X0 * k0.a, k0.f + Y0 * k0.d], N * a, '#5a7a9c', '#6687a9', '#6b4428', '#9b6a3e', '#7d9cbd', function () {
+        c.fillStyle = '#000'; c.fillRect(78, -52, 34, 26); c.fillStyle = '#c79a3a'; c.fillRect(79, -51, 32, 24); c.fillStyle = '#2d5b3a'; c.fillRect(82, -48, 26, 18);
+        c.fillStyle = '#f3f3f3'; c.fillRect(87, -45, 7, 11); c.fillRect(96, -46, 7, 11); c.fillStyle = '#d8342a'; c.fillRect(88, -44, 5, 9); c.fillStyle = '#2f86e6'; c.fillRect(97, -45, 5, 9);
+      });
+      // direita: a faixa do torneio e a janela com a noite
+      parede(m(0.5), N * a, '#48657f', '#536f8b', '#5a381f', '#87592f', '#6584a2', function () {
+        c.fillStyle = '#000'; c.fillRect(14, -60, 92, 20); c.fillStyle = '#ffcc00'; c.fillRect(15, -59, 90, 18); c.fillStyle = '#1f3b5c'; c.fillRect(17, -57, 86, 14);
+        c.font = '700 10px ui-monospace, Consolas, monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+        c.lineWidth = 2.5; c.strokeStyle = '#000'; c.strokeText('VAGALUME OPEN', 60, -49.5); c.fillStyle = '#ffcc00'; c.fillText('VAGALUME OPEN', 60, -49.5);
+        c.fillStyle = '#000'; c.fillRect(113, -58, 32, 36); c.fillStyle = '#e8e2d0'; c.fillRect(114, -57, 30, 34); c.fillStyle = '#101a3a'; c.fillRect(116, -55, 26, 30);
+        c.fillStyle = '#e8e2d0'; c.fillRect(128, -55, 2, 30); c.fillRect(116, -41, 26, 2);
+        c.fillStyle = '#fff'; [[119, -52], [124, -47], [134, -50], [120, -35], [137, -31], [131, -36]].forEach(([x, y]) => c.fillRect(x, y, 1, 1));
+        c.fillStyle = '#fff3b0'; c.fillRect(135, -53, 5, 5); c.fillStyle = '#101a3a'; c.fillRect(135, -53, 2, 2);
+      });
+      // chão de tacos
+      for (let r = 0; r < N; r++) for (let k = 0; k < N; k++) area(r, k, r + 1, k + 1, 0, (r + k) % 2 ? '#a68058' : '#9d7650', '#86613d', 0.8);
+      // tapete vermelho com barra dourada
+      area(1.4, 2.1, 8.4, 6.6, 0, '#d1a03c', '#000', 1);
+      area(1.6, 2.3, 8.2, 6.4, 0, '#8a2424');
+      area(1.9, 2.6, 7.9, 6.1, 0, '#d1a03c');
+      area(2.0, 2.7, 7.8, 6.0, 0, '#a32d2d');
+      for (let r = 2.5; r < 7.6; r += 0.6) { const q1 = P(r, 2.7, 0), q2 = P(r, 6.0, 0); c.strokeStyle = '#972929'; c.lineWidth = 1; c.beginPath(); c.moveTo(q1[0], q1[1]); c.lineTo(q2[0], q2[1]); c.stroke(); }
+      // a mesa (como um mobi do quarto): pés, lados, tampo azul com linhas e a rede
+      const r0 = 2.7, r1 = 7.1, mk0 = 3.15, mk1 = 5.55, h = 17, e = 3, rm = (r0 + r1) / 2, km = (mk0 + mk1) / 2;
+      for (const [pr, pk] of [[r0 + 0.35, mk0 + 0.3], [r0 + 0.35, mk1 - 0.3], [r1 - 0.35, mk0 + 0.3], [r1 - 0.35, mk1 - 0.3]]) {
+        const [x, y] = P(pr, pk, 0); c.fillStyle = '#000'; c.fillRect(x - 2, y - h + e, 4, h - e + 1); c.fillStyle = '#5d6470'; c.fillRect(x - 1, y - h + e, 2, h - e);
+        c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(x, y + 1, 4, 2, 0, 0, Math.PI * 2); c.fill();
+      }
+      poli([P(r1, mk0, h), P(r1, mk1, h), P(r1, mk1, h - e), P(r1, mk0, h - e)], '#173f7c', '#000', 1);
+      poli([P(r0, mk1, h), P(r1, mk1, h), P(r1, mk1, h - e), P(r0, mk1, h - e)], '#1d4f9a', '#000', 1);
+      area(r0, mk0, r1, mk1, h, '#2b6fd4', '#000', 1.2);
+      area(r0 + 0.12, mk0 + 0.1, r1 - 0.12, mk1 - 0.1, h, null, '#fff', 1);
+      { const q1 = P(r0 + 0.12, km, h), q2 = P(r1 - 0.12, km, h); c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(q1[0], q1[1]); c.lineTo(q2[0], q2[1]); c.stroke(); }
+      // brilho do tampo
+      poli([P(r0 + 0.2, mk0 + 0.2, h), P(r0 + 0.2, mk1 - 0.6, h), P(r0 + 1.4, mk0 + 0.2, h)], 'rgba(255,255,255,.12)');
       // rede
-      const re = p(-.04, .46), rd = p(1.04, .46), alt = 13;
-      c.fillStyle = 'rgba(230,240,255,.2)'; c.beginPath(); c.moveTo(re[0], re[1]); c.lineTo(rd[0], rd[1]); c.lineTo(rd[0], rd[1] - alt); c.lineTo(re[0], re[1] - alt); c.fill();
-      c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = .6;
-      for (let i = 0; i <= 40; i++) { const x = re[0] + (rd[0] - re[0]) * i / 40; c.beginPath(); c.moveTo(x, re[1]); c.lineTo(x, re[1] - alt); c.stroke(); }
-      c.fillStyle = '#fff'; c.fillRect(re[0], re[1] - alt - 1.5, rd[0] - re[0], 2.5);
-      c.fillStyle = '#c9d3e6'; c.fillRect(re[0] - 2, re[1] - alt - 3, 3, alt + 3); c.fillRect(rd[0] - 1, rd[1] - alt - 3, 3, alt + 3);
-      // rastro e bola
-      for (let i = 0; i < 12; i++) { const t = i / 11, x = 60 + t * 112, y = 120 - Math.sin(t * Math.PI) * 70 + t * 4; c.fillStyle = 'rgba(255,190,90,' + (t * .35) + ')'; c.beginPath(); c.arc(x, y, 1.5 + t * 3, 0, Math.PI * 2); c.fill(); }
-      sombra(c, 178, 116, 7, 2.5, .45, 1.5);
-      brilhoDeLuz(c, 172, 54, 22, 'rgba(255,170,70,.55)');
-      c.fillStyle = radial(c, 169, 51, 1, 7, ['#fff3d9', '#ff9b2e', '#c45a00'], 172, 54); c.beginPath(); c.arc(172, 54, 6.5, 0, Math.PI * 2); c.fill();
-      // raquete
-      c.save(); c.translate(262, 124); c.rotate(-.42);
-      sombra(c, 10, 30, 34, 10, .4, 4);
-      c.fillStyle = linear(c, -6, 30, 6, 30, ['#7a4a22', '#c7894c', '#6b3d18']); cantoRedondo(c, -7, 26, 14, 42, 5); c.fill();
-      c.fillStyle = '#2a0a0c'; c.beginPath(); c.ellipse(0, 0, 37, 40, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = radial(c, -12, -14, 2, 40, ['#ff5a5f', '#d81f2a', '#7d0a12'], 0, 0); c.beginPath(); c.ellipse(0, 0, 34, 37, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.ellipse(-12, -15, 13, 8, -.6, 0, Math.PI * 2); c.fill();
-      c.restore();
-      vinheta(c);
+      poli([P(rm, mk0 - 0.18, h), P(rm, mk1 + 0.18, h), P(rm, mk1 + 0.18, h + 8), P(rm, mk0 - 0.18, h + 8)], 'rgba(235,242,255,.32)', '#000', 1);
+      c.strokeStyle = 'rgba(20,30,50,.55)'; c.lineWidth = 0.6;
+      for (let t = 0; t <= 1.0001; t += 1 / 14) { const q1 = P(rm, mk0 - 0.18 + t * (mk1 - mk0 + 0.36), h), q2 = P(rm, mk0 - 0.18 + t * (mk1 - mk0 + 0.36), h + 8); c.beginPath(); c.moveTo(q1[0], q1[1]); c.lineTo(q2[0], q2[1]); c.stroke(); }
+      poli([P(rm, mk0 - 0.18, h + 8), P(rm, mk1 + 0.18, h + 8), P(rm, mk1 + 0.18, h + 10), P(rm, mk0 - 0.18, h + 10)], '#fff', '#000', 0.8);
+      // marca do quique, rastro e bola em arco (indo para o lado de trás da mesa)
+      const quique = P(rm - 1.1, km + 0.45, h);
+      c.strokeStyle = 'rgba(214,242,74,.9)'; c.lineWidth = 1.2; c.beginPath(); c.ellipse(quique[0], quique[1], 5, 2.5, 0, 0, Math.PI * 2); c.stroke();
+      const ini = P(r1 + 0.6, km - 0.4, h + 18), fim = quique, topo = 46;
+      for (let n = 0; n < 9; n++) {
+        const t = n / 9, x = ini[0] + (fim[0] - ini[0]) * t, y = ini[1] + (fim[1] - ini[1]) * t - Math.sin(t * Math.PI) * topo;
+        c.fillStyle = 'rgba(255,200,120,' + (0.35 + t * 0.5).toFixed(2) + ')'; c.fillRect(Math.round(x) - 1, Math.round(y) - 1, t > 0.4 ? 3 : 2, t > 0.4 ? 3 : 2);
+      }
+      const tb = 0.78, bx = ini[0] + (fim[0] - ini[0]) * tb, by = ini[1] + (fim[1] - ini[1]) * tb - Math.sin(tb * Math.PI) * topo;
+      c.fillStyle = 'rgba(0,0,0,.3)'; { const sb = P(rm - 0.6, km + 0.3, h); c.beginPath(); c.ellipse(sb[0], sb[1], 4, 2, 0, 0, Math.PI * 2); c.fill(); }
+      c.fillStyle = '#000'; c.beginPath(); c.arc(bx, by, 5, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#ff9b3d'; c.beginPath(); c.arc(bx, by, 4, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#ffe6b8'; c.fillRect(Math.round(bx) - 2, Math.round(by) - 3, 2, 2); c.fillStyle = '#fff'; c.fillRect(Math.round(bx) - 2, Math.round(by) - 3, 1, 1);
+      // raquetes em pixel (a de trás menor), com cabo de madeira
+      const raquete = (x, y, rr, ang) => {
+        c.save(); c.translate(x, y); c.rotate(ang);
+        c.fillStyle = '#000'; c.fillRect(-rr * 0.3 - 1, rr * 0.7, rr * 0.6 + 2, rr * 1.1 + 1);
+        c.fillStyle = '#b7793e'; c.fillRect(-rr * 0.3, rr * 0.7, rr * 0.6, rr * 1.1); c.fillStyle = '#7a4a1c'; c.fillRect(rr * 0.1, rr * 0.7, rr * 0.2, rr * 1.1);
+        c.fillStyle = '#000'; c.beginPath(); c.arc(0, 0, rr + 1, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#d81f2a'; c.beginPath(); c.arc(0, 0, rr, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#ff5a5f'; c.beginPath(); c.arc(-rr * 0.28, -rr * 0.28, rr * 0.45, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#9d0d18'; c.fillRect(-rr * 0.2, rr * 0.55, rr * 0.9, rr * 0.3);
+        c.restore();
+      };
+      raquete(ini[0] + 8, ini[1] + 4, 11, -0.5);
+      const tras = P(r0 - 0.7, km + 0.5, h + 12); raquete(tras[0], tras[1], 7, 0.45);
     },
     corrida(c) {
       // Habbo retrô (como a janela do jogo): grafite, contornos pretos, a frase num balão branco, o balão de
