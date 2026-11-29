@@ -106,8 +106,8 @@
     -webkit-text-stroke: 1.2px #1d2330; text-shadow: 0 2px 3px rgba(0,0,0,.4); }
   .vl-jg-cartao b { display: block; font-size: 16px; margin-bottom: 2px; }
   .vl-jg-dama { display: inline-block; width: .78em; height: .78em; border-radius: 50%; vertical-align: -.08em;
-    background: radial-gradient(circle, #d65441 0 30%, #8e2a1e 31% 38%, #d65441 39% 56%, #9c2f20 57% 100%);
-    box-shadow: 0 .07em 0 #4a120b, 0 .12em .16em rgba(0,0,0,.45), inset 0 .05em 0 rgba(255,255,255,.4); -webkit-text-stroke: 0; }
+    background: radial-gradient(circle, #4d5058 0 30%, #17181c 31% 38%, #3d4047 39% 56%, #1c1d22 57% 100%);
+    box-shadow: 0 .07em 0 #000, 0 .12em .16em rgba(0,0,0,.45), inset 0 .05em 0 rgba(255,255,255,.4); -webkit-text-stroke: 0; }
   .vl-jg-hub { display: flex; flex-direction: column; gap: 10px; }
   .vl-jg-hub .vl-jg-cartao { width: 100%; }
   .vl-jg-hub h3 { margin: 6px 0 0; }
@@ -145,7 +145,7 @@
   @keyframes vl-jg-pop { from { transform: scale(.72); opacity: .4; } to { transform: scale(1); opacity: 1; } }
   .vl-jg-disco { position: relative; z-index: 1; width: 78%; height: 78%; border-radius: 50%; pointer-events: none; display: grid; place-items: center; }
   .vl-jg-disco.w { background: radial-gradient(circle at 35% 30%, #fffef6, #ece5cf 55%, #c1b79b); box-shadow: inset 0 -3px 0 rgba(0,0,0,.18), inset 0 0 0 4px rgba(150,138,104,.35), 0 3px 5px rgba(0,0,0,.45); }
-  .vl-jg-disco.b { background: radial-gradient(circle at 35% 30%, #6a3b2a, #3b1d14 55%, #1d0d08); box-shadow: inset 0 -3px 0 rgba(0,0,0,.35), inset 0 0 0 4px rgba(255,190,150,.12), 0 3px 5px rgba(0,0,0,.5); }
+  .vl-jg-disco.b { background: radial-gradient(circle at 35% 30%, #5a5d66, #222329 52%, #060607); box-shadow: inset 0 -3px 0 rgba(0,0,0,.45), inset 0 0 0 4px rgba(255,255,255,.1), 0 0 0 1px rgba(0,0,0,.6), 0 3px 5px rgba(0,0,0,.5); }
   .vl-jg-disco .coroa { font-size: calc(var(--lado) / 8 * .42); color: #f6cd4c; -webkit-text-stroke: .8px #6b4a00; text-shadow: 0 0 6px rgba(246,205,76,.7); font-family: 'Segoe UI Symbol', 'DejaVu Sans', serif; }
   .vl-jg-disco.nova { animation: vl-jg-pop .22s ease-out; }
   .vl-jg-lado { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 10px; }
@@ -425,12 +425,12 @@
   .vl-jg.vl-nativo.tema-xadrez .vl-jg-tab, .vl-jg.vl-nativo.tema-damas .vl-jg-tab { box-shadow: 0 0 0 7px #5a3a22, 0 0 0 9px #26170a, 0 0 0 10px rgba(224,182,90,.35), 0 20px 44px rgba(0,0,0,.6); }
   .vl-jg.vl-nativo.tema-xadrez .vl-jg-arte { background: conic-gradient(#ecd3ab 0 25%, #a97a50 0 50%, #ecd3ab 0 75%, #a97a50 0) 0 0 / 56px 56px; }
   /* Damas: madeira vermelha. */
-  .vl-jg.vl-nativo.tema-damas { --n-fundo: radial-gradient(ellipse at 50% 0%, #4a1c18 0%, #24100d 55%, #130807 100%); --n-barra: linear-gradient(180deg, #5c2420, #2e120f); --n-borda: #7a3a2c;
+  .vl-jg.vl-nativo.tema-damas { --n-fundo: radial-gradient(ellipse at 50% 0%, #46301d 0%, #241810 55%, #120c07 100%); --n-barra: linear-gradient(180deg, #5c3f26, #2e1f12); --n-borda: #75523a;
     --n-acento: #f0a64a; --n-acento-texto: #2b1300; --n-acento-sombra: #9a5c18; --n-texto: #fbe9da; --n-suave: #d4a98d; --n-cartao: rgba(0,0,0,.28); --n-cartao-borda: rgba(240,166,74,.22);
-    --n-titulo-fonte: 700 16px/1 Georgia, serif; --n-titulo-cor: #ffd8a8; --n-logo-fonte: 700 44px/1 Georgia, serif; --n-logo-cor: #ffe2bd; --n-logo-sombra: 0 2px 0 #6b2a14, 0 0 24px rgba(240,166,74,.35);
-    --n-capa: radial-gradient(circle at 85% 30%, rgba(240,166,74,.25), transparent 50%), repeating-linear-gradient(100deg, rgba(255,255,255,.025) 0 2px, transparent 2px 9px), linear-gradient(135deg, #43201a, #1f0d0a); }
-  .vl-jg.vl-nativo.tema-damas .vl-jg-casa.clara { background: #f2dfc0; } .vl-jg.vl-nativo.tema-damas .vl-jg-casa.escura { background: #6e3f26; }
-  .vl-jg.vl-nativo.tema-damas .vl-jg-arte { background: conic-gradient(#f2dfc0 0 25%, #6e3f26 0 50%, #f2dfc0 0 75%, #6e3f26 0) 0 0 / 56px 56px; }
+    --n-titulo-fonte: 700 16px/1 Georgia, serif; --n-titulo-cor: #ffd8a8; --n-logo-fonte: 700 44px/1 Georgia, serif; --n-logo-cor: #ffe2bd; --n-logo-sombra: 0 2px 0 #5a3a1c, 0 0 24px rgba(240,166,74,.35);
+    --n-capa: radial-gradient(circle at 85% 30%, rgba(240,166,74,.25), transparent 50%), repeating-linear-gradient(100deg, rgba(255,255,255,.025) 0 2px, transparent 2px 9px), linear-gradient(135deg, #3e2a19, #1c130b); }
+  .vl-jg.vl-nativo.tema-damas .vl-jg-casa.clara { background: #f2dfc0; } .vl-jg.vl-nativo.tema-damas .vl-jg-casa.escura { background: #6a4429; }
+  .vl-jg.vl-nativo.tema-damas .vl-jg-arte { background: conic-gradient(#f2dfc0 0 25%, #6a4429 0 50%, #f2dfc0 0 75%, #6a4429 0) 0 0 / 56px 56px; }
   /* Ping-pong: clube de tênis de mesa (azul da mesa e a bola laranja), no jeito do Xadrez. */
   .vl-jg.vl-nativo.tema-pingpong { --n-fundo: radial-gradient(ellipse at 50% 0%, #1c3c66 0%, #0e1f38 55%, #070f1d 100%); --n-barra: linear-gradient(180deg, #21466f, #0f2240); --n-borda: #34557c;
     --n-acento: #ff9d45; --n-acento-texto: #2b1300; --n-acento-sombra: #a5541a; --n-texto: #eaf1fb; --n-suave: #9fb3cc; --n-cartao: rgba(0,0,0,.28); --n-cartao-borda: rgba(255,157,69,.22);

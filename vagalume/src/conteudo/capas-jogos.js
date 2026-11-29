@@ -108,13 +108,13 @@
     const t = r * .32, ry = r * .42;
     sombra(c, x + r * .25, y + t + r * .08, r * 1.05, ry * 1.05, .5, 2.5);
     const camada = (cy, topoComBrilho) => {
-      c.fillStyle = clara ? '#a98a62' : '#5c0f12';
+      c.fillStyle = clara ? '#a98a62' : '#0c0c0e';
       c.beginPath(); c.ellipse(x, cy + t, r, ry, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = linear(c, x - r, 0, x + r, 0, clara ? ['#b89a70', '#f6e8cc', '#a2845c'] : ['#7d1418', '#d63c3a', '#5e0c10']);
+      c.fillStyle = linear(c, x - r, 0, x + r, 0, clara ? ['#b89a70', '#f6e8cc', '#a2845c'] : ['#1a1b1f', '#4a4c54', '#0d0d10']);
       c.fillRect(x - r, cy, r * 2, t);
-      c.fillStyle = radial(c, x - r * .35, cy - ry * .4, r * .05, r * 1.1, clara ? ['#fffaf0', '#efdfc1', '#c6aa80'] : ['#ff6b5f', '#d0302f', '#8a1418'], x, cy);
+      c.fillStyle = radial(c, x - r * .35, cy - ry * .4, r * .05, r * 1.1, clara ? ['#fffaf0', '#efdfc1', '#c6aa80'] : ['#6d7079', '#2b2c32', '#0a0a0c'], x, cy);
       c.beginPath(); c.ellipse(x, cy, r, ry, 0, 0, Math.PI * 2); c.fill();
-      c.strokeStyle = clara ? 'rgba(120,90,50,.45)' : 'rgba(60,0,0,.5)'; c.lineWidth = r * .06;
+      c.strokeStyle = clara ? 'rgba(120,90,50,.45)' : 'rgba(0,0,0,.6)'; c.lineWidth = r * .06;
       c.beginPath(); c.ellipse(x, cy, r * .68, ry * .68, 0, 0, Math.PI * 2); c.stroke();
       c.beginPath(); c.ellipse(x, cy, r * .4, ry * .4, 0, 0, Math.PI * 2); c.stroke();
       if (topoComBrilho) { c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(x - r * .38, cy - ry * .42, r * .28, ry * .16, -.2, 0, Math.PI * 2); c.fill(); }
@@ -166,7 +166,7 @@
       vinheta(c);
     },
     damas(c) {
-      fundo(c, 170, 20, 300, ['#5c2720', '#22100c', '#0b0504']);
+      fundo(c, 170, 20, 300, ['#4e3520', '#22170d', '#0b0705']);
       brilhoDeLuz(c, 170, 10, 150, 'rgba(255,190,140,.22)');
       const p = plano([[90, 58], [230, 58], [392, 222], [-72, 222]]);
       quad(c, p, -.03, -.04, 1.03, 1.03, '#3a1a10');
