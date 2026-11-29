@@ -219,7 +219,7 @@
       const nota = el('p', { class: 'vl-ld-nota' });
       lado.append(listaJog, caixaDado, msg, rolar, nota);
       // ---------- estado mostrado (anda atrás do estado real enquanto as animações tocam) ----------
-      let v = null, ultimoN = null, fila = [], tocando = false, pedido = false, evMostrado = null, eraMinha = false, autoMover = null;
+      let v = null, ultimoN = null, fila = [], tocando = false, pedido = false, evMostrado = null, evAtual = null, eraMinha = false, autoMover = null;
       let mostrado = new Map();     // lugar -> [4 progressos]
       const fichas = new Map();     // 'lugar-i' -> botão do peão
       const C = () => (tab.clientWidth || 480) / 15;
@@ -333,10 +333,11 @@
         tocando = true;
         while (fila.length) {
           const ev = fila.shift();
+          evAtual = ev;
           if (ev.tipo === 'rolou') await animarDado(ev);
           else if (ev.tipo === 'moveu') await animarMovimento(ev);
         }
-        tocando = false;
+        tocando = false; evAtual = null;
         if (v) sincronizar();
         pintarLado();
       }
@@ -370,7 +371,9 @@
       function pintarLado() {
         if (!v) return;
         const animando = tocando || fila.length > 0;
-        const vez = animando && evMostrado ? evMostrado.nome : v.vez;
+        // Durante a animação, a vez é de quem fez o lance que está passando (não do último já mostrado, que pode ser de outro).
+        const passando = evAtual || fila[0] || evMostrado;
+        const vez = animando && passando ? passando.nome : v.vez;
         listaJog.replaceChildren(...v.js.map((j) => el('div', { class: 'vl-ld-jog' + (j.nome === vez && !v.fim ? ' vez' : ''), style: '--cor:' + COR[j.lugar] }, [
           j.bot ? el('span', { class: 'vl-jg-cabeca', 'aria-hidden': 'true' }, [el('img', { alt: '', src: fotoBot(j.nome) })]) : api.cabeca(j.nome),
           el('span', { class: 'quem' }, [el('b', { texto: j.nome + (j.nome === api.eu ? ' (você)' : '') }), el('small', { texto: NOME_COR[j.lugar] + (j.bot ? ' · bot' : '') })]),
