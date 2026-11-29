@@ -473,14 +473,14 @@
     --n-acento: #ffcc00; --n-acento-texto: #2b1d00; --n-acento-sombra: #8f6a00; --n-texto: #f1f5f9; --n-suave: #a9bccd; --n-cartao: rgba(255,255,255,.05); --n-cartao-borda: rgba(255,255,255,.12);
     --n-titulo-fonte: 700 18px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-titulo-cor: #fff;
     --n-logo-fonte: 700 40px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-logo-cor: #ffcc00; --n-logo-sombra: 3px 0 #000, -3px 0 #000, 0 3px #000, 0 -3px #000, 3px 3px #000, -3px -3px #000, 3px -3px #000, -3px 3px #000, 0 7px 0 rgba(0,0,0,.4);
-    --n-capa: linear-gradient(90deg, rgba(12,20,28,.6), rgba(12,20,28,.1) 70%), repeating-conic-gradient(#3a5872 0 25%, #33506a 0 50%) 0 0 / 28px 28px;
+    --n-capa: linear-gradient(90deg, rgba(34,18,6,.72), rgba(34,18,6,.2) 70%), repeating-linear-gradient(0deg, rgba(0,0,0,.12) 0 1px, transparent 1px 14px), repeating-linear-gradient(90deg, #8c5a30 0 46px, #7d4f2a 46px 48px, #96633a 48px 94px, #7d4f2a 94px 96px);
     width: min(calc(980px + var(--jg-chat, 0px)), calc(100vw - 24px)); border: 2px solid #000; border-radius: 10px; box-shadow: 0 0 0 2px #4a6a86, 0 30px 90px rgba(0,0,0,.7); }
   .vl-jg.vl-nativo.tema-pistas .vl-jg-cab { border-bottom: 2px solid #000; }
   .vl-jg.vl-nativo.tema-pistas .vl-jg-cab b { letter-spacing: .5px; text-transform: none; text-shadow: 0 2px 0 rgba(0,0,0,.45); }
   .vl-jg.vl-nativo.tema-pistas .vl-jg-botao { font-family: Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; font-size: 16px; border-radius: 6px; }
   .vl-jg.vl-nativo.tema-pistas .vl-jg-botao.forte { border: 2px solid #000; box-shadow: inset 0 -4px 0 rgba(0,0,0,.18), 0 3px 0 #000; text-transform: none; }
   .vl-jg.vl-nativo.tema-pistas .vl-jg-bloco { border: 2px solid #000; box-shadow: inset 0 0 0 2px rgba(255,255,255,.06); }
-  .vl-jg.vl-nativo.tema-pistas .vl-jg-heroi { min-height: 0; padding: 14px 18px; }
+  .vl-jg.vl-nativo.tema-pistas .vl-jg-heroi { min-height: 0; padding: 14px 18px; box-shadow: inset 0 0 0 2px #000, inset 0 0 0 6px #5e3a1c, inset 0 8px 0 6px rgba(255,255,255,.1), 0 4px 0 #000; }
   .vl-jg.vl-nativo.tema-pistas .vl-jg-heroi h2 { letter-spacing: 2px; font-size: 32px; }
   .vl-jg.vl-nativo.tema-pistas .vl-jg-heroi h2::after { content: 'SECRETO'; display: inline-block; margin-left: 14px; padding: 3px 7px 4px; vertical-align: middle; transform: rotate(-6deg); border: 2px solid #000; background: #e04848; color: #fff; font: 700 13px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; letter-spacing: 2px; text-shadow: none; box-shadow: 0 2px 0 #000; }
   /* Ludo: azul e alegre (o logo com as quatro cores e o destaque amarelo), no jeito do Xadrez. */

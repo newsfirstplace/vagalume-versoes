@@ -714,7 +714,7 @@
         el('div', { class: 'vl-jg-colunas' }, [blocoJogadores, blocoLado]),
         anf ? el('div', { class: 'vl-ms-comecar' }, [
           el('button', { type: 'button', class: 'vl-jg-botao forte grande', 'data-foco': 'comecar', disabled: !pode, onclick: comecar }, [el('span', { 'aria-hidden': 'true', texto: '▶' }), el('span', { texto: 'Começar a partida' })]),
-          el('p', { class: 'vl-jg-nota', texto: pode ? 'Tudo pronto: ' + mesa.jogadores.length + ' na mesa.' : (def.minPessoas ? 'Precisa de pelo menos ' + def.minPessoas + ' pessoas com o Vagalume (este jogo não tem bots).' : 'Precisa de pelo menos ' + def.min + ' jogadores (bots contam).') }),
+          el('p', { class: 'vl-jg-nota', texto: pode ? 'Tudo pronto: ' + mesa.jogadores.length + ' na mesa.' : (humanos < (def.minPessoas || 0) ? 'Precisa de pelo menos ' + def.minPessoas + ' pessoas com o Vagalume' + (def.bots.length ? '.' : ' (este jogo não tem bots).') : 'Precisa de pelo menos ' + def.min + ' jogadores (bots contam).') }),
         ]) : null,
       ])];
     }
