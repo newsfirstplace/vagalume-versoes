@@ -257,6 +257,7 @@
           texto: 'Este gerador não entrega um visual pronto para usar: ele monta uma ideia a partir do seu gosto (dos seus ' + n + ' visuais salvos) para inspirar um visual novo. Fixe peças à direita para elas ficarem nos próximos visuais gerados, ou marque as que você quer evitar.',
           conteudo: el('div', { class: 'vl-gr-junto' }, [el('div', { class: 'vl-gr-esq' }, [previa, el('p', { class: 'vl-nota vl-visual-aviso', texto: '* Se o visual não aparecer logo, espere só alguns segundos que ele já vai estar pronto.' }), controles.el, acoes]), painel]),
           largo: true,
+          minimizar: true, fecharFora: false, // pedido do usuário em 2026-11-29: clicar fora não fecha
           botoes: [{ rotulo: 'Fechar', valor: null, foco: true }],
         }).then(function (valor) {
           const escolha = escolhida || valor;

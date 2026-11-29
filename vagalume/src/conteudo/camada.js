@@ -62,6 +62,15 @@
   overflow-wrap: anywhere; max-height: 180px; overflow: auto; }
 .vl-acoes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .vl-dialogo.largo { width: min(560px, 100%); }
+.vl-dialogo { position: relative; }
+.vl-dialogo:has(> .vl-dialogo-min) > h2 { padding-right: 36px; }
+.vl-dialogo-min { position: absolute; top: 10px; right: 10px; width: 28px; height: 26px; border-radius: 6px; border: 1px solid var(--borda); background: var(--fundo); color: var(--texto); font: 700 15px/1 system-ui, sans-serif; cursor: pointer; z-index: 2; }
+.vl-dialogo-min:hover { border-color: var(--brilho); color: var(--brilho); }
+.vl-veu.minimizado { background: transparent; pointer-events: none; align-items: flex-end; justify-content: flex-end; padding-bottom: 64px; }
+.vl-veu.minimizado .vl-dialogo { pointer-events: auto; width: auto !important; min-width: 220px; padding: 10px 48px 10px 14px; overflow: hidden; }
+.vl-veu.minimizado .vl-dialogo > :not(h2):not(.vl-dialogo-min) { display: none !important; }
+.vl-veu.minimizado .vl-dialogo h2 { margin: 0; cursor: pointer; }
+.vl-veu.minimizado .vl-dialogo-min { top: 50%; transform: translateY(-50%); }
 /* Diálogo de lado: sem escurecer, preso à esquerda, o quarto continua à vista e clicável. */
 .vl-veu.lateral { background: transparent; pointer-events: none; justify-content: flex-start; }
 .vl-dialogo.lateral { pointer-events: auto; width: 268px; max-height: calc(100% - 32px); padding: 16px;
@@ -873,6 +882,13 @@
         acoes,
       ]);
       const veu = el('div', { class: 'vl-veu' + (o.lateral ? ' lateral' : '') }, [caixa]);
+      // minimizar: o diálogo vira uma barrinha no canto (o jogo fica livre) e volta ao clicar nela.
+      if (o.minimizar) {
+        const alternar = function () { const min = !veu.classList.contains('minimizado'); veu.classList.toggle('minimizado', min); botaoMin.textContent = min ? '▢' : '−'; botaoMin.setAttribute('aria-label', min ? 'Restaurar' : 'Minimizar'); botaoMin.title = botaoMin.getAttribute('aria-label'); };
+        const botaoMin = el('button', { type: 'button', class: 'vl-dialogo-min', texto: '−', title: 'Minimizar', 'aria-label': 'Minimizar', onclick: alternar });
+        caixa.prepend(botaoMin);
+        caixa.querySelector('h2').addEventListener('click', function () { if (veu.classList.contains('minimizado')) alternar(); });
+      }
       let fechado = false;
       let inicial = null;
 
@@ -891,6 +907,7 @@
 
       function aoTeclar(ev) {
         if (Array.from(dialogosAbertos).at(-1) !== fechar) return;
+        if (veu.classList.contains('minimizado')) return; // minimizado: o teclado é do jogo
         if (ev.key === 'Escape') {
           ev.preventDefault();
           ev.stopImmediatePropagation();
@@ -920,7 +937,7 @@
         acoes.appendChild(botao);
       });
       veu.addEventListener('mousedown', function (ev) {
-        if (ev.target === veu) fechar(null);
+        if (ev.target === veu && o.fecharFora !== false) fechar(null);
       });
 
       dialogosAbertos.add(fechar);
