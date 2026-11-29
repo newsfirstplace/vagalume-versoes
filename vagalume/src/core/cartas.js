@@ -40,7 +40,7 @@
     const r = aleatorio || Math.random, t = agoraDe(agora);
     const duplas = opcoes?.duplas === true || opcoes?.duplas === 'sim';
     if (duplas && ![4,6].includes(jogadores.length)) throw new RangeError('Duplas requer 4 ou 6 jogadores.');
-    const times = duplas ? Object.fromEntries(jogadores.map((p,i) => [p.nome, 1 + i % 2])) : null;
+    const times = duplas ? Object.fromEntries(jogadores.map((p,i) => [p.nome, 1 + i % (jogadores.length / 2)])) : null;
     const pilha = embaralhar(baralho(), r);
     const maos = {}, ordem = jogadores.map((p) => p.nome), bots = {};
     for (const p of jogadores) { maos[p.nome] = []; if (p.bot) bots[p.nome] = p.bot; }
@@ -341,7 +341,7 @@
     });
     if (e.times) {
       for (const n of e.fim.vencedores) detalhe[n] = '+' + e.fim.pontos + ' pontos para a equipe';
-      return { ordem:e.fim.ordem, texto:'Equipe ' + (e.times[e.fim.ordem[0]] === 1 ? 'Azul' : 'Laranja') + ' venceu!', detalhe };
+      return { ordem:e.fim.ordem, texto:'Equipe ' + ({1:'Azul',2:'Laranja',3:'Verde'}[e.times[e.fim.ordem[0]]]) + ' venceu!', detalhe };
     }
     return { ordem: e.fim.ordem, texto: e.fim.texto || e.fim.ordem[0] + ' zerou a mão!', detalhe };
   }

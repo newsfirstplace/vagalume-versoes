@@ -75,8 +75,56 @@
           alvo.appendChild(el('p', { class: 'vl-nota', texto: id === 'efeitos-itens' ? 'Ligue Visual e avatar em Ajustes para usar os efeitos e itens de mão.' : 'Ligue ' + titulo + ' acima para usar as ferramentas desta página.' }));
         },
       }));
+
+      let subHistorico = 'historico';
+      let historicoAgrupado = null;
+      let fontesHistorico = [];
+      function agruparHistorico(abas) {
+        const fontes = ['historico', 'mencoes'].map(id => abas.find(a => a.id === id)).filter(Boolean);
+        if (!fontes.length) return abas;
+        if (!historicoAgrupado || fontes.some((f,i)=>f!==fontesHistorico[i]) || fontes.length!==fontesHistorico.length) {
+          fontesHistorico = fontes;
+          historicoAgrupado = {
+            id:'historico', titulo:'Histórico', ordem:10,
+            montar(alvo) {
+              let parar = null;
+              const faixa = el('div', {class:'vl-historico-abas',role:'tablist','aria-label':'Histórico e menções'});
+              const conteudo = el('div', {id:'vl-historico-conteudo',class:'vl-historico-conteudo',role:'tabpanel'});
+              function selecionarSecao(id) {
+                if (parar) { parar(); parar = null; }
+                subHistorico = id;
+                conteudo.replaceChildren();
+                const fonte = fontes.find(f=>f.id===id);
+                const retorno = fonte.montar(conteudo);
+                if (typeof retorno === 'function') parar = retorno;
+                for (const b of faixa.children) {
+                  const ativa = b.dataset.secao === id;
+                  b.setAttribute('aria-selected',String(ativa)); b.tabIndex = ativa ? 0 : -1;
+                }
+                conteudo.setAttribute('aria-label',fonte.titulo);
+                conteudo.setAttribute('aria-labelledby','vl-historico-tab-' + id);
+              }
+              fontes.forEach((fonte,i) => faixa.appendChild(el('button', {
+                type:'button',role:'tab',id:'vl-historico-tab-'+fonte.id,'aria-controls':'vl-historico-conteudo',class:'vl-botao','data-secao':fonte.id,texto:fonte.titulo,
+                onclick(){selecionarSecao(fonte.id);},
+                onkeydown(ev) {
+                  if (!['ArrowLeft','ArrowRight','Home','End'].includes(ev.key)) return;
+                  ev.preventDefault(); ev.stopPropagation();
+                  const proxima=ev.key==='Home'?0:ev.key==='End'?fontes.length-1:(i+(ev.key==='ArrowRight'?1:fontes.length-1))%fontes.length;
+                  selecionarSecao(fontes[proxima].id); faixa.children[proxima].focus();
+                },
+              })));
+              alvo.replaceChildren(faixa,conteudo);
+              selecionarSecao(fontes.some(f=>f.id===subHistorico)?subHistorico:fontes[0].id);
+              return ()=>{if(parar)parar();};
+            },
+          };
+        }
+        return abas.filter(a=>!['historico','mencoes'].includes(a.id)).concat(historicoAgrupado);
+      }
+
       function abasParaPainel() {
-        const abas = nucleo.listarAbas();
+        const abas = agruparHistorico(nucleo.listarAbas().filter(a=>a.id!=='grupos-voz'));
         for (const fixa of abasFixas) {
           if (!abas.some((aba) => aba.id === fixa.id)) abas.push(fixa);
         }
@@ -272,10 +320,12 @@
       }
 
       function abrir(idAba) {
+        const pediuMencoes = idAba === 'mencoes';
+        if (pediuMencoes) {subHistorico='mencoes'; idAba='historico';}
         const abas = abasParaPainel();
         const pedida = idAba && abas.some((a) => a.id === idAba) ? idAba : null;
         if (janela) {
-          if (pedida && pedida !== abaAtual) {
+          if (pedida && (pedida !== abaAtual || pediuMencoes)) {
             abaAtual = pedida;
             montarAba();
           }
@@ -1354,6 +1404,49 @@
         captura: 'Prints do quarto', construcao: 'Mover, girar e empilhar', inventario: 'Seus mobis', wired: 'Copiar e colar wired', jogos: 'Xadrez, damas e ping-pong',
       };
       const PADRAO_MAIS_USADOS = ['construcao', 'efeitos-itens', 'grupos-voz', 'conexoes', 'captura', 'quarto'];
+
+      function retratoInicio(foto, visual, genero) {
+        const url = 'https://imaging.habblet.city/avatarimage?figure=' + encodeURIComponent(visual) + '&direction=2&head_direction=3&gesture=sml&size=l';
+        const imagem = el('img', {alt:'',crossorigin:'anonymous'});
+        const sexo = genero === 'F' ? 'F' : 'M';
+        let ultimoRecorte = '';
+        imagem.onload = function () {
+          try {
+            if (imagem.src === ultimoRecorte) return;
+            const helper = VL.avatarMiniatura;
+            if (!helper || imagem.naturalWidth > 1024 || imagem.naturalHeight > 1024) return;
+            const origem = document.createElement('canvas');
+            origem.width = imagem.naturalWidth; origem.height = imagem.naturalHeight;
+            const desenho = origem.getContext('2d',{willReadFrequently:true});
+            desenho.drawImage(imagem,0,0);
+            const caixa = helper.recorte(desenho.getImageData(0,0,origem.width,origem.height).data,origem.width,origem.height);
+            if (!caixa) return;
+            const recorte = document.createElement('canvas');
+            recorte.width = caixa.largura; recorte.height = caixa.altura;
+            recorte.getContext('2d').drawImage(origem,caixa.x,caixa.y,caixa.largura,caixa.altura,0,0,caixa.largura,caixa.altura);
+            ultimoRecorte = recorte.toDataURL('image/png');
+            imagem.src = ultimoRecorte;
+            imagem.dataset.retrato = 'recortado';
+          } catch (erro) { /* imagem original continua visível se o serviço impedir a leitura */ }
+        };
+        imagem.onerror = function () {
+          if (imagem.crossOrigin) {imagem.crossOrigin=null; imagem.src=url;}
+          else foto.classList.add('sem-foto');
+        };
+        function aoMotor(ev) {
+          let d;
+          try {d=JSON.parse(String(ev.detail || ''));} catch {return;}
+          if (!d || d.figura !== visual || d.genero !== sexo || typeof d.url !== 'string' || !/^data:image\/(png|webp);base64,/.test(d.url) || d.url.length > 6000000) return;
+          imagem.crossOrigin=null;
+          imagem.src=d.url;
+        }
+        document.addEventListener('vl:avatar:imagem',aoMotor);
+        document.dispatchEvent(new CustomEvent('vl:avatar:pedir',{detail:JSON.stringify({figura:visual,genero:sexo,direcao:2})}));
+        const espera=setTimeout(()=>{if(!imagem.getAttribute('src'))imagem.src=url;},1200);
+        foto.appendChild(imagem);
+        return ()=>{clearTimeout(espera);document.removeEventListener('vl:avatar:imagem',aoMotor);imagem.onload=null;imagem.onerror=null;};
+      }
+
       function montarCasa(alvo) {
         const abas = abasParaPainel().filter((a) => a.id !== 'casa');
         const porId = new Map(abas.map((a) => [a.id, a]));
@@ -1364,8 +1457,9 @@
         const quarto = P && P.quartoNome ? P.quartoNome() : '';
         const ligados = Object.entries(ctx.config().modulos || {}).filter(([, v]) => v === true).length;
         const foto = el('div', { class: 'vl-casa-foto', 'aria-hidden': 'true' });
+        let pararRetrato = null;
         if (visual && /^[a-z]{2}-\d+(-\d+)*(\.[a-z]{2}-\d+(-\d+)*)*$/.test(visual)) {
-          foto.appendChild(el('img', { alt: '', src: 'https://imaging.habblet.city/avatarimage?figure=' + encodeURIComponent(visual) + '&direction=2&head_direction=3&gesture=sml&size=m' }));
+          pararRetrato = retratoInicio(foto, visual, pessoa.genero);
         } else {
           foto.classList.add('sem-foto');
         }
@@ -1418,6 +1512,7 @@
         }
         filhos.push(el('p', { class: 'vl-nota vl-casa-dica', texto: ligados + ' funções ligadas · Alt+V abre o painel' }));
         alvo.append(...filhos);
+        return pararRetrato;
       }
       ctx.aba({ id: 'casa', titulo: 'Início', ordem: -10, montar: montarCasa });
       ctx.aba({ id: 'inicio', titulo: 'Ajustes', ordem: 0, montar: montarAjustes });

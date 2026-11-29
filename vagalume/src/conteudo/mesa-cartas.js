@@ -9,7 +9,7 @@
   if (!VL || !VL.mesa || !VL.cartas || !VL.camada || !VL.cartasArte) return;
   const K = VL.cartas, A = VL.cartasArte, el = VL.camada.el;
   const ESC = 2, H = 220, OY = 120; // 1 pixel de arte = 2 pixels de tela
-  const EQUIPES = {1:{nome:'Azul',cor:'#83cfff'},2:{nome:'Laranja',cor:'#ffc079'}};
+  const EQUIPES = {1:{nome:'Azul',cor:'#83cfff'},2:{nome:'Laranja',cor:'#ffc079'},3:{nome:'Verde',cor:'#9de5ae'}};
   const NOME_COR = { vermelho: 'Vermelho', amarelo: 'Amarelo', verde: 'Verde', azul: 'Azul' };
   const ORDEM_VALOR = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'pular', 'inverter', '+2', 'coringa', '+4'];
   // Lugares nos dois lados de trás da mesa (lado, x e y do ladrilho); a câmera fica na frente, onde a mesa não tem cadeira.

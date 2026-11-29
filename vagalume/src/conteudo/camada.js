@@ -866,6 +866,16 @@
 .vl-janela .vl-casa-faixa:hover {border-color:#ff4655;}
 @media(max-width:520px){.vl-janela .vl-casa-foto{width:104px;}.vl-janela .vl-casa-ola strong{font-size:13px;}}
 
+/* Avatar enquadrado sem margens transparentes e alinhado ao centro do piso. */
+.vl-janela .vl-casa-foto {width:120px;height:128px;}
+.vl-janela .vl-casa-foto:not(.sem-foto)::before {width:112px;height:48px;left:4px;bottom:0;}
+.vl-janela .vl-casa-foto img {height:104px;width:auto;max-height:104px;max-width:108px;bottom:24px;filter:drop-shadow(0 1px 0 #0005);}
+.vl-historico-abas {display:flex;gap:16px;border-bottom:1px solid var(--borda);padding:0 0 1px;}
+.vl-historico-abas .vl-botao {padding:7px 1px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--suave);}
+.vl-historico-abas .vl-botao[aria-selected=true] {border-bottom-color:var(--brilho);color:var(--texto);}
+.vl-historico-conteudo {display:flex;flex-direction:column;gap:12px;min-width:0;}
+@media(max-width:520px){.vl-janela .vl-casa-foto {width:120px;}}
+
 `;
 
   let host = null;
