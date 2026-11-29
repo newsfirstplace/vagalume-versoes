@@ -468,12 +468,21 @@
   .vl-jg.vl-nativo.tema-cartas .vl-jg-botao { font-family: Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; font-size: 16px; border-radius: 6px; }
   .vl-jg.vl-nativo.tema-cartas .vl-jg-botao.forte { border: 2px solid #000; box-shadow: inset 0 -4px 0 rgba(0,0,0,.18), 0 3px 0 #000; text-transform: none; }
   .vl-jg.vl-nativo.tema-cartas .vl-jg-heroi h2 { letter-spacing: 2px; }
-  /* Duelo de Pistas: dossiê de espião. */
-  .vl-jg.vl-nativo.tema-pistas { --n-fundo: radial-gradient(ellipse at 50% 0%, #22343a 0%, #111a1d 60%, #070b0c 100%); --n-barra: linear-gradient(180deg, #2a3d42, #162225); --n-borda: rgba(224,72,72,.35);
-    --n-acento: #e04848; --n-acento-texto: #fff; --n-acento-sombra: #7a1a1a; --n-texto: #eef2ea; --n-suave: #a7b5ae;
-    --n-titulo-fonte: 700 15px/1 'Courier New', Courier, monospace; --n-titulo-cor: #f3eedc; --n-logo-fonte: 700 40px/1 'Courier New', Courier, monospace; --n-logo-cor: #f3eedc; --n-logo-sombra: 0 2px 0 #000;
-    --n-capa: repeating-linear-gradient(0deg, rgba(255,255,255,.02) 0 1px, transparent 1px 22px), linear-gradient(135deg, #2d3f44, #141f22); }
-  .vl-jg.vl-nativo.tema-pistas .vl-jg-heroi h2::after { content: 'CONFIDENCIAL'; display: inline-block; margin-left: 14px; padding: 3px 7px; vertical-align: middle; transform: rotate(-6deg); border: 2px solid #e04848; color: #e04848; font: 700 12px/1 'Courier New', monospace; letter-spacing: 2px; text-shadow: none; }
+  /* Duelo de Pistas: no jeito do hotel, como o ZERA! (barra azul, fonte de pixel, botões amarelos), com o carimbo de espião. */
+  .vl-jg.vl-nativo.tema-pistas { --n-fundo: linear-gradient(180deg, #263646 0%, #182430 100%); --n-barra: linear-gradient(180deg, #4a93c4, #2a6690); --n-borda: #0b1118;
+    --n-acento: #ffcc00; --n-acento-texto: #2b1d00; --n-acento-sombra: #8f6a00; --n-texto: #f1f5f9; --n-suave: #a9bccd; --n-cartao: rgba(255,255,255,.05); --n-cartao-borda: rgba(255,255,255,.12);
+    --n-titulo-fonte: 700 18px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-titulo-cor: #fff;
+    --n-logo-fonte: 700 40px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-logo-cor: #ffcc00; --n-logo-sombra: 3px 0 #000, -3px 0 #000, 0 3px #000, 0 -3px #000, 3px 3px #000, -3px -3px #000, 3px -3px #000, -3px 3px #000, 0 7px 0 rgba(0,0,0,.4);
+    --n-capa: linear-gradient(90deg, rgba(12,20,28,.6), rgba(12,20,28,.1) 70%), repeating-conic-gradient(#3a5872 0 25%, #33506a 0 50%) 0 0 / 28px 28px;
+    width: min(calc(980px + var(--jg-chat, 0px)), calc(100vw - 24px)); border: 2px solid #000; border-radius: 10px; box-shadow: 0 0 0 2px #4a6a86, 0 30px 90px rgba(0,0,0,.7); }
+  .vl-jg.vl-nativo.tema-pistas .vl-jg-cab { border-bottom: 2px solid #000; }
+  .vl-jg.vl-nativo.tema-pistas .vl-jg-cab b { letter-spacing: .5px; text-transform: none; text-shadow: 0 2px 0 rgba(0,0,0,.45); }
+  .vl-jg.vl-nativo.tema-pistas .vl-jg-botao { font-family: Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; font-size: 16px; border-radius: 6px; }
+  .vl-jg.vl-nativo.tema-pistas .vl-jg-botao.forte { border: 2px solid #000; box-shadow: inset 0 -4px 0 rgba(0,0,0,.18), 0 3px 0 #000; text-transform: none; }
+  .vl-jg.vl-nativo.tema-pistas .vl-jg-bloco { border: 2px solid #000; box-shadow: inset 0 0 0 2px rgba(255,255,255,.06); }
+  .vl-jg.vl-nativo.tema-pistas .vl-jg-heroi { min-height: 0; padding: 14px 18px; }
+  .vl-jg.vl-nativo.tema-pistas .vl-jg-heroi h2 { letter-spacing: 2px; font-size: 32px; }
+  .vl-jg.vl-nativo.tema-pistas .vl-jg-heroi h2::after { content: 'SECRETO'; display: inline-block; margin-left: 14px; padding: 3px 7px 4px; vertical-align: middle; transform: rotate(-6deg); border: 2px solid #000; background: #e04848; color: #fff; font: 700 13px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; letter-spacing: 2px; text-shadow: none; box-shadow: 0 2px 0 #000; }
   /* Ludo: azul e alegre (o logo com as quatro cores e o destaque amarelo), no jeito do Xadrez. */
   .vl-jg.vl-nativo.tema-ludo { --n-fundo: radial-gradient(ellipse at 50% 0%, #1f4f8c 0%, #102a4f 55%, #08162c 100%); --n-barra: linear-gradient(180deg, #245690, #112c52); --n-borda: #36639c;
     --n-acento: #ffd23a; --n-acento-texto: #3a2a00; --n-acento-sombra: #9c7a00; --n-texto: #f3f8ff; --n-suave: #a9c1e2; --n-cartao: rgba(0,0,0,.26); --n-cartao-borda: rgba(255,210,58,.22);
@@ -1831,7 +1840,7 @@
         if (/^pp:/.test(d.t)) { if (p.jogo === 'pingpong' && p.pp) receberPP(p, d); return; }
         if (d.t === 'jg:chat') {
           const x = VL.mesa ? VL.mesa.limparFala(d.x) : '', autor = typeof d.de === 'string' && d.de ? d.de.slice(0, 40) : p.oponente;
-          if (x && chat1) { chat1.nova(autor, x, false); paraPlateia(p, { t: 'jg:pchat', de: autor, x }); }
+          if (x && chat1) { chat1.nova(autor, x, false, !!d.esp); paraPlateia(p, { t: 'jg:pchat', de: autor, x, esp: d.esp ? 1 : 0 }); }
           return;
         }
         const regras = REGRAS[p.jogo];
@@ -1911,7 +1920,7 @@
       function falarNaPartida(texto) {
         const p = partida, x = VL.mesa ? VL.mesa.limparFala(texto) : '';
         if (!p || !x || !chat1) return;
-        chat1.nova(eu(), x, true);
+        chat1.nova(eu(), x, true, p.modo === 'assistir');
         if (p.modo === 'assistir') { if (VL.comunidade && VL.comunidade.direto) VL.comunidade.direto(p.fonte, { t: 'jg:pchat', s: p.plateiaId, x }); return; }
         if (p.modo === 'rede') enviar({ t: 'jg:chat', x });
         paraPlateia(p, { t: 'jg:pchat', de: eu(), x });
@@ -1926,13 +1935,14 @@
       function chatDaPlateia(nome, d) {
         const p = partida, x = VL.mesa ? VL.mesa.limparFala(d.x) : '';
         if (!p || !x || !chat1 || d.s !== p.plateiaId) return;
-        if (p.modo === 'assistir') { if (nomeChave(nome) === nomeChave(p.fonte)) chat1.nova(typeof d.de === 'string' && d.de ? d.de.slice(0, 40) : nome, x, false); return; }
+        if (p.modo === 'assistir') { if (nomeChave(nome) === nomeChave(p.fonte)) chat1.nova(typeof d.de === 'string' && d.de ? d.de.slice(0, 40) : nome, x, false, !!d.esp); return; }
         const quem = p.plateia && p.plateia.get(nomeChave(nome));
         if (!quem || Date.now() - (quem.falou || 0) < 600) return;
         quem.falou = Date.now();
-        chat1.nova(nome, x, false);
-        if (p.modo === 'rede') enviar({ t: 'jg:chat', x, de: nome });
-        paraPlateia(p, { t: 'jg:pchat', de: nome, x }, nome);
+        // quem está na plateia aparece como "Nome · Espectador" para todos
+        chat1.nova(nome, x, false, true);
+        if (p.modo === 'rede') enviar({ t: 'jg:chat', x, de: nome, esp: 1 });
+        paraPlateia(p, { t: 'jg:pchat', de: nome, x, esp: 1 }, nome);
       }
 
       // ---------- plateia: quem assiste a minha partida ----------

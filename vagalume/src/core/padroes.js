@@ -123,6 +123,8 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'Duelo de Pistas no jeito do hotel e com bots: dá para testar sozinho (bots mestres ou bots adivinhando), histórico das pistas de cada time, 📌 para marcar palavras, quem abriu cada carta e tempo por vez. Pistas e chat não aceitam as palavras da mesa.',
+    'Chat dos jogos: quem está assistindo aparece com a marca Espectador.',
     'Corrida de Digitação no jeito do hotel: tema Habbo retrô (barra laranja, fonte de pixel, frase num balão), os avatares de quem joga andando pela raia com o balão de digitando, bot muito difícil (120 ppm) e personalizado (você escolhe os ppm). Contra bots, basta um.',
     'Assistir partidas: quem está jogando ganha um ícone em cima da cabeça; clique nele (ou em Jogando agora, na lista de jogos) para assistir ao vivo. Vale para todos os jogos; no ping-pong, o placar ao vivo.',
     'Chat nos jogos: fica na lateral de todos os jogos, aberto de saída, com quem joga e com quem assiste; ao minimizar, ele encolhe animado até virar uma faixa que abre do mesmo jeito. No ZERA!, a fala aparece num balão em cima do avatar.',
@@ -131,7 +133,7 @@
     'Ping-pong, Corrida de Digitação e Ludo com visual novo no estilo do Xadrez nas salas de espera, cada um com as suas cores.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.22' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.23' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -43,7 +43,7 @@
           if (!x || Date.now() - ultimo < 700) return;
           ultimo = Date.now();
           campo.value = '';
-          op.mandar(x);
+          if (op.mandar(x) === false) { campo.value = x; ultimo = 0; } // recusada (palavra proibida no jogo): volta ao campo
         } }, [campo, el('button', { type: 'submit', class: 'vl-jg-botao', texto: 'Enviar' })]),
       ]),
       aba,
@@ -81,11 +81,12 @@
     }
     return {
       botao, painel,
-      nova(de, texto, minha) {
+      // esp: quem falou está assistindo (aparece "Nome · Espectador").
+      nova(de, texto, minha, esp) {
         const x = limparFala(texto);
         if (!x) return;
         vazio.hidden = true;
-        lista.appendChild(el('div', { class: 'vl-chat-msg' + (minha ? ' minha' : '') }, [el('b', { texto: minha ? 'Você' : String(de || '?').slice(0, 40) }), el('span', { texto: x })]));
+        lista.appendChild(el('div', { class: 'vl-chat-msg' + (minha ? ' minha' : '') + (esp ? ' esp' : '') }, [el('b', null, [minha ? 'Você' : String(de || '?').slice(0, 40), esp ? el('em', { texto: 'Espectador' }) : null]), el('span', { texto: x })]));
         while (lista.childElementCount > 60) lista.firstElementChild.remove();
         lista.scrollTop = lista.scrollHeight;
         if (!aberto && !minha) { naoLidas++; contar(); }
@@ -135,6 +136,8 @@
   .vl-chat-msg b { display: block; font-size: 11px; color: var(--n-acento, #d6f24a); }
   .vl-chat-msg.minha { align-self: flex-end; border-radius: 10px 10px 3px 10px; background: color-mix(in srgb, var(--n-acento, #d6f24a) 22%, transparent); }
   .vl-chat-msg.minha b { color: #fff; }
+  .vl-chat-msg b em { margin-left: 6px; padding: 0 5px; border-radius: 4px; background: rgba(255,255,255,.12); color: #cfd6e2; font: 600 9.5px/1.5 system-ui, sans-serif; font-style: normal; text-transform: uppercase; letter-spacing: .4px; }
+  .vl-chat-msg.esp { background: rgba(255,255,255,.04); border: 1px dashed rgba(255,255,255,.16); }
   .vl-chat-form { display: flex; gap: 6px; padding: 8px; border-top: 1px solid rgba(255,255,255,.08); }
   .vl-chat-form input { flex: 1; min-width: 0; padding: 7px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.16); background: rgba(0,0,0,.35); color: #fff; font: inherit; }
   .vl-chat-form input:focus { outline: none; border-color: var(--n-acento, #d6f24a); }
@@ -434,21 +437,29 @@
 
     // ---------- chat ----------
     let falouEm = new Map(); // anfitrião: quando cada um falou (uma fala a cada 0,6 s por pessoa)
+    // Palavra que o jogo não deixa ir para o chat (Duelo de Pistas: as da mesa), ou null.
+    function falaProibida(x) {
+      const def = mesa && JOGOS[mesa.jogo];
+      if (!def || !def.chatProibido || mesa.fase !== 'jogo') return null;
+      try { return def.chatProibido(mesa.souAnfitriao ? mesa.estado : mesa.visao, x); } catch (e) { return null; }
+    }
     function falar(texto) {
       const x = limparFala(texto);
       if (!x || !mesa) return;
+      const proibida = falaProibida(x);
+      if (proibida) { camada.aviso('Não dá para falar “' + proibida.toUpperCase() + '” no chat: é uma palavra da mesa.', { tipo: 'erro' }); return false; }
       if (mesa.souAnfitriao) { espalharFala(eu(), x); return; }
       mandar(mesa.anfitriao, { t: 'ms:chat', x });
-      mostrarFala(eu(), x);
+      mostrarFala(eu(), x, !!mesa.assistindo);
     }
-    function mostrarFala(de, x) {
-      if (chat) chat.nova(de, x, mesmo(de, eu()));
+    function mostrarFala(de, x, esp) {
+      if (chat) chat.nova(de, x, mesmo(de, eu()), !!esp);
       try { if (mesa && mesa.tela && mesa.tela.fala) mesa.tela.fala(de, x); } catch (e) { /* a tela pode não ter onde mostrar */ }
     }
     // Anfitrião: mostra e repassa a fala a todos, menos a quem falou.
-    function espalharFala(de, x) {
-      mostrarFala(de, x);
-      for (const nome of quemRecebe()) if (!mesmo(nome, de)) mandar(nome, { t: 'ms:chat', de, x });
+    function espalharFala(de, x, esp) {
+      mostrarFala(de, x, esp);
+      for (const nome of quemRecebe()) if (!mesmo(nome, de)) mandar(nome, { t: 'ms:chat', de, x, esp: esp ? 1 : 0 });
     }
 
     // ---------- assistir uma partida em andamento ----------
@@ -798,8 +809,9 @@
         } else if (d.t === 'ms:chat' && (p || mesa.plateia.has(de.toLowerCase()))) {
           const x = limparFala(d.x), agora = Date.now();
           if (!x || agora - (falouEm.get(de.toLowerCase()) || 0) < 600) return;
+          if (falaProibida(x)) return; // o anfitrião confere também: palavra da mesa não passa
           falouEm.set(de.toLowerCase(), agora);
-          espalharFala(p ? p.nome : de, x);
+          espalharFala(p ? p.nome : de, x, !p);
         } else if (d.t === 'ms:acao' && p && mesa.fase === 'jogo' && d.a && typeof d.a === 'object') {
           if (JOGOS[mesa.jogo].aplicar(mesa.estado, p.nome, d.a)) publicar();
         }
@@ -818,7 +830,7 @@
         else if (mesa.fase === 'fim') { mesa.fase = 'jogo'; mesa.resultado = null; mesa.festejado = false; }
         desenhar();
       } else if (d.t === 'ms:chat' && typeof d.de === 'string') {
-        mostrarFala(d.de.slice(0, 40), limparFala(d.x));
+        mostrarFala(d.de.slice(0, 40), limparFala(d.x), !!d.esp);
       } else if (d.t === 'ms:fim') { if (mesa.manter) clearInterval(mesa.manter); camada.aviso(String(d.m || 'A mesa foi fechada.').slice(0, 120)); mesa = null; if (janela) janela.style.display = 'none'; sairDaSala(); }
     }
     function mostrarConvite(de, d) {
