@@ -35,6 +35,83 @@
     'Pinte o quarto da cor que te deixa feliz quando você acorda.',
     'O trem atrasou cinco minutos e todo mundo reclamou ao mesmo tempo.',
   ];
+  // ---------- gerador de frases (2026-11-29: as frases fixas repetiam muito) ----------
+  // Monta uma frase nova a cada rodada com peças que combinam: quem (pessoa ou bicho, com gênero), o que fez
+  // (cada ação diz que tipo de coisa ela aceita), onde e quando, e uma reação que concorda com quem reage.
+  const QUEM = [
+    ['o menino', 'm', 'p'], ['a menina', 'f', 'p'], ['o vovô', 'm', 'p'], ['a vovó', 'f', 'p'], ['a professora', 'f', 'p'], ['o professor', 'm', 'p'],
+    ['o pescador', 'm', 'p'], ['a cozinheira', 'f', 'p'], ['o carteiro', 'm', 'p'], ['a turista', 'f', 'p'], ['o meu vizinho', 'm', 'p'], ['a minha prima', 'f', 'p'],
+    ['o palhaço', 'm', 'p'], ['a pirata', 'f', 'p'], ['o astronauta', 'm', 'p'], ['a cientista', 'f', 'p'], ['o jardineiro', 'm', 'p'], ['a bailarina', 'f', 'p'],
+    ['o detetive', 'm', 'p'], ['a goleira', 'f', 'p'], ['o padeiro', 'm', 'p'], ['a médica', 'f', 'p'], ['o mágico', 'm', 'p'], ['a pintora', 'f', 'p'],
+    ['o gato da vizinha', 'm', 'b'], ['a gata', 'f', 'b'], ['o cachorro', 'm', 'b'], ['a cadela', 'f', 'b'], ['o papagaio', 'm', 'b'], ['a coruja', 'f', 'b'],
+    ['o coelho', 'm', 'b'], ['a tartaruga', 'f', 'b'], ['o pinguim', 'm', 'b'], ['a raposa', 'f', 'b'],
+  ];
+  // coisas: [nome, gênero, tipo] — tipo: c comida, o objeto pequeno, g coisa grande ou máquina
+  const COISAS = [
+    ['bolo de chocolate', 'm', 'c'], ['pastel', 'm', 'c'], ['pão de queijo', 'm', 'c'], ['sorvete', 'm', 'c'], ['torta de maçã', 'f', 'c'], ['pipoca', 'f', 'c'],
+    ['melancia', 'f', 'c'], ['sopa de legumes', 'f', 'c'], ['banana', 'f', 'c'], ['biscoito', 'm', 'c'], ['coxinha', 'f', 'c'], ['brigadeiro', 'm', 'c'],
+    ['chave', 'f', 'o'], ['mapa', 'm', 'o'], ['bilhete', 'm', 'o'], ['moeda', 'f', 'o'], ['guarda-chuva', 'm', 'o'], ['lanterna', 'f', 'o'], ['caderno', 'm', 'o'],
+    ['óculos', 'm', 'o'], ['chapéu', 'm', 'o'], ['bola', 'f', 'o'], ['carta', 'f', 'o'], ['caneta', 'f', 'o'], ['anel', 'm', 'o'], ['foto', 'f', 'o'],
+    ['bicicleta', 'f', 'g'], ['geladeira', 'f', 'g'], ['relógio', 'm', 'g'], ['rádio', 'm', 'g'], ['barco', 'm', 'g'], ['piano', 'm', 'g'], ['portão', 'm', 'g'],
+    ['ventilador', 'm', 'g'], ['carrinho', 'm', 'g'], ['telhado', 'm', 'g'],
+  ];
+  // adjetivos por tipo de coisa (c comida, o objeto pequeno, g coisa grande), para não sair "geladeira quentinha"
+  const ADJ = {
+    c: [['enorme', 'enorme'], ['delicioso', 'deliciosa'], ['fresquinho', 'fresquinha'], ['gigante', 'gigante']],
+    o: [['velho', 'velha'], ['novo', 'nova'], ['pequeno', 'pequena'], ['amarelo', 'amarela'], ['azul', 'azul'], ['misterioso', 'misteriosa'], ['perdido', 'perdida'], ['brilhante', 'brilhante'], ['esquecido', 'esquecida']],
+    g: [['velho', 'velha'], ['novo', 'nova'], ['enorme', 'enorme'], ['antigo', 'antiga'], ['amarelo', 'amarela'], ['azul', 'azul'], ['vermelho', 'vermelha'], ['quebrado', 'quebrada']],
+  };
+  // ações: [verbo, tipos de coisa que aceita, quem pode (p pessoa, b bicho)]
+  const ACOES = [
+    ['comeu', 'c', 'pb'], ['dividiu', 'c', 'p'], ['provou', 'c', 'p'], ['guardou', 'co', 'p'], ['encontrou', 'cog', 'pb'], ['perdeu', 'o', 'p'], ['escondeu', 'co', 'pb'],
+    ['levou', 'co', 'pb'], ['consertou', 'g', 'p'], ['pintou', 'g', 'p'], ['desenhou', 'cog', 'p'], ['limpou', 'g', 'p'], ['vendeu', 'cog', 'p'], ['ganhou', 'co', 'p'],
+    ['procurou', 'o', 'pb'], ['achou', 'o', 'pb'], ['derrubou', 'cog', 'pb'], ['cheirou', 'c', 'b'],
+  ];
+  const SOZINHO = { p: ['dançou', 'cantou bem alto', 'dormiu', 'correu', 'pulou de alegria', 'riu sem parar', 'fez um piquenique', 'tirou uma foto', 'contou uma história', 'esperou o ônibus'],
+    b: ['dormiu', 'correu', 'pulou', 'brincou', 'tirou um cochilo', 'apareceu', 'fez bagunça', 'se escondeu'] };
+  const ONDE = ['na praia', 'no parque', 'na cozinha', 'perto da padaria', 'atrás da escola', 'na feira', 'no quintal', 'na biblioteca', 'no meio da praça',
+    'perto do lago', 'no ônibus', 'na estação de trem', 'no jardim', 'em cima do telhado', 'na beira do rio', 'no topo do morro', 'na varanda', 'no corredor do hotel'];
+  const QUANDO = ['ontem à noite', 'logo cedo', 'depois do almoço', 'no fim de semana', 'durante a chuva', 'antes do jantar', 'na hora do recreio', 'bem de madrugada',
+    'no último domingo', 'ao pôr do sol', 'numa tarde fria', 'no dia do aniversário'];
+  const PORQUE = ['estava muito feliz', 'queria fazer uma surpresa', 'não tinha mais nada para fazer', 'tinha prometido', 'estava com muita fome', 'achou que ia chover',
+    'queria ganhar uma aposta', 'estava de férias'];
+  // reações: [masculino, feminino] (concordam com quem reage)
+  const REACAO = { p: [['ficou surpreso', 'ficou surpresa'], ['deu uma risada', 'deu uma risada'], ['bateu palmas', 'bateu palmas'], ['ficou curioso', 'ficou curiosa'],
+    ['não acreditou', 'não acreditou'], ['chamou os amigos', 'chamou as amigas'], ['ficou contente', 'ficou contente']],
+    b: [['saiu correndo', 'saiu correndo'], ['ficou assustado', 'ficou assustada'], ['começou a pular', 'começou a pular'], ['ficou olhando', 'ficou olhando'], ['se escondeu debaixo da mesa', 'se escondeu debaixo da mesa']] };
+
+  function gerarFrase(aleatorio) {
+    const r = aleatorio || Math.random;
+    const um = (lista) => lista[Math.floor(r() * lista.length)];
+    const sujeito = (tipo) => { const l = tipo ? QUEM.filter((q) => q[2] === tipo) : QUEM; return um(l); };
+    const coisa = (tipos) => {
+      const [n, g, t] = um(COISAS.filter((c) => tipos.includes(c[2])));
+      const adj = r() < 0.55 ? ' ' + um(ADJ[t])[g === 'f' ? 1 : 0] : '';
+      const plural = n === 'óculos';
+      return (plural ? 'uns ' : g === 'f' ? 'uma ' : 'um ') + n + (plural && adj ? adj.replace(/o$/, 'os').replace(/e$/, 'es') : adj);
+    };
+    // quem fez o quê: uma ação com coisa (combinando com quem é) ou sozinha
+    const feito = (q) => {
+      const acoes = ACOES.filter((a) => a[2].includes(q[2]));
+      if (r() < 0.72) { const a = um(acoes); return a[0] + ' ' + coisa(a[1]); }
+      return um(SOZINHO[q[2]]);
+    };
+    const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+    const modelos = [
+      () => { const q = sujeito(); return cap(q[0] + ' ' + feito(q) + ' ' + um(ONDE) + ' ' + um(QUANDO)); },
+      () => { const q = sujeito(); return cap(um(QUANDO) + ', ' + q[0] + ' ' + feito(q) + ' ' + um(ONDE)); },
+      () => { const q = sujeito('p'); return cap(q[0] + ' ' + feito(q) + ' ' + um(ONDE) + ' porque ' + um(PORQUE)); },
+      () => { const a = sujeito(), b = sujeito(); if (a === b) return null; const re = um(REACAO[b[2]]);
+        return cap('quando ' + a[0] + ' ' + feito(a) + ' ' + um(ONDE) + ', ' + b[0] + ' ' + re[b[1] === 'f' ? 1 : 0]); },
+      () => { const q = sujeito(); return cap(um(ONDE) + ', ' + q[0] + ' ' + feito(q) + ' ' + um(QUANDO)); },
+    ];
+    for (let k = 0; k < 40; k++) {
+      const f = um(modelos)();
+      if (f && f.length >= 38 && f.length <= 92) return f + '.';
+    }
+    return FRASES[Math.floor(r() * FRASES.length)];
+  }
+
   const NIVEIS_BOT = { facil: 28, medio: 48, dificil: 75, muitodificil: 120 }; // palavras por minuto
   const PPM_MIN = 10, PPM_MAX = 250;
   // Nível do bot: um dos de NIVEIS_BOT ou 'p:N' (personalizado, N palavras por minuto, de 10 a 250).
@@ -66,12 +143,16 @@
     return e;
   }
   function proximaRodada(e, t) {
-    const livres = FRASES.map((_, i) => i).filter((i) => !e.usadas.includes(i));
-    const lista = livres.length ? livres : FRASES.map((_, i) => i);
-    const i = lista[Math.floor(Math.random() * lista.length)];
-    e.usadas.push(i);
+    // Quase sempre uma frase gerada na hora (sem repetir na partida); de vez em quando, uma das fixas.
     e.rodada++;
-    e.frase = FRASES[i];
+    let frase = null;
+    for (let k = 0; k < 20 && !frase; k++) { const f = gerarFrase(); if (!e.usadas.includes(f)) frase = f; }
+    if (!frase || Math.random() < 0.15) {
+      const livres = FRASES.filter((f) => !e.usadas.includes(f));
+      frase = (livres.length ? livres : FRASES)[Math.floor(Math.random() * (livres.length || FRASES.length))];
+    }
+    e.usadas.push(frase);
+    e.frase = frase;
     e.jogadores = {};
     for (const nome of Object.keys(e.placar)) e.jogadores[nome] = { pos: 0, fimMs: null, bot: e.bots[nome] || null };
     e.comeca = t + LARGADA; e.pausaAte = null; e.limiteBots = null;
@@ -153,7 +234,7 @@
     if (ps.every((p) => p.fimMs != null)) fecharRodada(e, Date.now(), false);
   }
 
-  const api = { FRASES, NIVEIS_BOT, PPM_MIN, PPM_MAX, ppmDoBot, DURACAO, conferir, ppm, nova, aplicar, andarBots, classificacao, geral, tempoEsgotado, tick, sair };
+  const api = { FRASES, gerarFrase, NIVEIS_BOT, PPM_MIN, PPM_MAX, ppmDoBot, DURACAO, conferir, ppm, nova, aplicar, andarBots, classificacao, geral, tempoEsgotado, tick, sair };
   raiz.VL = raiz.VL || {};
   raiz.VL.corrida = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
