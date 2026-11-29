@@ -8,11 +8,28 @@
   const chave = (v) => String(v || '').trim().toLowerCase();
   const valor = (v) => B.valido(v) ? v : 'jogo';
 
+  const CSS_DIGITANDO = `
+.nitro-chat-style-selector-container .vl-dig-abas {display:flex;gap:4px;padding:0 0 8px;grid-column:1/-1;flex:0 0 100%;}
+.nitro-chat-style-selector-container .vl-dig-abas button {flex:1;border:1px solid var(--vl-borda,#36435c);border-radius:4px;padding:5px 8px;background:var(--vl-f2,#242d3d);color:var(--vl-texto,#e8edf5);font:12px Ubuntu,system-ui;cursor:pointer;}
+.nitro-chat-style-selector-container .vl-dig-abas [aria-selected=true] {border-color:var(--vl-acento,#d6f24a);color:var(--vl-acento,#d6f24a);}
+html body .nitro-chat-style-selector-container .bg-transparent > .vl-dig-painel {display:block;grid-column:1/-1;flex:0 0 100%;width:404px!important;max-width:calc(100vw - 28px);max-height:360px!important;overflow:auto!important;color:var(--vl-texto,#e8edf5);}
+html body .nitro-chat-style-selector-container .bg-transparent > [hidden]:not(.vl-dig-abas):not(.vl-dig-painel),
+html body .nitro-chat-style-selector-container .bg-transparent > .vl-dig-painel[hidden] {display:none!important;}
+.vl-dig-grade {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding-bottom:8px;}
+.vl-dig-opcao {min-width:0;border:1px solid var(--vl-borda,#36435c);border-radius:4px;background:var(--vl-f1,#1b2230);color:var(--vl-texto,#e8edf5);display:grid;justify-items:center;gap:4px;padding:7px 3px;cursor:pointer;font:10px Ubuntu,system-ui;}
+.vl-dig-opcao img {height:36px;max-width:64px;object-fit:contain;image-rendering:pixelated;}
+.vl-dig-opcao[aria-pressed=true] {border-color:var(--vl-acento,#d6f24a);box-shadow:inset 0 0 0 1px var(--vl-acento,#d6f24a);}
+.vl-dig-controle {display:flex;align-items:center;gap:7px;font:11px/1.4 Ubuntu,system-ui;margin:7px 2px;}
+.vl-dig-controle input {accent-color:var(--vl-acento,#d6f24a);}
+.vl-dig-aviso {font:11px Ubuntu,system-ui;margin:4px 0;}
+`;
+
   nucleo.definirModulo({
     id: 'baloes',
     iniciar(ctx) {
       const tirarCss = camada.estiloPagina('baloes-fala', B.cssPagina);
       ctx.aoParar(tirarCss);
+      ctx.aoParar(camada.estiloPagina('baloes-digitando', CSS_DIGITANDO));
       const enviados = []; // fala enviada ao Habblet, ainda sem o balão correspondente
       const aguardando = []; // balão de outro usuário, ainda sem o aviso Vagalume correspondente
       const sinais = []; // aviso Vagalume recebido antes do balão
@@ -155,11 +172,80 @@
 
       // O seletor do Habblet é recriado pelo React a cada abertura. Acrescentamos os temas
       // ao fim da grade nativa. A seleção não altera os balões já exibidos.
+
+      const seletores = new Set();
+      function opcoesDigitando(seletor, grade) {
+        const campos = VL.campos && VL.campos.AJUSTES && VL.campos.AJUSTES.digitando;
+        if (!campos || !VL.digitando) return;
+        const escolhas = campos.find(c => c.chave === 'estilo');
+        if (!escolhas) return;
+        for (const item of seletores) {
+          if (item.seletor !== seletor) continue;
+          item.limpar();
+          seletores.delete(item);
+        }
+        const mensagem = el('p', {class:'vl-dig-aviso', role:'status'});
+        async function salvar(secao, valor, habilitar) {
+          try {
+            await ctx.alterar(secao, valor);
+            if (habilitar && !ctx.config().modulos.digitando) await ctx.alterar('modulos', {digitando:true});
+            atualizar();
+            mensagem.textContent = '';
+          } catch (erro) { mensagem.textContent = 'Não foi possível salvar. Tente novamente.'; atualizar(); }
+        }
+        const imagens = escolhas.opcoes.map(o => {
+          const imagem = typeof o.imagem === 'function' ? o.imagem() : o.imagem;
+          return el('button', {type:'button', class:'vl-dig-opcao', 'data-vl-digitando':o.valor, 'aria-pressed':'false', title:o.rotulo, onclick(ev) {
+            ev.preventDefault(); ev.stopPropagation();
+            salvar('digitando', {estilo:o.valor}, true);
+          }}, [imagem ? el('img',{src:imagem,alt:''}) : null, el('span',{texto:o.curto || o.rotulo})]);
+        });
+        const controles = [{chave:'ligado',rotulo:'Mostrar meu balão de digitando'}, ...campos.filter(c=>c.tipo==='chave')].map(c => {
+          const entrada = el('input', {type:'checkbox','data-vl-dig-controle':c.chave, onchange() {
+            salvar(c.chave==='ligado'?'modulos':'digitando', {[c.chave==='ligado'?'digitando':c.chave]:entrada.checked});
+          }});
+          return el('label', {class:'vl-dig-controle'}, [entrada, el('span',{texto:c.rotulo})]);
+        });
+        const painel = el('div', {class:'vl-dig-painel', hidden:true, role:'tabpanel'}, [
+          el('div',{class:'vl-dig-grade'},imagens),
+          ...controles, mensagem,
+        ]);
+        const abas = el('div', {class:'vl-dig-abas', role:'tablist','aria-label':'Tipo de balão'});
+        const fala = el('button',{type:'button',role:'tab',texto:'Fala','aria-selected':'true'});
+        const digitando = el('button',{type:'button',role:'tab',texto:'Digitando','aria-selected':'false',tabindex:'-1'});
+        const antigo = grade.hidden;
+        function selecionar(dig) {
+          grade.hidden = dig; painel.hidden = !dig;
+          fala.setAttribute('aria-selected',String(!dig)); digitando.setAttribute('aria-selected',String(dig));
+          fala.tabIndex = dig ? -1 : 0; digitando.tabIndex = dig ? 0 : -1;
+        }
+        for (const [botao,dig] of [[fala,false],[digitando,true]]) {
+          botao.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();selecionar(dig);});
+          botao.addEventListener('keydown',ev=>{
+            if (!['ArrowLeft','ArrowRight','Home','End'].includes(ev.key)) return;
+            ev.preventDefault(); ev.stopPropagation();
+            const destino = ev.key==='Home' ? false : ev.key==='End' ? true : !dig;
+            selecionar(destino); (destino?digitando:fala).focus();
+          });
+        }
+        abas.append(fala,digitando);
+        grade.before(abas); grade.after(painel);
+        function atualizar() {
+          const cfg = ctx.config();
+          for (const b of imagens) b.setAttribute('aria-pressed',String(b.dataset.vlDigitando===cfg.digitando.estilo));
+          for (const i of painel.querySelectorAll('[data-vl-dig-controle]')) i.checked = i.dataset.vlDigControle==='ligado' ? cfg.modulos.digitando===true : cfg.digitando[i.dataset.vlDigControle]===true;
+        }
+        atualizar();
+        for (const item of seletores) if (!item.seletor.isConnected) seletores.delete(item);
+        seletores.add({seletor,atualizar,limpar(){grade.hidden=antigo;abas.remove();painel.remove();}});
+      }
+
       function montarNoSeletor() {
         document.querySelectorAll('.nitro-chat-style-selector-container').forEach(function (seletor) {
           const primeiro = seletor.querySelector('.bubble-parent-container');
           const grade = primeiro && primeiro.parentElement;
           if (!grade || grade.querySelector('.vl-bolha-picker')) return;
+          opcoesDigitando(seletor, grade);
           for (const tema of B.ESTILOS) {
             const botao = el('button', { type: 'button', class: 'bubble-parent-container vl-bolha-picker', title: 'Vagalume ' + tema.nome + ' · próximas falas', 'aria-label': 'Balão Vagalume ' + tema.nome, 'data-vl-estilo': tema.id }, [
               el('img', { src: B.recurso(tema.id, 'icone'), alt: '' }),
@@ -180,6 +266,8 @@
       montarNoSeletor();
       ctx.aoParar(function () {
         observarSeletor.disconnect();
+        for (const item of seletores) item.limpar();
+        seletores.clear();
         document.querySelectorAll('.vl-bolha-picker').forEach((b) => b.remove());
       });
       ctx.escutar(document, 'click', function (ev) {
@@ -188,6 +276,7 @@
         if (nativo && nativo.querySelector('.chat-bubble')) ctx.alterar('baloes', { estilo: 'jogo' });
       }, true);
       ctx.aoConfig(function (secao) {
+        if (secao === 'digitando' || secao === 'modulos') for (const item of seletores) item.atualizar();
         if (secao !== 'baloes') return;
         document.querySelectorAll('.vl-bolha-picker').forEach((b) => b.classList.toggle('ativa', b.getAttribute('data-vl-estilo') === meuEstilo()));
       });

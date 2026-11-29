@@ -957,7 +957,7 @@
         alvo.append(areaBusca, vista, rodape);
         let assunto = null;
         let assuntoAberto = null;
-        const catalogo = padroes.CATALOGO;
+        const catalogo = padroes.CATALOGO.filter(m => m.id !== 'digitando');
         const porId = new Map(catalogo.map((m) => [m.id, m]));
         const listados = new Set(ASSUNTOS.flatMap((a) => a.modulos).concat('musica'));
         const assuntos = ASSUNTOS.map((a) => Object.assign({}, a, { modulos: a.modulos.filter((id) => porId.has(id)) }));

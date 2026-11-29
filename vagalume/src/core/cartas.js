@@ -319,6 +319,9 @@
   function visao(e, nome, agora) {
     const t = agoraDe(agora), vez = daVez(e);
     return {
+      maosParceiros: e.times && Object.hasOwn(e.maos, nome)
+        ? e.ordem.filter(n => n !== nome && parceiros(e, n, nome)).map(n => ({ nome:n, mao:e.maos[n].map(c => ({...c})) }))
+        : [],
       times:e.times, mao: (e.maos[nome] || []).slice(), topo: topo(e), descarte: e.descarte.slice(-6), cor: e.cor, vez, sentido: e.sentido,
       acumulado: e.acumulado, ultimoMais: e.ultimoMais, comprada: vez === nome ? e.comprada : null,
       jogadores: e.ordem.map((n) => ({ nome: n, cartas: e.maos[n].length, bot: e.bots[n] || null, ultima: !!e.ultima[n] })),
@@ -338,7 +341,7 @@
     });
     if (e.times) {
       for (const n of e.fim.vencedores) detalhe[n] = '+' + e.fim.pontos + ' pontos para a equipe';
-      return { ordem:e.fim.ordem, texto:'Equipe ' + e.times[e.fim.ordem[0]] + ' venceu!', detalhe };
+      return { ordem:e.fim.ordem, texto:'Equipe ' + (e.times[e.fim.ordem[0]] === 1 ? 'Azul' : 'Laranja') + ' venceu!', detalhe };
     }
     return { ordem: e.fim.ordem, texto: e.fim.texto || e.fim.ordem[0] + ' zerou a mão!', detalhe };
   }

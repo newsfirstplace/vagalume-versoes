@@ -9,6 +9,7 @@
   if (!VL || !VL.mesa || !VL.cartas || !VL.camada || !VL.cartasArte) return;
   const K = VL.cartas, A = VL.cartasArte, el = VL.camada.el;
   const ESC = 2, H = 220, OY = 120; // 1 pixel de arte = 2 pixels de tela
+  const EQUIPES = {1:{nome:'Azul',cor:'#83cfff'},2:{nome:'Laranja',cor:'#ffc079'}};
   const NOME_COR = { vermelho: 'Vermelho', amarelo: 'Amarelo', verde: 'Verde', azul: 'Azul' };
   const ORDEM_VALOR = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'pular', 'inverter', '+2', 'coringa', '+4'];
   // Lugares nos dois lados de trás da mesa (lado, x e y do ladrilho); a câmera fica na frente, onde a mesa não tem cadeira.
@@ -29,6 +30,13 @@
   const FONTE = "Goldfish, Volter, 'Ubuntu', system-ui, sans-serif";
   const CONTORNO = '2px 0 #000, -2px 0 #000, 0 2px #000, 0 -2px #000, 2px 2px #000, -2px -2px #000, 2px -2px #000, -2px 2px #000';
   const CSS = `
+  .vl-zr-equipe {display:inline-block;flex:none;width:10px;height:10px;border:1px solid #13171c;border-radius:2px;box-shadow:0 1px 0 #0008;}
+  .vl-zr-parceiros {display:grid;gap:8px;padding:9px 12px;background:#151923;border-top:1px solid #343d4e;}
+  .vl-zr-parceiros[hidden] {display:none;}
+  .vl-zr-parceiro {display:grid;grid-template-columns:minmax(90px,140px) minmax(0,1fr);align-items:center;gap:10px;}
+  .vl-zr-parceiro strong {font:12px/1.3 Ubuntu,system-ui;overflow-wrap:anywhere;}
+  .vl-zr-cartas-parceiro {display:flex;gap:4px;overflow:auto;padding:2px 0 5px;}
+  .vl-zr-cartas-parceiro img {width:32px;height:auto;flex:none;image-rendering:pixelated;}
   .vl-zr { position: relative; display: flex; flex-direction: column; font-family: ${FONTE}; user-select: none; }
   .vl-zr-cena { position: relative; height: ${H * ESC}px; overflow: hidden; border-radius: 6px; background: #07080c; box-shadow: 0 0 0 2px #000, 0 0 0 4px #2f4356; }
   .vl-zr-cena canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
@@ -184,7 +192,8 @@
     const euBox = el('div', { class: 'vl-zr-eu' }, [el('div', { class: 'vl-zr-retrato' }, [retratoImg]), el('div', null, [euNome, euQtd])]);
     const status = el('div', { class: 'vl-zr-status', role: 'status', 'aria-live': 'polite' });
     const botoes = el('div', { class: 'vl-zr-botoes' });
-    const raizEl = el('div', { class: 'vl-zr' }, [el('style', { texto: CSS }), cena, el('div', { class: 'vl-zr-barra' }, [euBox, status, botoes])]);
+    const parceirosEl = el('div', {class:'vl-zr-parceiros', hidden:true, 'aria-label':'Cartas dos seus parceiros'});
+    const raizEl = el('div', { class: 'vl-zr' }, [el('style', { texto: CSS }), cena, parceirosEl, el('div', { class: 'vl-zr-barra' }, [euBox, status, botoes])]);
 
     // ---------- tamanho da cena ----------
     let W = 0, OX = 0, I = null, fundo = null, tampo = null;
@@ -679,7 +688,7 @@
         const p = pontos(l), n = D.qtd[nome] || 0, vez = !!v && !v.fim && (v.esquecido ? v.esquecido.nome : v.vez) === nome;
         tag.className = 'vl-zr-tag' + (l.lado === 'L' ? ' l' : l.lado === 'R' ? ' r' : ' eu') + (vez ? ' vez' : '');
         tag.style.left = p.ax * ESC + 'px'; tag.style.top = (p.ay - 72) * ESC + 'px';
-        tag.replaceChildren(...[v.times ? el('b', {style:'color:' + (v.times[nome] === 1 ? '#a8ddff' : '#ffce99') + ';background:#20232d;padding:1px 3px', texto:'E' + v.times[nome], title:v.times[nome] === v.times[eu] ? 'Sua equipe' : 'Equipe ' + v.times[nome]}) : null, el('span', { texto: nome === eu ? 'Você' : nome }), el('span', { class: 'n', texto: n, title: n + ' cartas' }), D.ultima[nome] && n === 1 ? el('span', { class: 'um', texto: '1!' }) : null,
+        tag.replaceChildren(...[v.times ? el('b', {class:'vl-zr-equipe', style:'background:' + EQUIPES[v.times[nome]].cor, 'aria-label':'Equipe ' + EQUIPES[v.times[nome]].nome, title:(v.times[nome] === v.times[eu] ? 'Sua equipe · ' : 'Equipe ') + EQUIPES[v.times[nome]].nome}) : null, el('span', { texto: nome === eu ? 'Você' : nome }), el('span', { class: 'n', texto: n, title: n + ' cartas' }), D.ultima[nome] && n === 1 ? el('span', { class: 'um', texto: '1!' }) : null,
           vez && v.tempo ? el('span', { class: 'vl-zr-tempo', 'data-relogio': '1' }, [el('i')]) : null].filter(Boolean));
       }
       if (!monteNum) { monteNum = el('div', { class: 'vl-zr-monte' }); sobre.appendChild(monteNum); }
@@ -692,6 +701,18 @@
         acumuloEl.style.left = ax * ESC + 'px'; acumuloEl.style.top = ay * ESC + 'px';
         acumuloEl.textContent = '+' + D.acumulado;
       } else if (acumuloEl) { acumuloEl.remove(); acumuloEl = null; }
+    }
+    let parceirosSig = '';
+    function desenharParceiros() {
+      const lista = !assistindo() && v ? (v.maosParceiros || []) : [];
+      const assinatura = JSON.stringify(lista);
+      if (assinatura === parceirosSig) return;
+      parceirosSig = assinatura;
+      parceirosEl.hidden = !lista.length;
+      parceirosEl.replaceChildren(...lista.map(p => el('section', {class:'vl-zr-parceiro'}, [
+        el('strong', {texto:p.nome, style:'color:' + EQUIPES[v.times[p.nome]].cor}),
+        el('div', {class:'vl-zr-cartas-parceiro'}, ordenar(p.mao).map(c => el('img', {src:A.url(c), alt:rotulo(c), title:rotulo(c), draggable:'false'}))),
+      ])));
     }
     let maoSig = '';
     function desenharMao(novaId) {
@@ -796,7 +817,7 @@
       const venci = equipe ? equipe.includes(eu) : f.vencedor === eu;
       fimEl = el('div', { class: 'vl-zr-fim', role: 'dialog', 'aria-label': 'Fim de partida' }, [el('div', { class: 'vl-zr-fim-caixa' }, [
         el('h4', null, [el('img', { alt: '', src: A.icone() }), 'Fim de partida']),
-        el('h2', { texto: equipe ? 'Equipe ' + v.times[f.vencedor] + ' venceu!' : venci ? 'Você zerou!' : nomeDe(f.vencedor) + ' zerou!' }),
+        el('h2', { texto: equipe ? 'Equipe ' + EQUIPES[v.times[f.vencedor]].nome + ' venceu!' : venci ? 'Você zerou!' : nomeDe(f.vencedor) + ' zerou!' }),
         el('p', { class: 'sub', texto: equipe ? equipe.map(nomeDe).join(' + ') + ' · ' + f.pontos + ' pontos para a equipe' : venci ? 'As cartas que sobraram com os outros viraram seus pontos.' : 'Quem zera primeiro leva os pontos das cartas dos outros.' }),
         el('div', { class: 'vl-zr-podio' }, equipe ? equipe.map(n => el('div',{class:'vl-zr-degrau p1'},[el('div',{class:'av'},[el('img',{alt:'',src:avatarEmPe(n,'sml',true)})]),el('b',{texto:nomeDe(n)}),el('div',{class:'bloco'},['1'])])) : [degrau(1), degrau(0), degrau(2)]),
         el('div', { class: 'vl-zr-chao' }),
@@ -815,6 +836,7 @@
     function desenharDom() {
       desenharSobre();
       desenharMao();
+      desenharParceiros();
       desenharBarra();
       const chave = v ? (v.esquecido ? 'j' + v.esquecido.nome + v.n : '') + '|' + (escolhendo == null ? '' : 'c' + escolhendo) + (v.fim ? 'f' : '') : '';
       if (chave !== painelChave) { painelChave = chave; desenharPaineis(); }
@@ -848,7 +870,7 @@
     // Resumo para o título da janela minimizada.
     function resumo() {
       if (!v) return null;
-      if (v.fim) return { texto: v.fim.vencedor === eu ? 'Você zerou!' : v.fim.vencedor + ' zerou!', minha: false };
+      if (v.fim) return { texto: v.times ? 'Equipe ' + EQUIPES[v.times[v.fim.vencedor]].nome + ' venceu!' : v.fim.vencedor === eu ? 'Você zerou!' : v.fim.vencedor + ' zerou!', minha: false };
       if (v.esquecido) return { texto: v.esquecido.nome === eu ? 'Grite ÚLTIMA!' : v.esquecido.nome + ' esqueceu do ÚLTIMA!', minha: true };
       if (assistindo()) return { texto: 'Assistindo · vez de ' + v.vez, minha: false };
       const n = v.mao.length, minha = v.vez === eu;
