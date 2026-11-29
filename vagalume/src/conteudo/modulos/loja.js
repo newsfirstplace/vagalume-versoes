@@ -15,8 +15,8 @@
   const PAGINAS_WIRED = new Set(['Ativadores', 'Efeitos', 'Condições', 'Seletores', 'Add-ons', 'Wired Variáveis', 'Extras Variáveis']);
   const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
   // Mobis custom: destaque no verde-limão da Vagalume e um C no canto do cartão.
-  const CSS_CUSTOM = '.nitro-catalog .layout-grid-item.vl-mobi-custom, .nitro-inventory .layout-grid-item.vl-mobi-custom { position: relative; background-color: rgba(214, 242, 74, .16) !important; box-shadow: inset 0 0 0 2px rgba(214, 242, 74, .85) !important; }'
-    + ' .layout-grid-item.vl-mobi-custom::after { content: "C"; position: absolute; top: 2px; right: 2px; min-width: 13px; height: 13px; border-radius: 7px; background: #d6f24a; color: #12161f; font: bold 9px/13px sans-serif; text-align: center; pointer-events: none; z-index: 3; }';
+  const CSS_CUSTOM = '.nitro-catalog .layout-grid-item[data-vl-custom], .nitro-inventory .layout-grid-item[data-vl-custom] { position: relative; background-color: rgba(214, 242, 74, .16) !important; box-shadow: inset 0 0 0 2px rgba(214, 242, 74, .85) !important; }'
+    + ' .layout-grid-item[data-vl-custom]::after { content: "C"; position: absolute; top: 2px; right: 2px; min-width: 13px; height: 13px; border-radius: 7px; background: #d6f24a; color: #12161f; font: bold 9px/13px sans-serif; text-align: center; pointer-events: none; z-index: 3; }';
   function marcarCustom(ctx) {
     if (!camada.estiloPagina || typeof MutationObserver === 'undefined' || !document.body) return;
     let porIcone = null, carregando = false, quadro = 0;
@@ -43,14 +43,15 @@
       for (const cartao of cartoes) {
         const url = /url\(["']?([^"')]+)/.exec(cartao.style.backgroundImage || '');
         const custom = ligado && !!url && porIcone.has(url[1]) && !porIcone.get(url[1]);
-        if (cartao.classList.contains('vl-mobi-custom') === custom) continue;
-        cartao.classList.toggle('vl-mobi-custom', custom);
+        // Marca por atributo: ao selecionar, o jogo reescreve a classe do cartão e apagava uma classe nossa.
+        if (cartao.hasAttribute('data-vl-custom') === custom) continue;
+        cartao.toggleAttribute('data-vl-custom', custom);
         if (custom) cartao.setAttribute('title', 'Mobi custom: não existe na Habbo original'); else if (cartao.getAttribute('title') === 'Mobi custom: não existe na Habbo original') cartao.removeAttribute('title');
       }
     }
     const obs = new MutationObserver(function () { if (!quadro) quadro = requestAnimationFrame(marcar); });
     obs.observe(document.body, { childList: true, subtree: true });
-    ctx.aoParar(function () { obs.disconnect(); if (quadro) cancelAnimationFrame(quadro); desligar(); document.querySelectorAll('.vl-mobi-custom').forEach((c) => c.classList.remove('vl-mobi-custom')); });
+    ctx.aoParar(function () { obs.disconnect(); if (quadro) cancelAnimationFrame(quadro); desligar(); document.querySelectorAll('[data-vl-custom]').forEach((c) => c.removeAttribute('data-vl-custom')); });
     return marcar;
   }
 
