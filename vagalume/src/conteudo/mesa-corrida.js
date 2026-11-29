@@ -120,14 +120,15 @@
     nome: 'Corrida de Digitação', glifo: '⌨', min: 1, max: 8,
     texto: 'Uma frase aparece para todos ao mesmo tempo: quem digitar certinho e mais rápido chega primeiro. Várias rodadas, pontos pela colocação em cada uma.',
     fatos: ['De 1 a 8 jogadores', 'Bot de 28 a 120 ppm ou do seu jeito', 'Até 5 rodadas'],
-    opcoes: [{ id: 'rodadas', rotulo: 'Rodadas', valores: [['1', '1 rodada'], ['3', '3 rodadas'], ['5', '5 rodadas']], padrao: '3' }],
+    opcoes: [{ id: 'rodadas', rotulo: 'Rodadas', valores: [['1', '1 rodada'], ['3', '3 rodadas'], ['5', '5 rodadas']], padrao: '3' },
+      { id: 'modo', rotulo: 'Digitação', valores: [['exata', 'Exata'], ['solta', 'Sem acento e pontuação']], padrao: 'exata' }],
     bots: [['facil', 'Fácil'], ['medio', 'Médio'], ['dificil', 'Difícil'], ['muitodificil', 'Muito difícil'], ['personalizado', 'Personalizado']],
     maxBots: 1, // os bots digitam todos no mesmo ritmo: um basta
     vagasMostradas: 1, // sala de espera compacta: um lugar livre à mostra
     botPersonalizado: { id: 'personalizado', min: C.PPM_MIN, max: C.PPM_MAX, padrao: 90 },
     notaBots: 'Um bot basta: todos digitam no mesmo ritmo. Fácil 28, médio 48, difícil 75 e muito difícil 120 ppm; no personalizado você escolhe.',
     nomesBot: ['Bot Faísca'],
-    nova: (jogadores, op) => C.nova(jogadores, { rodadas: Number(op && op.rodadas) || 3 }),
+    nova: (jogadores, op) => C.nova(jogadores, { rodadas: Number(op && op.rodadas) || 3, solta: !!(op && op.modo === 'solta') }),
     aplicar: (e, nome, a) => C.aplicar(e, nome, a),
     tick: (e) => C.tick(e),
     sair: (e, nome) => C.sair(e, nome),
@@ -137,7 +138,7 @@
       detalhe: Object.fromEntries(e.fim.ordem.map((n) => [n, (e.fim.placar[n] || 0) + ' pts'])),
     } : null),
     visao: (e) => ({
-      id: e.comeca, rodada: e.rodada, rodadas: e.rodadas, frase: e.frase, falta: e.comeca - Date.now(), fim: !!e.fim,
+      id: e.comeca, rodada: e.rodada, rodadas: e.rodadas, frase: e.frase, solta: !!e.solta, falta: e.comeca - Date.now(), fim: !!e.fim,
       pausa: e.pausaAte != null ? Math.max(0, e.pausaAte - Date.now()) : null, placar: e.placar, ultima: e.ultima,
       js: Object.entries(e.jogadores).map(([nome, p]) => ({ nome, pos: p.pos, fimMs: p.fimMs, bot: !!p.bot })),
     }),
@@ -163,7 +164,7 @@
       campo.addEventListener('keydown', (ev) => ev.stopPropagation());
       campo.addEventListener('input', function () {
         if (!v || Date.now() < inicio || meuFim != null) return;
-        const c = C.conferir(fraseAtual, campo.value);
+        const c = C.conferir(fraseAtual, campo.value, v.solta);
         teclas++;
         if (c.erroEm >= 0 && !erroAtivo) { erros++; erroAtivo = true; api.som('erro'); }
         if (c.erroEm < 0) erroAtivo = false;

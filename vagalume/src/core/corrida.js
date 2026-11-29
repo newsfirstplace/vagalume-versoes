@@ -208,12 +208,28 @@
   }
   const DURACAO = 90000, LARGADA = 3500, PAUSA = 7000, FOLGA_BOTS = 8000;
 
-  // Quantos caracteres do começo estão certos e onde está o primeiro erro (ou -1).
-  function conferir(frase, digitado) {
+  // Quantos caracteres do começo da frase estão certos e onde está o primeiro erro no que foi digitado (ou -1).
+  // solta (modo "sem acento e pontuação", pedido do usuário em 2026-11-29): letras sem acento e sem maiúscula valem,
+  // e a pontuação da frase pode ser pulada (se digitada, também vale).
+  const simples = (ch) => ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const pontuacao = (ch) => /[^\p{L}\p{N}\s]/u.test(ch);
+  function conferir(frase, digitado, solta) {
     const d = String(digitado || '');
-    let certos = 0;
-    while (certos < d.length && certos < frase.length && d[certos] === frase[certos]) certos++;
-    return { certos, erroEm: certos < d.length ? certos : -1, completo: certos === frase.length && d.length === frase.length };
+    if (!solta) {
+      let certos = 0;
+      while (certos < d.length && certos < frase.length && d[certos] === frase[certos]) certos++;
+      return { certos, erroEm: certos < d.length ? certos : -1, completo: certos === frase.length && d.length === frase.length };
+    }
+    let i = 0, j = 0;
+    while (i < frase.length) {
+      if (j < d.length && simples(d[j]) === simples(frase[i])) { i++; j++; continue; }
+      if (pontuacao(frase[i])) { i++; continue; }
+      break;
+    }
+    // Só a pontuação que vem logo depois conta como certa quando ainda não foi digitada (o fim da frase, por exemplo).
+    let certos = i;
+    if (j === d.length) while (certos < frase.length && pontuacao(frase[certos])) certos++;
+    return { certos: j < d.length ? i : certos, erroEm: j < d.length ? j : -1, completo: j === d.length && certos === frase.length };
   }
   // Palavras por minuto: 5 caracteres contam como uma palavra.
   function ppm(caracteres, ms) { return ms > 0 ? Math.round((caracteres / 5) / (ms / 60000)) : 0; }
@@ -223,7 +239,7 @@
   function nova(jogadores, opcoes, agora) {
     const t = agora == null ? Date.now() : agora;
     const rodadas = Math.max(1, Math.min(10, Number(opcoes && opcoes.rodadas) || 1));
-    const e = { rodada: 0, rodadas, placar: {}, bots: {}, usadas: [], historico: [], jogadores: {}, frase: '', comeca: 0, pausaAte: null, limiteBots: null, ultima: null, fim: null };
+    const e = { solta: !!(opcoes && opcoes.solta), rodada: 0, rodadas, placar: {}, bots: {}, usadas: [], historico: [], jogadores: {}, frase: '', comeca: 0, pausaAte: null, limiteBots: null, ultima: null, fim: null };
     for (const p of jogadores) { e.placar[p.nome] = 0; if (p.bot) e.bots[p.nome] = p.bot; }
     proximaRodada(e, t);
     return e;
