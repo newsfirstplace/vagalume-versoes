@@ -855,6 +855,17 @@
   .vl-janela .vl-casa-ola strong {white-space:normal; overflow-wrap:anywhere;}
 }
 
+/* Saudação compacta com piso isométrico e personagem alinhado ao centro. */
+.vl-janela .vl-casa-topo {min-height:0; height:auto; padding:0; gap:12px; border:0; border-radius:0; background:transparent; box-shadow:none;}
+.vl-janela .vl-casa-foto {width:104px; height:110px; flex:none; position:relative; background:transparent; overflow:visible;}
+.vl-janela .vl-casa-foto:not(.sem-foto)::before {display:block; content:''; position:absolute; width:96px; height:42px; left:4px; bottom:0; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2096%2042%22%20shape-rendering%3D%22crispEdges%22%3E%3Cpath%20d%3D%22M2%2019%2048%201%2094%2019v7L48%2041%202%2026Z%22%20fill%3D%22%23191c20%22%2F%3E%3Cpath%20d%3D%22m4%2020%2044%2017v-6L4%2014Z%22%20fill%3D%22%2345494d%22%2F%3E%3Cpath%20d%3D%22m48%2031%2044-17v6L48%2037Z%22%20fill%3D%22%2335393d%22%2F%3E%3Cpath%20d%3D%22M4%2018%2048%202%2092%2018%2048%2034Z%22%20fill%3D%22%238b8e90%22%20stroke%3D%22%2322262b%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M26%2010%2070%2026M26%2026%2070%2010%22%20stroke%3D%22%2364696d%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22m6%2018%2042%2015%2042-15M48%204%208%2018%22%20fill%3D%22none%22%20stroke%3D%22%23a4a6a8%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat; clip-path:none; opacity:1; z-index:0;}
+.vl-janela .vl-casa-foto img {position:absolute; width:auto; height:auto; max-width:104px; max-height:110px; left:50%; bottom:6px; transform:translateX(-50%); margin:0; z-index:1;}
+.vl-janela .vl-casa-ola {gap:6px;}
+.vl-janela .vl-casa-ola strong {font-size:15px;}
+.vl-janela .vl-casa-faixa {background:linear-gradient(90deg,rgba(255,70,85,.16),transparent 80%),var(--superficie); border-color:rgba(255,70,85,.35);}
+.vl-janela .vl-casa-faixa:hover {border-color:#ff4655;}
+@media(max-width:520px){.vl-janela .vl-casa-foto{width:104px;}.vl-janela .vl-casa-ola strong{font-size:13px;}}
+
 `;
 
   let host = null;

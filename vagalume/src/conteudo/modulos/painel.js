@@ -64,7 +64,6 @@
       let barraAbas = null;
       let botao = null;
       let abaAtual = 'casa';
-      let visualAjustes = 'lista';
       let desmontar = null;
       let defAbaMontada = null;
       let posicao = null; // onde a pessoa deixou a janela; vale enquanto a página estiver aberta
@@ -950,9 +949,8 @@
         const campos = [];
         const caixas = new Map();
         const busca = el('input', { type: 'search', id: 'vl-busca-ajustes', class: 'vl-campo vl-busca', placeholder: 'Ex.: amigos, voz, tema, FPS…', 'aria-label': 'Buscar funções e ajustes' });
-        const trocarVisual = el('button', { type: 'button', class: 'vl-visual-ajustes', texto: visualAjustes === 'lista' ? 'Ver cartões' : 'Ver lista' });
         const areaBusca = el('div', { class: 'vl-busca-area' }, [
-          el('div', { class: 'vl-busca-cab' }, [el('label', { class: 'vl-busca-rotulo', for: 'vl-busca-ajustes', texto: 'Buscar funções e ajustes' }), trocarVisual]), busca,
+          el('div', { class: 'vl-busca-cab' }, [el('label', { class: 'vl-busca-rotulo', for: 'vl-busca-ajustes', texto: 'Buscar funções e ajustes' })]), busca,
         ]);
         const vista = el('div', { class: 'vl-vista' });
         const rodape = el('div', { class: 'vl-rodape-ajustes' });
@@ -1027,7 +1025,7 @@
             ajustes.hidden = !abrir;
             cartao.classList.toggle('aberto', abrir);
             expandir.setAttribute('aria-expanded', abrir ? 'true' : 'false');
-            expandir.textContent = abrir ? 'Fechar' : (defs.length ? (visualAjustes === 'lista' ? 'Configurar' : 'Ajustes') : 'Detalhes');
+            expandir.textContent = abrir ? 'Fechar' : (defs.length ? 'Configurar' : 'Detalhes');
           }
           expandir.addEventListener('click', function () { abrirFechar(ajustes.hidden); });
           function dep() { dependencia.hidden = !(PRECISA_CONEXAO.has(m.id) && ligado(m.id) && !ligado('conexao')); }
@@ -1054,47 +1052,25 @@
         }
         function desenharInicio() {
           assunto = null;
-          if (visualAjustes === 'lista') {
-            const blocos = assuntos.map(function (a) {
-              const aberto = assuntoAberto === a.id;
-              const cabecalho = el('button', { type: 'button', class: 'vl-assunto-abertura', 'aria-expanded': String(aberto), 'aria-controls': 'vl-assunto-' + a.id, onclick() { alternarAssunto(a.id); } }, [
-                iconeAssunto(a.id),
-                el('span', { class: 'vl-assunto-info' }, [el('strong', { texto: a.nome }), el('small', { texto: a.desc })]),
-                el('span', { class: 'vl-assunto-lado' }, [el('span', { class: 'vl-assunto-conta', texto: contarAssunto(a) }), el('span', { class: 'vl-assunto-seta', 'aria-hidden': 'true', texto: aberto ? '⌄' : '›' })]),
-              ]);
-              const funcoes = el('div', { class: 'vl-assunto-funcoes', id: 'vl-assunto-' + a.id, hidden: !aberto }, [
-                el('p', { class: 'vl-nota', texto: 'Use o interruptor para ligar. Abra Configurar para mudar as opções.' }),
-                el('div', { class: 'vl-modulos' }, a.modulos.map((mid) => cartaoDoModulo(porId.get(mid), a.modulos.length === 1))),
-              ]);
-              return el('section', { class: 'vl-assunto-secao' + (aberto ? ' aberto' : ''), 'data-assunto': a.id }, [cabecalho, funcoes]);
-            });
-            vista.replaceChildren(
-              el('div', { class: 'vl-inicio-titulo' }, [el('strong', { texto: 'Explore as funções' }), el('span', { texto: 'Abra um assunto e ajuste tudo aqui mesmo.' })]),
-              el('div', { class: 'vl-assuntos-lista' }, blocos),
-            );
-            rodape.hidden = false;
-            return;
-          }
           const blocos = assuntos.map(function (a) {
-            return el('button', { type: 'button', class: 'vl-assunto', onclick() { abrirAssunto(a.id); } }, [
-              el('strong', { texto: a.nome }),
-              el('span', { class: 'vl-assunto-desc', texto: a.desc }),
-              el('span', { class: 'vl-assunto-conta', texto: contarAssunto(a) }),
+            const aberto = assuntoAberto === a.id;
+            const cabecalho = el('button', { type: 'button', class: 'vl-assunto-abertura', 'aria-expanded': String(aberto), 'aria-controls': 'vl-assunto-' + a.id, onclick() { alternarAssunto(a.id); } }, [
+              iconeAssunto(a.id),
+              el('span', { class: 'vl-assunto-info' }, [el('strong', { texto: a.nome }), el('small', { texto: a.desc })]),
+              el('span', { class: 'vl-assunto-lado' }, [el('span', { class: 'vl-assunto-conta', texto: contarAssunto(a) }), el('span', { class: 'vl-assunto-seta', 'aria-hidden': 'true', texto: aberto ? '⌄' : '›' })]),
             ]);
+            const funcoes = el('div', { class: 'vl-assunto-funcoes', id: 'vl-assunto-' + a.id, hidden: !aberto }, [
+              el('p', { class: 'vl-nota', texto: 'Use o interruptor para ligar. Abra Configurar para mudar as opções.' }),
+              el('div', { class: 'vl-modulos' }, a.modulos.map((mid) => cartaoDoModulo(porId.get(mid), a.modulos.length === 1))),
+            ]);
+            return el('section', { class: 'vl-assunto-secao' + (aberto ? ' aberto' : ''), 'data-assunto': a.id }, [cabecalho, funcoes]);
           });
           vista.replaceChildren(
-            el('p', { class: 'vl-nota vl-dica-inicio', texto: 'Escolha um assunto ou use a busca. Ligue cada função no interruptor; abra Ajustes para configurar os detalhes.' }),
-            el('div', { class: 'vl-assuntos' }, blocos),
+            el('div', { class: 'vl-inicio-titulo' }, [el('strong', { texto: 'Explore as funções' }), el('span', { texto: 'Abra um assunto e ajuste tudo aqui mesmo.' })]),
+            el('div', { class: 'vl-assuntos-lista' }, blocos),
           );
           rodape.hidden = false;
         }
-        trocarVisual.addEventListener('click', function () {
-          visualAjustes = visualAjustes === 'lista' ? 'cartoes' : 'lista';
-          trocarVisual.textContent = visualAjustes === 'lista' ? 'Ver cartões' : 'Ver lista';
-          assunto = null;
-          assuntoAberto = null;
-          if (busca.value.trim()) desenharBusca(); else desenharInicio();
-        });
 
         function abrirAssunto(id) {
           const a = assuntos.find((x) => x.id === id);
@@ -1235,12 +1211,10 @@
             try { campos[i].atualizar(); } catch (erro) { /* campo removido */ }
           }
           vista.querySelectorAll('.vl-modulo').forEach(function (c) { if (c.atualizarDependencia) c.atualizarDependencia(); });
-          if (visualAjustes === 'lista') {
-            vista.querySelectorAll('.vl-assunto-secao').forEach(function (secao) {
+          vista.querySelectorAll('.vl-assunto-secao').forEach(function (secao) {
               const a = assuntos.find((x) => x.id === secao.dataset.assunto);
               if (a) secao.querySelector('.vl-assunto-conta').textContent = contarAssunto(a);
-            });
-          } else if (!assunto && !busca.value.trim() && camada.foco() !== busca) desenharInicio();
+          });
         }
         const parar1 = nucleo.ouvir('config', sincronizar);
         const parar2 = nucleo.ouvir('modulo', sincronizar);
@@ -1415,7 +1389,6 @@
             el('span', { class: 'vl-casa-seta', 'aria-hidden': 'true', texto: '›' }),
           ]);
         };
-        const outras = abas.filter((a) => !mais.includes(a.id));
         const buscaCasa = el('input', { type: 'search', class: 'vl-campo', placeholder: 'O que você quer fazer?', 'aria-label': 'Buscar funções no Vagalume' });
         const pesquisa = el('form', { class: 'vl-casa-busca', role: 'search', onsubmit(ev) {
           ev.preventDefault();
@@ -1442,13 +1415,6 @@
             el('span', { class: 'vl-casa-faixa-texto' }, [el('strong', { texto: 'YouTube no Vagalume' }), el('span', { texto: 'Assista sozinho ou junto com o quarto' })]),
             el('span', { class: 'vl-casa-seta', 'aria-hidden': 'true', texto: '›' }),
           ]));
-        }
-        if (outras.length) {
-          filhos.push(el('h3', { class: 'vl-casa-titulo', texto: 'Todas as seções' }));
-          filhos.push(el('div', { class: 'vl-casa-lista' }, outras.map((a) => el('button', { type: 'button', class: 'vl-casa-item', onclick() { selecionar(a.id); } }, [
-            ilustrado('aba:' + a.id, 'vl-casa-ilus pequena', 24, desenharIcone(caminhosAbas[a.id] || caminhosAbas.inicio, 'vl-casa-icone pequena')),
-            el('span', { texto: a.titulo, title: DESCRICAO_ABAS[a.id] || '' }),
-          ]))));
         }
         filhos.push(el('p', { class: 'vl-nota vl-casa-dica', texto: ligados + ' funções ligadas · Alt+V abre o painel' }));
         alvo.append(...filhos);
