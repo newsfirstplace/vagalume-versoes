@@ -147,7 +147,8 @@
   // Peão (12 × 16 pontos, como as peças de jogo do hotel): contorno preto, brilho à esquerda, sombra à direita.
   const PEAO = mapa(['....####....', '...######...', '..########..', '..########..', '..########..', '...######...', '....####....', '....####....', '...######...', '..########..',
     '...######...', '...######...', '..########..', '.##########.', '############', '############']);
-  function spritePeao(p) {
+  const spritePeao = (p) => telaPeao(p).toDataURL();
+  function telaPeao(p) {
     const [cv, x] = tela(14, 20);
     ponto(x, 3, 18, 8, 1, 'rgba(0,0,0,.35)'); ponto(x, 2, 17, 10, 1, 'rgba(0,0,0,.3)');
     contornar(x, PEAO, 1, 1, '#141414');
@@ -161,8 +162,9 @@
       });
     });
     ponto(x, 1 + 4, 1 + 1, 2, 1, '#ffffff'); ponto(x, 1 + 3, 1 + 2, 1, 2, '#ffffff');
-    return cv.toDataURL();
+    return cv;
   }
+  VL.ludoArte = { PAL, peao: (k) => telaPeao(PAL[k]) }; // usado pela capa da lista de jogos
   // Dado de cima (16 × 16 pontos): branco com bisel, contorno preto, pintas pretas (o 1 é vermelho).
   const PINTA = { 1: [3, 3], 2: [7, 3], 3: [11, 3], 4: [3, 7], 5: [7, 7], 6: [11, 7], 7: [3, 11], 8: [7, 11], 9: [11, 11] };
   function spriteFace(n) {

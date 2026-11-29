@@ -303,48 +303,69 @@
       c.fillStyle = '#000'; c.fillRect(bx + 89, by + 6, 20, 18); c.fillStyle = '#ffcc00'; c.fillRect(bx + 91, by + 8, 16, 14);
       c.fillStyle = '#000'; c.textAlign = 'center'; c.fillText('2', bx + 99, by + 15.5);
     },    ludo(c) {
-      fundo(c, 160, 40, 280, ['#5fb4ff', '#2a7fd6', '#0e3c7d']);
-      const p = plano([[100, 20], [220, 20], [300, 172], [20, 172]]);
-      c.fillStyle = 'rgba(0,0,0,.25)'; quad(c, p, .02, .03, 1.03, 1.05); c.fill();
-      quad(c, p, -.02, -.02, 1.02, 1.02, '#d8dbe4');
-      quad(c, p, 0, 0, 1, 1, '#fbfbfd');
-      const n = 15, cel = (x, y, cor) => quad(c, p, x / n, y / n, (x + 1) / n, (y + 1) / n, cor);
-      const bases = [[0, 0, '#e5423b'], [9, 0, '#2fb35a'], [9, 9, '#f7c32a'], [0, 9, '#2f7de1']];
-      for (const [bx, by, cor] of bases) {
-        quad(c, p, bx / n, by / n, (bx + 6) / n, (by + 6) / n, cor);
-        quad(c, p, (bx + 1) / n, (by + 1) / n, (bx + 5) / n, (by + 5) / n, '#fbfbfd');
+      // Ludo no jeito do hotel: o tabuleiro em pixel art visto em isométrico (como o chão de um quarto), com as cores e
+      // os peões do próprio jogo, o dado em cubo e um balão de chat. As etiquetas do cartão ficam no canto de cima.
+      const L = globalThis.VL && globalThis.VL.ludo, A = globalThis.VL && globalThis.VL.ludoArte;
+      const PAL = (A && A.PAL) || [{ base: "#a9d02a", claro: "#d3f05c", escuro: "#6f8f12", linha: "#33450a" }, { base: "#2f86e6", claro: "#72b8ff", escuro: "#1a58a6", linha: "#0b2a55" },
+        { base: "#e6508f", claro: "#ff8fbe", escuro: "#a8285f", linha: "#4f0d2c" }, { base: "#f08a24", claro: "#ffb866", escuro: "#b0590c", linha: "#552a04" }];
+      c.fillStyle = linear(c, 0, 0, 0, BASE_A, ["#1f4f8c", "#08162c"]); c.fillRect(0, 0, BASE_L, BASE_A);
+      c.fillStyle = "rgba(255,255,255,.07)";
+      for (let y = 2; y < BASE_A; y += 6) for (let x = (y / 6) % 2 ? 5 : 2; x < BASE_L; x += 6) c.fillRect(x, y, 1, 1);
+      const a = 9.5, X0 = 160, Y0 = 26, E = 6; // meia largura do ladrilho, canto de cima, espessura da mesa
+      const g = (r, k) => [X0 + (k - r) * a, Y0 + (k + r) * a / 2];
+      const poli = (pts, cor, linha, lw) => { c.beginPath(); pts.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.closePath();
+        if (cor) { c.fillStyle = cor; c.fill(); } if (linha) { c.strokeStyle = linha; c.lineWidth = lw || .8; c.stroke(); } };
+      const area = (r0, k0, r1, k1, cor, linha, lw) => poli([g(r0, k0), g(r0, k1), g(r1, k1), g(r1, k0)], cor, linha, lw);
+      const meio = (r, k) => g(r + .5, k + .5);
+      // sombra e espessura de madeira
+      sombra(c, X0, Y0 + 15 * a / 2 + 10, 15 * a * .95, 15 * a * .3, .45, 6);
+      const [, , fd, fe] = [g(0, 0), g(0, 15), g(15, 15), g(15, 0)], cd = g(0, 15);
+      poli([fe, fd, [fd[0], fd[1] + E], [fe[0], fe[1] + E]], "#8c5a30", "#000", 1.2);
+      poli([fd, cd, [cd[0], cd[1] + E], [fd[0], fd[1] + E]], "#6b4222", "#000", 1.2);
+      area(0, 0, 15, 15, "#9a8f78", "#000", 1.4);
+      if (L) {
+        L.CAMINHO.forEach(([r, k], i) => { const s = L.SAIDA.indexOf(i); area(r, k, r + 1, k + 1, s >= 0 ? PAL[s].base : "#f3efe4", s >= 0 ? PAL[s].linha : "#9a8f78");
+          if (L.SEGURAS.has(i) && s < 0) { const [x, y] = meio(r, k); poli([[x, y - 2], [x + 3, y], [x, y + 2], [x - 3, y]], "#c2b69b"); } });
+        L.RETA.forEach((reta, n) => reta.forEach(([r, k]) => area(r, k, r + 1, k + 1, PAL[n].base, PAL[n].linha)));
+        [[0, 0], [0, 9], [9, 9], [9, 0]].forEach(([r, k], n) => {
+          area(r, k, r + 6, k + 6, PAL[n].base, PAL[n].linha, 1.2);
+          area(r + 1, k + 1, r + 5, k + 5, "#fbf8f0", "#1c1c1c", 1);
+          L.BASE[n].forEach(([br, bk]) => { const [x, y] = meio(br, bk); c.fillStyle = PAL[n].linha; c.beginPath(); c.ellipse(x, y, a * .62, a * .31, 0, 0, Math.PI * 2); c.fill();
+            c.fillStyle = PAL[n].escuro; c.beginPath(); c.ellipse(x, y, a * .5, a * .24, 0, 0, Math.PI * 2); c.fill(); });
+        });
+        const ct = g(7.5, 7.5), [q0, q1, q2, q3] = [g(6, 6), g(6, 9), g(9, 9), g(9, 6)];
+        [[q0, q3, 0], [q0, q1, 1], [q1, q2, 2], [q3, q2, 3]].forEach(([p1, p2, n]) => poli([p1, p2, ct], PAL[n].base, "#1c1c1c", 1));
+        poli([[ct[0], ct[1] - 4], [ct[0] + 6, ct[1]], [ct[0], ct[1] + 4], [ct[0] - 6, ct[1]]], "#fff", "#1c1c1c", 1);
+        // peões do jogo (de pé sobre a casa), do fundo para a frente
+        const peoes = [[L.BASE[0][0], 0], [L.BASE[0][3], 0], [L.BASE[1][1], 1], [L.BASE[2][2], 2], [L.BASE[3][0], 3], [L.BASE[3][1], 3],
+          [L.CAMINHO[5], 0], [L.CAMINHO[18], 1], [L.CAMINHO[29], 2, 6], [L.CAMINHO[44], 3], [L.RETA[1][2], 1]];
+        c.imageSmoothingEnabled = false;
+        peoes.sort((p, q) => p[0][0] + p[0][1] - q[0][0] - q[0][1]).forEach(([[r, k], n, pulo]) => {
+          const [x, y] = meio(r, k);
+          if (pulo) { c.fillStyle = "rgba(0,0,0,.35)"; c.beginPath(); c.ellipse(x, y, 5, 2.5, 0, 0, Math.PI * 2); c.fill(); }
+          if (A) c.drawImage(A.peao(n), Math.round(x - 7), Math.round(y - 17 - (pulo || 0)), 14, 20);
+        });
+        c.imageSmoothingEnabled = true;
       }
-      for (let i = 1; i < 6; i++) { cel(i, 7, '#e5423b'); cel(7, i, '#2fb35a'); cel(14 - i, 7, '#f7c32a'); cel(7, 14 - i, '#2f7de1'); }
-      cel(1, 6, '#e5423b'); cel(8, 1, '#2fb35a'); cel(13, 8, '#f7c32a'); cel(6, 13, '#2f7de1');
-      c.strokeStyle = 'rgba(30,40,60,.25)'; c.lineWidth = .6;
-      for (let i = 0; i <= n; i++) {
-        if (i >= 6 && i <= 9) { let a = p(i / n, 0), b = p(i / n, 1); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); a = p(0, i / n); b = p(1, i / n); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
-        else { for (const [a, b] of [[p(i / n, 6 / n), p(i / n, 9 / n)], [p(6 / n, i / n), p(9 / n, i / n)]]) { c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); } }
-      }
-      const centro = p(.5, .5), tri = [[6, 6, 9, 6, '#2fb35a'], [9, 6, 9, 9, '#f7c32a'], [9, 9, 6, 9, '#2f7de1'], [6, 9, 6, 6, '#e5423b']];
-      for (const [a1, b1, a2, b2, cor] of tri) { const q1 = p(a1 / n, b1 / n), q2 = p(a2 / n, b2 / n); c.fillStyle = cor; c.beginPath(); c.moveTo(q1[0], q1[1]); c.lineTo(q2[0], q2[1]); c.lineTo(centro[0], centro[1]); c.fill(); }
-      const peao = (x, y, cor) => {
-        const [px, py] = p((x + .5) / n, (y + .7) / n), s = p.passo((x + .5) / n, (y + .5) / n, 1 / n) * 1.05;
-        sombra(c, px + s * .2, py, s * .42, s * .14, .4, 2);
-        c.fillStyle = linear(c, px - s * .35, 0, px + s * .35, 0, ['#fff', cor, 'rgba(0,0,0,.6)']);
-        c.beginPath(); c.moveTo(px - s * .34, py); c.lineTo(px - s * .12, py - s * .62); c.lineTo(px + s * .12, py - s * .62); c.lineTo(px + s * .34, py); c.ellipse(px, py, s * .34, s * .12, 0, 0, Math.PI); c.fill();
-        c.fillStyle = cor; c.fillRect(px - s * .34, py - s * .02, s * .68, s * .04);
-        c.fillStyle = radial(c, px - s * .08, py - s * .82, s * .02, s * .24, ['#fff', cor, 'rgba(0,0,0,.55)'], px, py - s * .74); c.beginPath(); c.arc(px, py - s * .74, s * .2, 0, Math.PI * 2); c.fill();
-      };
-      peao(2, 2, '#e5423b'); peao(11, 3, '#2fb35a'); peao(3, 6, '#e5423b'); peao(8, 4, '#2fb35a'); peao(6, 10, '#2f7de1'); peao(12, 11, '#f7c32a'); peao(10, 8, '#f7c32a');
-      // dado
-      const dx = 276, dy = 128, s = 22;
-      sombra(c, dx + 6, dy + s * 1.1, s * 1.3, s * .4, .45, 4);
-      const topo = [[dx, dy - s], [dx + s, dy - s * .5], [dx, dy], [dx - s, dy - s * .5]];
-      const esq = [[dx - s, dy - s * .5], [dx, dy], [dx, dy + s], [dx - s, dy + s * .5]];
-      const dir = [[dx, dy], [dx + s, dy - s * .5], [dx + s, dy + s * .5], [dx, dy + s]];
-      const face = (pts, cor) => { c.fillStyle = cor; c.beginPath(); pts.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.closePath(); c.fill(); c.strokeStyle = 'rgba(0,0,0,.15)'; c.lineWidth = .8; c.stroke(); };
-      face(esq, '#d9dce6'); face(dir, '#b9bdcb'); face(topo, '#ffffff');
-      const ponto = (pts, u, v, cor) => { const [a, b, , d] = pts, x = a[0] + (b[0] - a[0]) * u + (d[0] - a[0]) * v, y = a[1] + (b[1] - a[1]) * u + (d[1] - a[1]) * v; c.fillStyle = cor; c.beginPath(); c.ellipse(x, y, s * .11, s * .07, 0, 0, Math.PI * 2); c.fill(); };
-      ponto(topo, .5, .5, '#e5423b');
-      [[.25, .25], [.75, .75], [.25, .75], [.75, .25]].forEach(([u, v]) => ponto(esq, u, v, '#22252e'));
-      [[.25, .25], [.5, .5], [.75, .75]].forEach(([u, v]) => ponto(dir, u, v, '#22252e'));
-      vinheta(c);
+      // dado em cubo, fora do tabuleiro (frente à direita)
+      const dx = 272, dy = 132, s = 15;
+      const topo = [[dx, dy - s / 2], [dx + s, dy], [dx, dy + s / 2], [dx - s, dy]];
+      sombra(c, dx + 4, dy + s + 6, s * 1.2, s * .35, .45, 3);
+      poli([[dx - s, dy], [dx, dy + s / 2], [dx, dy + s / 2 + s], [dx - s, dy + s]], "#d5dae4", "#000", 1.2);
+      poli([[dx, dy + s / 2], [dx + s, dy], [dx + s, dy + s], [dx, dy + s / 2 + s]], "#a9b1c0", "#000", 1.2);
+      poli(topo, "#ffffff", "#000", 1.2);
+      const pinta = (u, v, cor) => { const x = dx + (u - v) * s, y = dy - s / 2 + (u + v) * s / 2; c.fillStyle = cor; c.fillRect(Math.round(x - 1.5), Math.round(y - 1), 3, 2); };
+      [[.25, .25], [.25, .5], [.25, .75], [.75, .25], [.75, .5], [.75, .75]].forEach(([u, v]) => pinta(u, v, "#1c1f26"));
+      const pf = (pts, u, v) => { const [p, q, , d] = pts, x = p[0] + (q[0] - p[0]) * u + (d[0] - p[0]) * v, y = p[1] + (q[1] - p[1]) * u + (d[1] - p[1]) * v; c.fillStyle = "#1c1f26"; c.fillRect(Math.round(x - 1), Math.round(y - 1), 2, 2); };
+      const esq = [[dx - s, dy], [dx, dy + s / 2], [dx, dy + s / 2 + s], [dx - s, dy + s]], dir = [[dx, dy + s / 2], [dx + s, dy], [dx + s, dy + s], [dx, dy + s / 2 + s]];
+      pf(esq, .5, .5); pf(dir, .3, .3); pf(dir, .7, .7);
+      // balão de chat do Habbo
+      const bx = 204, by = 8, bw = 106, bh = 26;
+      c.fillStyle = "#000"; c.fillRect(bx - 2, by - 2, bw + 4, bh + 4); c.fillStyle = "#fff"; c.fillRect(bx, by, bw, bh); c.fillStyle = "#dadada"; c.fillRect(bx, by + bh - 3, bw, 3);
+      c.fillStyle = "#000"; c.beginPath(); c.moveTo(bx + 30, by + bh + 2); c.lineTo(bx + 38, by + bh + 10); c.lineTo(bx + 46, by + bh + 2); c.fill();
+      c.fillStyle = "#fff"; c.beginPath(); c.moveTo(bx + 33, by + bh); c.lineTo(bx + 38, by + bh + 6); c.lineTo(bx + 43, by + bh); c.fill();
+      if (A) { c.imageSmoothingEnabled = false; c.drawImage(A.peao(2), bx + 4, by + 3, 14, 20); c.imageSmoothingEnabled = true; }
+      c.fillStyle = "#000"; c.font = "700 13px ui-monospace, Consolas, monospace"; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText("TIREI 6!", bx + 24, by + bh / 2 - 1);
     },
     sinuca(c) {
       fundo(c, 160, 10, 300, ['#3c3220', '#15130d', '#060605']);
