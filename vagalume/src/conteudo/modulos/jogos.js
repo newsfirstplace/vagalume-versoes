@@ -439,13 +439,21 @@
     --n-acento: #8fd13c; --n-acento-texto: #10240a; --n-acento-sombra: #3f6b12; --n-texto: #f4f1ea; --n-suave: #bdb6a6; --n-cartao: rgba(0,0,0,.22); --n-cartao-borda: rgba(0,0,0,.55);
     --n-titulo-fonte: 700 18px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-titulo-cor: #fff;
     --n-logo-fonte: 700 42px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-logo-cor: #ffb238; --n-logo-sombra: 3px 0 #000, -3px 0 #000, 0 3px #000, 0 -3px #000, 3px 3px #000, -3px -3px #000, 3px -3px #000, -3px 3px #000, 0 7px 0 rgba(0,0,0,.4);
-    --n-capa: repeating-conic-gradient(#cdbf9e 0 25%, #bcae8c 0 50%) 0 0 / 28px 28px, linear-gradient(135deg, #6b5e45, #3e3628);
+    --n-capa: linear-gradient(90deg, rgba(30,24,14,.55), rgba(30,24,14,.15) 70%), repeating-conic-gradient(#8f7d5c 0 25%, #806f50 0 50%) 0 0 / 28px 28px;
     border: 2px solid #000; border-radius: 10px; box-shadow: 0 0 0 2px #8a8f98, 0 30px 90px rgba(0,0,0,.7); }
   .vl-jg.vl-nativo.tema-corrida .vl-jg-cab { border-bottom: 2px solid #000; }
   .vl-jg.vl-nativo.tema-corrida .vl-jg-cab b { letter-spacing: .5px; text-transform: none; text-shadow: 2px 0 #000, -2px 0 #000, 0 2px #000, 0 -2px #000; }
   .vl-jg.vl-nativo.tema-corrida .vl-jg-botao { font-family: Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; font-size: 16px; border-radius: 6px; }
   .vl-jg.vl-nativo.tema-corrida .vl-jg-botao.forte { border: 2px solid #000; box-shadow: inset 0 -4px 0 rgba(0,0,0,.18), 0 3px 0 #000; text-transform: none; }
   .vl-jg.vl-nativo.tema-corrida .vl-jg-heroi h2 { letter-spacing: 2px; }
+  /* sala de espera mais compacta: capa baixa, logo menor e menos espaço entre os blocos */
+  .vl-jg.vl-nativo.tema-corrida { width: min(calc(860px + var(--jg-chat, 0px)), calc(100vw - 24px)); }
+  .vl-jg.vl-nativo.tema-corrida .vl-jg-sala { gap: 10px; }
+  .vl-jg.vl-nativo.tema-corrida .vl-jg-heroi { min-height: 0; padding: 12px 18px; gap: 14px; }
+  .vl-jg.vl-nativo.tema-corrida .vl-jg-heroi h2 { font-size: 28px; margin: 0 0 6px; }
+  .vl-jg.vl-nativo.tema-corrida .vl-jg-heroi p { margin: 0 0 8px; font-size: 12.5px; }
+  .vl-jg.vl-nativo.tema-corrida .vl-jg-arte { width: 70px; height: 70px; border-radius: 16px; font-size: 44px; }
+  .vl-jg.vl-nativo.tema-corrida .vl-jg-bloco { padding: 12px; gap: 8px; }
   .vl-jg.vl-nativo.tema-corrida .vl-jg-bloco { border: 2px solid #000; box-shadow: inset 0 0 0 2px rgba(255,255,255,.06); }
   /* ZERA!: janela no jeito do hotel (barra azul, fonte de pixel, botões amarelos). */
   .vl-jg.vl-nativo.tema-cartas { --n-fundo: linear-gradient(180deg, #263646 0%, #182430 100%); --n-barra: linear-gradient(180deg, #4a93c4, #2a6690); --n-borda: #0b1118;
@@ -765,7 +773,6 @@
           el('button', { type: 'button', class: 'vl-jg-voltar', title: 'Todos os jogos', 'aria-label': 'Todos os jogos', texto: '‹', onclick: voltarAosJogos }),
           el('span', { class: 'vl-jg-ic', 'aria-hidden': 'true', texto: '♞' + VS }),
           el('b', { class: 'vl-jg-titulo', texto: 'Jogos' }), el('span', { class: 'vl-jg-fase', role: 'status', title: 'Abrir', onclick: alternarMinimizada }), el('span', { class: 'vl-jg-esp' }),
-          chat1 ? chat1.botao : null,
           el('button', { type: 'button', class: 'vl-jg-tam', title: 'Diminuir a janela', 'aria-label': 'Diminuir a janela', texto: '⤡', onclick: alternarTamanho }),
           el('button', { type: 'button', class: 'vl-jg-min', title: 'Minimizar', 'aria-label': 'Minimizar', texto: '−', onclick: alternarMinimizada }),
           el('button', { type: 'button', title: 'Fechar', 'aria-label': 'Fechar', texto: '×', onclick: fechar }),

@@ -151,14 +151,9 @@
   .vl-jg-cartao .vl-jg-mini.corrida, .vl-jg-cartao .vl-jg-mini.pistas, .vl-jg-cartao .vl-jg-mini.ludo, .vl-jg-cartao .vl-jg-mini.sinuca, .vl-jg-cartao .vl-jg-mini.cartas,
   .vl-jg-arte.corrida, .vl-jg-arte.pistas, .vl-jg-arte.ludo, .vl-jg-arte.sinuca, .vl-jg-arte.cartas { position: relative; overflow: hidden; -webkit-text-stroke: 0; }
   .vl-ms-convite-arte { position: relative; overflow: hidden; width: 72px; height: 72px; margin: 0 auto 10px; border-radius: 18px; font-size: 44px; box-shadow: 0 10px 22px rgba(0,0,0,.45); }
-  /* Corrida: teclado com um vagalume correndo */
-  .vl-jg-cartao .vl-jg-mini.corrida, .vl-jg-arte.corrida, .vl-ms-convite-arte.corrida { background: repeating-linear-gradient(0deg, transparent 0 17%, rgba(214,242,74,.13) 17% 19%), linear-gradient(160deg, #2a3346, #10141d); }
-  .vl-ms-arte.corrida .teclas { position: absolute; left: 12%; right: 12%; top: 38%; height: 40%; border-radius: 12% / 20%; background-color: #1b2130;
-    box-shadow: 0 .05em 0 #07090d, inset 0 0 0 .03em rgba(214,242,74,.55);
-    background-image: linear-gradient(#d6f24a, #d6f24a), repeating-linear-gradient(90deg, #e9eef6 0 10%, transparent 10% 13%), repeating-linear-gradient(90deg, #e9eef6 0 10%, transparent 10% 13%);
-    background-size: 44% 15%, 86% 19%, 78% 19%; background-position: 50% 84%, 50% 16%, 46% 48%; background-repeat: no-repeat; }
-  .vl-ms-arte.corrida .rastro { position: absolute; left: 14%; top: 17%; width: 52%; height: 9%; border-radius: 99px; background: linear-gradient(90deg, transparent, rgba(214,242,74,.75)); }
-  .vl-ms-arte.corrida .luz { position: absolute; left: 60%; top: 9%; width: 24%; height: 24%; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fbffd0, #d6f24a 55%, #6f8f10); box-shadow: 0 0 .3em #d6f24a; }
+  /* Corrida: o balão de digitando do jogo, em pixel, sobre o laranja da janela (Habbo retrô) */
+  .vl-jg-cartao .vl-jg-mini.corrida, .vl-jg-arte.corrida, .vl-ms-convite-arte.corrida { background: linear-gradient(180deg, #ffb238, #f08a12 55%, #c96a00); box-shadow: inset 0 0 0 2px #000, inset 0 3px 0 2px rgba(255,255,255,.35); }
+  .vl-ms-arte.corrida .bolha { position: absolute; left: 14%; right: 14%; top: 18%; bottom: 18%; background: var(--b) center / contain no-repeat; image-rendering: pixelated; }
   /* Duelo de Pistas: grade de palavras */
   .vl-jg-cartao .vl-jg-mini.pistas, .vl-jg-arte.pistas, .vl-ms-convite-arte.pistas { background: linear-gradient(160deg, #2b2340, #141824); }
   .vl-ms-arte.pistas { display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: 7%; padding: 15%; }
@@ -254,12 +249,24 @@
   const NOMES_BOT = ['Bot Faísca', 'Bot Lume', 'Bot Brilho', 'Bot Estrela', 'Bot Cometa', 'Bot Neon', 'Bot Pirilampo'];
   // Desenho de cada jogo (cartão da lista de jogos, cabeçalho da sala e convite); escala pelo tamanho da caixa.
   const ARTE = {
-    corrida: () => [el('i', { class: 'teclas' }), el('i', { class: 'rastro' }), el('i', { class: 'luz' })],
+    corrida: () => [el('i', { class: 'bolha', style: '--b:' + bolhaDoJogo() })],
     pistas: () => ['', 'l', '', 'r', 'b', 'l', '', 'r', ''].map((c) => el('i', { class: c || null })),
     ludo: () => [el('i'), el('i'), el('i'), el('i')],
     sinuca: () => ['b0', 'b1', 'b11', 'b8'].map((c) => el('i', { class: c })),
     cartas: () => [el('img', { alt: '', src: VL.cartasArte ? VL.cartasArte.icone() : '', draggable: 'false' })],
   };
+  // Um quadro do balão de digitando do jogo (core/digitando.js) como imagem.
+  let bolhaCache = null;
+  function bolhaDoJogo() {
+    if (bolhaCache != null) return bolhaCache;
+    bolhaCache = 'none';
+    try {
+      const D = VL.digitando, q = D && D.quadros && D.quadros('jogo');
+      const cv = q && document.createElement('canvas');
+      if (cv) { cv.width = D.LARGURA; cv.height = D.ALTURA; cv.getContext('2d').putImageData(new ImageData(q[3], D.LARGURA, D.ALTURA), 0, 0); bolhaCache = 'url(' + cv.toDataURL() + ')'; }
+    } catch (e) { /* sem canvas: fica só o fundo */ }
+    return bolhaCache;
+  }
   function arte(id) {
     if (!ARTE[id]) return document.createTextNode(JOGOS[id] ? JOGOS[id].glifo : '');
     return el('span', { class: 'vl-ms-arte ' + id, 'aria-hidden': 'true' }, ARTE[id]());
@@ -476,7 +483,6 @@
       fase = el('span', { class: 'vl-jg-fase', role: 'status', title: 'Abrir', onclick: alternarMinimizada });
       chat = criarChat({ mandar: falar });
       const cab = el('div', { class: 'vl-jg-cab' }, [voltarBotao, icone, titulo, fase, el('span', { class: 'vl-jg-esp' }),
-        chat.botao,
         el('button', { type: 'button', class: 'vl-jg-tam', title: 'Diminuir a janela', 'aria-label': 'Diminuir a janela', texto: '⤡', onclick: alternarTamanho }),
         el('button', { type: 'button', class: 'vl-jg-min', title: 'Minimizar', 'aria-label': 'Minimizar', texto: '−', onclick: alternarMinimizada }),
         el('button', { type: 'button', title: 'Fechar', 'aria-label': 'Fechar', texto: '×', onclick: sair })]);
@@ -567,7 +573,7 @@
         mesmo(p.nome, mesa.anfitriao) ? el('span', { class: 'vl-ms-tag', texto: 'Anfitrião' }) : null,
         anf && !mesmo(p.nome, eu()) ? el('button', { type: 'button', class: 'vl-jg-botao discreto', 'data-foco': 'tirar-' + p.nome, texto: 'Tirar', onclick() { tirar(p.nome); } }) : null,
       ]));
-      for (let k = 0, vagas = Math.min(3, def.max - mesa.jogadores.length); k < vagas; k++) {
+      for (let k = 0, vagas = Math.min(def.vagasMostradas || 3, def.max - mesa.jogadores.length); k < vagas; k++) {
         lugares.push(el('div', { class: 'vl-jg-linha-pessoa vl-ms-lugar vazio' }, [el('span', { class: 'vl-jg-cabeca', 'aria-hidden': 'true', texto: '+' }), el('span', { class: 'quem' }, [el('b', { texto: 'Lugar livre' })])]));
       }
       if (!mesa.nivelBot && def.bots.length) mesa.nivelBot = def.bots[Math.min(1, def.bots.length - 1)][0];

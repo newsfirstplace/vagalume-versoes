@@ -212,40 +212,46 @@
       vinheta(c);
     },
     corrida(c) {
-      c.fillStyle = linear(c, 0, 0, 0, BASE_A, ['#1a0633', '#06010e']); c.fillRect(0, 0, BASE_L, BASE_A);
-      brilhoDeLuz(c, 70, 40, 120, 'rgba(255,60,170,.3)'); brilhoDeLuz(c, 260, 60, 120, 'rgba(40,220,255,.25)');
-      for (let i = 0; i < 9; i++) { c.fillStyle = 'rgba(80,240,255,' + (.12 + (i % 3) * .06) + ')'; c.fillRect(-10 + (i * 37) % 90, 18 + i * 6, 60 + (i % 4) * 22, 1.2); }
-      const p = plano([[34, 96], [286, 96], [360, 214], [-40, 214]]);
-      quad(c, p, -.02, -.06, 1.02, 1.04, '#120a22');
-      const teclas = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'], acesas = { V: '#ff4fa8', A: '#3ff0ff', G: '#ff4fa8', L: '#3ff0ff', U: '#ff4fa8', M: '#3ff0ff', E: '#ff4fa8' };
-      teclas.forEach((linha, r) => {
-        const v0 = r * .3 + .03, v1 = v0 + .25, recuo = r * .035;
-        for (let k = 0; k < linha.length; k++) {
-          const u0 = recuo + k * .096 + .01, u1 = u0 + .082, cor = acesas[linha[k]];
-          const a = p(u0, v1), b = p(u1, v1), alt = p.passo(u0, v1, .09) * .22;
-          c.fillStyle = cor ? cor : '#1b1430'; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(b[0], b[1] + alt); c.lineTo(a[0], a[1] + alt); c.fill();
-          if (cor) { c.save(); c.shadowColor = cor; c.shadowBlur = 14; }
-          c.fillStyle = cor ? linear(c, 0, p(u0, v0)[1], 0, a[1], ['#fff', cor]) : linear(c, 0, p(u0, v0)[1], 0, a[1], ['#3a2f58', '#251c3c']);
-          quad(c, p, u0, v0, u1, v1); c.fill();
-          if (cor) c.restore();
-          const [tx, ty] = p((u0 + u1) / 2, (v0 + v1) / 2), fs = p.passo((u0 + u1) / 2, (v0 + v1) / 2, .08) * .42;
-          c.fillStyle = cor ? '#1a0633' : 'rgba(220,210,255,.7)'; c.font = '700 ' + fs.toFixed(1) + 'px ' + FONTE; c.textAlign = 'center'; c.textBaseline = 'middle';
-          c.fillText(linha[k], tx, ty);
-        }
+      // Habbo retrô (como a janela do jogo): grafite, contornos pretos, a frase num balão branco, o balão de
+      // digitando do jogo bem grande, teclas em pixel e o piso de tacos com a chegada quadriculada.
+      const bloco = (x, y, w, h, cor, borda) => { c.fillStyle = '#000'; c.fillRect(x - borda, y - borda, w + borda * 2, h + borda * 2); c.fillStyle = cor; c.fillRect(x, y, w, h); };
+      c.fillStyle = linear(c, 0, 0, 0, BASE_A, ['#4b5059', '#2b2f36']); c.fillRect(0, 0, BASE_L, BASE_A);
+      c.fillStyle = 'rgba(255,255,255,.05)';
+      for (let y = 2; y < 118; y += 6) for (let x = (y / 6) % 2 ? 5 : 2; x < BASE_L; x += 6) c.fillRect(x, y, 1, 1);
+      // piso de tacos com a chegada
+      bloco(-4, 128, BASE_L + 8, 52, '#c9b48a', 2);
+      for (let x = -4; x < BASE_L; x += 24) { c.fillStyle = '#b79f72'; c.fillRect(x, 128, 2, 52); c.fillStyle = (x / 24) % 2 ? '#d4c098' : '#c9b48a'; c.fillRect(x + 2, 128, 22, 52); }
+      c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(-4, 128, BASE_L + 8, 3);
+      c.fillStyle = '#000'; c.fillRect(-4, 152, BASE_L + 8, 2);
+      for (let y = 128; y < 180; y += 6) for (let k = 0; k < 3; k++) { c.fillStyle = (Math.floor((y - 128) / 6) + k) % 2 ? '#111' : '#fff'; c.fillRect(282 + k * 6, y, 6, 6); }
+      c.fillStyle = '#000'; c.fillRect(280, 126, 2, 54); c.fillRect(300, 126, 2, 54);
+      // teclas em pixel sobre o piso
+      const teclas = ['V', 'A', 'G', 'A', 'L', 'U', 'M', 'E'];
+      teclas.forEach((t, i) => {
+        const x = 20 + i * 31, y = 138 - (i % 2) * 3, laranja = i === 2 || i === 5;
+        bloco(x, y, 24, 22, '#5c5f65', 2); c.fillStyle = laranja ? '#ffb238' : '#f1ede2'; c.fillRect(x, y, 24, 17);
+        c.fillStyle = laranja ? '#ffd27a' : '#fff'; c.fillRect(x, y, 24, 3);
+        c.fillStyle = '#1d1d1d'; c.font = '700 13px ui-monospace, Consolas, monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, x + 12, y + 9.5);
       });
-      // frase digitada
-      c.fillStyle = 'rgba(10,4,24,.75)'; cantoRedondo(c, 58, 22, 204, 40, 10); c.fill();
-      c.strokeStyle = 'rgba(63,240,255,.55)'; c.lineWidth = 1; c.stroke();
-      c.font = '700 15px ui-monospace, Consolas, monospace'; c.textBaseline = 'middle'; c.textAlign = 'left';
-      c.fillStyle = '#7dffb0'; c.fillText('o vagalume', 72, 42);
-      const w1 = c.measureText('o vagalume').width;
-      c.fillStyle = 'rgba(255,255,255,.35)'; c.fillText(' voa alto', 72 + w1, 42);
-      c.fillStyle = '#3ff0ff'; c.fillRect(72 + w1 + 1, 33, 2, 18);
-      c.fillStyle = '#ff4fa8'; cantoRedondo(c, 214, 14, 56, 18, 9); c.fill();
-      c.fillStyle = '#fff'; c.font = '800 10px ' + FONTE; c.textAlign = 'center'; c.fillText('112 ppm', 242, 23.5);
-      vinheta(c);
-    },
-    cartas(c) {
+      // a frase num balão branco com contorno preto (abaixo das etiquetas do cartão, que ocupam o topo)
+      bloco(26, 56, 196, 40, '#fff', 2);
+      c.fillStyle = '#d9d9d9'; c.fillRect(26, 92, 196, 4);
+      c.fillStyle = '#000'; c.beginPath(); c.moveTo(48, 96); c.lineTo(58, 108); c.lineTo(68, 96); c.fill();
+      c.fillStyle = '#fff'; c.beginPath(); c.moveTo(52, 95); c.lineTo(58, 103); c.lineTo(64, 95); c.fill();
+      c.font = '700 17px ui-monospace, Consolas, monospace'; c.textBaseline = 'middle'; c.textAlign = 'left';
+      c.fillStyle = '#2f8a12'; c.fillText('vagalu', 38, 76);
+      const w1 = c.measureText('vagalu').width;
+      c.fillStyle = '#ffe58a'; c.fillRect(38 + w1, 64, 11, 24);
+      c.fillStyle = '#000'; c.fillRect(38 + w1, 64, 2, 24);
+      c.fillStyle = '#8d8d8d'; c.fillText('me voa', 38 + w1, 76);
+      // o balão de digitando do jogo, ampliado sem borrar
+      const D = globalThis.VL && globalThis.VL.digitando, q = D && D.quadros && D.quadros('jogo');
+      if (q && typeof ImageData !== 'undefined') {
+        const t = document.createElement('canvas'); t.width = D.LARGURA; t.height = D.ALTURA;
+        t.getContext('2d').putImageData(new ImageData(q[3], D.LARGURA, D.ALTURA), 0, 0);
+        c.imageSmoothingEnabled = false; c.drawImage(t, 232, 48, D.LARGURA * 3.5, D.ALTURA * 3.5); c.imageSmoothingEnabled = true;
+      }
+    },    cartas(c) {
       // ZERA!: feltro verde com as cartas em pixel art (as mesmas do jogo).
       c.fillStyle = '#1d6a3d'; c.fillRect(0, 0, BASE_L, BASE_A);
       c.fillStyle = 'rgba(255,255,255,.06)';

@@ -121,6 +121,7 @@
     opcoes: [{ id: 'rodadas', rotulo: 'Rodadas', valores: [['1', '1 rodada'], ['3', '3 rodadas'], ['5', '5 rodadas']], padrao: '3' }],
     bots: [['facil', 'Fácil'], ['medio', 'Médio'], ['dificil', 'Difícil'], ['muitodificil', 'Muito difícil'], ['personalizado', 'Personalizado']],
     maxBots: 1, // os bots digitam todos no mesmo ritmo: um basta
+    vagasMostradas: 1, // sala de espera compacta: um lugar livre à mostra
     botPersonalizado: { id: 'personalizado', min: C.PPM_MIN, max: C.PPM_MAX, padrao: 90 },
     notaBots: 'Um bot basta: todos digitam no mesmo ritmo. Fácil 28, médio 48, difícil 75 e muito difícil 120 ppm; no personalizado você escolhe.',
     nomesBot: ['Bot Faísca'],
