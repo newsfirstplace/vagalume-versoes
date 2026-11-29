@@ -41,6 +41,7 @@
     PEDIR_AMIGOS: 1523,   // MESSENGER_FRIENDS, sem campos (conferido: o jogo respondeu com a lista)
     MENSAGEM_PRIVADA: 3567, // MESSENGER_CHAT: i id do amigo, s texto (conferido)
     PEDIR_VISUAIS: 2742,  // GET_WARDROBE: i 0 (conferido; a resposta vem em ~200 ms)
+    MISSAO: 2228,        // USER_MOTTO: s missão (conferido no cliente do hotel)
     MEUS_DADOS: 357,      // USER_INFO: sem campos (conferido: o servidor responde 2725)
     VESTIR: 2730,         // USER_FIGURE: s gênero, s visual (conferido: o servidor respondeu 3920 e 2429)
     SUSSURRAR: 1543,      // UNIT_CHAT_WHISPER: s "destinatário mensagem", i estilo (lido no cliente)
