@@ -58,7 +58,7 @@
   .vl-jg-cab button:hover { background: rgba(214,242,74,.2); color: #fff; }
   .vl-jg.minimizada .vl-jg-corpo { display: none; }
   /* Quem está numa partida: ícone em cima da cabeça (clique para assistir). */
-  .vl-jg-sobre { pointer-events: auto; position: fixed; z-index: 20; left: 0; top: 0; transform: translate(-50%, calc(-100% + 2px)); width: 30px; height: 30px; padding: 0; display: grid; place-items: center;
+  .vl-jg-sobre { pointer-events: auto; position: fixed; z-index: 20; left: 0; top: 0; transform: translate(-50%, calc(-100% + 16px)); width: 30px; height: 30px; padding: 0; display: grid; place-items: center;
     border-radius: 9px; border: 2px solid #000; background: linear-gradient(180deg, #fff3a6, #ffc400 60%, #e09a00); box-shadow: 0 2px 0 #000, 0 0 14px rgba(255,196,0,.55);
     color: #2b1d00; font: 16px/1 'Segoe UI Emoji', 'Apple Color Emoji', system-ui, sans-serif; cursor: pointer; animation: vl-jg-sobre 1.8s ease-in-out infinite; }
   .vl-jg-sobre::after { content: ''; position: absolute; left: 50%; bottom: -8px; margin-left: -6px; border: 6px solid transparent; border-top-color: #000; border-bottom-width: 0; }
