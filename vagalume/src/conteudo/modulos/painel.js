@@ -1400,28 +1400,39 @@
           el('div', { class: 'vl-casa-ola' }, [
             el('strong', { texto: nome ? 'Olá, ' + nome + '!' : 'Olá!' }),
             el('span', { texto: quarto ? 'Você está em ' + quarto : 'Entre num quarto para usar tudo' }),
-            el('span', { class: 'vl-casa-selo', texto: ligados + ' funções ligadas' }),
           ]),
         ]);
         const contados = Object.entries(uso).filter(([id, n]) => porId.has(id) && n > 0).sort((a, b) => b[1] - a[1]).map(([id]) => id);
-        const mais = [...new Set(contados.concat(PADRAO_MAIS_USADOS).filter((id) => porId.has(id)))].slice(0, 5);
+        const mais = [...new Set(contados.concat(PADRAO_MAIS_USADOS).filter((id) => porId.has(id)))].slice(0, 6);
         const cartao = (id) => {
           const a = porId.get(id);
           return el('button', { type: 'button', class: 'vl-casa-cartao', onclick() { selecionar(id); } }, [
-            ilustrado('aba:' + id, 'vl-casa-ilus', 40, desenharIcone(caminhosAbas[id] || caminhosAbas.inicio, 'vl-casa-icone')),
-            el('strong', { texto: a.titulo }),
-            el('span', { texto: DESCRICAO_ABAS[id] || '' }),
+            ilustrado('aba:' + id, 'vl-casa-ilus', 28, desenharIcone(caminhosAbas[id] || caminhosAbas.inicio, 'vl-casa-icone')),
+            el('span', { class: 'vl-casa-atalho-texto' }, [
+              el('strong', { texto: a.titulo }),
+              el('small', { texto: DESCRICAO_ABAS[id] || '' }),
+            ]),
+            el('span', { class: 'vl-casa-seta', 'aria-hidden': 'true', texto: '›' }),
           ]);
         };
         const outras = abas.filter((a) => !mais.includes(a.id));
+        const buscaCasa = el('input', { type: 'search', class: 'vl-campo', placeholder: 'O que você quer fazer?', 'aria-label': 'Buscar funções no Vagalume' });
+        const pesquisa = el('form', { class: 'vl-casa-busca', role: 'search', onsubmit(ev) {
+          ev.preventDefault();
+          const termo = buscaCasa.value.trim();
+          const raizPainel = alvo.getRootNode();
+          selecionar('inicio');
+          const campo = raizPainel.querySelector('#vl-busca-ajustes');
+          if (campo) {
+            campo.value = termo;
+            campo.dispatchEvent(new Event('input', { bubbles: true }));
+            campo.focus();
+          }
+        } }, [buscaCasa, el('button', { type: 'submit', class: 'vl-botao', texto: 'Buscar' })]);
         const filhos = [
           topo,
-          el('button', { type:'button', class:'vl-botao', texto:'Buscar funções e ajustes', onclick() {
-            const raizPainel = alvo.getRootNode();
-            selecionar('inicio');
-            requestAnimationFrame(() => raizPainel.querySelector('#vl-busca-ajustes')?.focus());
-          } }),
-          el('h3', { class: 'vl-casa-titulo', texto: contados.length ? 'Você mais usa' : 'Para começar' }),
+          pesquisa,
+          el('h3', { class: 'vl-casa-titulo', texto: contados.length ? 'Mais usados' : 'Acesso rápido' }),
           el('div', { class: 'vl-casa-grade' }, mais.map(cartao)),
         ];
         // Atalho para o YouTube (janela do Vagalume), quando estiver disponível.
@@ -1436,10 +1447,10 @@
           filhos.push(el('h3', { class: 'vl-casa-titulo', texto: 'Todas as seções' }));
           filhos.push(el('div', { class: 'vl-casa-lista' }, outras.map((a) => el('button', { type: 'button', class: 'vl-casa-item', onclick() { selecionar(a.id); } }, [
             ilustrado('aba:' + a.id, 'vl-casa-ilus pequena', 24, desenharIcone(caminhosAbas[a.id] || caminhosAbas.inicio, 'vl-casa-icone pequena')),
-            el('span', { texto: [a.titulo, DESCRICAO_ABAS[a.id]].filter(Boolean).join(' · ') }),
+            el('span', { texto: a.titulo, title: DESCRICAO_ABAS[a.id] || '' }),
           ]))));
         }
-        filhos.push(el('p', { class: 'vl-nota vl-casa-dica', texto: 'Procurando uma função? Abra Ajustes e escreva na busca o que você quer fazer.' }));
+        filhos.push(el('p', { class: 'vl-nota vl-casa-dica', texto: ligados + ' funções ligadas · Alt+V abre o painel' }));
         alvo.append(...filhos);
       }
       ctx.aba({ id: 'casa', titulo: 'Início', ordem: -10, montar: montarCasa });

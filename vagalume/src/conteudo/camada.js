@@ -789,6 +789,70 @@
 .vl-tv-janela {background:var(--superficie);border-color:var(--borda);}
 .vl-tv-cabecalho {background:var(--fundo);}
 
+/* Painel: navegação compacta e atalhos em linhas, com a arte do hotel em escala natural. */
+.vl-janela {border:1px solid var(--borda); border-radius:7px; box-shadow:0 2px 0 #090c12,0 12px 32px #0005;}
+.vl-janela .vl-cabecalho {min-height:43px; padding:9px 12px 9px 16px; border-bottom:1px solid var(--borda); background:var(--fundo);}
+.vl-janela .vl-marca {width:7px; height:7px; border-radius:2px; box-shadow:none;}
+.vl-janela .vl-titulo {font-size:13px; letter-spacing:0;}
+.vl-janela .vl-versao {font-size:10px; opacity:.7; padding-left:3px;}
+.vl-janela .vl-fechar {width:24px; height:24px; font-size:16px; border-radius:4px;}
+.vl-janela .vl-abas {width:150px; padding:9px 6px; gap:2px; scrollbar-color:var(--borda) transparent;}
+.vl-janela .vl-aba {min-height:35px; padding:5px 7px; gap:9px; border-left:2px solid transparent; border-radius:3px; font-size:12px; font-weight:400;}
+.vl-janela .vl-aba[aria-selected="true"] {border-left-color:var(--brilho); background:var(--superficie-2); color:var(--texto); font-weight:600;}
+.vl-janela .vl-aba-ilus,.vl-janela .vl-aba-icone {width:24px; height:24px; background:transparent; border:0; box-shadow:none; border-radius:0;}
+.vl-janela .vl-aba-ilus img {max-width:24px; max-height:24px;}
+.vl-janela .vl-corpo {padding:16px; gap:12px; scrollbar-color:var(--borda) transparent;}
+.vl-janela .vl-casa-topo {padding:0 0 14px; gap:13px; border:0; border-bottom:1px solid var(--borda); border-radius:0; background:transparent; box-shadow:none;}
+.vl-janela .vl-casa-foto {width:68px; height:82px; border-radius:4px; background:var(--fundo);}
+.vl-janela .vl-casa-foto img {height:80px;}
+.vl-janela .vl-casa-foto::before {width:58px; height:18px; bottom:4px; opacity:.7;}
+.vl-janela .vl-casa-ola {gap:6px;}
+.vl-janela .vl-casa-ola strong {color:var(--texto); font:700 14px/1.5 Goldfish,Volter,Ubuntu,system-ui;}
+.vl-janela .vl-casa-ola span {font-size:12px;}
+.vl-casa-busca {display:flex; gap:6px; margin:1px 0 3px;}
+.vl-casa-busca .vl-campo {flex:1; min-width:0; height:35px; border-radius:4px; background:var(--fundo); font-size:12px;}
+.vl-casa-busca .vl-botao {flex:none; border-radius:4px; padding:6px 12px; font-size:12px;}
+.vl-janela .vl-casa-titulo {margin:5px 0 -3px; font:600 11px/1.4 Ubuntu,system-ui,sans-serif; text-transform:none; letter-spacing:0; color:var(--suave);}
+.vl-janela .vl-casa-grade {grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px;}
+.vl-janela .vl-casa-cartao {display:flex; flex-direction:row; align-items:center; gap:9px; text-align:left; min-height:70px; padding:10px; border:1px solid var(--borda); border-radius:4px; background:transparent; box-shadow:none; transform:none;}
+.vl-janela .vl-casa-cartao:hover {background:var(--superficie-2); border-color:var(--borda); box-shadow:inset 2px 0 var(--brilho); transform:none;}
+.vl-janela .vl-casa-ilus,.vl-janela .vl-casa-icone {width:28px; height:28px; margin:0; flex:none;}
+.vl-janela .vl-casa-icone svg {width:20px; height:20px;}
+.vl-casa-atalho-texto {display:grid; gap:3px; flex:1; min-width:0;}
+.vl-janela .vl-casa-atalho-texto strong {font:600 12px/1.25 Ubuntu,system-ui,sans-serif; color:var(--texto);}
+.vl-casa-atalho-texto small {color:var(--suave); font-size:10.5px; line-height:1.35;}
+.vl-janela .vl-casa-seta {font:16px/1 system-ui; color:var(--suave); opacity:.7;}
+.vl-janela .vl-casa-faixa {background:var(--fundo); border:1px solid var(--borda); border-radius:4px; padding:10px; margin:2px 0;}
+.vl-janela .vl-casa-faixa strong {font-size:12px;}
+.vl-janela .vl-casa-lista {gap:0 14px;}
+.vl-janela .vl-casa-item {padding:8px 0; gap:8px; border:0; border-bottom:1px solid color-mix(in srgb,var(--borda) 65%,transparent); border-radius:0; background:transparent; font-size:11.5px;}
+.vl-janela .vl-casa-item:hover {color:var(--brilho);}
+.vl-janela .vl-casa-item .vl-ilus {width:20px; height:20px;}
+.vl-janela .vl-casa-item .vl-ilus img {max-width:20px; max-height:20px;}
+.vl-janela .vl-casa-dica {margin:5px 0 0; color:var(--suave); opacity:.75; font-size:10px;}
+.vl-janela .vl-busca-area {margin:-16px -16px 0; padding:14px 16px; background:var(--fundo);}
+.vl-janela .vl-assunto-secao {border-radius:4px; background:transparent;}
+.vl-janela .vl-assunto-info strong {color:var(--texto); font-size:12px;}
+.vl-janela .vl-assunto-abertura {padding:10px; gap:9px;}
+.vl-janela .vl-assunto-ilus {width:28px; height:28px; border:0; background:transparent;}
+.vl-janela .vl-assunto-lado .vl-assunto-conta {font:10px/1.3 Ubuntu,system-ui; color:var(--suave);}
+.vl-janela .vl-assunto-funcoes {padding:8px; background:var(--fundo);}
+.vl-janela .vl-modulo {border-radius:4px; background:var(--superficie);}
+.vl-janela .vl-modulo.aberto {box-shadow:none; border-color:var(--borda);}
+.vl-janela .vl-modulo-ilus {width:26px; height:26px; border:0; background:transparent;}
+.vl-janela .vl-modulo-texto strong {font-size:12px;}
+.vl-janela .vl-modulo-resumo {font-size:11px;}
+.vl-janela .vl-expandir {font-size:11px; border-radius:3px;}
+.vl-janela .vl-ajuste {padding-top:9px; padding-bottom:9px;}
+@media(max-width:520px) {
+  .vl-janela .vl-abas {width:126px;}
+  .vl-janela .vl-corpo {padding:12px;}
+  .vl-janela .vl-casa-grade {grid-template-columns:1fr;}
+  .vl-janela .vl-casa-lista {grid-template-columns:1fr;}
+  .vl-janela .vl-casa-ola strong {font-family:Ubuntu,system-ui; font-size:13px;}
+  .vl-janela .vl-casa-foto {width:50px;}
+}
+
 `;
 
   let host = null;
