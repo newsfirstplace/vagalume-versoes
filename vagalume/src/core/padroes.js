@@ -123,6 +123,8 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'Tela de vitória no meio da janela, com o pódio dos avatares, em todos os jogos (menos Xadrez e Damas): Corrida, Duelo de Pistas, Ludo, Sinuca e Ping-pong.',
+    'Duelo de Pistas repaginado: Time Verde contra Time Vermelho, a pista no balão de chat com a cabeça do mestre, cartas sobre uma mesa de madeira e bonequinhos em pixel art nas cartas abertas.',
     'Duelo de Pistas no jeito do hotel e com bots: dá para testar sozinho (bots mestres ou bots adivinhando), histórico das pistas de cada time, 📌 para marcar palavras, quem abriu cada carta e tempo por vez. Pistas e chat não aceitam as palavras da mesa.',
     'Chat dos jogos: quem está assistindo aparece com a marca Espectador.',
     'Corrida de Digitação no jeito do hotel: tema Habbo retrô (barra laranja, fonte de pixel, frase num balão), os avatares de quem joga andando pela raia com o balão de digitando, bot muito difícil (120 ppm) e personalizado (você escolhe os ppm). Contra bots, basta um.',
@@ -133,7 +135,7 @@
     'Ping-pong, Corrida de Digitação e Ludo com visual novo no estilo do Xadrez nas salas de espera, cada um com as suas cores.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.23' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.24' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

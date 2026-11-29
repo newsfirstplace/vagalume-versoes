@@ -222,25 +222,44 @@
   .vl-ms-convite p { color: #aab5c7; margin: 6px 0 0; font-size: 12px; }
   .vl-ms-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; justify-content: center; }
   .vl-ms-acoes .vl-jg-botao { min-width: 110px; }
-  .vl-ms-res { position: relative; margin-top: 14px; padding: 16px; border-radius: 16px; background: linear-gradient(180deg, rgba(214,242,74,.1), rgba(214,242,74,.02)); border: 1px solid rgba(214,242,74,.3); }
-  .vl-ms-res h3 { margin: 0 0 14px; font-size: 18px; color: #f2ffc0; text-align: center; text-transform: none; letter-spacing: 0; }
-  .vl-ms-podio { display: flex; align-items: flex-end; justify-content: center; gap: 10px; }
-  .vl-ms-degrau { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 128px; min-width: 0; }
-  .vl-ms-degrau .vl-jg-cabeca { width: 40px; height: 40px; }
-  .vl-ms-degrau.p1 .vl-jg-cabeca { width: 48px; height: 48px; box-shadow: 0 0 0 2px #f2d14b, 0 0 16px rgba(242,209,75,.6); }
-  .vl-ms-degrau b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
-  .vl-ms-degrau small { color: #c9d3e2; font-size: 11.5px; }
-  .vl-ms-degrau .bloco { width: 100%; border-radius: 10px 10px 4px 4px; display: grid; place-items: center; font: 900 22px system-ui, sans-serif; color: #241c05; box-shadow: inset 0 2px 0 rgba(255,255,255,.4); }
-  .vl-ms-degrau.p1 .bloco { height: 84px; background: linear-gradient(180deg, #f6e27a, #c99a22); }
-  .vl-ms-degrau.p2 .bloco { height: 60px; background: linear-gradient(180deg, #eef2f7, #a2adbd); }
-  .vl-ms-degrau.p3 .bloco { height: 44px; background: linear-gradient(180deg, #f2bf92, #ad6a36); }
-  .vl-ms-resto { margin: 12px auto 0; max-width: 380px; display: grid; gap: 4px; }
-  .vl-ms-resto div { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 8px; background: rgba(255,255,255,.04); }
-  .vl-ms-resto div span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .vl-ms-resto small { color: #aab5c7; }
-  .vl-ms-vencedores { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-  .vl-ms-vencedores span { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 999px; background: rgba(242,209,75,.12); border: 1px solid rgba(242,209,75,.45); font-weight: 600; }
-  @media (max-width: 640px) { .vl-ms-degrau { width: 96px; } }
+  /* Tela de vitória (todos os jogos, menos Xadrez e Damas): no meio da janela, no jeito do hotel, com o pódio dos avatares. */
+  .vl-jg-corpo.com-fim { position: relative; overflow: hidden !important; }
+  .vl-ms-fim { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; overflow: auto; padding: 14px 0; background: rgba(6,10,18,.55); animation: vl-ms-surge .35s ease-out; }
+  .vl-ms-fim-caixa { position: relative; width: min(680px, calc(100% - 28px)); background: #e9e9e1; color: #111; border: 2px solid #000; border-radius: 8px; box-shadow: 0 8px 0 rgba(0,0,0,.45);
+    text-align: center; font: 18px/1.2 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; animation: vl-ms-balao .4s cubic-bezier(.2,1.4,.4,1); }
+  .vl-ms-fim-caixa > h4 { display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 12px 7px; border-radius: 6px 6px 0 0; border-bottom: 2px solid #000; background: var(--n-barra, linear-gradient(#4a93c4, #2a6690));
+    color: #fff; font: 700 18px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; text-shadow: 0 2px 0 rgba(0,0,0,.4); text-align: left; }
+  .vl-ms-fim-caixa > h4 .ic { font-size: 18px; }
+  .vl-ms-fim h2 { margin: 12px 14px 0; font: 700 32px/1.05 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; color: var(--n-acento, #ffcc00);
+    text-shadow: 2px 0 #000, -2px 0 #000, 0 2px #000, 0 -2px #000, 2px 2px #000, -2px -2px #000, 2px -2px #000, -2px 2px #000, 0 5px 0 rgba(0,0,0,.35); }
+  .vl-ms-fim .sub { margin: 4px 16px 8px; color: #4a5563; font-size: 15px; }
+  .vl-ms-podio { display: flex; align-items: flex-end; justify-content: center; gap: 8px; padding: 0 12px; }
+  .vl-ms-degrau { position: relative; width: 150px; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+  .vl-ms-podio.time .vl-ms-degrau { width: 112px; }
+  .vl-ms-degrau .av { position: relative; width: 96px; height: 162px; overflow: hidden; }
+  .vl-ms-degrau .av img { position: absolute; left: -46px; top: -66px; width: 180px; height: 260px; image-rendering: pixelated; }
+  .vl-ms-degrau .coroa { position: absolute; top: -4px; left: 50%; width: 34px; height: 20px; margin-left: -19px; image-rendering: pixelated; z-index: 1; animation: vl-ms-coroa .8s ease-in-out infinite alternate; }
+  .vl-ms-degrau b { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 17px/1.1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; margin-top: 2px; }
+  .vl-ms-degrau small { display: block; max-width: 100%; min-height: 1.2em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; color: #4a5563; margin: 1px 0 5px; }
+  .vl-ms-degrau.p1 small { color: #8a5d00; font-weight: 700; }
+  .vl-ms-degrau .bloco { width: 100%; display: grid; place-items: center; border: 2px solid #000; border-bottom: 0; border-radius: 5px 5px 0 0; font: 700 26px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; color: #fff;
+    text-shadow: 2px 0 #000, -2px 0 #000, 0 2px #000, 0 -2px #000; box-shadow: inset 0 4px 0 rgba(255,255,255,.45), inset 0 -8px 0 rgba(0,0,0,.18); }
+  .vl-ms-degrau.p1 .bloco { height: 56px; background: #f2c12e; } .vl-ms-degrau.p2 .bloco { height: 40px; background: #c3ccd8; } .vl-ms-degrau.p3 .bloco { height: 28px; background: #cf8a4f; }
+  .vl-ms-chao { height: 8px; margin: 0 12px; background: #8c5a30; border: 2px solid #000; border-radius: 0 0 4px 4px; box-shadow: inset 0 2px 0 #b4773f; }
+  .vl-ms-resto { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 10px 12px 0; }
+  .vl-ms-resto > span { display: flex; align-items: center; gap: 5px; min-width: 0; padding: 2px 8px 2px 2px; border: 2px solid #000; border-radius: 6px; background: #fff; font-size: 14px; white-space: nowrap; }
+  .vl-ms-resto em { font-style: normal; max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+  .vl-ms-resto i { position: relative; flex: none; width: 26px; height: 26px; overflow: hidden; border-radius: 4px; background: #c9d6e2; }
+  .vl-ms-resto i img { position: absolute; left: -33px; top: -41px; width: 90px; height: 130px; image-rendering: pixelated; }
+  .vl-ms-fim-botoes { display: flex; gap: 10px; justify-content: center; align-items: center; margin: 14px 0; }
+  .vl-ms-fim-botoes .vl-jg-nota { color: #4a5563; }
+  .vl-ms-fim-botoes .vl-jg-botao { font-family: Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; font-size: 16px; border: 2px solid #000; border-radius: 6px; box-shadow: inset 0 -4px 0 rgba(0,0,0,.18), 0 3px 0 #000; }
+  .vl-jg .vl-ms-fim-botoes .vl-jg-botao.discreto, .vl-jg.vl-nativo .vl-ms-fim-botoes .vl-jg-botao.discreto { background: linear-gradient(#ffffff, #d6d9de); color: #111 !important; text-shadow: none; }
+  @keyframes vl-ms-surge { from { opacity: 0; } }
+  @keyframes vl-ms-balao { from { transform: scale(.7); opacity: 0; } }
+  @keyframes vl-ms-coroa { to { transform: translateY(-3px); } }
+  @media (max-width: 640px) { .vl-ms-degrau { width: 104px; } }
+  @media (prefers-reduced-motion: reduce) { .vl-ms-fim, .vl-ms-fim-caixa, .vl-ms-degrau .coroa { animation: none; } }
   `;
   const sessaoNova = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
   // Mesa com gente de outro quarto (pedido de 2026-11-27): uma sala de partida no servidor ("9" + 11 dígitos) e o
@@ -250,6 +269,52 @@
   const JOGO_DA_LETRA = Object.fromEntries(Object.entries(LETRA_MESA).map(([j, l]) => [l, j]));
   const CODIGO_MESA = /vl-mesa-([a-z])(9\d{11})([a-f0-9]{16})/;
   const NOMES_BOT = ['Bot Faísca', 'Bot Lume', 'Bot Brilho', 'Bot Estrela', 'Bot Cometa', 'Bot Neon', 'Bot Pirilampo'];
+  // ---------- tela de vitória (mesa e jogos de um contra um, menos Xadrez e Damas) ----------
+  const IMAGER = 'https://imaging.habblet.city/avatarimage?figure=';
+  const VISUAL_PADRAO = 'hd-180-1.ch-210-66.lg-270-82.sh-290-80.hr-100-61';
+  const VISUAIS_BOT = [
+    'hd-180-1.hr-828-61.ch-3030-110.lg-275-110.sh-290-62', 'hd-600-1.hr-515-33.ch-635-70.lg-716-66.sh-735-68',
+    'hd-190-2.hr-115-42.ch-215-82.lg-285-82.sh-305-62', 'hd-180-7.hr-893-45.ch-3030-64.lg-275-64.sh-290-110',
+    'hd-600-2.hr-890-40.ch-660-73.lg-700-62.sh-725-62', 'hd-205-1.hr-165-45.ch-210-66.lg-270-82.sh-290-80',
+    'hd-600-1.hr-515-61.ch-635-82.lg-716-62.sh-735-62', VISUAL_PADRAO,
+  ];
+  const visualDoBot = (nome) => VISUAIS_BOT[[...String(nome)].reduce((a, c) => a + c.charCodeAt(0), 0) % VISUAIS_BOT.length];
+  // Visual de alguém pelo apelido: bot, quem está no quarto ou amigo; senão, o boneco padrão.
+  function figuraDe(nome) {
+    if (/^Bot /.test(String(nome || ''))) return visualDoBot(nome);
+    const v = VL.pessoas && VL.pessoas.visualDe ? VL.pessoas.visualDe(nome) : null;
+    if (v && v.visual) return v.visual;
+    const a = VL.amigos && VL.amigos.lista ? (VL.amigos.lista() || []).find((x) => x && String(x.nome).toLowerCase() === String(nome).toLowerCase()) : null;
+    return (a && a.visual) || VISUAL_PADRAO;
+  }
+  // o: { icone, titulo, sub, eu, ordem (1º, 2º, …), vencedores (time inteiro no degrau de ouro), detalhe(nome), figura(nome), botoes }
+  function vitoria(o) {
+    const igual = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+    const nomeVisto = (n) => (o.eu && igual(n, o.eu) ? 'Você' : n);
+    const fig = o.figura || figuraDe;
+    const emPe = (n, gesto, acenar) => IMAGER + encodeURIComponent(fig(n)) + '&direction=2&head_direction=3&gesture=' + gesto + (acenar ? '&action=wav' : '') + '&size=m';
+    const coroa = VL.cartasArte && VL.cartasArte.coroa ? VL.cartasArte.coroa() : null;
+    const det = (n) => (o.detalhe ? o.detalhe(n) || '' : '');
+    const degrau = (n, pos, gesto) => (n ? el('div', { class: 'vl-ms-degrau p' + pos }, [
+      pos === 1 && coroa ? el('img', { class: 'coroa', alt: '', src: coroa }) : null,
+      el('div', { class: 'av' }, [el('img', { alt: '', draggable: 'false', src: emPe(n, gesto, pos === 1) })]),
+      el('b', { texto: nomeVisto(n) }), el('small', { texto: det(n) }),
+      el('div', { class: 'bloco' }, [el('span', { texto: String(pos) })]),
+    ]) : el('div', { class: 'vl-ms-degrau vazio' }));
+    const ordem = o.ordem || [];
+    const meio = o.vencedores && o.vencedores.length
+      ? [el('div', { class: 'vl-ms-podio time' }, o.vencedores.slice(0, 5).map((n) => degrau(n, 1, 'sml')))]
+      : [el('div', { class: 'vl-ms-podio' }, [degrau(ordem[1], 2, 'std'), degrau(ordem[0], 1, 'sml'), degrau(ordem[2], 3, 'sad')]),
+        ordem.length > 3 ? el('div', { class: 'vl-ms-resto' }, ordem.slice(3).map((n, k) => el('span', null, [
+          el('i', null, [el('img', { alt: '', src: IMAGER + encodeURIComponent(fig(n)) + '&headonly=1&direction=2&head_direction=3' })]),
+          el('b', { texto: (k + 4) + 'º' }), el('em', { texto: nomeVisto(n) }), det(n) ? ' · ' + det(n) : '']))) : null];
+    return el('div', { class: 'vl-ms-fim', role: 'dialog', 'aria-label': 'Fim de partida' }, [el('div', { class: 'vl-ms-fim-caixa' }, [
+      el('h4', null, [el('span', { class: 'ic', 'aria-hidden': 'true', texto: o.icone || '🏆' }), 'Fim de partida']),
+      el('h2', { texto: o.titulo || 'Fim de jogo' }), o.sub ? el('p', { class: 'sub', texto: o.sub }) : null,
+      ...meio, el('div', { class: 'vl-ms-chao' }),
+      el('div', { class: 'vl-ms-fim-botoes' }, o.botoes || []),
+    ])]);
+  }
   // Desenho de cada jogo (cartão da lista de jogos, cabeçalho da sala e convite); escala pelo tamanho da caixa.
   const ARTE = {
     corrida: () => [el('i', { class: 'bolha', style: '--b:' + bolhaDoJogo() })],
@@ -534,17 +599,19 @@
       if (mesa.visao) mesa.tela.atualizar(mesa.visao);
       mostrarFase();
       const fim = mesa.fase === 'fim' && mesa.resultado;
-      const resAntigo = corpo.querySelector('.vl-ms-res');
-      if (resAntigo) resAntigo.remove();
+      // A tela de vitória fica no meio da janela (montada uma vez por fim, para a animação não repetir).
+      const resAntigo = corpo.querySelector(':scope > .vl-ms-fim');
+      if (resAntigo && (!fim || resAntigo.vlFim !== fim)) resAntigo.remove();
+      corpo.classList.toggle('com-fim', !!fim && !def.resultadoProprio);
       if (fim) {
-        if (!def.resultadoProprio) corpo.appendChild(telaResultado(fim));
+        if (!def.resultadoProprio && !corpo.querySelector(':scope > .vl-ms-fim')) { const t = telaResultado(fim); t.vlFim = fim; corpo.scrollTop = 0; corpo.appendChild(t); }
         if (!mesa.festejado && mesa.assistindo) mesa.festejado = true;
         if (!mesa.festejado) {
           mesa.festejado = true;
           const vencedores = fim.vencedores || (fim.ordem || []).slice(0, 1);
           const venci = vencedores.some((n) => mesmo(n, eu()));
           const pos = (fim.ordem || []).findIndex((n) => mesmo(n, eu()));
-          if (op.festa) op.festa(def.resultadoProprio ? null : janela, venci ? 'venceu' : 'perdeu', venci ? 'Vitória!' : pos > 0 && !fim.vencedores ? (pos + 1) + 'º lugar' : 'Fim de jogo', String(fim.texto || ''));
+          if (op.festa) op.festa(null, venci ? 'venceu' : 'perdeu', venci ? 'Vitória!' : pos > 0 && !fim.vencedores ? (pos + 1) + 'º lugar' : 'Fim de jogo', String(fim.texto || ''));
         }
       }
     }
@@ -651,26 +718,19 @@
         ]) : null,
       ])];
     }
+    // Fim da partida: a tela de vitória no meio da janela (como a do ZERA!), com o pódio dos avatares.
     function telaResultado(r) {
-      const ordem = r.ordem || [];
-      const detalhe = (n) => (r.detalhe && r.detalhe[n] ? el('small', { texto: r.detalhe[n] }) : null);
-      const nomeVisto = (n) => n + (mesmo(n, eu()) ? ' (você)' : '');
-      let meio;
-      if (r.vencedores) {
-        meio = el('div', { class: 'vl-ms-vencedores' }, r.vencedores.map((n) => el('span', null, [rosto(n), nomeVisto(n)])));
-      } else {
-        const degrau = (n, pos) => (n ? el('div', { class: 'vl-ms-degrau p' + pos }, [rosto(n), el('b', { texto: nomeVisto(n) }), detalhe(n), el('div', { class: 'bloco', texto: pos + 'º' })]) : null);
-        meio = [el('div', { class: 'vl-ms-podio' }, [degrau(ordem[1], 2), degrau(ordem[0], 1), degrau(ordem[2], 3)]),
-          ordem.length > 3 ? el('div', { class: 'vl-ms-resto' }, ordem.slice(3).map((n, i) => el('div', null, [el('b', { texto: (i + 4) + 'º' }), el('span', { texto: nomeVisto(n) }), detalhe(n)]))) : null];
-      }
-      return el('div', { class: 'vl-ms-res', role: 'status' }, [
-        el('h3', { texto: r.texto || 'Fim de jogo' }),
-      ].concat(meio, [
-        el('div', { class: 'vl-ms-acoes' }, [
-          mesa.souAnfitriao ? el('button', { type: 'button', class: 'vl-jg-botao forte', texto: 'Jogar de novo', onclick: deNovo }) : el('span', { class: 'vl-jg-nota', texto: 'Esperando ' + mesa.anfitriao + '…' }),
-          el('button', { type: 'button', class: 'vl-jg-botao discreto', texto: 'Sair', onclick: sair }),
-        ]),
-      ]));
+      const detalhes = r.detalhe || {};
+      const vencedores = r.vencedores || (r.ordem || []).slice(0, 1);
+      const venci = vencedores.some((n) => mesmo(n, eu()));
+      return vitoria({
+        icone: JOGOS[mesa.jogo].glifo, eu: eu(), ordem: r.ordem || [], vencedores: r.vencedores || null,
+        titulo: r.titulo || (venci ? (r.vencedores ? 'Seu time venceu!' : 'Você venceu!') : vencedores.length === 1 ? vencedores[0] + ' venceu!' : 'Fim de jogo'),
+        sub: r.sub || r.texto || '',
+        detalhe: (n) => detalhes[n] || '',
+        botoes: [mesa.souAnfitriao ? el('button', { type: 'button', class: 'vl-jg-botao forte', texto: 'Jogar de novo', onclick: deNovo }) : el('span', { class: 'vl-jg-nota', texto: 'Esperando ' + mesa.anfitriao + '…' }),
+          el('button', { type: 'button', class: 'vl-jg-botao discreto', texto: 'Sair', onclick: sair })],
+      });
     }
 
     // ---------- anfitrião ----------
@@ -892,5 +952,5 @@
     return { abrir, receber, assistir, sair, mesa: () => mesa };
   }
 
-  VL.mesa = { registrar, iniciar, arte, JOGOS, criarChat, limparFala };
+  VL.mesa = { registrar, iniciar, arte, JOGOS, criarChat, limparFala, vitoria, figuraDe, visualDoBot };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

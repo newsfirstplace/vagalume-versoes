@@ -186,7 +186,7 @@
       }
       // Visual do avatar: quem está no quarto ou é amigo; bots e quem não foi visto usam um boneco pronto.
       function visualDe(nome, bot) {
-        if (bot) return VISUAL_BOT;
+        if (bot) return VL.mesa.visualDoBot ? VL.mesa.visualDoBot(nome) : VISUAL_BOT; // o mesmo boneco da tela de vitória
         const v1 = VL.pessoas && VL.pessoas.visualDe ? VL.pessoas.visualDe(nome) : null;
         if (v1 && v1.visual) return v1.visual;
         const a = VL.amigos && VL.amigos.lista ? (VL.amigos.lista() || []).find((x) => x && String(x.nome).toLowerCase() === String(nome).toLowerCase()) : null;

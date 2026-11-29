@@ -186,7 +186,7 @@
   function tick(e, agora, aleatorio) {
     const t = agora == null ? Date.now() : agora;
     if (e.fim) return false;
-    if (e.tempo && t - e.desde >= e.tempo) { e.log.push('o tempo do ' + (e.vez === 'lima' ? 'Time Lima' : 'Time Rosa') + ' acabou'); trocarVez(e, t); return true; }
+    if (e.tempo && t - e.desde >= e.tempo) { e.log.push('o tempo do ' + (e.vez === 'lima' ? 'Time Verde' : 'Time Vermelho') + ' acabou'); trocarVez(e, t); return true; }
     if (t < (e.botEm || 0)) return false;
     const time = e.vez, mestre = e.mestres[time];
     if (e.fase === 'pista') {

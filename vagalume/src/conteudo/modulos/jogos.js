@@ -833,6 +833,9 @@
           chat1.mostrar(!!partida); // em todas as partidas (contra o bot também: quem assiste pode chegar)
         }
         camada.trocar(corpo, partida ? (partida.jogo === 'pingpong' ? (partida.modo === 'assistir' ? telaPlacarPP() : telaPingPong()) : telaPartida()) : jogo ? telaInicio() : telaHub());
+        const fimPP = !!(partida && partida.jogo === 'pingpong' && partida.fim && partida.modo !== 'assistir');
+        corpo.classList.toggle('com-fim', fimPP);
+        if (fimPP) corpo.scrollTop = 0;
         if (partida && partida.fim && !partida.festejado && !partida.animando) { partida.festejado = true; festejar(partida); }
         mostrarFase();
       }
@@ -1063,7 +1066,23 @@
           const v = p.fim.vencedor;
           fim = v ? (v === p.minhaCor ? 'Você venceu' : p.modo === 'bot' ? 'O bot venceu' : 'Você perdeu') + ' (' + p.fim.motivo + ').' : 'Partida encerrada: ' + p.fim.motivo + '.';
         }
-        return [p.pp.elemento, fim ? el('div', { class: 'vl-jg-estado fim', role: 'status', texto: fim }) : null, el('div', { class: 'vl-jg-acoes vl-pp-acoes' }, acoes)];
+        // Fim: a mesma tela de vitória dos outros jogos, no meio da janela (pódio dos dois com o placar).
+        let vit = null;
+        if (p.fim && VL.mesa && VL.mesa.vitoria) {
+          const st = p.pp.estado(), pts = (st && st.pontos) || {}, v = p.fim.vencedor, outra = p.minhaCor === 'w' ? 'b' : 'w';
+          const corDe = (n) => (n === nomeDe('w') ? 'w' : 'b');
+          const ordem = v ? [nomeDe(v), nomeDe(v === 'w' ? 'b' : 'w')] : [nomeDe(p.minhaCor), nomeDe(outra)];
+          vit = VL.mesa.vitoria({
+            icone: '🏓', eu: eu(), ordem,
+            titulo: !v ? 'Empate' : v === p.minhaCor ? 'Você venceu!' : p.modo === 'bot' ? 'O bot venceu!' : nomeDe(v) + ' venceu!',
+            sub: 'Placar: ' + (pts.w || 0) + ' × ' + (pts.b || 0) + (p.fim.motivo && !/^por /.test(p.fim.motivo) ? ' (' + p.fim.motivo + ')' : ''),
+            detalhe: (n) => (pts[corDe(n)] || 0) + ' pontos',
+            figura: (n) => (p.modo === 'bot' && n === nomeDe(outra) ? VISUAL_BOT_PP : visualDe(n)) || VL.mesa.figuraDe(n),
+            botoes: [el('button', { type: 'button', class: 'vl-jg-botao forte', texto: p.modo === 'bot' ? 'Jogar de novo' : 'Revanche', onclick: revanche }),
+              el('button', { type: 'button', class: 'vl-jg-botao discreto', texto: 'Menu', onclick: sairDaPartida })],
+          });
+        }
+        return [p.pp.elemento, vit || (fim ? el('div', { class: 'vl-jg-estado fim', role: 'status', texto: fim }) : null), el('div', { class: 'vl-jg-acoes vl-pp-acoes' }, acoes)];
       }
       function nomeDe(cor) {
         if (!partida) return '';
