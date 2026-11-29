@@ -24,7 +24,7 @@
   .vl-ld-nome-base { position: absolute; width: calc(var(--c) * 6); height: var(--c); display: grid; place-items: center; padding: 0 6px; box-sizing: border-box; overflow: hidden;
     font: 700 calc(var(--c) * .5)/1 ${FONTE}; color: #fff; white-space: nowrap; text-overflow: ellipsis; text-shadow: 2px 0 #000, -2px 0 #000, 0 2px #000, 0 -2px #000; pointer-events: none; }
   .vl-ld-peao { position: absolute; left: 0; top: 0; width: var(--c); height: var(--c); display: grid; place-items: end center; z-index: 3; pointer-events: none; border: 0; padding: 0; background: none; }
-  .vl-ld-peao i { display: block; width: calc(var(--c) * .875); height: calc(var(--c) * 1.25); margin-bottom: calc(var(--c) * .06); pointer-events: none;
+  .vl-ld-peao i { display: block; width: calc(var(--c) * .875); height: calc(var(--c) * 1.25); margin-bottom: calc(var(--c) * .25); pointer-events: none; /* a base do peão (linhas 14 a 17 do desenho de 20) fica no meio da casa */
     background: var(--img) center bottom / 100% 100% no-repeat; image-rendering: pixelated; }
   .vl-ld-peao.pode { pointer-events: auto; cursor: pointer; z-index: 7; }
   .vl-ld-peao.pode i { animation: vl-ld-pula .36s steps(3) infinite alternate; filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 0 6px #fff); }
@@ -34,7 +34,9 @@
     background: linear-gradient(#34495e, #2a3b4c); box-shadow: inset 0 0 0 2px rgba(255,255,255,.07); }
   .vl-ld-jog.vez { background: linear-gradient(#3e5872, #30465b); box-shadow: inset 0 0 0 2px rgba(255,255,255,.1), 0 0 0 3px var(--cor), 0 0 14px color-mix(in srgb, var(--cor) 55%, transparent); }
   .vl-ld-jog .vl-jg-cabeca { width: 42px; height: 42px; border-radius: 6px; background: var(--cor); box-shadow: 0 0 0 2px #000, inset 0 0 0 2px rgba(255,255,255,.3); font-size: 18px; }
-  .vl-ld-jog .vl-jg-cabeca img { image-rendering: pixelated; transform: translate(-50%, -54%) scale(.95); }
+  /* a cabeça ocupa x 28–65 e y 37–71 da imagem de 90 × 130 (medido no servidor de imagens): desce e vai um pouco
+     para a esquerda até o centro dela bater com o centro do quadrado, e cabe inteira nele */
+  .vl-ld-jog .vl-jg-cabeca img { image-rendering: pixelated; transform: translate(-51.8%, -41%) scale(1.05); }
   .vl-ld-jog .quem { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
   .vl-ld-jog .quem b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 17px/1.1 ${FONTE}; color: #fff; }
   .vl-ld-jog .quem small { font: 15px/1 ${FONTE}; color: #ffe27a; }
