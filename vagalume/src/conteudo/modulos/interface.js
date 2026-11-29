@@ -49,7 +49,7 @@
     // o jogo põe uma borda azul de 2 px em cima de todo título de janela
     P + ' .nitro-card-header { border-top: 0 !important; border-left: 0 !important; border-right: 0 !important; }',
     P + ' .nitro-card-header-text { color: var(--vl-texto) !important; text-shadow: none !important; }',
-    P + ' .menu { background-color: #1a202c !important; border-color: var(--vl-borda) !important; }',
+    P + ' .menu { background-color: var(--vl-f2) !important; border-color: var(--vl-borda) !important; }',
     P + ' .content-area { background-color: var(--vl-f1) !important; color: var(--vl-texto) !important; }',
     P + ' input, ' + P + ' select, ' + P + ' textarea { background-color: var(--vl-f0) !important; color: var(--vl-texto) !important; border-color: var(--vl-borda) !important; }',
     P + ' input::placeholder { color: var(--vl-suave) !important; }',
@@ -125,14 +125,14 @@
     H + '.nitro-room-construction-tool .switch .slider { background-color: var(--vl-f3) !important; background-image: none !important; border: 1px solid var(--vl-borda) !important; border-radius: 999px !important; box-shadow: none !important; }',
     H + '.nitro-room-construction-tool .switch .slider::before { background-color: var(--vl-suave) !important; border-radius: 50% !important; box-shadow: none !important; }',
     H + '.nitro-room-construction-tool .switch input:checked + .slider { background-color: var(--vl-acento) !important; border-color: var(--vl-acento) !important; }',
-    H + '.nitro-room-construction-tool .switch input:checked + .slider::before { background-color: #12161f !important; }',
+    H + '.nitro-room-construction-tool .switch input:checked + .slider::before { background-color: var(--vl-acento-txt) !important; }',
     H + '.nitro-room-construction-tool .reset { filter: grayscale(1) brightness(1.6); opacity: .7; }',
     H + '.nitro-room-construction-tool .reset:hover { filter: none; opacity: 1; }',
     H + '.nitro-room-construction-tool input[type="number"], ' + H + '.nitro-room-construction-tool input[type="text"] { background-color: var(--vl-f0) !important; color: var(--vl-texto) !important; border: 1px solid var(--vl-borda) !important; border-radius: 6px !important; }',
     H + '.nitro-room-construction-tool .btn-secondary { background-color: var(--vl-f3) !important; background-image: none !important; border: 1px solid var(--vl-borda) !important; color: var(--vl-texto) !important; border-radius: 8px !important; text-shadow: none !important; box-shadow: none !important; }',
     H + '.nitro-room-construction-tool .btn-secondary:hover:not(:disabled) { border-color: var(--vl-acento) !important; color: var(--vl-acento) !important; }',
     H + '.nitro-room-construction-tool .btn-secondary:disabled { opacity: .45 !important; }',
-    H + '.nitro-room-construction-tool .tile-button-enabled { background-color: var(--vl-acento) !important; color: #12161f !important; border-color: var(--vl-acento) !important; }',
+    H + '.nitro-room-construction-tool .tile-button-enabled { background-color: var(--vl-acento) !important; color: var(--vl-acento-txt) !important; border-color: var(--vl-acento) !important; }',
     // Listas dos comandos :chooser e :furnichooser (print do usuário em 2026-11-15: fundo branco com o
     // texto já clareado pelo tema). Classes lidas no código do cliente.
     H + '[class*="-chooser-widget"] .content { background-color: var(--vl-f0) !important; color: var(--vl-texto) !important; border-color: var(--vl-borda) !important; }',
@@ -182,8 +182,8 @@
     '@keyframes vl-hv-piscar { 0% { opacity: .35; } 60% { opacity: .95; } 100% { opacity: .6; } }',
     // Textos e botões das novidades no tema.
     VISTA + ' .landing-widgets { position: relative; z-index: 2; }',
-    VISTA + ' .landing-widgets .btn, ' + VISTA + ' .landing-widgets button { background: rgba(18, 22, 31, .85) !important; background-image: none !important; border: 1px solid var(--vl-acento) !important; border-image: none !important; color: var(--vl-acento) !important; border-radius: 8px !important; text-shadow: none !important; box-shadow: 0 0 10px color-mix(in srgb, var(--vl-acento) 18%, transparent) !important; }',
-    VISTA + ' .landing-widgets .btn:hover, ' + VISTA + ' .landing-widgets button:hover { background: var(--vl-acento) !important; color: #12161f !important; }',
+    VISTA + ' .landing-widgets .btn, ' + VISTA + ' .landing-widgets button { background: color-mix(in srgb,var(--vl-f1) 85%,transparent) !important; background-image: none !important; border: 1px solid var(--vl-acento) !important; border-image: none !important; color: var(--vl-acento) !important; border-radius: 8px !important; text-shadow: none !important; box-shadow: 0 0 10px color-mix(in srgb, var(--vl-acento) 18%, transparent) !important; }',
+    VISTA + ' .landing-widgets .btn:hover, ' + VISTA + ' .landing-widgets button:hover { background: var(--vl-acento) !important; color: var(--vl-acento-txt) !important; }',
     '@media (prefers-reduced-motion: reduce) { ' + VISTA + '::before, ' + VISTA + '::after { animation: none !important; } }',
   ];
   // Vagalume: o escuro e mais a cara da extensão — limão como acento, brilho, cantos arredondados.
@@ -215,7 +215,7 @@
     H + '.nitro-quests .quest-campaign.success, ' + H + '.nitro-quests .quest-box.success { background-color: #1f2a16 !important; border-color: var(--vl-acento) !important; }',
     H + '.nitro-quests .quest-campaign-header { background-color: var(--vl-f3) !important; background-image: none !important; border-color: var(--vl-borda) !important; }',
     H + '.nitro-quests .quest-campaign-header.success { background-color: var(--vl-acento) !important; }',
-    H + '.nitro-quests .quest-campaign-header.success, ' + H + '.nitro-quests .quest-campaign-header.success * { color: #12161f !important; text-shadow: none !important; }',
+    H + '.nitro-quests .quest-campaign-header.success, ' + H + '.nitro-quests .quest-campaign-header.success * { color: var(--vl-acento-txt) !important; text-shadow: none !important; }',
     H + '.nitro-quests .quest-campaign *:not(.btn):not(.badge):not(.quest-campaign-header *) { color: var(--vl-texto) !important; text-shadow: none !important; }',
     H + '.nitro-quests .quest-box *:not(.badge) { color: var(--vl-texto) !important; text-shadow: none !important; }',
     // Bate-papo privado: textos sem a sombra que os deixava grossos.
@@ -223,11 +223,11 @@
     H + '.nitro-friends-messenger .nitro-messenger-header-text, ' + H + '.nitro-friends-messenger .messenger-button { font-weight: 600 !important; }',
     // Botão de minimizar das janelas (era um quadrado branco): limão, com o traço desenhado.
     H + '.nitro-card-header-minimize { background-image: none !important; background-color: var(--vl-acento) !important; border-radius: 5px !important; display: grid !important; place-items: center; }',
-    H + '.nitro-card-header-minimize::after { content: ""; width: 55%; height: 2px; border-radius: 1px; background: #12161f; }',
+    H + '.nitro-card-header-minimize::after { content: ""; width: 55%; height: 2px; border-radius: 1px; background: var(--vl-acento-txt); }',
   ];
   const VAGALUME = ESCURO.concat(VISTA_HOTEL, LOJA_E_OUTROS, [
     // Tela de carregamento do jogo (conferida ao vivo em 2026-11-14): fundo, barra e porcentagem no tema.
-    H + 'div:has(> .loading):has(.nitro-loading-bar) { background: radial-gradient(ellipse at 50% 38%, #1c2a12 0%, #12161f 55%, #0a0d13 100%) !important; }',
+    H + 'div:has(> .loading):has(.nitro-loading-bar) { background: radial-gradient(ellipse at 50% 38%, #1c2a12 0%, var(--vl-acento-txt) 55%, #0a0d13 100%) !important; }',
     // No lugar das fotos do centro, a logo do Vagalume (arte do usuário, em core/logo-imagem.js; pedido de 2026-11-15).
     // Estrutura lida no código do cliente: .nitro-loading > .loading > .photo + .overlay(-leet|-hidden).
     // Logo na tela de carregamento, com uma animação leve (pedido do usuário em 2026-11-16): flutua, o
@@ -238,7 +238,7 @@
     '@keyframes vl-logo-reflexo { 0%, 45% { background-position: 130% 0; } 75%, 100% { background-position: -30% 0; } }',
     '@media (prefers-reduced-motion: reduce) { ' + H + '.nitro-loading .loading, ' + H + '.nitro-loading .loading::after { animation: none !important; } }',
     H + '.nitro-loading .loading > * { display: none !important; }',
-    H + '.nitro-loading-bar { border: 1px solid var(--vl-borda) !important; border-radius: 999px !important; overflow: hidden; background: #12161f !important; box-shadow: 0 0 14px color-mix(in srgb, var(--vl-acento) 22%, transparent); }',
+    H + '.nitro-loading-bar { border: 1px solid var(--vl-borda) !important; border-radius: 999px !important; overflow: hidden; background: var(--vl-acento-txt) !important; box-shadow: 0 0 14px color-mix(in srgb, var(--vl-acento) 22%, transparent); }',
     H + '.nitro-loading-bar-inner { background: var(--vl-acento) !important; border-radius: 999px; box-shadow: 0 0 10px color-mix(in srgb, var(--vl-acento) 80%, transparent); }',
     H + '.loading-ellipsis { color: var(--vl-acento) !important; letter-spacing: .06em; }',
     P + ' { border: 1px solid color-mix(in srgb, var(--vl-acento) 28%, transparent) !important; border-radius: 10px !important; box-shadow: 0 12px 32px rgba(0, 0, 0, .55), 0 0 0 1px rgba(0, 0, 0, .4) !important; overflow: hidden; }',
@@ -249,12 +249,12 @@
     P + ' .menu > .active, ' + P + ' .navigator-tab.active { background-color: transparent !important; color: var(--vl-acento) !important; box-shadow: inset 0 -2px 0 var(--vl-acento) !important; }',
     P + ' .layout-grid-item { border-radius: 8px !important; }',
     P + ' .layout-grid-item.active { box-shadow: 0 0 0 1px var(--vl-acento), 0 0 10px color-mix(in srgb, var(--vl-acento) 35%, transparent) !important; }',
-    P + ' .btn { border:2px solid #101318 !important; border-radius:5px !important; box-shadow:0 2px 0 #090a0c; font-family:Goldfish,Volter,Ubuntu,system-ui; }',
-    P + ' .btn:active { transform:translateY(2px); box-shadow:none; }',
+    P + ' .btn { border-radius:4px !important; }',
+    P + ' .btn:active { box-shadow:none; }',
     P + ' .nitro-card-header-text { font-family:Goldfish,Volter,Ubuntu,system-ui; }',
-    P + ' .btn-success { background-color: var(--vl-acento) !important; color: var(--vl-acento-txt) !important; border-color: var(--vl-acento) !important; font-weight: 700; }',
+    P + ' .btn-success { background-color: var(--vl-acento) !important; color: var(--vl-acento-txt) !important; border-color: var(--vl-acento) !important; }',
     P + ' *::-webkit-scrollbar { width: 8px; height: 8px; } ' + P + ' *::-webkit-scrollbar-track { background-color: var(--vl-f0); } ' + P + ' *::-webkit-scrollbar-thumb { background-color: var(--vl-borda); border-radius: 8px; } ' + P + ' *::-webkit-scrollbar-thumb:hover { background-color: var(--vl-acento); }',
-    H + '.nitro-toolbar { background-color: rgba(14, 18, 25, .94) !important; box-shadow: 0 -1px 0 var(--vl-acento), 0 -8px 22px color-mix(in srgb, var(--vl-acento) 12%, transparent) !important; }',
+    H + '.nitro-toolbar { background-color: color-mix(in srgb,var(--vl-f1) 94%,transparent) !important; box-shadow: 0 -1px 0 var(--vl-acento), 0 -8px 22px color-mix(in srgb, var(--vl-acento) 12%, transparent) !important; }',
     H + '.nitro-room-chatinput-component .chatinput-container { border-radius: 6px !important; border: 1px solid color-mix(in srgb, var(--vl-acento) 35%, transparent) !important; box-shadow: 0 4px 16px rgba(0, 0, 0, .45) !important; }',
     H + '.nitro-room-chatinput-component .chatinput-container::before { display: none !important; }',
     // Botões da mídia no campo de chat: escuros no campo branco do jogo, limão no campo escuro do tema.
@@ -265,7 +265,7 @@
     H + '.nitro-infostand { background-color: var(--vl-f1) !important; border: 1px solid color-mix(in srgb, var(--vl-acento) 28%, transparent) !important; border-left: 3px solid var(--vl-acento) !important; border-radius: 10px !important; }',
     H + '[class*=nitro-infostand] .btn-dark { background-color: var(--vl-f2) !important; color: var(--vl-texto) !important; border: 1px solid color-mix(in srgb, var(--vl-acento) 35%, transparent) !important; border-radius: 6px !important; }',
     H + '[class*=nitro-infostand] .btn-dark:hover { background-color: var(--vl-acento) !important; color: var(--vl-acento-txt) !important; }',
-    H + '.nitro-context-menu { background-color: rgba(21, 26, 36, .96) !important; border: 1px solid color-mix(in srgb, var(--vl-acento) 35%, transparent) !important; border-radius: 10px !important; }',
+    H + '.nitro-context-menu { background-color: color-mix(in srgb,var(--vl-f1) 96%,transparent) !important; border: 1px solid color-mix(in srgb, var(--vl-acento) 35%, transparent) !important; border-radius: 10px !important; }',
     H + '.nitro-context-menu .menu-header { background-color: transparent !important; color: var(--vl-acento) !important; border-bottom: 1px solid color-mix(in srgb, var(--vl-acento) 35%, transparent) !important; }',
     H + '.nitro-context-menu > div:hover { color: var(--vl-acento) !important; }',
     H + '.nitro-notification-bubble { border: 1px solid color-mix(in srgb, var(--vl-acento) 25%, transparent) !important; border-radius: 10px !important; }',
@@ -276,13 +276,13 @@
     // Balões do bate-papo: o jogo desenha o fundo branco com border-image (".message-bubble") e a
     // pontinha com uma imagem no ::before do grupo. "messages-group-left" é a própria fala (o jogo
     // põe o próprio avatar ao lado); "right" é a do outro. Cores sólidas, para a pontinha casar.
-    H + '.nitro-friends-messenger .message-bubble { border-image: none !important; border: 1px solid #36425a !important; border-radius: 8px !important; background-color: #232c3c !important; color: var(--vl-texto) !important; box-shadow: 0 2px 6px rgba(0, 0, 0, .35) !important; line-height: 1.35 !important; }',
+    H + '.nitro-friends-messenger .message-bubble { border-image: none !important; border: 1px solid var(--vl-borda) !important; border-radius: 8px !important; background-color: var(--vl-f2) !important; color: var(--vl-texto) !important; box-shadow: 0 2px 6px rgba(0, 0, 0, .35) !important; line-height: 1.35 !important; }',
     H + '.nitro-friends-messenger .message-bubble .text-break { color: var(--vl-texto) !important; }',
     H + '.nitro-friends-messenger .messages-group-left .message-bubble { background-color: var(--vl-f3) !important; border-color: var(--vl-borda) !important; }',
-    H + '.nitro-friends-messenger .messages-group-left .message-bubble .text-break { color: #f1f8d2 !important; }',
+    H + '.nitro-friends-messenger .messages-group-left .message-bubble .text-break { color: var(--vl-texto) !important; }',
     H + '.nitro-friends-messenger .messages-group-left::before, ' + H + '.nitro-friends-messenger .messages-group-right::before { background-image: none !important; width: 0 !important; height: 0 !important; border-top: 5px solid transparent !important; border-bottom: 5px solid transparent !important; }',
     H + '.nitro-friends-messenger .messages-group-left::before { border-right: 6px solid var(--vl-borda) !important; left: -6px !important; }',
-    H + '.nitro-friends-messenger .messages-group-right::before { border-left: 6px solid #36425a !important; right: -6px !important; left: auto !important; }',
+    H + '.nitro-friends-messenger .messages-group-right::before { border-left: 6px solid var(--vl-borda) !important; right: -6px !important; left: auto !important; }',
     H + '.nitro-friends-messenger .message-bubble .username { color: var(--vl-suave) !important; }',
     H + '.nitro-friends-messenger .messages-group-left .message-bubble .username { color: var(--vl-acento) !important; }',
     H + '.nitro-friends-messenger .message-bubble-time { color: var(--vl-suave) !important; font-size: 10px !important; }',
@@ -291,7 +291,7 @@
     H + '.nitro-room-chatinput-component .chatstyles-selector::after { border-top-color: var(--vl-acento); }',
     // Lista de estilos de balão (popover do jogo, lido no código do cliente):
     // .popover.nitro-chat-style-selector-container > .bg-transparent > grade > .bubble-parent-container > .bubble-container > .chat-bubble.bubble-N
-    H + '.nitro-chat-style-selector-container { background-color: rgba(21, 26, 36, .97) !important; background-image: none !important; border-image: none !important; border: 1px solid color-mix(in srgb, var(--vl-acento) 40%, transparent) !important; border-radius: 10px !important; padding: 6px !important; box-shadow: 0 12px 28px rgba(0, 0, 0, .55), 0 0 16px color-mix(in srgb, var(--vl-acento) 14%, transparent) !important; }',
+    H + '.nitro-chat-style-selector-container { background-color: color-mix(in srgb,var(--vl-f1) 97%,transparent) !important; background-image: none !important; border-image: none !important; border: 1px solid color-mix(in srgb, var(--vl-acento) 40%, transparent) !important; border-radius: 10px !important; padding: 6px !important; box-shadow: 0 12px 28px rgba(0, 0, 0, .55), 0 0 16px color-mix(in srgb, var(--vl-acento) 14%, transparent) !important; }',
     H + '.nitro-chat-style-selector-container > *, ' + H + '.nitro-chat-style-selector-container .bg-transparent { background-color: transparent !important; }',
     // Todos os balões à vista, sem rolagem: a janela cresce e a grade vira 6 colunas.
     H + '.nitro-chat-style-selector-container { width: auto !important; max-width: none !important; height: auto !important; max-height: none !important; }',
@@ -321,7 +321,7 @@
     H + '.nitro-right-side .purse-collapse .m-2 > .cursor-pointer:hover { background-color: color-mix(in srgb, var(--vl-acento) 8%, transparent); }',
     H + '.nitro-right-side .purse-collapse .m-2 > .cursor-pointer:hover .text-white { color: var(--vl-acento) !important; }',
     H + '.nitro-right-side .purse-collapse .m-2 .btn-secondary, ' + H + '.nitro-right-side .purse-collapse .m-2 .btn-secondary.w-100 { outline: none !important; background-image: none !important; border-image: none !important; background-color: color-mix(in srgb, var(--vl-acento) 8%, transparent) !important; color: var(--vl-texto) !important; border: 1px solid color-mix(in srgb, var(--vl-acento) 45%, transparent) !important; border-radius: 9px !important; padding: 5px 8px !important; transition: background-color .15s ease, color .15s ease; }',
-    H + '.nitro-right-side .purse-collapse .m-2 .btn-secondary.w-100:hover:not(:disabled), ' + H + '.nitro-right-side .purse-collapse .m-2 .btn-secondary:hover:not(:disabled) { background-color: var(--vl-acento) !important; color: #12161f !important; }',
+    H + '.nitro-right-side .purse-collapse .m-2 .btn-secondary.w-100:hover:not(:disabled), ' + H + '.nitro-right-side .purse-collapse .m-2 .btn-secondary:hover:not(:disabled) { background-color: var(--vl-acento) !important; color: var(--vl-acento-txt) !important; }',
     H + '.nitro-right-side .purse-collapse .btn-secondary:disabled { opacity: .55; }',
   ]);
   // Coluna da direita em vidro (2026-11-20, pedido do usuário): carteira, moedas da temporada e balões
@@ -332,12 +332,12 @@
   const VIDRO = [
     RS + '.nitro-purse-container { background: transparent !important; border: 0 !important; box-shadow: none !important; }',
     RS + '.nitro-purse, ' + RS + '.nitro-purse-seasonal-currency, ' + RS + '.nitro-notification-bubble {'
-      + ' background: linear-gradient(160deg, rgba(38, 48, 66, .62), rgba(14, 18, 25, .48)) !important;'
+      + ' background: color-mix(in srgb,var(--vl-f1) 85%,transparent) !important;'
       + ' -webkit-backdrop-filter: blur(9px) saturate(1.35); backdrop-filter: blur(9px) saturate(1.35);'
       + ' border: 1px solid color-mix(in srgb, var(--vl-acento) 26%, transparent) !important; border-radius: 12px !important;'
-      + ' box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 6px 18px rgba(0, 0, 0, .32) !important; }',
+      + ' color:var(--vl-texto) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 6px 18px rgba(0, 0, 0, .32) !important; }',
     RS + '.nitro-purse { margin-top: 4px !important; }',
-    RS + '.purse-collapse { background: linear-gradient(160deg, rgba(38, 48, 66, .62), rgba(14, 18, 25, .48)) !important; -webkit-backdrop-filter: blur(9px) saturate(1.35); backdrop-filter: blur(9px) saturate(1.35); }',
+    RS + '.purse-collapse { background: color-mix(in srgb,var(--vl-f1) 85%,transparent) !important; -webkit-backdrop-filter: blur(9px) saturate(1.35); backdrop-filter: blur(9px) saturate(1.35); }',
     RS + '.nitro-purse-seasonal-currency { height: auto !important; min-height: 30px; padding: 3px 4px 3px 0 !important; }',
     RS + '.nitro-purse-seasonal-currency .currency-icon { border-radius: 9px !important; border-color: color-mix(in srgb, var(--vl-acento) 35%, transparent) !important; top: 0 !important; height: 26px !important; }',
     RS + '.nitro-purse-seasonal-currency .text-white:not(.currency-amount) { color: var(--vl-acento) !important; }',

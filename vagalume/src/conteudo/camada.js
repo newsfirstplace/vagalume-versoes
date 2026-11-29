@@ -20,8 +20,8 @@
 
   const CSS = `
 .vl-raiz {
-  --fundo: #12161f; --superficie: #1b2230; --superficie-2: #242d3d; --borda: #36435c;
-  --texto: #e8edf5; --suave: #a9b4c7; --brilho: #d6f24a; --brilho-forte: #e9ff7a;
+  --fundo: var(--vl-f0, #12161f); --superficie: var(--vl-f1, #1b2230); --superficie-2: var(--vl-f2, #242d3d); --borda: var(--vl-borda, #36435c);
+  --texto: var(--vl-texto, #e8edf5); --suave: var(--vl-suave, #a9b4c7); --brilho: var(--vl-acento, #d6f24a); --brilho-forte: var(--vl-acento, #e9ff7a);
   --erro: #ffa0a0; --ok: #9be8ad;
   --mono: ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
   position: absolute; inset: 0; overflow: hidden; pointer-events: none;
@@ -743,7 +743,7 @@
 .vl-janela .vl-casa-foto { position:relative; width:120px; height:144px; background:var(--fundo); border-radius:4px; }
 .vl-casa-foto img { height:128px; margin:0; object-fit:contain; align-self:center; }
 .vl-casa-foto:not(.sem-foto)::before { content:''; position:absolute; bottom:10px; width:92px; height:30px; background:#63763b; clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%); }
-.vl-janela .vl-casa-ola strong,.vl-janela h3,.vl-janela .vl-casa-cartao strong { font-family:Goldfish,Volter,Ubuntu,system-ui; }
+.vl-janela .vl-casa-ola strong { font-family:Goldfish,Volter,Ubuntu,system-ui; font-size:16px; }
 .vl-janela .vl-interruptor,.vl-janela .vl-interruptor::after { border-radius:3px; }
 .vl-casa-foto.sem-foto { place-items: center; }
 .vl-casa-foto.sem-foto::after { content: ""; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f4ffc2, #d6f24a 45%, #8fb11a); box-shadow: 0 0 14px rgba(214, 242, 74, .7); }
@@ -775,6 +775,20 @@
 .vl-casa-item:hover, .vl-casa-item:focus-visible { border-color: rgba(214, 242, 74, .6); outline: none; }
 .vl-casa-dica { margin-top: 12px; }
 
+/* Contornos leves, com os títulos legíveis no tamanho original do painel. */
+.vl-janela {border:1px solid var(--borda); border-radius:8px; box-shadow:0 3px 0 #080b10,0 12px 28px #0007;}
+.vl-janela .vl-casa-topo {border:1px solid var(--borda); border-radius:6px; box-shadow:none; padding:10px; gap:12px;}
+.vl-janela .vl-casa-foto {width:90px; height:112px; background:var(--fundo);}
+.vl-casa-foto img {height:110px; width:auto;}
+.vl-casa-foto:not(.sem-foto)::before {background:color-mix(in srgb,var(--brilho) 35%,var(--superficie-2)); width:72px; height:24px; bottom:7px;}
+.vl-janela .vl-casa-cartao {border:1px solid var(--borda); border-radius:6px; box-shadow:0 2px 0 #0004; background:var(--superficie-2); min-height:98px; padding:10px 7px;}
+.vl-janela .vl-casa-cartao strong {font:600 12px/1.3 Ubuntu,system-ui,sans-serif;}
+.vl-janela .vl-casa-cartao:hover {transform:translateY(-1px); border-color:var(--brilho); box-shadow:0 2px 0 #0005;}
+.vl-janela .vl-casa-titulo {font:600 11px/1.4 Ubuntu,system-ui,sans-serif; letter-spacing:.04em;}
+.vl-janela .vl-titulo {font:700 14px/1.3 Goldfish,Volter,Ubuntu,system-ui;}
+.vl-tv-janela {background:var(--superficie);border-color:var(--borda);}
+.vl-tv-cabecalho {background:var(--fundo);}
+
 `;
 
   let host = null;
@@ -786,6 +800,29 @@
   const dialogosAbertos = new Set(); // funções que fecham os diálogos em aberto
 
   // Cria um elemento. Textos entram por textContent; atributos desconhecidos viram setAttribute.
+  // Cores de interface seguem a paleta herdada da página, inclusive em diálogos e mídia.
+  function tematizarCss(css) {
+    const cores = {
+      '#d6f24a':'var(--brilho, var(--vl-acento,#d6f24a))',
+      '#e9ff7a':'var(--brilho-forte, var(--vl-acento,#e9ff7a))',
+      '#12161f':'var(--fundo, var(--vl-f0,#12161f))',
+      '#10141c':'var(--fundo, var(--vl-f0,#10141c))',
+      '#1b2230':'var(--superficie, var(--vl-f1,#1b2230))',
+      '#1d2431':'var(--superficie, var(--vl-f1,#1d2431))',
+      '#232c3c':'var(--superficie-2, var(--vl-f2,#232c3c))',
+      '#36425a':'var(--borda, var(--vl-borda,#36425a))',
+      '#1d2534':'var(--superficie-2, var(--vl-f2,#1d2534))',
+      '#141a25':'var(--superficie, var(--vl-f1,#141a25))',
+      '#1f2a1c':'var(--superficie, var(--vl-f1,#1f2a1c))',
+      '#1b2330':'var(--superficie, var(--vl-f1,#1b2330))',
+      '#36435c':'var(--borda, var(--vl-borda,#36435c))',
+      '#2b3520':'color-mix(in srgb,var(--brilho,var(--vl-acento,#d6f24a)) 12%,var(--superficie,var(--vl-f1,#1b2230)))',
+      '#5d7222':'var(--borda,var(--vl-borda,#5d7222))',
+    };
+    return String(css).replace(/(--[\w-]+\s*:[^;{}]+;)|#[0-9a-f]{6}|rgba\(214,\s*242,\s*74,\s*([.\d]+)\)/gi, (valor, declaracao, alfa) =>
+      declaracao ? valor : alfa === undefined ? (cores[valor.toLowerCase()] || valor) :
+        'color-mix(in srgb, var(--brilho,var(--vl-acento,#d6f24a)) ' + Number(alfa)*100 + '%, transparent)');
+  }
   function el(tag, props, filhos) {
     const no = document.createElement(tag);
     if (props) {
@@ -793,7 +830,7 @@
         const valor = props[chave];
         if (valor == null || valor === false) continue;
         if (chave === 'class') no.className = valor;
-        else if (chave === 'texto') no.textContent = String(valor);
+        else if (chave === 'texto') no.textContent = tag === 'style' ? tematizarCss(valor) : String(valor);
         else if (chave === 'style') no.style.cssText = valor;
         else if (chave === 'dataset') Object.assign(no.dataset, valor);
         else if (chave === 'value' || chave === 'checked' || chave === 'disabled') no[chave] = valor;
@@ -822,7 +859,7 @@
       host.style.cssText = ESTILO_HOST;
       sombra = host.attachShadow({ mode: 'closed' });
       const estilo = document.createElement('style');
-      estilo.textContent = CSS + ((VL.conexoesPerfil && VL.conexoesPerfil.CSS_ICONE) || '');
+      estilo.textContent = tematizarCss(CSS) + ((VL.conexoesPerfil && VL.conexoesPerfil.CSS_ICONE) || '');
       avisosEl = el('div', { class: 'vl-avisos', role: 'status', 'aria-live': 'polite' });
       raizEl = el('div', { class: 'vl-raiz' }, [avisosEl]);
       sombra.append(estilo, raizEl);
@@ -1007,7 +1044,7 @@
       no.setAttribute('data-vagalume', marca);
       (document.head || document.documentElement).appendChild(no);
     }
-    no.textContent = String(css || '');
+    no.textContent = tematizarCss(css || '');
     return function () { no.remove(); };
   }
 
