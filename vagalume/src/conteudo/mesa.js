@@ -205,8 +205,12 @@
   .vl-ms-lugar.bot .quem small::before { background: #9b8cff; }
   .vl-ms-tag { font-size: 10.5px; padding: 2px 8px; border-radius: 999px; background: rgba(214,242,74,.14); color: #e9ffa0; border: 1px solid rgba(214,242,74,.3); white-space: nowrap; }
   .vl-ms-bots { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.07); }
-  .vl-ms-bots-linha { display: flex; gap: 8px; align-items: center; }
-  .vl-ms-bots-linha .vl-jg-seg { flex: 1; }
+  .vl-ms-bots-linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .vl-ms-ppm { display: flex; align-items: center; gap: 6px; }
+  .vl-ms-ppm input { width: 64px; padding: 7px 8px; border-radius: 8px; border: 1px solid var(--n-cartao-borda, rgba(255,255,255,.2)); background: rgba(0,0,0,.3); color: inherit; font: 700 15px/1 system-ui, sans-serif; text-align: center; }
+  .vl-ms-ppm .vl-jg-botao { min-width: 34px; padding: 7px 0; }
+  .vl-ms-bots-linha .vl-jg-seg { flex: 1 1 100%; grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
+  .vl-ms-bots-linha > .vl-jg-botao:last-child { margin-left: auto; }
   .vl-jg-seg button:disabled { cursor: default; opacity: .55; }
   .vl-jg-seg button[aria-pressed="true"]:disabled { opacity: .8; }
   .vl-ms-espera { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; background: rgba(214,242,74,.06); border: 1px solid rgba(214,242,74,.2); color: #e9ffa0; }
@@ -542,7 +546,21 @@
       const cheio = mesa.jogadores.length >= def.max;
       const humanos = mesa.jogadores.filter((p) => !p.bot).length;
       const pode = mesa.jogadores.length >= def.min && humanos >= (def.minPessoas || 0);
-      const nivelRotulo = (id) => (def.bots.length > 1 ? 'Bot ' + String((def.bots.find(([b]) => b === id) || [, ''])[1]).toLowerCase() : 'Bot');
+      const nivelRotulo = (id) => (/^p:\d+$/.test(String(id)) ? 'Bot ' + String(id).slice(2) + ' ppm' : def.bots.length > 1 ? 'Bot ' + String((def.bots.find(([b]) => b === id) || [, ''])[1]).toLowerCase() : 'Bot');
+      const bots = mesa.jogadores.filter((p) => p.bot);
+      const limiteBots = def.maxBots || Infinity;
+      const pers = def.botPersonalizado; // { id, min, max, padrao }: o anfitrião escolhe quantos ppm o bot faz
+      if (pers && mesa.ppmBot == null) mesa.ppmBot = pers.padrao;
+      // Com um bot só (Corrida), trocar o nível troca o do bot que já está na mesa.
+      const trocarNivel = () => { if (limiteBots === 1 && bots.length) { bots[0].bot = nivelDoBot(def); avisarSala(); } else desenhar(); };
+      const ppmCampo = pers && mesa.nivelBot === pers.id ? el('div', { class: 'vl-ms-ppm', role: 'group', 'aria-label': 'Palavras por minuto do bot' }, [
+        el('button', { type: 'button', class: 'vl-jg-botao discreto', 'data-foco': 'ppm-menos', 'aria-label': 'Menos 5 ppm', texto: '−', onclick() { mesa.ppmBot = Math.max(pers.min, mesa.ppmBot - 5); trocarNivel(); } }),
+        el('input', { type: 'number', min: String(pers.min), max: String(pers.max), step: '1', value: String(mesa.ppmBot), 'data-foco': 'ppm-campo', 'aria-label': 'Palavras por minuto',
+          onchange(ev) { const n = Math.round(Number(ev.target.value)); mesa.ppmBot = Math.max(pers.min, Math.min(pers.max, Number.isFinite(n) ? n : pers.padrao)); trocarNivel(); },
+          onkeydown(ev) { ev.stopPropagation(); } }),
+        el('span', { texto: 'ppm' }),
+        el('button', { type: 'button', class: 'vl-jg-botao discreto', 'data-foco': 'ppm-mais', 'aria-label': 'Mais 5 ppm', texto: '+', onclick() { mesa.ppmBot = Math.min(pers.max, mesa.ppmBot + 5); trocarNivel(); } }),
+      ]) : null;
       const lugares = mesa.jogadores.map((p) => el('div', { class: 'vl-jg-linha-pessoa vl-ms-lugar' + (p.bot ? ' bot' : '') }, [
         rosto(p.nome),
         el('span', { class: 'quem' }, [el('b', { texto: p.nome + (mesmo(p.nome, eu()) ? ' (você)' : '') }), el('small', { texto: p.bot ? nivelRotulo(p.bot) : mesmo(p.nome, mesa.anfitriao) ? 'Abriu a mesa' : 'Na mesa' })]),
@@ -559,9 +577,11 @@
         anf && def.bots.length ? el('div', { class: 'vl-ms-bots' }, [
           el('span', { class: 'vl-jg-rotulo', texto: 'Adicionar bot' }),
           el('div', { class: 'vl-ms-bots-linha' }, [
-            def.bots.length > 1 ? seg('Nível do bot', def.bots, mesa.nivelBot, (id) => { mesa.nivelBot = id; desenhar(); }) : null,
-            el('button', { type: 'button', class: 'vl-jg-botao', 'data-foco': 'mais-bot', disabled: cheio, onclick() { botNovo(mesa.nivelBot); } }, [el('span', { texto: '+ 🤖 Bot' })]),
+            def.bots.length > 1 ? seg('Nível do bot', def.bots, mesa.nivelBot, (id) => { mesa.nivelBot = id; trocarNivel(); }) : null,
+            ppmCampo,
+            el('button', { type: 'button', class: 'vl-jg-botao', 'data-foco': 'mais-bot', disabled: cheio || bots.length >= limiteBots, onclick() { botNovo(); } }, [el('span', { texto: '+ 🤖 Bot' })]),
           ]),
+          def.notaBots ? el('p', { class: 'vl-jg-nota', texto: def.notaBots }) : null,
         ]) : null,
       ]);
       let blocoLado;
@@ -667,12 +687,18 @@
       const m = mesa;
       setTimeout(function () { if (mesa === m && m.chamados) { m.chamados.delete(chave); desenhar(); } }, 60000);
     }
-    function botNovo(nivel) {
+    // Nível guardado no bot: o escolhido, ou 'p:N' quando é o personalizado (N palavras por minuto).
+    function nivelDoBot(def) {
+      const nivel = mesa.nivelBot, pers = def.botPersonalizado;
+      if (pers && nivel === pers.id) return 'p:' + Math.max(pers.min, Math.min(pers.max, Math.round(Number(mesa.ppmBot) || pers.padrao)));
+      return def.bots.some(([id]) => id === nivel) ? nivel : (def.bots[0] || [])[0];
+    }
+    function botNovo() {
       const def = JOGOS[mesa.jogo];
-      if (mesa.jogadores.length >= def.max) return;
+      if (mesa.jogadores.length >= def.max || mesa.jogadores.filter((p) => p.bot).length >= (def.maxBots || Infinity)) return;
       const usados = new Set(mesa.jogadores.map((p) => p.nome));
       const nome = (def.nomesBot || NOMES_BOT).find((n) => !usados.has(n)) || ('Bot ' + mesa.jogadores.length);
-      mesa.jogadores.push({ nome, bot: def.bots.some(([id]) => id === nivel) ? nivel : (def.bots[0] || [])[0] });
+      mesa.jogadores.push({ nome, bot: nivelDoBot(def) });
       avisarSala();
     }
     function tirar(nome) {

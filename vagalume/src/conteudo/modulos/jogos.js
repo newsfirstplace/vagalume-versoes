@@ -340,8 +340,6 @@
   .vl-jg.vl-nativo .vl-sn-modo { background: var(--n-acento); color: var(--n-acento-texto); }
   .vl-jg.vl-nativo .vl-sn-jog.vez, .vl-jg.vl-nativo .vl-ld-jog.vez { border-color: var(--n-acento); box-shadow: 0 0 0 1px var(--n-acento), 0 0 18px color-mix(in srgb, var(--n-acento) 35%, transparent); }
   .vl-jg.vl-nativo .vl-sn-baixo b, .vl-jg.vl-nativo .vl-ld-msg b, .vl-jg.vl-nativo .vl-vc-msg b { color: var(--n-acento); }
-  .vl-jg.vl-nativo .vl-cr-rodada { background: color-mix(in srgb, var(--n-acento) 18%, transparent); border-color: color-mix(in srgb, var(--n-acento) 50%, transparent); color: var(--n-texto); }
-  .vl-jg.vl-nativo .vl-cr-meu b { color: var(--n-acento); text-shadow: 0 0 12px color-mix(in srgb, var(--n-acento) 50%, transparent); }
   .vl-jg.vl-nativo .vl-pp-pontos { color: var(--n-acento); text-shadow: 0 0 12px color-mix(in srgb, var(--n-acento) 60%, transparent); font-family: ui-monospace, Consolas, monospace; }
   .vl-jg.vl-nativo .vl-pp-estado { color: var(--n-texto); }
   /* Ping-pong por dentro no jeito do hotel (como o ZERA!): fonte de pixel, painéis com borda preta, botões claros. */
@@ -436,15 +434,19 @@
     --n-acento: #ff9d45; --n-acento-texto: #2b1300; --n-acento-sombra: #a5541a; --n-texto: #eaf1fb; --n-suave: #9fb3cc; --n-cartao: rgba(0,0,0,.28); --n-cartao-borda: rgba(255,157,69,.22);
     --n-titulo-fonte: italic 900 16px/1 system-ui, sans-serif; --n-titulo-cor: #ffd2a6; --n-logo-fonte: italic 900 46px/1 system-ui, sans-serif; --n-logo-cor: #ffe8d2; --n-logo-sombra: 0 2px 0 #8c4413, 0 0 24px rgba(255,157,69,.35);
     --n-capa: radial-gradient(circle at 85% 30%, rgba(255,157,69,.25), transparent 50%), repeating-linear-gradient(100deg, rgba(255,255,255,.025) 0 2px, transparent 2px 9px), linear-gradient(135deg, #1e4372, #0c1d36); }
-  /* Corrida de Digitação: neon (rosa e ciano sobre violeta), no jeito do Xadrez. */
-  .vl-jg.vl-nativo.tema-corrida { --n-fundo: radial-gradient(ellipse at 50% 0%, #34195c 0%, #180c2e 55%, #0a0514 100%); --n-barra: linear-gradient(180deg, #38205e, #190d30); --n-borda: #4d2f78;
-    --n-acento: #ff5cb0; --n-acento-texto: #2b0518; --n-acento-sombra: #9c2266; --n-texto: #f4ecff; --n-suave: #b6a6d3; --n-cartao: rgba(0,0,0,.28); --n-cartao-borda: rgba(95,246,255,.2);
-    --n-titulo-fonte: italic 900 16px/1 system-ui, sans-serif; --n-titulo-cor: #a9f8ff; --n-logo-fonte: italic 900 40px/1 system-ui, sans-serif; --n-logo-cor: #c9fbff; --n-logo-sombra: 0 2px 0 #7a1d5c, 0 0 24px rgba(95,246,255,.35);
-    --n-capa: radial-gradient(circle at 85% 30%, rgba(255,92,176,.25), transparent 50%), repeating-linear-gradient(90deg, rgba(95,246,255,.05) 0 1px, transparent 1px 40px), repeating-linear-gradient(100deg, rgba(255,255,255,.025) 0 2px, transparent 2px 9px), linear-gradient(135deg, #2e1652, #140a28); }
-  .vl-jg.vl-nativo.tema-corrida .vl-cr-frase { background: rgba(10,4,24,.85); border-color: rgba(95,246,255,.4); box-shadow: inset 0 0 26px rgba(255,62,165,.18), 0 0 18px rgba(95,246,255,.12); }
-  .vl-jg.vl-nativo.tema-corrida .vl-cr-frase .ok { color: #5ff6ff; text-shadow: 0 0 6px rgba(95,246,255,.6); }
-  .vl-jg.vl-nativo.tema-corrida .vl-cr-pista { background: linear-gradient(180deg, #1a0b33, #0c0619); box-shadow: inset 0 0 0 1px rgba(255,62,165,.35); }
-  .vl-jg.vl-nativo.tema-corrida .vl-cr-raias { background: rgba(10,4,24,.6); border-color: rgba(255,62,165,.25); }
+  /* Corrida de Digitação: Habbo retrô (janela cinza-grafite, barra laranja com contorno preto, fonte de pixel, destaque verde). */
+  .vl-jg.vl-nativo.tema-corrida { --n-fundo: linear-gradient(180deg, #474c55 0%, #2c3037 100%); --n-barra: linear-gradient(180deg, #ffb238 0%, #f08a12 55%, #c96a00 100%); --n-borda: #000;
+    --n-acento: #8fd13c; --n-acento-texto: #10240a; --n-acento-sombra: #3f6b12; --n-texto: #f4f1ea; --n-suave: #bdb6a6; --n-cartao: rgba(0,0,0,.22); --n-cartao-borda: rgba(0,0,0,.55);
+    --n-titulo-fonte: 700 18px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-titulo-cor: #fff;
+    --n-logo-fonte: 700 42px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-logo-cor: #ffb238; --n-logo-sombra: 3px 0 #000, -3px 0 #000, 0 3px #000, 0 -3px #000, 3px 3px #000, -3px -3px #000, 3px -3px #000, -3px 3px #000, 0 7px 0 rgba(0,0,0,.4);
+    --n-capa: repeating-conic-gradient(#cdbf9e 0 25%, #bcae8c 0 50%) 0 0 / 28px 28px, linear-gradient(135deg, #6b5e45, #3e3628);
+    border: 2px solid #000; border-radius: 10px; box-shadow: 0 0 0 2px #8a8f98, 0 30px 90px rgba(0,0,0,.7); }
+  .vl-jg.vl-nativo.tema-corrida .vl-jg-cab { border-bottom: 2px solid #000; }
+  .vl-jg.vl-nativo.tema-corrida .vl-jg-cab b { letter-spacing: .5px; text-transform: none; text-shadow: 2px 0 #000, -2px 0 #000, 0 2px #000, 0 -2px #000; }
+  .vl-jg.vl-nativo.tema-corrida .vl-jg-botao { font-family: Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; font-size: 16px; border-radius: 6px; }
+  .vl-jg.vl-nativo.tema-corrida .vl-jg-botao.forte { border: 2px solid #000; box-shadow: inset 0 -4px 0 rgba(0,0,0,.18), 0 3px 0 #000; text-transform: none; }
+  .vl-jg.vl-nativo.tema-corrida .vl-jg-heroi h2 { letter-spacing: 2px; }
+  .vl-jg.vl-nativo.tema-corrida .vl-jg-bloco { border: 2px solid #000; box-shadow: inset 0 0 0 2px rgba(255,255,255,.06); }
   /* ZERA!: janela no jeito do hotel (barra azul, fonte de pixel, botões amarelos). */
   .vl-jg.vl-nativo.tema-cartas { --n-fundo: linear-gradient(180deg, #263646 0%, #182430 100%); --n-barra: linear-gradient(180deg, #4a93c4, #2a6690); --n-borda: #0b1118;
     --n-acento: #ffcc00; --n-acento-texto: #2b1d00; --n-acento-sombra: #8f6a00; --n-texto: #f1f5f9; --n-suave: #a9bccd; --n-cartao: rgba(255,255,255,.05); --n-cartao-borda: rgba(255,255,255,.12);

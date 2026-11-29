@@ -6,81 +6,124 @@
   if (!VL || !VL.mesa || !VL.corrida || !VL.camada) return;
   const C = VL.corrida;
   const el = VL.camada.el;
-  const CORES = ['#5fb8ff', '#ff7ab6', '#ffa24c', '#b28cff', '#4fe0c0', '#ffd65a', '#ff6b6b'];
   const MEDALHAS = ['🥇', '🥈', '🥉'];
+  // Habbo retrô (combina com tema-corrida em modulos/jogos.js): fonte de pixel do hotel, contornos pretos, piso de tacos,
+  // a frase num balão branco e os avatares andando pela raia com o balão de digitando do jogo.
+  const PIXEL = "Goldfish, Volter, 'Ubuntu', system-ui, sans-serif";
+  const CONTORNO = '2px 0 #000, -2px 0 #000, 0 2px #000, 0 -2px #000, 2px 2px #000, -2px -2px #000, 2px -2px #000, -2px 2px #000';
   const CSS = `
-  .vl-cr { display: grid; gap: 12px; }
+  .vl-cr { display: grid; gap: 12px; font-family: ${PIXEL}; }
   .vl-cr-topo { display: flex; align-items: center; gap: 10px; }
   .vl-cr-topo .esp { flex: 1; }
-  .vl-cr-rodada { padding: 5px 12px; border-radius: 999px; background: rgba(214,242,74,.14); border: 1px solid rgba(214,242,74,.4); color: #f2ffc0; font-weight: 700; font-size: 12.5px; }
-  .vl-cr-relogio { padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); font: 700 13px ui-monospace, Consolas, monospace; color: #dfe6f2; }
-  .vl-cr-relogio.pouco { color: #ff8a8a; border-color: rgba(255,90,90,.5); animation: vl-cr-pulsa 1s ease-in-out infinite; }
-  .vl-cr-meu { text-align: right; line-height: 1.15; }
-  .vl-cr-meu b { display: block; font: 800 22px system-ui, sans-serif; color: #d6f24a; font-variant-numeric: tabular-nums; text-shadow: 0 0 12px rgba(214,242,74,.35); }
-  .vl-cr-meu small { color: #9aa6b8; font-size: 11.5px; }
+  .vl-cr-rodada, .vl-cr-relogio { padding: 6px 12px 7px; border-radius: 6px; border: 2px solid #000; background: linear-gradient(#5b616b, #3e434b); color: #fff; font: 700 15px/1 ${PIXEL};
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,.08), 0 2px 0 #000; }
+  .vl-cr-rodada { background: linear-gradient(#ffb238, #e07c08); color: #2a1600; }
+  .vl-cr-relogio.pouco { background: linear-gradient(#e2564f, #a3221c); animation: vl-cr-pulsa 1s steps(2) infinite; }
+  .vl-cr-meu { text-align: right; line-height: 1.1; }
+  .vl-cr-meu b { display: block; font: 700 28px/1 ${PIXEL}; color: #8fd13c; font-variant-numeric: tabular-nums; text-shadow: ${CONTORNO}, 0 4px 0 rgba(0,0,0,.35); }
+  .vl-cr-meu small { color: #d8d2c2; font-size: 13px; }
   .vl-cr-digitar { display: grid; gap: 10px; }
-  .vl-cr-palco { position: relative; border-radius: 16px; overflow: hidden; }
-  .vl-cr-frase { font: 20px/1.7 ui-monospace, 'Cascadia Mono', Consolas, monospace; background: linear-gradient(180deg, #0e131c, #0b0f16); border: 1px solid rgba(214,242,74,.22); border-radius: 16px;
-    padding: 16px 18px; user-select: none; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 72px; box-shadow: inset 0 10px 30px rgba(0,0,0,.35); transition: filter .3s, opacity .3s; }
-  .vl-cr-frase .ok { color: #b6e35a; }
-  .vl-cr-frase .erro { background: #e5484d; color: #fff; border-radius: 3px; }
-  .vl-cr-frase .atual { position: relative; color: #fff; }
-  .vl-cr-frase .atual::before { content: ''; position: absolute; left: -1px; top: .2em; bottom: .14em; width: 2px; background: #d6f24a; box-shadow: 0 0 8px #d6f24a; animation: vl-cr-cursor 1s steps(1) infinite; }
-  .vl-cr-frase .resto { color: #6f7d93; }
-  .vl-cr-palco.esperando .vl-cr-frase { filter: blur(6px); opacity: .5; }
-  .vl-cr-contagem { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; font: 900 66px/1 system-ui, sans-serif; color: #fff; text-shadow: 0 0 24px rgba(214,242,74,.8), 0 4px 0 #2c3a06; }
-  .vl-cr-contagem span { animation: vl-cr-num .9s cubic-bezier(.2,1.6,.4,1) both; }
-  .vl-cr-contagem span.ja { color: #d6f24a; }
-  .vl-cr-campo { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; border: 1px solid #344157; background: #0f141c; color: #fff; font: 17px ui-monospace, Consolas, monospace; outline: none; transition: border-color .15s, box-shadow .15s; }
-  .vl-cr-campo:focus { border-color: #d6f24a; box-shadow: 0 0 0 3px rgba(214,242,74,.15); }
-  .vl-cr-campo:disabled { opacity: .6; }
-  .vl-cr-campo.erro { border-color: #e5484d; background: #2a1316; box-shadow: 0 0 0 3px rgba(229,72,77,.18); animation: vl-cr-treme .25s; }
-  .vl-cr-raias { display: grid; gap: 6px; padding: 10px; border-radius: 16px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07); }
-  .vl-cr-raia { display: grid; grid-template-columns: 170px 1fr 86px; align-items: center; gap: 10px; padding: 4px 6px; border-radius: 10px; }
-  .vl-cr-raia.eu { background: rgba(214,242,74,.06); }
-  .vl-cr-quem { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  .vl-cr-quem .n { display: flex; flex-direction: column; min-width: 0; }
-  .vl-cr-quem b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
-  .vl-cr-quem small { color: #8f9bb0; font-size: 11px; }
-  .vl-cr-pista { position: relative; height: 26px; border-radius: 13px; background: linear-gradient(180deg, #161d29, #11161f); box-shadow: inset 0 1px 3px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.05); overflow: hidden; }
-  .vl-cr-pista::before { content: ''; position: absolute; left: 10px; right: 24px; top: 50%; height: 2px; margin-top: -1px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.14) 0 10px, transparent 10px 20px); }
-  .vl-cr-feito { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, transparent, var(--cor-raia)); opacity: .32; transition: width .25s linear; }
-  .vl-cr-luz { position: absolute; top: 50%; left: 9px; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, var(--cor-raia) 55%, rgba(0,0,0,.35));
-    box-shadow: 0 0 10px var(--cor-raia), 0 0 22px var(--cor-raia); transition: left .25s linear; z-index: 1; }
-  .vl-cr-luz::after { content: ''; position: absolute; right: 72%; top: 50%; width: 28px; height: 6px; margin-top: -3px; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--cor-raia)); opacity: .75; }
-  .vl-cr-chegada { position: absolute; right: 0; top: 0; bottom: 0; width: 14px; background: conic-gradient(#fff 0 25%, #222 0 50%, #fff 0 75%, #222 0) 0 0 / 7px 7px; opacity: .85; }
-  .vl-cr-ppm { text-align: right; font-variant-numeric: tabular-nums; color: #c9d3e2; font-weight: 700; font-size: 13px; line-height: 1.2; }
-  .vl-cr-ppm small { display: block; color: #8f9bb0; font-weight: 500; font-size: 10.5px; }
-  .vl-cr-pausa { padding: 16px; border-radius: 16px; background: linear-gradient(180deg, rgba(214,242,74,.08), rgba(255,255,255,.02)); border: 1px solid rgba(214,242,74,.28); display: grid; gap: 12px; }
-  .vl-cr-pausa h4 { margin: 0; font-size: 17px; color: #f2ffc0; text-align: center; }
+  .vl-cr-palco { position: relative; }
+  .vl-cr-frase { position: relative; font: 21px/1.6 ui-monospace, 'Cascadia Mono', Consolas, monospace; background: #fff; color: #202020; border: 2px solid #000; border-radius: 8px;
+    padding: 14px 18px; user-select: none; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 70px; box-shadow: inset 0 -4px 0 #d9d9d9, 0 3px 0 #000; transition: filter .3s, opacity .3s; }
+  .vl-cr-frase::after { content: ''; position: absolute; left: 28px; bottom: -11px; width: 14px; height: 14px; background: #fff; border-right: 2px solid #000; border-bottom: 2px solid #000; transform: rotate(45deg); }
+  .vl-cr-frase .ok { color: #2f8a12; }
+  .vl-cr-frase .erro { background: #e5484d; color: #fff; border-radius: 2px; }
+  .vl-cr-frase .atual { position: relative; color: #000; background: #ffe58a; border-radius: 2px; }
+  .vl-cr-frase .atual::before { content: ''; position: absolute; left: -1px; top: .15em; bottom: .1em; width: 2px; background: #000; animation: vl-cr-cursor 1s steps(1) infinite; }
+  .vl-cr-frase .resto { color: #8d8d8d; }
+  .vl-cr-palco.esperando .vl-cr-frase { filter: blur(6px); opacity: .6; }
+  .vl-cr-contagem { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; font: 700 72px/1 ${PIXEL}; color: #ffb238; text-shadow: 4px 0 #000, -4px 0 #000, 0 4px #000, 0 -4px #000, 4px 4px #000, -4px -4px #000, 4px -4px #000, -4px 4px #000, 0 9px 0 rgba(0,0,0,.4); }
+  .vl-cr-contagem span { animation: vl-cr-num .9s steps(6) both; }
+  .vl-cr-contagem span.ja { color: #8fd13c; }
+  .vl-cr-campo { width: 100%; box-sizing: border-box; margin-top: 6px; padding: 12px 14px; border-radius: 6px; border: 2px solid #000; background: #fff; color: #111; font: 18px ui-monospace, Consolas, monospace; outline: none;
+    box-shadow: inset 0 3px 0 #d6d6d6, 0 3px 0 #000; transition: box-shadow .15s; }
+  .vl-cr-campo::placeholder { color: #8d8d8d; }
+  .vl-cr-campo:focus { box-shadow: inset 0 3px 0 #d6d6d6, 0 3px 0 #000, 0 0 0 4px #ffb238; }
+  .vl-cr-campo:disabled { background: #d9d6cf; }
+  .vl-cr-campo.erro { background: #ffe1df; box-shadow: inset 0 3px 0 #f0b8b4, 0 3px 0 #000, 0 0 0 4px #e5484d; animation: vl-cr-treme .25s; }
+  .vl-cr-raias { display: grid; gap: 0; padding: 8px 10px 10px; border-radius: 8px; background: #2a2e34; border: 2px solid #000; box-shadow: inset 0 0 0 2px rgba(255,255,255,.06); }
+  .vl-cr-raia { display: grid; grid-template-columns: 140px 1fr 70px; align-items: end; gap: 10px; }
+  .vl-cr-quem { display: flex; flex-direction: column; min-width: 0; padding-bottom: 6px; }
+  .vl-cr-quem b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 15px/1.15 ${PIXEL}; color: #fff; text-shadow: 0 2px 0 #000; }
+  .vl-cr-raia.eu .vl-cr-quem b { color: #8fd13c; }
+  .vl-cr-quem small { color: #bdb6a6; font-size: 12px; }
+  /* A raia: piso de tacos com a chegada quadriculada; o avatar anda por cima dele. */
+  .vl-cr-pista { position: relative; height: 104px; }
+  .vl-cr-raias.compacta .vl-cr-pista { height: 64px; }
+  .vl-cr-chao { position: absolute; left: 0; right: 0; bottom: 0; height: 26px; border: 2px solid #000; border-radius: 4px; box-sizing: border-box;
+    background: repeating-linear-gradient(90deg, #c9b48a 0 22px, #b79f72 22px 24px, #d4c098 24px 46px, #b79f72 46px 48px); box-shadow: inset 0 3px 0 rgba(255,255,255,.25), inset 0 -4px 0 rgba(0,0,0,.18); }
+  .vl-cr-raia.eu .vl-cr-chao { background: repeating-linear-gradient(90deg, #b8d27a 0 22px, #93ad55 22px 24px, #c6de8a 24px 46px, #93ad55 46px 48px); }
+  .vl-cr-feito { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(255,255,255,.22); transition: width .25s linear; }
+  .vl-cr-chegada { position: absolute; right: -2px; top: -2px; bottom: -2px; width: 16px; border: 2px solid #000; background: conic-gradient(#fff 0 25%, #111 0 50%, #fff 0 75%, #111 0) 0 0 / 8px 8px; }
+  .vl-cr-av { position: absolute; bottom: 4px; left: 0; width: 90px; height: 130px; margin-left: -45px; transition: left .25s linear; z-index: 1; pointer-events: none; }
+  .vl-cr-av img { position: absolute; left: 0; bottom: 0; width: 90px; height: 130px; image-rendering: pixelated; }
+  .vl-cr-raias.compacta .vl-cr-av { width: 45px; height: 65px; margin-left: -22px; bottom: 9px; }
+  .vl-cr-raias.compacta .vl-cr-av img { width: 45px; height: 65px; }
+  .vl-cr-av.anda img { animation: vl-cr-anda .32s steps(2) infinite; }
+  /* balão de digitando do jogo, em cima e à direita da cabeça (8 quadros lado a lado, a mesma onda do jogo) */
+  .vl-cr-bolha { position: absolute; left: 50px; top: 24px; width: 22px; height: 18px; background: var(--vl-cr-bolha) 0 0 / 176px 18px no-repeat; image-rendering: pixelated;
+    transform: scale(1.5); transform-origin: left bottom; opacity: 0; transition: opacity .12s; animation: vl-cr-bolha .88s steps(8) infinite; }
+  .vl-cr-raias.compacta .vl-cr-bolha { left: 26px; top: -2px; transform: none; }
+  .vl-cr-av.digitando .vl-cr-bolha { opacity: 1; }
+  .vl-cr-ppm { text-align: right; padding-bottom: 6px; font: 700 20px/1.1 ${PIXEL}; color: #fff; text-shadow: 0 2px 0 #000; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .vl-cr-ppm em { font-style: normal; font-size: 12px; color: #bdb6a6; text-shadow: none; margin-left: 2px; }
+  .vl-cr-ppm small { display: block; color: #bdb6a6; font-size: 12px; text-shadow: none; }
+  .vl-cr-pausa { padding: 16px; border-radius: 8px; background: #3a3f47; border: 2px solid #000; box-shadow: inset 0 0 0 2px rgba(255,255,255,.07); display: grid; gap: 12px; }
+  .vl-cr-pausa h4 { margin: 0; font: 700 24px/1 ${PIXEL}; color: #ffb238; text-align: center; text-shadow: ${CONTORNO}; }
   .vl-cr-tabela { display: grid; gap: 5px; }
-  .vl-cr-linha { display: grid; grid-template-columns: 34px 30px 1fr 70px 84px 46px; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.04); }
-  .vl-cr-linha.eu { background: rgba(214,242,74,.1); box-shadow: inset 0 0 0 1px rgba(214,242,74,.3); }
-  .vl-cr-linha .pos { font: 800 16px system-ui, sans-serif; text-align: center; }
-  .vl-cr-linha b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .vl-cr-linha .num { text-align: right; font-variant-numeric: tabular-nums; color: #c9d3e2; font-size: 12.5px; }
-  .vl-cr-linha .pts { text-align: right; font-weight: 800; color: #d6f24a; }
+  .vl-cr-linha { display: grid; grid-template-columns: 34px 30px 1fr 70px 84px 46px; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; border: 2px solid #000; background: linear-gradient(#545a63, #42464e); }
+  .vl-cr-linha.eu { background: linear-gradient(#5d7a3a, #46602a); }
+  .vl-cr-linha .pos { font: 700 17px ${PIXEL}; text-align: center; }
+  .vl-cr-linha b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 15px ${PIXEL}; color: #fff; }
+  .vl-cr-linha .num { text-align: right; font-variant-numeric: tabular-nums; color: #e3ddcd; font-size: 13px; }
+  .vl-cr-linha .pts { text-align: right; font: 700 16px ${PIXEL}; color: #8fd13c; text-shadow: 0 2px 0 #000; }
   .vl-cr-geral { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-  .vl-cr-geral span { padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); font-size: 12px; }
-  .vl-cr-geral span b { color: #d6f24a; }
-  .vl-cr-prox { text-align: center; color: #c9d3e2; }
-  .vl-cr-barra { height: 6px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden; margin: 6px auto 0; max-width: 320px; }
-  .vl-cr-barra i { display: block; height: 100%; background: linear-gradient(90deg, #d6f24a, #9fd12a); transition: width .2s linear; }
+  .vl-cr-geral span { padding: 5px 10px; border-radius: 6px; border: 2px solid #000; background: #2a2e34; font-size: 13px; }
+  .vl-cr-geral span b { color: #8fd13c; }
+  .vl-cr-prox { text-align: center; color: #e3ddcd; }
+  .vl-cr-barra { height: 12px; border-radius: 3px; border: 2px solid #000; background: #2a2e34; overflow: hidden; margin: 6px auto 0; max-width: 320px; }
+  .vl-cr-barra i { display: block; height: 100%; background: repeating-linear-gradient(90deg, #8fd13c 0 8px, #74b525 8px 12px); transition: width .2s linear; }
   @keyframes vl-cr-cursor { 50% { opacity: 0; } }
-  @keyframes vl-cr-num { from { transform: scale(2.2); opacity: 0; } 30% { opacity: 1; } to { transform: scale(1); opacity: .92; } }
+  @keyframes vl-cr-num { from { transform: scale(2.2); opacity: 0; } 30% { opacity: 1; } to { transform: scale(1); opacity: 1; } }
   @keyframes vl-cr-treme { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
-  @keyframes vl-cr-pulsa { 50% { opacity: .55; } }
-  @media (max-width: 640px) { .vl-cr-raia { grid-template-columns: 110px 1fr 66px; } .vl-cr-linha { grid-template-columns: 28px 26px 1fr 56px 40px; } .vl-cr-linha .tempo { display: none; } }
-  @media (prefers-reduced-motion: reduce) { .vl-cr-contagem span, .vl-cr-campo.erro, .vl-cr-relogio.pouco, .vl-cr-frase .atual::before { animation: none; } }
+  @keyframes vl-cr-pulsa { 50% { filter: brightness(1.35); } }
+  @keyframes vl-cr-anda { 50% { transform: translateY(-2px); } }
+  @keyframes vl-cr-bolha { to { background-position: -176px 0; } }
+  @media (max-width: 640px) { .vl-cr-raia { grid-template-columns: 92px 1fr 62px; } .vl-cr-linha { grid-template-columns: 28px 26px 1fr 56px 40px; } .vl-cr-linha .tempo { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .vl-cr-contagem span, .vl-cr-campo.erro, .vl-cr-relogio.pouco, .vl-cr-frase .atual::before, .vl-cr-av.anda img, .vl-cr-bolha { animation: none; } }
   `;
+  // Visual de quem não tem um no quarto (bots e quem não foi visto): o mesmo boneco de sempre.
+  const VISUAL_BOT = 'hd-180-7.hr-893-45.ch-3030-64.lg-275-64.sh-290-110';
+  const VISUAL_PADRAO = 'hd-180-1.hr-828-61.ch-210-66.lg-270-82.sh-290-91';
+  const IMAGER = 'https://imaging.habblet.city/avatarimage?figure=';
+  // Os 8 quadros do balão de digitando do jogo (core/digitando.js), lado a lado numa imagem só.
+  let tiraBolha = null;
+  function bolhaDigitando() {
+    if (tiraBolha != null) return tiraBolha;
+    tiraBolha = '';
+    try {
+      const qs = VL.digitando && VL.digitando.quadros && VL.digitando.quadros('jogo');
+      if (!qs || !raiz.document) return tiraBolha;
+      const cv = raiz.document.createElement('canvas'); cv.width = 22 * qs.length; cv.height = 18;
+      const g = cv.getContext('2d');
+      qs.forEach((q, i) => g.putImageData(new ImageData(q, VL.digitando.LARGURA, VL.digitando.ALTURA), i * 22, 0)); // cada quadro: pixels RGBA 22 × 18
+      tiraBolha = 'url(' + cv.toDataURL() + ')';
+    } catch (e) { /* sem canvas: fica sem o balão */ }
+    return tiraBolha;
+  }
   const relogioTexto = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
   VL.mesa.registrar('corrida', {
     nome: 'Corrida de Digitação', glifo: '⌨', min: 1, max: 8,
     texto: 'Uma frase aparece para todos ao mesmo tempo: quem digitar certinho e mais rápido chega primeiro. Várias rodadas, pontos pela colocação em cada uma.',
-    fatos: ['De 1 a 8 jogadores', 'Bots de 28 a 75 ppm', 'Até 5 rodadas'],
+    fatos: ['De 1 a 8 jogadores', 'Bot de 28 a 120 ppm ou do seu jeito', 'Até 5 rodadas'],
     opcoes: [{ id: 'rodadas', rotulo: 'Rodadas', valores: [['1', '1 rodada'], ['3', '3 rodadas'], ['5', '5 rodadas']], padrao: '3' }],
-    bots: [['facil', 'Fácil'], ['medio', 'Médio'], ['dificil', 'Difícil']],
+    bots: [['facil', 'Fácil'], ['medio', 'Médio'], ['dificil', 'Difícil'], ['muitodificil', 'Muito difícil'], ['personalizado', 'Personalizado']],
+    maxBots: 1, // os bots digitam todos no mesmo ritmo: um basta
+    botPersonalizado: { id: 'personalizado', min: C.PPM_MIN, max: C.PPM_MAX, padrao: 90 },
+    notaBots: 'Um bot basta: todos digitam no mesmo ritmo. Fácil 28, médio 48, difícil 75 e muito difícil 120 ppm; no personalizado você escolhe.',
+    nomesBot: ['Bot Faísca'],
     nova: (jogadores, op) => C.nova(jogadores, { rodadas: Number(op && op.rodadas) || 3 }),
     aplicar: (e, nome, a) => C.aplicar(e, nome, a),
     tick: (e) => C.tick(e),
@@ -110,7 +153,7 @@
       raizEl.append(el('div', { class: 'vl-cr-topo' }, [rodadaEl, relogioEl, el('span', { class: 'esp' }), el('div', { class: 'vl-cr-meu' }, [meuPpm, meuAcerto])]), digitar, pausa, raias);
       let v = null, inicio = 0, idAtual = null, fraseAtual = '', enviado = 0, minhaPos = 0, meuFim = null, relogio = null;
       let teclas = 0, erros = 0, erroAtivo = false, ultimaContagem = null, pausaAte = null, pausaChave = null, pausaTotal = 7000, barra = null, proxTexto = null;
-      const raiaDe = new Map();
+      const raiaDe = new Map(), digitouEm = new Map(); // nome → { pos, t }: quando a posição andou pela última vez
       let chaveRaias = '';
       campo.addEventListener('paste', (ev) => ev.preventDefault()); // sem colar a frase
       campo.addEventListener('drop', (ev) => ev.preventDefault());
@@ -138,19 +181,34 @@
         meuPpm.textContent = (Date.now() >= inicio ? C.ppm(minhaPos, ms) : 0) + ' ppm';
         meuAcerto.textContent = teclas ? Math.round(Math.max(0, teclas - erros) / teclas * 100) + '% de acerto' : 'acerto —';
       }
-      // Raias: montadas uma vez por rodada (a luz desliza por transição); a cada 200 ms só a posição muda.
+      // Visual do avatar: quem está no quarto ou é amigo; bots e quem não foi visto usam um boneco pronto.
+      function visualDe(nome, bot) {
+        if (bot) return VISUAL_BOT;
+        const v1 = VL.pessoas && VL.pessoas.visualDe ? VL.pessoas.visualDe(nome) : null;
+        if (v1 && v1.visual) return v1.visual;
+        const a = VL.amigos && VL.amigos.lista ? (VL.amigos.lista() || []).find((x) => x && String(x.nome).toLowerCase() === String(nome).toLowerCase()) : null;
+        return (a && a.visual) || VISUAL_PADRAO;
+      }
+      // Raias: montadas uma vez por rodada (o avatar anda por transição); a cada 200 ms só a posição muda.
+      // Com mais de 3 na corrida, os avatares ficam no tamanho pequeno do jogo.
       function montarRaias() {
         const chave = v.js.map((p) => p.nome).join('|');
         if (chave === chaveRaias) return;
-        chaveRaias = chave; raiaDe.clear();
-        let k = 0;
+        chaveRaias = chave; raiaDe.clear(); digitouEm.clear();
+        const compacta = v.js.length > 3;
+        raias.classList.toggle('compacta', compacta);
+        raias.style.setProperty('--vl-cr-bolha', bolhaDigitando());
         raias.replaceChildren(...v.js.map(function (p) {
-          const sou = p.nome === api.eu, cor = sou ? '#d6f24a' : CORES[k++ % CORES.length];
-          const feito = el('i', { class: 'vl-cr-feito' }), luz = el('i', { class: 'vl-cr-luz' }), detalhe = el('small'), ppmEl = el('span', { class: 'vl-cr-ppm' });
-          raiaDe.set(p.nome, { feito, luz, detalhe, ppmEl });
-          return el('div', { class: 'vl-cr-raia' + (sou ? ' eu' : ''), style: '--cor-raia:' + cor }, [
-            el('div', { class: 'vl-cr-quem' }, [api.cabeca(p.nome), el('span', { class: 'n' }, [el('b', { texto: p.nome + (sou ? ' (você)' : '') }), detalhe])]),
-            el('div', { class: 'vl-cr-pista' }, [feito, el('i', { class: 'vl-cr-chegada' }), luz]),
+          const sou = p.nome === api.eu;
+          const feito = el('i', { class: 'vl-cr-feito' }), detalhe = el('small'), ppmEl = el('span', { class: 'vl-cr-ppm' });
+          const av = el('div', { class: 'vl-cr-av' }, [
+            el('img', { alt: '', src: IMAGER + encodeURIComponent(visualDe(p.nome, p.bot)) + '&direction=2&head_direction=2&action=wlk&gesture=sml' + (compacta ? '&size=s' : '') }),
+            el('i', { class: 'vl-cr-bolha', 'aria-hidden': 'true' }),
+          ]);
+          raiaDe.set(p.nome, { feito, av, detalhe, ppmEl });
+          return el('div', { class: 'vl-cr-raia' + (sou ? ' eu' : '') }, [
+            el('div', { class: 'vl-cr-quem' }, [el('b', { texto: p.nome, title: p.nome }), detalhe]),
+            el('div', { class: 'vl-cr-pista' }, [el('div', { class: 'vl-cr-chao' }, [feito, el('i', { class: 'vl-cr-chegada' })]), av]),
             ppmEl,
           ]);
         }));
@@ -166,11 +224,17 @@
           if (!r) continue;
           const sou = p.nome === api.eu, pos = sou ? Math.max(p.pos, minhaPos) : p.pos, fim = fimDe(p), pct = Math.min(1, pos / len);
           r.feito.style.width = (pct * 100) + '%';
-          r.luz.style.left = 'calc(9px + (100% - 30px) * ' + pct.toFixed(4) + ')';
-          r.detalhe.textContent = v.rodadas > 1 ? (v.placar[p.nome] || 0) + ' pts' : p.bot ? 'Bot' : 'Na corrida';
+          r.av.style.left = 'calc(22px + (100% - 48px) * ' + pct.toFixed(4) + ')';
+          // Digitando: quem andou há pouco e ainda não chegou (o balão some ao parar de digitar).
+          const d = digitouEm.get(p.nome);
+          if (!d || pos > d.pos) digitouEm.set(p.nome, { pos, t: agora });
+          const digitando = fim == null && agora >= inicio && agora - digitouEm.get(p.nome).t < 900 && pos > 0;
+          r.av.classList.toggle('digitando', digitando);
+          r.av.classList.toggle('anda', digitando);
+          r.detalhe.textContent = (sou ? 'Você · ' : p.bot ? 'Bot · ' : '') + (v.rodadas > 1 ? (v.placar[p.nome] || 0) + ' pts' : 'na corrida');
           const lugar = chegaram.indexOf(p.nome);
           const ms = fim != null ? fim : Math.max(0, agora - inicio);
-          r.ppmEl.replaceChildren((agora >= inicio ? C.ppm(pos, ms) : 0) + ' ppm', el('small', { texto: lugar >= 0 ? (MEDALHAS[lugar] || (lugar + 1) + 'º') + ' ' + (fim / 1000).toFixed(1) + ' s' : Math.round(pct * 100) + '%' }));
+          r.ppmEl.replaceChildren(String(agora >= inicio ? C.ppm(pos, ms) : 0), el('em', { texto: 'ppm' }), el('small', { texto: lugar >= 0 ? (MEDALHAS[lugar] || (lugar + 1) + 'º') + ' ' + (fim / 1000).toFixed(1) + ' s' : Math.round(pct * 100) + '%' }));
         }
       }
       // Cartão entre as rodadas (e no fim): resultado da rodada, placar geral e quanto falta para a próxima.

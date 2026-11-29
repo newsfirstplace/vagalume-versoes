@@ -35,7 +35,14 @@
     'Pinte o quarto da cor que te deixa feliz quando você acorda.',
     'O trem atrasou cinco minutos e todo mundo reclamou ao mesmo tempo.',
   ];
-  const NIVEIS_BOT = { facil: 28, medio: 48, dificil: 75 }; // palavras por minuto
+  const NIVEIS_BOT = { facil: 28, medio: 48, dificil: 75, muitodificil: 120 }; // palavras por minuto
+  const PPM_MIN = 10, PPM_MAX = 250;
+  // Nível do bot: um dos de NIVEIS_BOT ou 'p:N' (personalizado, N palavras por minuto, de 10 a 250).
+  function ppmDoBot(nivel) {
+    const m = /^p:(\d{1,3})$/.exec(String(nivel || ''));
+    if (m) return Math.max(PPM_MIN, Math.min(PPM_MAX, Number(m[1])));
+    return NIVEIS_BOT[nivel] || 45;
+  }
   const DURACAO = 90000, LARGADA = 3500, PAUSA = 7000, FOLGA_BOTS = 8000;
 
   // Quantos caracteres do começo estão certos e onde está o primeiro erro (ou -1).
@@ -89,7 +96,7 @@
     if (e.fim || e.pausaAte != null) return false;
     for (const [nome, p] of Object.entries(e.jogadores)) {
       if (!p.bot || p.fimMs != null || t < e.comeca) continue;
-      const porSeg = (NIVEIS_BOT[p.bot] || 45) * 5 / 60;
+      const porSeg = ppmDoBot(p.bot) * 5 / 60;
       const pos = Math.min(e.frase.length, Math.floor((t - e.comeca) / 1000 * porSeg));
       if (pos > p.pos) mudou = aplicar(e, nome, { pos }, t) || mudou;
     }
@@ -146,7 +153,7 @@
     if (ps.every((p) => p.fimMs != null)) fecharRodada(e, Date.now(), false);
   }
 
-  const api = { FRASES, NIVEIS_BOT, DURACAO, conferir, ppm, nova, aplicar, andarBots, classificacao, geral, tempoEsgotado, tick, sair };
+  const api = { FRASES, NIVEIS_BOT, PPM_MIN, PPM_MAX, ppmDoBot, DURACAO, conferir, ppm, nova, aplicar, andarBots, classificacao, geral, tempoEsgotado, tick, sair };
   raiz.VL = raiz.VL || {};
   raiz.VL.corrida = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
