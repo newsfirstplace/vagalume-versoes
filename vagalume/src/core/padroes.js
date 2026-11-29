@@ -123,6 +123,8 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'Ping-pong entre duas pessoas sem lag: os dois navegadores conversam direto (sem passar pelo servidor), então a bola não fica mais esperando na raquete do outro.',
+    'Ping-pong com mira: mova a raquete para o lado na hora da batida para escolher o canto, e empurre para a frente para mandar mais longe. Uma cruz na mesa do outro mostra onde a bola vai cair (vermelha se for sair).',
     'Tela de vitória no meio da janela, com o pódio dos avatares, em todos os jogos (menos Xadrez e Damas): Corrida, Duelo de Pistas, Ludo, Sinuca e Ping-pong.',
     'Duelo de Pistas repaginado: Time Verde contra Time Vermelho, a pista no balão de chat com a cabeça do mestre, cartas sobre uma mesa de madeira e bonequinhos em pixel art nas cartas abertas.',
     'Duelo de Pistas no jeito do hotel e com bots: dá para testar sozinho (bots mestres ou bots adivinhando), histórico das pistas de cada time, 📌 para marcar palavras, quem abriu cada carta e tempo por vez. Pistas e chat não aceitam as palavras da mesa.',
@@ -135,7 +137,7 @@
     'Ping-pong, Corrida de Digitação e Ludo com visual novo no estilo do Xadrez nas salas de espera, cada um com as suas cores.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.24' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.25' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

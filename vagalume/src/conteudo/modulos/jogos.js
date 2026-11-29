@@ -1050,6 +1050,7 @@
           pausado: () => p.modo === 'bot' && (minimizada || !janela || janela.style.display === 'none'),
           aoFim(vencedor, pontos) { if (partida === p) encerrar({ fim: true, vencedor, motivo: 'por ' + pontos[vencedor] + ' a ' + pontos[vencedor === 'w' ? 'b' : 'w'] }); },
         });
+        abrirP2P(p);
         if (!janela) montarJanela();
         abrir();
         desenhar();
@@ -1681,25 +1682,83 @@
       }
       // ---------- ping-pong pela rede ----------
       // Saque, rebatida e ponto vão numerados e confirmados (pp:ok) e são aplicados na ordem; a raquete vai solta.
+      // Pelo servidor uma mensagem entre os dois leva uns 0,15 s (ida e volta de uns 0,3 s, medida em 2026-11-29) e a
+      // bola ficava esperando na raquete do outro. Por isso a partida abre também um canal direto entre os dois
+      // navegadores (WebRTC, sem passar pelo servidor): a raquete vai só por ele quando está aberto; saque, rebatida,
+      // ponto e confirmação vão pelos dois caminhos (vale o que chega primeiro; o número tira as repetidas). Se a rede
+      // não deixar abrir o canal direto, fica tudo pelo servidor, como antes.
+      let p2p = null; // { p, pc, dc, local, sinalEm, tentativas }
+      const ICE_PP = [{ urls: 'stun:stun.cloudflare.com:3478' }];
+      function abrirP2P(p) {
+        fecharP2P();
+        if (p.modo !== 'rede' || typeof RTCPeerConnection === 'undefined') return;
+        let pc;
+        try { pc = new RTCPeerConnection({ iceServers: ICE_PP }); } catch (e) { return; }
+        const x = p2p = { p, pc, dc: null, local: null, sinalEm: 0, tentativas: 0 };
+        const ligar = function (dc) {
+          x.dc = dc;
+          dc.onopen = function () { if (p2p === x) p.ppRtt = 0; }; // a ida e volta muda: mede de novo pelo caminho novo
+          dc.onmessage = function (e) {
+            if (p2p !== x || partida !== p || typeof e.data !== 'string' || e.data.length > 4000) return;
+            let d; try { d = JSON.parse(e.data); } catch (erro) { return; }
+            if (d && typeof d.t === 'string' && /^pp:/.test(d.t) && d.s === p.sessao) receberPP(p, d);
+          };
+        };
+        pc.ondatachannel = (e) => { if (p2p === x) ligar(e.channel); };
+        // Sem candidatos soltos: cada lado manda a descrição já com os caminhos, e quem oferece repete até ter resposta.
+        x.pronta = () => new Promise(function (ok) {
+          if (pc.iceGatheringState === 'complete') return ok();
+          const t = setTimeout(ok, 2000);
+          pc.addEventListener('icegatheringstatechange', function () { if (pc.iceGatheringState === 'complete') { clearTimeout(t); ok(); } });
+        });
+        if (p.minhaCor === 'w') {
+          ligar(pc.createDataChannel('pp', { ordered: false, maxRetransmits: 0 }));
+          pc.createOffer().then((o) => pc.setLocalDescription(o)).then(x.pronta).then(function () { if (p2p === x) { x.local = pc.localDescription.toJSON(); mandarSinalP2P(x); } }).catch(() => {});
+        }
+      }
+      function mandarSinalP2P(x) { if (x.local) { x.sinalEm = performance.now(); x.tentativas++; enviar({ t: 'pp:rtc', d: x.local }); } }
+      function sinalP2P(p, d) {
+        const x = p2p, sd = d.d;
+        if (!x || x.p !== p || !sd || typeof sd.sdp !== 'string' || sd.sdp.length > 20000) return;
+        const pc = x.pc;
+        if (sd.type === 'offer' && p.minhaCor === 'b') {
+          if (x.local) { mandarSinalP2P(x); return; } // a oferta veio de novo: a resposta se perdeu
+          if (x.respondendo) return;
+          x.respondendo = true;
+          pc.setRemoteDescription({ type: 'offer', sdp: sd.sdp }).then(() => pc.createAnswer()).then((r) => pc.setLocalDescription(r)).then(x.pronta)
+            .then(function () { if (p2p === x) { x.local = pc.localDescription.toJSON(); mandarSinalP2P(x); } }).catch(function () { x.respondendo = false; });
+        } else if (sd.type === 'answer' && p.minhaCor === 'w' && pc.signalingState === 'have-local-offer') pc.setRemoteDescription({ type: 'answer', sdp: sd.sdp }).catch(() => {});
+      }
+      function fecharP2P() { if (!p2p) return; try { p2p.pc.close(); } catch (e) { /* já fechou */ } p2p = null; }
+      const p2pAberto = (p) => !!(p2p && p2p.p === p && p2p.dc && p2p.dc.readyState === 'open');
+      function mandarDireto(p, msg) { try { p2p.dc.send(JSON.stringify(Object.assign({ s: p.sessao }, msg))); return true; } catch (e) { return false; } }
+      // Mensagem solta (raquete, medida de atraso): pelo canal direto se estiver aberto, senão pelo servidor.
+      function ppSolto(p, msg) { if (!(p2pAberto(p) && mandarDireto(p, msg))) enviar(msg); }
+      // Mensagem que precisa chegar: pelos dois caminhos.
+      function ppMandar(p, msg) { if (p2pAberto(p)) mandarDireto(p, msg); enviar(msg); }
       function ppEnviar(p, dado, confiavel) {
         if (p.modo !== 'rede' || p.fim) return;
-        if (!confiavel) { enviar(dado); return; }
-        const msg = Object.assign({ n: ++p.ppSeq }, dado);
-        p.ppPendentes.set(msg.n, { msg, vezes: 1, enviadoEm: performance.now() });
-        enviar(msg);
+        if (!confiavel) { ppSolto(p, dado); return; }
+        const msg = Object.assign({ n: ++p.ppSeq }, dado), em = performance.now();
+        p.ppPendentes.set(msg.n, { msg, vezes: 1, enviadoEm: em, ultimoEm: em });
+        ppMandar(p, msg);
       }
+      const medirRtt = (p, rtt) => { rtt = Math.min(1500, Math.max(0, rtt)); p.ppRtt = p.ppRtt ? p.ppRtt * 0.7 + rtt * 0.3 : rtt; };
       function receberPP(p, d) {
+        if (d.t === 'pp:rtc') { sinalP2P(p, d); return; }
+        if (d.t === 'pp:ping') { if (Number.isFinite(d.k)) ppSolto(p, { t: 'pp:pong', k: d.k }); return; }
+        if (d.t === 'pp:pong') { if (Number.isFinite(d.k) && d.k <= performance.now()) medirRtt(p, performance.now() - d.k); return; }
         if (d.t === 'pp:ok') {
           // Ida e volta medida pelas confirmações (só as que saíram uma vez): metade é o atraso de cada mensagem.
           const x = p.ppPendentes.get(Number(d.n));
-          if (x && x.vezes === 1) { const rtt = Math.min(1500, performance.now() - x.enviadoEm); p.ppRtt = p.ppRtt ? p.ppRtt * 0.7 + rtt * 0.3 : rtt; }
+          if (x && x.vezes === 1) medirRtt(p, performance.now() - x.enviadoEm);
           p.ppPendentes.delete(Number(d.n));
           return;
         }
         if (d.t === 'pp:raq') { p.pp.receber(d); return; }
         const n = Number(d.n);
         if (!Number.isInteger(n) || n < 1 || n > p.ppRecebido + 50) return;
-        enviar({ t: 'pp:ok', n });
+        ppMandar(p, { t: 'pp:ok', n });
         if (n <= p.ppRecebido || p.ppFila.has(n)) return;
         p.ppFila.set(n, d);
         while (p.ppFila.has(p.ppRecebido + 1)) {
@@ -1710,17 +1769,25 @@
           p.pp.receber(Object.assign({}, e, { atraso: Math.min(0.4, (p.ppRtt || 0) / 2000) }));
         }
       }
-      // O que não foi confirmado vai de novo (também depois do fim, para o último ponto chegar).
+      // O que não foi confirmado vai de novo (também depois do fim, para o último ponto chegar), só depois de dar tempo
+      // da confirmação voltar; a oferta do canal direto também se repete até ter resposta; e a ida e volta é medida de
+      // novo a cada segundo (é ela que diz quanto a bola do outro é adiantada).
       const reenvioPP = setInterval(function () {
         const p = partida;
+        if (p2p && p2p.p !== p) fecharP2P();
         if (!p || p.jogo !== 'pingpong' || p.modo !== 'rede') return;
+        const t = performance.now(), espera = Math.max(250, (p.ppRtt || 300) * 1.6);
         for (const [n, x] of p.ppPendentes) {
+          if (t - x.ultimoEm < espera) continue;
           if (x.vezes >= 12) { p.ppPendentes.delete(n); continue; }
-          x.vezes++;
-          enviar(x.msg);
+          x.vezes++; x.ultimoEm = t;
+          ppMandar(p, x.msg);
         }
-      }, 700);
-      ctx.aoParar(() => clearInterval(reenvioPP));
+        const x = p2p;
+        if (x && x.p === p && p.minhaCor === 'w' && x.local && x.pc.signalingState === 'have-local-offer' && x.tentativas < 15 && t - x.sinalEm > 2000) mandarSinalP2P(x);
+        if (!p.fim && t - (p.pingEm || 0) > 1000) { p.pingEm = t; ppSolto(p, { t: 'pp:ping', k: Math.round(t * 10) / 10 }); }
+      }, 150);
+      ctx.aoParar(function () { clearInterval(reenvioPP); fecharP2P(); });
       function mandarLance(texto, sobrou) {
         const p = partida;
         p.pendente = { n: p.ply, l: texto, tentativas: 0, travado: false, tr: sobrou };

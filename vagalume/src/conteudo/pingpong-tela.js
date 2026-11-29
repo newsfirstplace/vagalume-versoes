@@ -66,7 +66,7 @@
       el('div', { class: 'vl-pp-placar' }, [jogador(eu, 'eu'), el('span', { class: 'vl-pp-meio', texto: 'até ' + P.PONTOS }), jogador(ele, 'ele')]),
       el('div', { class: 'vl-pp-mesa' }, [canvas]),
       estado,
-      el('p', { class: 'vl-pp-dica', texto: 'Leve a raquete até a bola com o mouse (ou setas / WASD). Na hora da batida, empurre para a frente para bater mais forte (forte demais vai para fora) e puxe para o lado para dar efeito: a bola faz curva. Clique ou espaço para sacar.' }),
+      el('p', { class: 'vl-pp-dica', texto: 'Leve a raquete até a bola com o mouse (ou setas / WASD). Para mirar, mova a raquete para o lado na hora da batida (rápido = canto): a cruz na mesa do outro mostra onde a bola vai cair. Empurre para a frente para mandar mais longe (forte demais vai para fora, a cruz fica vermelha). Clique ou espaço para sacar.' }),
     ]);
     // A cena é desenhada numa tela pequena (um ponto do desenho = PIXEL pontos da tela) e ampliada sem suavizar.
     const buf = document.createElement('canvas');
@@ -116,11 +116,23 @@
       const c = P.preverCruzamento(s.bola, s.raq[ele].y, 3);
       if (c && c.t > 0.1) s.escala = clamp(c.t / (c.t + L), 0.6, 1);
     }
+    // Minha batida (pedido do usuário em 2026-11-29: "controlar melhor onde eu mando a bolinha"): para que lado eu
+    // movo a raquete na hora da batida escolhe o lado da mesa do outro (movimento rápido = canto), o empurrão para a
+    // frente escolhe a profundidade e a ponta da raquete ajusta um pouco. O efeito é pequeno e já descontado da mira:
+    // a bola cai onde a cruz na mesa do outro mostra.
+    function minhaBatida(bx) {
+      const ld = eu === 'b' ? -s.lateral : s.lateral;
+      const forca = 0.45 + 0.65 * (1 - Math.exp(-Math.max(0, s.empurrao) / 3.5));
+      const ponta = bx == null ? 0 : clamp((bx - s.raq[eu].x) / 0.25, -1, 1);
+      const alvoX = clamp(clamp(ld / 3.5, -1, 1) * 0.68 + ponta * 0.18, -0.8, 0.8) * W2;
+      const efeito = clamp(ld * 0.25, -2, 2), T = 0.68 - 0.24 * Math.min(1, forca);
+      return { forca, efeito, alvoX, curva: 0.5 * efeito * T * T, alvoY: MEIO + (eu === 'w' ? 1 : -1) * (0.3 + forca * 1.05) };
+    }
     function sacar(lado) {
       const r = s.raq[lado];
       const pos = P.posicaoDeSaque(lado, r.x);
       let forca, desvio, efeito;
-      if (lado === eu) { const ld = eu === 'b' ? -s.lateral : s.lateral; forca = 0.45 + 0.5 * (1 - Math.exp(-Math.max(0, s.empurrao) / 3.5)); desvio = clamp(ld * 0.03, -0.3, 0.3); efeito = clamp(ld * 0.35, -3, 3); }
+      if (lado === eu) { const m = minhaBatida(null); forca = m.forca; desvio = m.alvoX - m.curva - pos.x; efeito = m.efeito; }
       else { forca = sorteio(nivel.forca[0], nivel.forca[1]) * 0.85; desvio = sorteio(-0.35, 0.35); efeito = sorteio(-nivel.efeito, nivel.efeito) * 0.6; }
       s.bola = P.rebater(pos, lado, forca, desvio, efeito);
       novaJogada(lado);
@@ -129,15 +141,11 @@
       if (!bot && lado === eu) { o.enviar(Object.assign({ t: 'pp:saque' }, bolaParaRede(s.bola)), true); escalaIndo(); }
     }
     function rebaterAqui(lado) {
-      const r = s.raq[lado];
       let forca, desvio, efeito = 0;
       if (lado === eu) {
-        // Força pelo empurrão para a frente, numa curva suave: um empurrão normal manda a bola funda e segura; só um
-        // empurrão muito forte passa do fim da mesa. A ponta da raquete abre o ângulo e puxar para o lado dá efeito.
-        forca = 0.45 + 0.65 * (1 - Math.exp(-Math.max(0, s.empurrao) / 3.5));
-        const lado = eu === 'b' ? -s.lateral : s.lateral;
-        desvio = (s.bola.x - r.x) * 1.0 + lado * 0.03;
-        efeito = clamp(lado * 0.45, -P.EFEITO_MAX, P.EFEITO_MAX);
+        // Força pelo empurrão para a frente (só um empurrão muito forte passa do fim da mesa); lado pela mira.
+        const m = minhaBatida(s.bola.x);
+        forca = m.forca; desvio = m.alvoX - m.curva - s.bola.x; efeito = m.efeito;
       } else {
         forca = sorteio(nivel.forca[0], nivel.forca[1]);
         desvio = sorteio(-nivel.abre, nivel.abre) - s.bola.x;
@@ -296,7 +304,7 @@
       pedido.x = clamp(pedido.x, -1.05, 1.05); pedido.y = clamp(pedido.y, -0.6, MEIO - 0.15);
       s.mouseVista = pedido;
       s.empurrao += (empurrao - s.empurrao) * Math.min(1, dt * 12);
-      s.lateral += (clamp(lateral, -15, 15) - s.lateral) * Math.min(1, dt * 10);
+      s.lateral += (clamp(lateral, -15, 15) - s.lateral) * Math.min(1, dt * 7);
       // Onde a bola do outro vai quicar do seu lado (a marca limão na mesa, já contando a curva do efeito).
       const vindo = s.fase === 'jogo' && s.bola && s.ultimo === ele && !s.segura;
       if (vindo && !s.mira) {
@@ -684,6 +692,16 @@
         g.beginPath(); g.ellipse(c.x, c.y, raio, raio * 0.45, 0, 0, Math.PI * 2);
         g.fillStyle = 'rgba(214,242,74,.16)'; g.fill();
         g.strokeStyle = 'rgba(214,242,74,' + (0.45 + 0.35 * pulso).toFixed(2) + ')'; g.lineWidth = 2 * d; g.stroke();
+      }
+      // Para onde vai a minha batida se eu bater agora: uma cruz na mesa do outro (vermelha se for sair da mesa).
+      const vindo = s.fase === 'jogo' && s.bola && s.ultimo === ele && !s.segura;
+      if (vindo || (s.fase === 'saque' && sacadorAgora() === eu)) {
+        const m = minhaBatida(vindo ? s.bola.x : null), fora = Math.abs(m.alvoY - MEIO) > L / 2;
+        const v = vista(m.alvoX, clamp(m.alvoY, -0.2, L + 0.2)), c = cam.p(v.x, v.y, 0), raio = 0.075 * c.s, cor = fora ? '255,90,80' : '255,255,255';
+        g.strokeStyle = 'rgba(' + cor + ',.85)'; g.lineWidth = 1.6 * d;
+        g.beginPath(); g.ellipse(c.x, c.y, raio, raio * 0.45, 0, 0, Math.PI * 2); g.stroke();
+        g.beginPath(); g.moveTo(c.x - raio * 1.5, c.y); g.lineTo(c.x - raio * 0.5, c.y); g.moveTo(c.x + raio * 0.5, c.y); g.lineTo(c.x + raio * 1.5, c.y);
+        g.moveTo(c.x, c.y - raio * 0.7); g.lineTo(c.x, c.y - raio * 0.25); g.moveTo(c.x, c.y + raio * 0.25); g.lineTo(c.x, c.y + raio * 0.7); g.stroke();
       }
       s.marcas = s.marcas.filter((m) => t - m.desde < 0.6);
       for (const m of s.marcas) {
