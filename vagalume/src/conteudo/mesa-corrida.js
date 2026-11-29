@@ -34,7 +34,8 @@
   .vl-cr-frase .resto { color: #8d8d8d; }
   .vl-cr-palco.esperando .vl-cr-frase { filter: blur(6px); opacity: .6; }
   .vl-cr-contagem { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; font: 700 72px/1 ${PIXEL}; color: #ffb238; text-shadow: 4px 0 #000, -4px 0 #000, 0 4px #000, 0 -4px #000, 4px 4px #000, -4px -4px #000, 4px -4px #000, -4px 4px #000, 0 9px 0 rgba(0,0,0,.4); }
-  .vl-cr-contagem span { animation: vl-cr-num .9s steps(6) both; }
+  .vl-cr-contagem span { display: inline-block; animation: vl-cr-num .95s cubic-bezier(.2,.9,.3,1) both; will-change: transform, opacity; }
+  .vl-cr-contagem span.ja { animation: vl-cr-ja .7s cubic-bezier(.2,.9,.3,1) both; }
   .vl-cr-contagem span.ja { color: #8fd13c; }
   .vl-cr-campo { width: 100%; box-sizing: border-box; margin-top: 6px; padding: 12px 14px; border-radius: 6px; border: 2px solid #000; background: #fff; color: #111; font: 18px ui-monospace, Consolas, monospace; outline: none;
     box-shadow: inset 0 3px 0 #d6d6d6, 0 3px 0 #000; transition: box-shadow .15s; }
@@ -85,7 +86,8 @@
   .vl-cr-barra { height: 12px; border-radius: 3px; border: 2px solid #000; background: #2a2e34; overflow: hidden; margin: 6px auto 0; max-width: 320px; }
   .vl-cr-barra i { display: block; height: 100%; background: repeating-linear-gradient(90deg, #8fd13c 0 8px, #74b525 8px 12px); transition: width .2s linear; }
   @keyframes vl-cr-cursor { 50% { opacity: 0; } }
-  @keyframes vl-cr-num { from { transform: scale(2.2); opacity: 0; } 30% { opacity: 1; } to { transform: scale(1); opacity: 1; } }
+  @keyframes vl-cr-num { 0% { transform: scale(1.9); opacity: 0; } 22% { transform: scale(.94); opacity: 1; } 34% { transform: scale(1.04); } 46% { transform: scale(1); } 80% { transform: scale(1); opacity: 1; } 100% { transform: scale(.82); opacity: 0; } }
+  @keyframes vl-cr-ja { 0% { transform: scale(.4); opacity: 0; } 35% { transform: scale(1.18); opacity: 1; } 55% { transform: scale(.96); } 75% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.06); opacity: 1; } }
   @keyframes vl-cr-treme { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
   @keyframes vl-cr-pulsa { 50% { filter: brightness(1.35); } }
   @keyframes vl-cr-anda { 50% { transform: translateY(-2px); } }
@@ -153,7 +155,7 @@
       const raias = el('div', { class: 'vl-cr-raias', 'aria-label': 'Corrida' });
       raizEl.append(el('div', { class: 'vl-cr-topo' }, [rodadaEl, relogioEl, el('span', { class: 'esp' }), el('div', { class: 'vl-cr-meu' }, [meuPpm, meuAcerto])]), digitar, pausa, raias);
       let v = null, inicio = 0, idAtual = null, fraseAtual = '', enviado = 0, minhaPos = 0, meuFim = null, relogio = null;
-      let teclas = 0, erros = 0, erroAtivo = false, ultimaContagem = null, pausaAte = null, pausaChave = null, pausaTotal = 7000, barra = null, proxTexto = null;
+      let proximoNumero = null, teclas = 0, erros = 0, erroAtivo = false, ultimaContagem = null, pausaAte = null, pausaChave = null, pausaTotal = 7000, barra = null, proxTexto = null;
       const raiaDe = new Map(), digitouEm = new Map(); // nome → { pos, t }: quando a posição andou pela última vez
       let chaveRaias = '';
       campo.addEventListener('paste', (ev) => ev.preventDefault()); // sem colar a frase
@@ -277,8 +279,10 @@
         if (entre) { relogioEl.textContent = v.fim ? 'Fim' : 'Intervalo'; relogioEl.classList.remove('pouco'); pintarPausa(); pintarRaias(); return; }
         if (falta > 0) {
           palco.classList.add('esperando');
+          // Só 3, 2, 1 e Já!; cada número entra na hora certa (temporizador no segundo exato, não no tique de 200 ms).
           const n = Math.ceil(falta / 1000);
-          if (n !== ultimaContagem) { ultimaContagem = n; contagem.replaceChildren(el('span', { texto: String(n) })); api.som('tique'); }
+          if (n <= 3 && n !== ultimaContagem) { ultimaContagem = n; contagem.replaceChildren(el('span', { texto: String(n) })); api.som('tique'); }
+          clearTimeout(proximoNumero); proximoNumero = setTimeout(contar, (falta % 1000 || 1000) + 5);
           relogioEl.textContent = '⏱ ' + relogioTexto(C.DURACAO);
         } else {
           palco.classList.remove('esperando');
