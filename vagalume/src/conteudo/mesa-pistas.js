@@ -119,17 +119,14 @@
   @media (prefers-reduced-motion: reduce) { .vl-dp-carta.nova, .vl-dp-carta.nova img { animation: none; } }
   `;
   VL.mesa.registrar('pistas', {
-    nome: 'Duelo de Pistas', glifo: '🕵', min: 4, minPessoas: 1, max: 10,
-    texto: 'Time Verde contra Time Vermelho e 25 palavras. O mestre de cada time sabe quais são do time e dá uma pista de uma palavra e um número; o time adivinha. Cuidado com a bomba! De 4 a 10 jogadores; com bots dá para jogar sozinho para testar.',
-    fatos: ['4 a 10 jogadores', 'Bots para testar', 'Pistas e chat sem as palavras da mesa'],
+    nome: 'Duelo de Pistas', glifo: '🕵', min: 4, minPessoas: 4, max: 10,
+    texto: 'Time Verde contra Time Vermelho e 25 palavras. O mestre de cada time sabe quais são do time e dá uma pista de uma palavra e um número; o time adivinha. Cuidado com a bomba! De 4 a 10 jogadores.',
+    fatos: ['4 a 10 jogadores', 'Dois times', 'Pistas e chat sem as palavras da mesa'],
     opcoes: [
-      { id: 'mestres', rotulo: 'Mestres', valores: [['pessoas', 'Pessoas'], ['bots', 'Bots']], padrao: 'pessoas' },
       { id: 'tempo', rotulo: 'Tempo por vez', valores: [['0', 'Sem tempo'], ['90', '90 s'], ['60', '60 s']], padrao: '0' },
     ],
-    bots: [['normal', 'Bot']],
-    maxBots: 9,
-    notaBots: 'Os times se formam alternando a ordem da mesa. Com "Mestres: Bots", o bot de cada time dá as pistas e você adivinha; com "Pessoas", você dá as pistas e os bots adivinham.',
-    nova: (jogadores, op) => P.nova(jogadores, { mestres: op && op.mestres, tempo: Number(op && op.tempo) || 0 }),
+    bots: [], // só entre pessoas (o modo com bots foi tirado a pedido do usuário em 2026-11-29)
+    nova: (jogadores, op) => P.nova(jogadores, { tempo: Number(op && op.tempo) || 0 }),
     aplicar: (e, nome, a) => P.aplicar(e, nome, a),
     tick: (e) => P.tick(e),
     sair: (e, nome) => P.sair(e, nome),

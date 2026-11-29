@@ -127,7 +127,7 @@
     'Ping-pong com mira: mova a raquete para o lado na hora da batida para escolher o canto, e empurre para a frente para mandar mais longe. Uma cruz na mesa do outro mostra onde a bola vai cair (vermelha se for sair).',
     'Tela de vitória no meio da janela, com o pódio dos avatares, em todos os jogos (menos Xadrez e Damas): Corrida, Duelo de Pistas, Ludo, Sinuca e Ping-pong.',
     'Duelo de Pistas repaginado: Time Verde contra Time Vermelho, a pista no balão de chat com a cabeça do mestre, cartas sobre uma mesa de madeira e bonequinhos em pixel art nas cartas abertas.',
-    'Duelo de Pistas no jeito do hotel e com bots: dá para testar sozinho (bots mestres ou bots adivinhando), histórico das pistas de cada time, 📌 para marcar palavras, quem abriu cada carta e tempo por vez. Pistas e chat não aceitam as palavras da mesa.',
+    'Duelo de Pistas no jeito do hotel: histórico das pistas de cada time, 📌 para marcar palavras, quem abriu cada carta e tempo por vez. Pistas e chat não aceitam as palavras da mesa.',
     'Chat dos jogos: quem está assistindo aparece com a marca Espectador.',
     'Corrida de Digitação no jeito do hotel: tema Habbo retrô (barra laranja, fonte de pixel, frase num balão), os avatares de quem joga andando pela raia com o balão de digitando, bot muito difícil (120 ppm) e personalizado (você escolhe os ppm). Contra bots, basta um.',
     'Assistir partidas: quem está jogando ganha um ícone em cima da cabeça; clique nele (ou em Jogando agora, na lista de jogos) para assistir ao vivo. Vale para todos os jogos; no ping-pong, o placar ao vivo.',
