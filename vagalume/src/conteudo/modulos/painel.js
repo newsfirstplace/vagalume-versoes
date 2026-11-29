@@ -1391,7 +1391,7 @@
         const ligados = Object.entries(ctx.config().modulos || {}).filter(([, v]) => v === true).length;
         const foto = el('div', { class: 'vl-casa-foto', 'aria-hidden': 'true' });
         if (visual && /^[a-z]{2}-\d+(-\d+)*(\.[a-z]{2}-\d+(-\d+)*)*$/.test(visual)) {
-          foto.appendChild(el('img', { alt: '', src: 'https://imaging.habblet.city/avatarimage?figure=' + encodeURIComponent(visual) + '&direction=2&head_direction=3&gesture=sml&size=l' }));
+          foto.appendChild(el('img', { alt: '', src: 'https://imaging.habblet.city/avatarimage?figure=' + encodeURIComponent(visual) + '&direction=2&head_direction=3&gesture=sml&size=m' }));
         } else {
           foto.classList.add('sem-foto');
         }

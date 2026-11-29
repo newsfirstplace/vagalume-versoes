@@ -802,12 +802,12 @@
 .vl-janela .vl-aba-ilus,.vl-janela .vl-aba-icone {width:24px; height:24px; background:transparent; border:0; box-shadow:none; border-radius:0;}
 .vl-janela .vl-aba-ilus img {max-width:24px; max-height:24px;}
 .vl-janela .vl-corpo {padding:16px; gap:12px; scrollbar-color:var(--borda) transparent;}
-.vl-janela .vl-casa-topo {padding:0 0 14px; gap:13px; border:0; border-bottom:1px solid var(--borda); border-radius:0; background:transparent; box-shadow:none;}
-.vl-janela .vl-casa-foto {width:68px; height:82px; border-radius:4px; background:var(--fundo);}
-.vl-janela .vl-casa-foto img {height:80px;}
-.vl-janela .vl-casa-foto::before {width:58px; height:18px; bottom:4px; opacity:.7;}
-.vl-janela .vl-casa-ola {gap:6px;}
-.vl-janela .vl-casa-ola strong {color:var(--texto); font:700 14px/1.5 Goldfish,Volter,Ubuntu,system-ui;}
+.vl-janela .vl-casa-topo {padding:12px 16px; gap:16px; min-height:146px; border:1px solid color-mix(in srgb,var(--brilho) 24%,var(--borda)); border-left:3px solid var(--brilho); border-radius:6px; background:color-mix(in srgb,var(--brilho) 5%,var(--superficie-2)); box-shadow:inset 0 1px #ffffff06;}
+.vl-janela .vl-casa-foto {width:112px; height:136px; border-radius:0; background:transparent; overflow:hidden; place-items:center;}
+.vl-janela .vl-casa-foto img {width:auto; height:auto; max-width:112px; max-height:136px; object-fit:contain; image-rendering:pixelated; position:static; transform:none;}
+.vl-janela .vl-casa-foto::before {display:none;}
+.vl-janela .vl-casa-ola {gap:9px; flex:1;}
+.vl-janela .vl-casa-ola strong {color:var(--brilho); font:700 16px/1.5 Goldfish,Volter,Ubuntu,system-ui;}
 .vl-janela .vl-casa-ola span {font-size:12px;}
 .vl-casa-busca {display:flex; gap:6px; margin:1px 0 3px;}
 .vl-casa-busca .vl-campo {flex:1; min-width:0; height:35px; border-radius:4px; background:var(--fundo); font-size:12px;}
@@ -850,7 +850,9 @@
   .vl-janela .vl-casa-grade {grid-template-columns:1fr;}
   .vl-janela .vl-casa-lista {grid-template-columns:1fr;}
   .vl-janela .vl-casa-ola strong {font-family:Ubuntu,system-ui; font-size:13px;}
-  .vl-janela .vl-casa-foto {width:50px;}
+  .vl-janela .vl-casa-foto {width:80px; flex-shrink:0;}
+  .vl-janela .vl-casa-topo {padding:10px; gap:10px;}
+  .vl-janela .vl-casa-ola strong {white-space:normal; overflow-wrap:anywhere;}
 }
 
 `;
