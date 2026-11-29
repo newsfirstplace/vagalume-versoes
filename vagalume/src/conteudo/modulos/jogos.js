@@ -469,12 +469,12 @@
   .vl-jg.vl-nativo.tema-cartas .vl-jg-botao.forte { border: 2px solid #000; box-shadow: inset 0 -4px 0 rgba(0,0,0,.18), 0 3px 0 #000; text-transform: none; }
   .vl-jg.vl-nativo.tema-cartas .vl-jg-heroi h2 { letter-spacing: 2px; }
   /* Duelo de Pistas: no jeito do hotel, como o ZERA! (barra azul, fonte de pixel, botões amarelos), com o carimbo de espião. */
-  .vl-jg.vl-nativo.tema-pistas { --n-fundo: linear-gradient(180deg, #263646 0%, #182430 100%); --n-barra: linear-gradient(180deg, #4a93c4, #2a6690); --n-borda: #0b1118;
-    --n-acento: #ffcc00; --n-acento-texto: #2b1d00; --n-acento-sombra: #8f6a00; --n-texto: #f1f5f9; --n-suave: #a9bccd; --n-cartao: rgba(255,255,255,.05); --n-cartao-borda: rgba(255,255,255,.12);
+  .vl-jg.vl-nativo.tema-pistas { --n-fundo: radial-gradient(ellipse at 50% 0%, #4a2f18 0%, #2e1c0d 55%, #1c1107 100%); --n-barra: linear-gradient(180deg, #a5703f, #6e4523); --n-borda: #0b0703;
+    --n-acento: #ffcc00; --n-acento-texto: #2b1d00; --n-acento-sombra: #8f6a00; --n-texto: #f6ecdc; --n-suave: #cdb89a; --n-cartao: rgba(0,0,0,.22); --n-cartao-borda: rgba(255,214,150,.16);
     --n-titulo-fonte: 700 18px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-titulo-cor: #fff;
     --n-logo-fonte: 700 40px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-logo-cor: #ffcc00; --n-logo-sombra: 3px 0 #000, -3px 0 #000, 0 3px #000, 0 -3px #000, 3px 3px #000, -3px -3px #000, 3px -3px #000, -3px 3px #000, 0 7px 0 rgba(0,0,0,.4);
     --n-capa: linear-gradient(90deg, rgba(34,18,6,.72), rgba(34,18,6,.2) 70%), repeating-linear-gradient(0deg, rgba(0,0,0,.12) 0 1px, transparent 1px 14px), repeating-linear-gradient(90deg, #8c5a30 0 46px, #7d4f2a 46px 48px, #96633a 48px 94px, #7d4f2a 94px 96px);
-    width: min(calc(980px + var(--jg-chat, 0px)), calc(100vw - 24px)); border: 2px solid #000; border-radius: 10px; box-shadow: 0 0 0 2px #4a6a86, 0 30px 90px rgba(0,0,0,.7); }
+    width: min(calc(980px + var(--jg-chat, 0px)), calc(100vw - 24px)); border: 2px solid #000; border-radius: 10px; box-shadow: 0 0 0 2px #8c5a30, 0 30px 90px rgba(0,0,0,.7); }
   .vl-jg.vl-nativo.tema-pistas .vl-jg-cab { border-bottom: 2px solid #000; }
   .vl-jg.vl-nativo.tema-pistas .vl-jg-cab b { letter-spacing: .5px; text-transform: none; text-shadow: 0 2px 0 rgba(0,0,0,.45); }
   .vl-jg.vl-nativo.tema-pistas .vl-jg-botao { font-family: Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; font-size: 16px; border-radius: 6px; }

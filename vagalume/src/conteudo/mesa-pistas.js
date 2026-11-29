@@ -43,7 +43,7 @@
   const CSS = `
   .vl-dp { display: grid; gap: 10px; font-family: ${PIXEL}; color: #fff; }
   .vl-dp-topo { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: stretch; }
-  .vl-dp-time { position: relative; display: flex; flex-direction: column; border-radius: 8px; border: 2px solid #000; background: #2b3a48; box-shadow: inset 0 0 0 2px rgba(255,255,255,.08), 0 3px 0 #000; min-width: 0; overflow: hidden; }
+  .vl-dp-time { position: relative; display: flex; flex-direction: column; border-radius: 8px; border: 2px solid #000; background: linear-gradient(#4a3019, #33200f); box-shadow: inset 0 0 0 2px rgba(255,214,150,.1), 0 3px 0 #000; min-width: 0; overflow: hidden; }
   .vl-dp-time.vez { box-shadow: inset 0 0 0 2px rgba(255,255,255,.1), 0 3px 0 #000, 0 0 0 4px #ffcc00; }
   .vl-dp-time > header { display: flex; align-items: center; gap: 8px; padding: 6px 10px 7px; border-bottom: 2px solid #000; }
   .vl-dp-time.lima > header { background: linear-gradient(#56c23c, #2f8a1d); } .vl-dp-time.rosa > header { background: linear-gradient(#ee5252, #b02323); flex-direction: row-reverse; }
@@ -54,21 +54,21 @@
   .vl-dp-time .faltam small { display: block; font-size: 10px; text-align: center; text-shadow: none; opacity: .9; }
   .vl-dp-time ul { list-style: none; margin: 0; padding: 7px 8px; display: flex; flex-wrap: wrap; gap: 5px; }
   .vl-dp-time.rosa ul { justify-content: flex-end; }
-  .vl-dp-time li { display: flex; align-items: center; gap: 5px; padding: 2px 8px 2px 2px; border-radius: 6px; border: 2px solid #000; background: #3e5468; font: 12px/1.2 system-ui, sans-serif; white-space: nowrap; }
-  .vl-dp-time li.eu { background: #5d7a93; font-weight: 700; }
+  .vl-dp-time li { display: flex; align-items: center; gap: 5px; padding: 2px 8px 2px 2px; border-radius: 6px; border: 2px solid #000; background: #6b4626; font: 12px/1.2 system-ui, sans-serif; white-space: nowrap; }
+  .vl-dp-time li.eu { background: #93653a; font-weight: 700; }
   .vl-dp-time li .vl-jg-cabeca { width: 22px; height: 22px; border-radius: 4px; font-size: 12px; }
   .vl-dp-time li .vl-jg-cabeca img { transform: translate(-51.8%, -41%) scale(.55); }
   .vl-dp-time li em { font-style: normal; font-size: 11px; }
   .vl-dp-meio { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 140px; }
-  .vl-dp-relogio { padding: 5px 10px 6px; border-radius: 6px; border: 2px solid #000; background: linear-gradient(#5b616b, #3e434b); font: 700 15px/1 ${PIXEL}; box-shadow: 0 2px 0 #000; }
+  .vl-dp-relogio { padding: 5px 10px 6px; border-radius: 6px; border: 2px solid #000; background: linear-gradient(#7a5430, #523419); font: 700 15px/1 ${PIXEL}; box-shadow: 0 2px 0 #000; }
   .vl-dp-relogio.pouco { background: linear-gradient(#e2564f, #a3221c); }
-  .vl-dp-voce { font: 12px/1.3 system-ui, sans-serif; color: #cfe0ef; text-align: center; }
+  .vl-dp-voce { font: 12px/1.3 system-ui, sans-serif; color: #e8d6b8; text-align: center; }
   .vl-dp-voce b { display: block; font: 700 14px ${PIXEL}; }
   /* A pista: balão de chat do Habbo, com a cabeça do mestre à esquerda */
   .vl-dp-pista { display: flex; align-items: center; gap: 10px; margin: 0 auto; max-width: 100%; padding: 6px 16px 7px 6px; border-radius: 8px; border: 2px solid #000; background: #fff; color: #1d1d1d;
     box-shadow: inset 0 -4px 0 #dadada, 0 3px 0 #000; font: 14px/1.3 system-ui, sans-serif; position: relative; }
   .vl-dp-pista::after { content: ''; position: absolute; left: 50%; bottom: -10px; width: 12px; height: 12px; margin-left: -6px; background: #fff; border-right: 2px solid #000; border-bottom: 2px solid #000; transform: rotate(45deg); }
-  .vl-dp-pista .rosto { flex: none; width: 40px; height: 40px; border-radius: 6px; border: 2px solid #000; background: #c9d6e2; overflow: hidden; position: relative; }
+  .vl-dp-pista .rosto { flex: none; width: 40px; height: 40px; border-radius: 6px; border: 2px solid #000; background: #e6d3b0; overflow: hidden; position: relative; }
   .vl-dp-pista .rosto .vl-jg-cabeca { width: 100%; height: 100%; border-radius: 0; background: transparent; box-shadow: none; }
   .vl-dp-pista.lima .rosto { background: #9be35a; } .vl-dp-pista.rosa .rosto { background: #ff9a8a; }
   .vl-dp-pista .txt { text-align: left; }
@@ -107,11 +107,11 @@
   .vl-dp-num { display: flex; align-items: center; gap: 4px; }
   .vl-dp-num span { min-width: 30px; text-align: center; font: 700 22px ${PIXEL}; }
   .vl-dp-erro { flex-basis: 100%; text-align: center; color: #ffb4ae; font: 13px system-ui, sans-serif; }
-  .vl-dp-nota { flex-basis: 100%; text-align: center; color: #bcd0e2; font: 12px/1.35 system-ui, sans-serif; }
+  .vl-dp-nota { flex-basis: 100%; text-align: center; color: #d8c4a2; font: 12px/1.35 system-ui, sans-serif; }
   .vl-dp-hist { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .vl-dp-hist section { padding: 8px 10px; border-radius: 8px; border: 2px solid #000; background: rgba(0,0,0,.25); min-height: 34px; }
+  .vl-dp-hist section { padding: 8px 10px; border-radius: 8px; border: 2px solid #000; background: linear-gradient(#3a2716, #2a1b0e); box-shadow: inset 0 0 0 2px rgba(255,214,150,.08); min-height: 34px; }
   .vl-dp-hist h5 { margin: 0 0 4px; font: 700 13px ${PIXEL}; } .vl-dp-hist section.lima h5 { color: #7fe05a; } .vl-dp-hist section.rosa h5 { color: #ff8a7a; }
-  .vl-dp-hist p { margin: 2px 0; font: 12px/1.35 system-ui, sans-serif; color: #dfe7ef; }
+  .vl-dp-hist p { margin: 2px 0; font: 12px/1.35 system-ui, sans-serif; color: #f0e2c8; }
   .vl-dp-hist p b { text-transform: uppercase; } .vl-dp-hist p .ok { color: #7fe05a; } .vl-dp-hist p .ruim { color: #ff8a7a; } .vl-dp-hist p .neutra { color: #cfc4a8; }
   @keyframes vl-dp-vira { 0% { transform: perspective(400px) rotateY(90deg) scale(.96); filter: brightness(1.4); } 60% { transform: perspective(400px) rotateY(-8deg) scale(1.04); } 100% { transform: none; filter: none; } }
   @keyframes vl-dp-salta { 0% { transform: translateY(8px) scale(.3); opacity: 0; } 70% { transform: translateY(-3px) scale(1.12); opacity: 1; } 100% { transform: none; } }
