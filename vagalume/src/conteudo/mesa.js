@@ -17,8 +17,8 @@
 
   // ---------- chat da partida (a mesa e a janela de um contra um usam) ----------
   const limparFala = (x) => String(x == null ? '' : x).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140);
-  // Coluna ao lado do jogo, aberta de saída (pedido do usuário); minimizada, fecha como uma cortina (as pregas se
-  // juntam) e vira uma faixa que abre de novo. A janela fica mais larga pela coluna (--jg-chat), então o jogo não
+  // Coluna ao lado do jogo, aberta de saída (pedido do usuário); minimizada, estreita animando até virar uma faixa
+  // que abre de novo. A janela fica mais larga pela coluna (--jg-chat), então o jogo não
   // encolhe; abrir e fechar mexe só na borda da direita. O botão 💬 do título também abre e fecha. op.mandar(texto) envia.
   let chatFechado = false; // como a pessoa deixou por último (vale para as duas janelas, nesta sessão)
   function criarChat(op) {
@@ -46,7 +46,6 @@
           op.mandar(x);
         } }, [campo, el('button', { type: 'submit', class: 'vl-jg-botao', texto: 'Enviar' })]),
       ]),
-      el('i', { class: 'vl-chat-cortina', 'aria-hidden': 'true' }),
       aba,
     ]);
     // Largura da coluna na janela; ao abrir e fechar, a janela deixa de ficar centralizada e só a borda da direita anda.
@@ -116,15 +115,7 @@
   .vl-chat[hidden], .vl-jg-chat-bt[hidden], .vl-chat-vazio[hidden], .vl-chat-n[hidden] { display: none !important; }
   .vl-chat-conteudo { position: absolute; left: 0; top: 0; bottom: 0; width: 280px; display: flex; flex-direction: column; transition: opacity .25s ease .22s; }
   .vl-chat.fechado .vl-chat-conteudo { opacity: 0; pointer-events: none; transition-delay: 0s; }
-  /* A cortina: pregas de tecido que se juntam ao fechar e se abrem ao abrir. */
-  .vl-chat-cortina { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0;
-    background-color: color-mix(in srgb, var(--n-acento, #d6f24a) 30%, #141822);
-    background-image: linear-gradient(90deg, rgba(0,0,0,.55), rgba(255,255,255,.16) 38%, rgba(255,255,255,.04) 62%, rgba(0,0,0,.55)),
-      linear-gradient(180deg, rgba(255,255,255,.14), transparent 16%, transparent 84%, rgba(0,0,0,.45));
-    background-size: 30px 100%, 100% 100%; background-repeat: repeat-x, no-repeat;
-    transition: opacity .3s ease .05s, background-size .5s cubic-bezier(.65,0,.35,1); }
-  .vl-chat.fechado .vl-chat-cortina { opacity: 1; background-size: 9px 100%, 100% 100%; transition: opacity .25s ease, background-size .5s cubic-bezier(.65,0,.35,1); }
-  .vl-chat-aba { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 0; border: 0; background: none; color: #fff; cursor: pointer;
+  .vl-chat-aba { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 0; border: 0; background: none; color: inherit; cursor: pointer;
     opacity: 0; pointer-events: none; transition: opacity .15s; }
   .vl-chat.fechado .vl-chat-aba { opacity: 1; pointer-events: auto; transition: opacity .25s ease .35s; }
   .vl-chat-aba .ic { font-size: 18px; filter: drop-shadow(0 2px 0 rgba(0,0,0,.5)); transition: transform .15s; }
@@ -134,7 +125,7 @@
   .vl-chat-aba:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
   .vl-chat-aba.novas .ic { animation: vl-chat-pula .6s ease-in-out infinite alternate; }
   @keyframes vl-chat-pula { to { transform: translateY(-3px); } }
-  @media (prefers-reduced-motion: reduce) { .vl-jg, .vl-chat, .vl-chat-cortina, .vl-chat-conteudo, .vl-chat-aba { transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .vl-jg, .vl-chat, .vl-chat-conteudo, .vl-chat-aba { transition: none !important; } }
   .vl-chat-cab { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px 8px 12px; background: rgba(255,255,255,.05); border-bottom: 1px solid rgba(255,255,255,.08); }
   .vl-chat-cab button { width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(255,255,255,.15); background: transparent; color: inherit; cursor: pointer; font-size: 15px; line-height: 1; }
   .vl-chat-cab button:hover { background: rgba(255,255,255,.12); }
