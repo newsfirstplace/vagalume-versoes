@@ -79,7 +79,7 @@
 
   // grupo: onde o módulo aparece nas telas. recarregar: precisa recarregar o hotel para valer.
   const CATALOGO = [
-    { id: 'perfil', nome: 'Perfil Habblet', grupo: 'aparencia', resumo: 'Novo visual do perfil, com dados e ações do hotel. Personalização local do banner.' },
+    { id: 'perfil', nome: 'Perfil Habblet', grupo: 'aparencia', resumo: 'Novo visual do perfil, com dados, banner e ações do hotel.' },
     { id: 'mencoes', nome: 'Menções', grupo: 'chat', resumo: 'Avisa quando falam seu apelido ou um termo que você escolheu.' },
     { id: 'historico', nome: 'Histórico do chat', grupo: 'chat', resumo: 'Guarda as falas neste navegador, com busca e exportação entre sessões.' },
     { id: 'apelidos', nome: 'Apelidos locais', grupo: 'chat', resumo: 'Personalize seu nome e o dos seus amigos só na sua tela.' },
@@ -125,7 +125,7 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
-    'Perfil Habblet redesenhado: grupos, amigos e quartos no próprio jogo, com os ícones originais e banner local.',
+    'Perfil Habblet compatível com o cliente atual: novo visual, ícones originais e o banner salvo pelo próprio hotel.',
     'Novos temas de janelas e ZERA! em equipes de 4 ou 6 jogadores.',
     'Ping-pong entre duas pessoas sem lag: os dois navegadores conversam direto (sem passar pelo servidor), então a bola não fica mais esperando na raquete do outro.',
     'Ping-pong com mira: mova a raquete para o lado na hora da batida para escolher o canto, e empurre para a frente para mandar mais longe. Uma cruz na mesa do outro mostra onde a bola vai cair (vermelha se for sair).',
@@ -141,7 +141,7 @@
     'Ping-pong, Corrida de Digitação e Ludo com visual novo no estilo do Xadrez nas salas de espera, cada um com as suas cores.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.33' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.34' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

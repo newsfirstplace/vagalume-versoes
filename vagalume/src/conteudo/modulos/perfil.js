@@ -18,7 +18,9 @@
     .vl-perfil-host { display: block; width: 100%; }
   `;
   const ACOES = new Set(['fechar', 'quartos', 'adicionar-amigo', 'selecionar-grupo', 'favorito', 'participar', 'quarto-grupo',
-    'grupo-membros', 'grupo-pendentes', 'grupo-gerenciar', 'grupo-mobis', 'grupo-grupos', 'grupo-excluir']);
+    'grupo-membros', 'grupo-pendentes', 'grupo-gerenciar', 'grupo-mobis', 'grupo-grupos', 'grupo-excluir', 'grupo-forum',
+    'aba-grupos', 'aba-amigos', 'aba-quartos', 'abrir-quarto', 'editar-banner', 'editar-avatar', 'mensagem-amigo', 'remover-amigo',
+    'ajustar-banner', 'remover-banner', 'ajustar-avatar', 'remover-avatar']);
 
   VL.nucleo.definirModulo({
     id: 'perfil',
@@ -35,7 +37,7 @@
         if (!vivo(j)) return;
         const dado = Object.assign({}, j.dado);
         if (dado.prestigio == null && prestigios.has(dado.id)) dado.prestigio = prestigios.get(dado.id);
-        j.tela.atualizar(dado, j.banner, j.prefs);
+        j.tela.atualizar(dado, dado.bannerDoHotel ? dado.banner : j.banner, j.prefs);
       }
       function limpar(chave) {
         const j = janelas.get(chave);
@@ -137,12 +139,14 @@
         const status = el('input', { type: 'checkbox', checked: j.prefs.status !== false });
         const favorito = el('input', { type: 'checkbox', checked: j.prefs.favorito !== false });
         const remover = el('input', { type: 'checkbox' });
-        const conteudo = el('div', {}, [el('p', { texto: 'Personalização salva para esta conta, neste navegador.' }),
+        const conteudo = el('div', {}, [el('p', { texto: j.dado.bannerDoHotel ? 'Estes ajustes de exibição ficam neste navegador. O banner e a imagem do perfil continuam salvos pelo próprio hotel.' : 'Personalização salva para esta conta, neste navegador.' }),
           el('label', {}, [status, ' Mostrar status']), el('br'),
           el('label', {}, [favorito, ' Mostrar grupo favorito']), el('br'),
-          el('label', {}, [remover, ' Remover banner'])]);
+          ...(j.dado.bannerDoHotel ? [] : [el('label', {}, [remover, ' Remover banner'])])]);
+        const rotulos = { 'ajustar-banner': 'Ajustar banner', 'remover-banner': 'Remover banner do hotel', 'ajustar-avatar': 'Ajustar imagem', 'remover-avatar': 'Remover imagem do perfil' };
         const salvar = await camada.dialogo({ titulo: 'Personalizar perfil', acimaDoHotel: true, conteudo,
-          botoes: [{ rotulo: 'Cancelar', valor: false }, { rotulo: 'Salvar', valor: true, destaque: true }] });
+          botoes: [{ rotulo: 'Cancelar', valor: false }, ...(j.dado.acoesImagem || []).map(a => ({ rotulo: rotulos[a], valor: a })), { rotulo: 'Salvar', valor: true, destaque: true }] });
+        if (typeof salvar === 'string' && vivo(j, id) && meu(j.dado)) { acao(j, salvar); return; }
         if (salvar && vivo(j, id) && meu(j.dado)) await gravar(j, { status: status.checked, favorito: favorito.checked, banner: remover.checked ? '' : j.banner });
       }
       function montar(chave, nativo, dado) {
@@ -154,7 +158,7 @@
           banner: f => banner(j, f), missao: () => missao(j), configurar: () => configurar(j),
           arrastar: (e, alca) => arrastar(j, e, alca) });
         janelas.set(chave, j);
-        j.tela.atualizar(dado, '', {});
+        j.tela.atualizar(dado, dado.banner || '', {});
         nativo.append(host);
         nativo.setAttribute('data-vl-perfil-ativo', '');
         Object.assign(janela.style, { position: 'fixed', transform: 'none', left: Math.max(12, (innerWidth - Math.min(900, innerWidth - 24)) / 2) + 'px', top: '12px' });

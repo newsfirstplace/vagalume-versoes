@@ -10,7 +10,7 @@
   function imagem(no) {
     if (!no) return '';
     for (const e of [no,...no.querySelectorAll('.avatar-image,.badge-image,img')]) {
-      const valor=e.tagName==='IMG'?e.currentSrc:getComputedStyle(e).backgroundImage;
+      const valor=e.tagName==='IMG'?(e.currentSrc||e.src):getComputedStyle(e).backgroundImage;
       const m=/^url\(["']?(.*?)["']?\)$/.exec(valor||'');
       const url=m?m[1]:valor;
       if (/^data:image\/(?:png|webp);base64,/.test(url||'')&&url.length<6000000) return url;
@@ -34,7 +34,28 @@
       return typeof fn==='function'&&String(fn).includes(trecho);
     });
   }
-  const LINKS_GRUPO={membros:'"members"',pendentes:'"members_pending"',gerenciar:'"manage"',mobis:'"furniture"',grupos:'"popular_groups"',excluir:'group.deleteconfirm.desc'};
+  const LINKS_GRUPO={membros:'"members"',pendentes:'"members_pending"',gerenciar:'"manage"',mobis:'"furniture"',grupos:'"popular_groups"',forum:'"forum"',excluir:'group.deleteconfirm.desc'};
+  const CONTROLES_PERFIL={
+    'editar-banner':'.header-actions .btn-edit', 'editar-avatar':'.avatar-edit .btn-edit',
+    'mensagem-amigo':'.profile-actions .btn-primary', 'remover-amigo':'.profile-actions .btn-danger',
+    'denunciar-perfil':'.nitro-card-header .icon-help',
+  };
+  function perfilValido(p){return p&&Number.isSafeInteger(p.id)&&p.id>0&&typeof p.username==='string'&&typeof p.figure==='string'&&Array.isArray(p.groups);}
+  // O cliente atual mantém o perfil no estado do componente, sem passá-lo à aba Grupos.
+  // Só lê candidatos com o formato público do perfil; não serializa hooks nem a árvore React.
+  function perfilDoEstado(inicio){
+    for(let f=inicio,n=0;f&&n<24;f=f.return,n++){
+      for(let hook=f.memoizedState,i=0;hook&&i<64;hook=hook.next,i++)if(perfilValido(hook.memoizedState))return hook.memoizedState;
+    }
+    return null;
+  }
+  const participacao=no=>no?.querySelector('.btn-group-join,.btn-group-leave')||no?.querySelector('button');
+  const disponivel=no=>!!no&&!no.disabled&&!no.classList?.contains('disabled');
+  function controleImagem(raiz,acao){
+    const m=/^(ajustar|remover)-(banner|avatar)$/.exec(acao);
+    if(!m)return null;
+    return [...raiz.querySelectorAll(m[2]==='banner'?'.header-actions .btn-edit':'.avatar-edit .btn-edit')][m[1]==='ajustar'?1:2]||null;
+  }
   function dom(f) {
     const fila=[f];let n=0;
     while(fila.length&&n++<100){const a=fila.shift();if(a.stateNode instanceof Element)return a.stateNode;for(let c=a.child;c;c=c.sibling)fila.push(c);}
@@ -43,6 +64,9 @@
   function ler(raiz) {
     const inicio=fiber(raiz);if(!inicio)return null;
     const pilha=[inicio];let n=0, perfil=null, relacoes=null, detalhes=null, fechar=null, grupoDom=null;
+    let listaAmigos=null,listaQuartos=null;
+    const abas=[...raiz.querySelectorAll('.profile-tabs .tab')];
+    const aba=abas.findIndex(e=>e.classList.contains('selected'));
     while(pilha.length&&n++<3000) {
       const f=pilha.shift(),p=f.memoizedProps;
       if(p) {
@@ -50,11 +74,16 @@
         if(p.relationships)relacoes=p.relationships;
         if(p.groupInformation){detalhes=p.groupInformation;grupoDom=dom(f);}
         if(typeof p.onCloseClick==='function'&&!fechar)fechar=p.onCloseClick;
+        if(p.userProfile&&Array.isArray(f.memoizedState?.memoizedState)){
+          if(aba===1)listaAmigos=f.memoizedState.memoizedState;
+          if(aba===2)listaQuartos=f.memoizedState.memoizedState;
+        }
       }
       for(let c=f.child;c;c=c.sibling)pilha.push(c);
     }
-    if(!perfil)return null;
-    const cartoes=[...raiz.querySelectorAll('.user-groups-container .layout-grid-item')];
+    if(!perfil)perfil=perfilDoEstado(inicio);
+    if(!perfilValido(perfil))return null;
+    const cartoes=[...raiz.querySelectorAll('.user-groups-container .layout-grid-item,.groups-list .layout-grid-item')];
     const grupos=(perfil.groups||[]).slice(0,300).map((g,i)=>({
       id:inteiro(g.groupId),nome:texto(g.groupName,80),favorito:g.favourite===true,
       imagem:imagem(cartoes[i]),donoId:inteiro(g.ownerId),
@@ -70,20 +99,31 @@
       criado:texto(detalhes.createdAt,80),membros:inteiro(detalhes.membersCount),dono:texto(detalhes.ownerName,64),
       quarto:inteiro(detalhes.roomId),quartoNome:texto(detalhes.roomName,100),
       imagem:imagem(grupoDom?.querySelector('.group-badge')),
-      acaoTexto:texto(grupoDom?.querySelector('button')?.textContent,80),
-      acaoDesabilitada:grupoDom?.querySelector('button')?.disabled!==false,
+      acaoTexto:texto(participacao(grupoDom)?.textContent,80),
+      acaoDesabilitada:!disponivel(participacao(grupoDom)),
+      podeFavoritar:disponivel(grupoDom?.querySelector('.btn-favorite'))||cartoes.some(c=>c.querySelector('.icon-group-favorite,.icon-group-not-favorite')),
       acoes:Object.entries(LINKS_GRUPO).map(([id,trecho])=>({id,rotulo:texto(controle(grupoDom,trecho)?.textContent,100)})).filter(a=>a.rotulo),
     }:null;
     const dado={
       id:inteiro(perfil.id),nome:texto(perfil.username,64),visual:texto(perfil.figure,300),missao:texto(perfil.motto),
-      criado:texto(perfil.registration,80),conquistas:inteiro(perfil.achievementPoints),amigos:inteiro(perfil.friendsCount),
+      criado:texto(perfil.registrationDate||perfil.registration,80).replaceAll('/','-'),conquistas:inteiro(perfil.achievementPoints),amigos:inteiro(perfil.friendsCount),
       online:perfil.isOnline===true,meuAmigo:perfil.isMyFriend===true,
-      pedidoEnviado:perfil.requestSent===true||(!perfil.isMyFriend&&!controle(raiz.querySelector('.user-container'),'username')),
-      prestigio:inteiro(perfil.respectsReceived??perfil.respectPoints),avatar:imagem(raiz.querySelector('.avatar-container')),
+      pedidoEnviado:perfil.requestSent===true||(!perfil.isMyFriend&&!raiz.querySelector('.profile-actions .btn-success')&&!controle(raiz.querySelector('.user-container'),'username')),
+      prestigio:inteiro(perfil.level??perfil.respectsReceived??perfil.respectPoints),
+      avatar:imagem(raiz.querySelector('.avatar-container,.profile-info-container .avatar-image')),
+      retrato:imagem(raiz.querySelector('.content-area .header')),
+      banner:perfil.headerImage?imagem(raiz.querySelector('.header-banner')):'',
+      bannerDoHotel:abas.length>0,editarBanner:!!raiz.querySelector(CONTROLES_PERFIL['editar-banner']),
+      editarAvatar:!!raiz.querySelector(CONTROLES_PERFIL['editar-avatar']),
+      acoesImagem:['ajustar-banner','remover-banner','ajustar-avatar','remover-avatar'].filter(a=>controleImagem(raiz,a)),
+      mensagem:!!raiz.querySelector(CONTROLES_PERFIL['mensagem-amigo']),removerAmigo:!!raiz.querySelector(CONTROLES_PERFIL['remover-amigo']),
+      abasNativas:abas.length===3,amigosOcultos:perfil.hideFriends===true,
+      listaAmigos:listaAmigos?.slice(0,1000).map(a=>({id:inteiro(a.id),nome:texto(a.username,64),visual:texto(a.figure,300)})).filter(a=>a.id>0),
+      listaQuartos:listaQuartos?.slice(0,300).map(q=>({id:inteiro(q.id),nome:texto(q.name,100),descricao:texto(q.description,300)})).filter(q=>q.id>0),
       grupos,grupo,relacoes:rel,
-      emblemas:[...raiz.querySelectorAll('.user-container .badge-image')].slice(0,5).map(e=>({imagem:imagem(e),nome:texto(e.title||'Emblema',100)})).filter(e=>e.imagem),
+      emblemas:[...raiz.querySelectorAll('.user-container .badge-image,.profile-badges .badge-image')].slice(0,5).map(e=>({imagem:imagem(e),nome:texto(e.title||'Emblema',100)})).filter(e=>e.imagem),
     };
-    return {dado,perfil,fechar,cartoes,grupoDom};
+    return {dado,perfil,fechar,cartoes,grupoDom,abas,quartos:[...raiz.querySelectorAll('.rooms-box')]};
   }
   function emitir(d) {document.dispatchEvent(new CustomEvent('vl:perfil:pagina',{detail:JSON.stringify(d)}));}
   function lerSeguro(raiz){try{return ler(raiz);}catch{return null;}}
@@ -108,23 +148,31 @@
     }))return;
     if(!relogio&&ligado)relogio=setTimeout(()=>{relogio=0;varrer();},100);
   }
-  function clicar(no){if(!no||no.disabled)return false;no.click();return true;}
+  function clicar(no){if(!disponivel(no))return false;no.click();return true;}
   function executar(j,m) {
     if(!j?.raiz.isConnected)return false;
     const atual=lerSeguro(j.raiz);
     if(!atual||atual.dado.id!==m.id)return false;
     Object.assign(j,atual);
     if(m.acao==='fechar'&&j.fechar){j.fechar();return true;}
+    if(CONTROLES_PERFIL[m.acao])return clicar(j.raiz.querySelector(CONTROLES_PERFIL[m.acao]));
+    if(/^(ajustar|remover)-(banner|avatar)$/.test(m.acao))return clicar(controleImagem(j.raiz,m.acao));
+    const indiceAba=['aba-grupos','aba-amigos','aba-quartos'].indexOf(m.acao);
+    if(indiceAba>=0)return clicar(j.abas[indiceAba]);
+    if(m.acao==='abrir-quarto'){
+      const i=j.dado.listaQuartos?.findIndex(q=>q.id===m.grupo);
+      return i>=0&&clicar(j.quartos[i]);
+    }
     if(m.acao==='quartos')return clicar(j.raiz.querySelector('.rooms-button-container [class*="cursor"],.rooms-button-container > *'));
     if(m.acao==='adicionar-amigo'){
-      return clicar(controle(j.raiz.querySelector('.user-container'),'username'));
+      return clicar(j.raiz.querySelector('.profile-actions .btn-success')||controle(j.raiz.querySelector('.user-container'),'username'));
     }
     const i=j.dado.grupos.findIndex(g=>g.id===m.grupo);
     if(i<0)return false;
     if(m.acao==='selecionar-grupo')return clicar(j.cartoes[i]);
-    if(m.acao==='favorito')return clicar(j.cartoes[i]?.querySelector('.icon-group-favorite,.icon-group-not-favorite'));
+    if(m.acao==='favorito')return clicar(j.cartoes[i]?.querySelector('.icon-group-favorite,.icon-group-not-favorite')||(j.dado.grupo?.id===m.grupo?j.grupoDom?.querySelector('.btn-favorite'):null));
     if(j.dado.grupo?.id!==m.grupo)return false;
-    if(m.acao==='participar')return clicar(j.grupoDom?.querySelector('button'));
+    if(m.acao==='participar')return clicar(participacao(j.grupoDom));
     if(m.acao.startsWith('grupo-')&&LINKS_GRUPO[m.acao.slice(6)])return clicar(controle(j.grupoDom,LINKS_GRUPO[m.acao.slice(6)]));
     if(m.acao==='quarto-grupo'){
       const no=[j.grupoDom,...(j.grupoDom?.querySelectorAll('*')||[])].find(e=>e&&typeof propriedades(e)?.onClick==='function'&&/["']homeroom["']/.test(String(propriedades(e).onClick)));
