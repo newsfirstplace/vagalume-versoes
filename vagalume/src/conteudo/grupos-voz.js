@@ -46,7 +46,7 @@
 :is(.vl-console-grupos,.vl-grupo-conteudo) .vl-grupos-titulo { flex:none; min-height:8px; margin:5px 0 0; }
 :is(.vl-console-grupos,.vl-grupo-conteudo) .nitro-messenger-header-text { max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 :is(.vl-console-grupos,.vl-grupo-conteudo) .vl-grupos-acoes { display:flex; gap:4px; align-items:center; flex:none; }
-:is(.vl-console-grupos,.vl-grupo-conteudo) .vl-grupos-acoes .vl-icone { width:26px; height:22px; padding:3px; display:grid; place-items:center; background:#d6f24a; color:#12161f; border:0; border-radius:5px; }
+:is(.vl-console-grupos,.vl-grupo-conteudo) .vl-grupos-acoes .vl-icone { width:26px; height:22px; padding:3px; display:grid; place-items:center; background:var(--vl-acento,#536173); color:var(--vl-acento-txt,#fff); border:0; border-radius:5px; }
 :is(.vl-console-grupos,.vl-grupo-conteudo) .vl-icone svg { width:15px; height:15px; }
 :is(.vl-console-grupos,.vl-grupo-conteudo) .vl-grupos-acoes .clear { margin-left:auto; }
 :is(.vl-console-grupos,.vl-grupo-conteudo) .vl-grupos-historico { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:8px; padding-top:8px; }
@@ -58,8 +58,8 @@
 :is(.vl-console-grupos,.vl-grupo-conteudo) .chat-submit { position:static; height:20px; }
 :is(.vl-console-grupos,.vl-grupo-conteudo) .vl-nota:empty { display:none; }
 :is(.vl-console-grupos,.vl-grupo-conteudo) .vl-nota { margin:0; }
-.nitro-friends-messenger .vl-grupo-atalho { width:39px; height:39px; padding:0; flex:none; display:grid; place-items:center; border:1px solid #36425a; border-radius:8px; color:inherit; background:#232c3c; cursor:pointer; font:700 16px system-ui; }
-.nitro-friends-messenger .vl-grupo-atalho.active { background:#d6f24a; color:#12161f; }
+.nitro-friends-messenger .vl-grupo-atalho { width:39px; height:39px; padding:0; flex:none; display:grid; place-items:center; border:1px solid var(--vl-borda,#929ba7); border-radius:8px; color:var(--vl-texto,#202630); background:var(--vl-f2,#e6eaee); cursor:pointer; font:700 16px system-ui; }
+.nitro-friends-messenger .vl-grupo-atalho.active { background:var(--vl-acento,#536173); color:var(--vl-acento-txt,#fff); }
 .nitro-friends-messenger .vl-grupo-integrado > :first-child .layout-grid-item-messenger.active:not(.vl-grupo-atalho) { background:transparent!important; }
 .nitro-friends-messenger .vl-grupos-contagem + .nitro-card-header-text { display:none; }
 .nitro-friends-messenger .vl-grupo-integrado > :not(:first-child):not(.vl-grupo-conteudo) { display:none!important; }
@@ -68,31 +68,35 @@
 .nitro-friends-messenger .vl-grupo-integrado > .vl-grupo-conteudo:not(.vl-grupos-chat) { overflow-x:hidden!important; overflow-y:auto!important; overscroll-behavior:contain; }
 .vl-console-grupos .vl-grupos-atalhos { display:flex; gap:4px; flex:none; overflow-x:auto; }
 .vl-console-grupos .vl-grupos-atalhos[hidden], .vl-console-grupos.vl-recolhido .vl-grupos-atalhos { display:none; }
-:is(.vl-console-grupos,.vl-grupo-conteudo) .vl-botao { border:1px solid #36425a; border-radius:5px; background:#232c3c; color:inherit; padding:4px 7px; }
-:is(.vl-console-grupos,.vl-grupo-conteudo) .vl-botao.primario { background:#d6f24a; color:#12161f; }
+:is(.vl-console-grupos,.vl-grupo-conteudo) .vl-botao { border:1px solid var(--vl-borda,#929ba7); border-radius:5px; background:var(--vl-f2,#e6eaee); color:var(--vl-texto,#202630); padding:4px 7px; }
+:is(.vl-console-grupos,.vl-grupo-conteudo) .vl-botao.primario { background:var(--vl-acento,#536173); color:var(--vl-acento-txt,#fff); }
 .nitro-friends-messenger .vl-grupo-membro { padding:0; border:0; cursor:pointer; }
-.nitro-friends-messenger .vl-grupo-membro:focus-visible { outline:2px solid #d6f24a; outline-offset:1px; }
-.vl-grupos-linha { display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:7px; border:1px solid #36425a; border-radius:6px; }
+.nitro-friends-messenger .vl-grupo-membro:focus-visible { outline:2px solid var(--vl-acento,#536173); outline-offset:1px; }
+.vl-grupos-linha { display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:7px; border:1px solid var(--vl-borda,#929ba7); border-radius:6px; }
 .vl-grupos-linha > span { flex:1; min-width:80px; overflow-wrap:anywhere; }
 .vl-grupos small { display:block; }
-.vl-grupos input { box-sizing:border-box; background:#10141c; color:#e8eef7; border:1px solid #36425a; border-radius:5px; padding:6px; min-width:0; width:100%; font:inherit; }
+.vl-grupos input { box-sizing:border-box; background:var(--vl-f0,#fff); color:var(--vl-texto,#202630); border:1px solid var(--vl-borda,#929ba7); border-radius:5px; padding:6px; min-width:0; width:100%; font:inherit; }
 .vl-grupos-lista { display:grid; gap:6px; }
 .vl-amigos-grupos { order:-100!important; flex:none; width:100%; }
 .vl-amigos-grupos .second_tab { display:flex; align-items:center; gap:4px; cursor:pointer; text-align:left; }
 .vl-amigos-grupos .vl-grupo-linha { cursor:pointer; }
-.vl-amigos-grupos .vl-grupo-linha:hover { background:rgba(214,242,74,.1); }
+.vl-amigos-grupos .vl-grupo-linha:hover { background:var(--vl-f3,#d7dce3); }
 .vl-amigos-grupos .vl-grupo-simbolo { display:grid; place-items:center; width:22px; height:18px; flex:none; }
 .vl-amigos-grupos .vl-grupo-simbolo svg { display:block; width:20px; height:16px; }
 .vl-amigos-grupos .vl-grupo-linha .text-truncate { flex:1; text-align:left; }
 .vl-amigos-grupos button.icon-chat { background-color:transparent; border:0; padding:0; flex:none; cursor:pointer; }
-.vl-amigos-grupos .vl-grupo-nao-lido { background:rgba(214,242,74,.14); }
+.vl-amigos-grupos .vl-grupo-nao-lido { background:var(--vl-f3,#d7dce3); }
 .nitro-toolbar .vl-grupos-alerta { display:grid; place-items:center; width:32px; min-width:32px; height:36px; flex:none; padding:0; border:0!important; background:transparent!important; cursor:pointer; }
 .nitro-toolbar .vl-grupos-alerta img { display:block; width:26px; height:32px; image-rendering:pixelated; }
 .nitro-friends-messenger .vl-convite-codigo { font-size:0!important; }
-.nitro-friends-messenger .vl-convite-console { display:grid; gap:6px; width:min(205px,100%); padding:8px; color:#e8eef7; background:#1b2230; border:1px solid #46536a; border-left:3px solid #d6f24a; border-radius:6px; overflow-wrap:anywhere; font:11px/1.35 system-ui,sans-serif; }
+.nitro-friends-messenger .vl-convite-console { display:grid; gap:6px; width:min(205px,100%); padding:8px; color:var(--vl-texto,#202630); background:#1b2230; border:1px solid #46536a; border-left:3px solid var(--vl-acento,#536173); border-radius:6px; overflow-wrap:anywhere; font:11px/1.35 system-ui,sans-serif; }
 .nitro-friends-messenger .vl-convite-console .vl-convite-acoes { display:flex; gap:6px; }
-.nitro-friends-messenger .vl-convite-console button { flex:1; min-width:0; padding:5px 6px; border:1px solid #46536a; border-radius:5px; background:#263349; color:#e8eef7; cursor:pointer; font:inherit; }
-.nitro-friends-messenger .vl-convite-console button.primario { background:#d6f24a; border-color:#d6f24a; color:#12161f; }
+.nitro-friends-messenger .vl-convite-console button { flex:1; min-width:0; padding:5px 6px; border:1px solid #46536a; border-radius:5px; background:#263349; color:var(--vl-texto,#202630); cursor:pointer; font:inherit; }
+.nitro-friends-messenger .vl-convite-console button.primario { background:var(--vl-acento,#536173); border-color:var(--vl-acento,#536173); color:var(--vl-acento-txt,#fff); }
+
+html body :is(.vl-console-grupos,.vl-grupo-conteudo) .vl-grupos-compor input {background-color:var(--vl-f0,#fff)!important;color:var(--vl-texto,#202630)!important;caret-color:currentColor;}
+html body .nitro-friends-messenger .vl-grupos-fala .message-bubble {background-color:var(--vl-f2,#edf1f4)!important;color:var(--vl-texto,#202630)!important;}
+html body .nitro-friends-messenger .vl-grupos-fala :is(.username,.text-break) {color:var(--vl-texto,#202630)!important;}
 `;
   const ERROS = {
     'grupo-ausente': 'Este grupo foi excluído.',

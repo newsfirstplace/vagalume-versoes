@@ -38,6 +38,9 @@
 
   function nova(jogadores, opcoes, aleatorio, agora) {
     const r = aleatorio || Math.random, t = agoraDe(agora);
+    const duplas = opcoes?.duplas === true || opcoes?.duplas === 'sim';
+    if (duplas && ![4,6].includes(jogadores.length)) throw new RangeError('Duplas requer 4 ou 6 jogadores.');
+    const times = duplas ? Object.fromEntries(jogadores.map((p,i) => [p.nome, 1 + i % 2])) : null;
     const pilha = embaralhar(baralho(), r);
     const maos = {}, ordem = jogadores.map((p) => p.nome), bots = {};
     for (const p of jogadores) { maos[p.nome] = []; if (p.bot) bots[p.nome] = p.bot; }
@@ -48,7 +51,7 @@
     const topo = pilha.splice(i, 1)[0];
     const segundos = Number(opcoes && opcoes.tempo);
     const e = {
-      pilha, descarte: [topo], cor: topo.cor, maos, ordem, bots, vez: Math.floor(r() * ordem.length), sentido: 1,
+      times, pilha, descarte: [topo], cor: topo.cor, maos, ordem, bots, vez: Math.floor(r() * ordem.length), sentido: 1,
       acumulado: 0, ultimoMais: null, comprada: null, ultima: {}, esquecido: null, fim: null,
       eventos: [], n: 0, livre: t, desde: t, limite: segundos > 0 ? segundos * 1000 : 0, pensa: 0, decidiu: false, rnd: r,
     };
@@ -107,12 +110,13 @@
   }
   // Quem pode pegar quem esqueceu: cada bot decide se percebe e em quanto tempo (pelo nível).
   const PERCEBE = { facil: [0.3, 1700, 2700], normal: [0.6, 1000, 1900], dificil: [0.9, 550, 1100] };
+  function parceiros(e, a, b) { return !!e.times && e.times[a] === e.times[b]; }
   function abrirJanela(e, nome, agora) {
     const inicio = Math.max(e.livre, agoraDe(agora));
     const bots = {};
     for (const b of e.ordem) {
       const nivel = e.bots[b];
-      if (!nivel) continue;
+      if (!nivel || (b !== nome && parceiros(e,b,nome))) continue;
       const [chance, de, ate] = PERCEBE[nivel] || PERCEBE.normal;
       if (b === nome) { if (e.rnd() < (nivel === 'facil' ? 0.2 : 0.45)) bots[b] = inicio + 700 + e.rnd() * 1500; continue; }
       if (e.rnd() < chance) bots[b] = inicio + de + e.rnd() * (ate - de);
@@ -129,7 +133,7 @@
     if (e.esquecido) {
       const w = e.esquecido;
       if (a.tipo === 'ultima' && nome === w.nome) { e.ultima[nome] = true; evento(e, { t: 'salvou', quem: nome }, DURA.salvou, t); fechar(e, t); return true; }
-      if (a.tipo === 'pegar' && nome !== w.nome && e.maos[w.nome]) {
+      if (a.tipo === 'pegar' && nome !== w.nome && !parceiros(e,nome,w.nome) && e.maos[w.nome]) {
         evento(e, { t: 'pego', quem: w.nome, por: nome }, DURA.pego, t);
         const q = comprar(e, w.nome, 2, t);
         evento(e, { t: 'comprou', quem: w.nome, qtd: q, castigo: true }, DURA.comprou + q * DURA.porCarta, t);
@@ -194,8 +198,10 @@
         evento(e, { t: 'comprou', quem: alvo, qtd: q, acumulo: total }, DURA.comprou + q * DURA.porCarta, t);
       }
       const outros = e.ordem.filter((n) => n !== nome).sort((x, y) => pontosDaMao(e.maos[x]) - pontosDaMao(e.maos[y]) || e.maos[x].length - e.maos[y].length);
-      const pontos = outros.reduce((s, n) => s + pontosDaMao(e.maos[n]), 0);
-      e.fim = { ordem: [nome].concat(outros), pontos };
+      const adversarios = outros.filter(n => !parceiros(e,n,nome));
+      const pontos = adversarios.reduce((s, n) => s + pontosDaMao(e.maos[n]), 0);
+      const vencedores = [nome, ...outros.filter(n => parceiros(e,n,nome))];
+      e.fim = { ordem: vencedores.concat(adversarios), vencedores, pontos };
       evento(e, { t: 'venceu', quem: nome, pontos }, 0, t);
       return true;
     }
@@ -223,7 +229,11 @@
   }
   function jogadaDoBot(e, nome) {
     const mao = e.maos[nome], nivel = e.bots[nome] || 'normal';
-    const opcoes = mao.filter((c) => pode(e, c) && (e.comprada == null || c.id === e.comprada));
+    let opcoes = mao.filter((c) => pode(e, c) && (e.comprada == null || c.id === e.comprada));
+    if (parceiros(e,nome,vizinho(e,1))) {
+      const semAtaque = opcoes.filter(c => !['+2','+4','pular'].includes(c.valor));
+      if (semAtaque.length) opcoes = semAtaque;
+    }
     const com = (c) => (coringa(c) ? { tipo: 'jogar', id: c.id, cor: corPreferida(e, mao.filter((x) => x !== c), nivel) } : { tipo: 'jogar', id: c.id });
     if (e.acumulado > 0) {
       if (!opcoes.length || (nivel === 'facil' && e.rnd() < 0.25)) return { tipo: 'comprar' };
@@ -296,8 +306,8 @@
     if (e.esquecido && (e.esquecido.nome === nome)) fechar(e, t);
     if (e.esquecido) delete e.esquecido.bots[nome];
     evento(e, { t: 'saiu', quem: nome }, 0, t);
-    if (e.ordem.length < 2) {
-      e.fim = { ordem: e.ordem.slice(), pontos: 0, texto: 'Os outros saíram da mesa.' };
+    if (e.ordem.length < 2 || (e.times && e.ordem.every(n => parceiros(e,n,e.ordem[0])))) {
+      e.fim = { ordem: e.ordem.slice(), vencedores:e.ordem.slice(), pontos: 0, texto: 'Os outros saíram da mesa.' };
       evento(e, { t: 'venceu', quem: e.ordem[0], pontos: 0 }, 0, t);
       return;
     }
@@ -309,14 +319,14 @@
   function visao(e, nome, agora) {
     const t = agoraDe(agora), vez = daVez(e);
     return {
-      mao: (e.maos[nome] || []).slice(), topo: topo(e), descarte: e.descarte.slice(-6), cor: e.cor, vez, sentido: e.sentido,
+      times:e.times, mao: (e.maos[nome] || []).slice(), topo: topo(e), descarte: e.descarte.slice(-6), cor: e.cor, vez, sentido: e.sentido,
       acumulado: e.acumulado, ultimoMais: e.ultimoMais, comprada: vez === nome ? e.comprada : null,
       jogadores: e.ordem.map((n) => ({ nome: n, cartas: e.maos[n].length, bot: e.bots[n] || null, ultima: !!e.ultima[n] })),
       pilha: e.pilha.length, eventos: e.eventos.slice(-18), n: e.n,
       esquecido: e.esquecido ? { nome: e.esquecido.nome, resta: Math.max(0, e.esquecido.ate - t) } : null,
       tempo: e.limite && !e.bots[vez] && !e.fim && !e.esquecido ? { limite: e.limite, resta: Math.max(0, Math.max(e.desde, e.livre) + e.limite - t) } : null,
       livreEm: Math.max(0, e.livre - t),
-      fim: e.fim ? { vencedor: e.fim.ordem[0], pontos: e.fim.pontos, ordem: e.fim.ordem.slice(), qtd: Object.fromEntries(e.fim.ordem.map((n) => [n, (e.maos[n] || []).length])), pts: Object.fromEntries(e.fim.ordem.map((n) => [n, pontosDaMao(e.maos[n] || [])])) } : null,
+      fim: e.fim ? { vencedor: e.fim.ordem[0], vencedores:e.fim.vencedores, pontos: e.fim.pontos, ordem: e.fim.ordem.slice(), qtd: Object.fromEntries(e.fim.ordem.map((n) => [n, (e.maos[n] || []).length])), pts: Object.fromEntries(e.fim.ordem.map((n) => [n, pontosDaMao(e.maos[n] || [])])) } : null,
     };
   }
   function resultado(e) {
@@ -326,6 +336,10 @@
       const m = e.maos[n] || [];
       detalhe[n] = i === 0 ? (e.fim.pontos ? '+' + e.fim.pontos + ' pontos' : 'Zerou a mão') : m.length + (m.length === 1 ? ' carta · ' : ' cartas · ') + pontosDaMao(m) + ' pts';
     });
+    if (e.times) {
+      for (const n of e.fim.vencedores) detalhe[n] = '+' + e.fim.pontos + ' pontos para a equipe';
+      return { ordem:e.fim.ordem, texto:'Equipe ' + e.times[e.fim.ordem[0]] + ' venceu!', detalhe };
+    }
     return { ordem: e.fim.ordem, texto: e.fim.texto || e.fim.ordem[0] + ' zerou a mão!', detalhe };
   }
 

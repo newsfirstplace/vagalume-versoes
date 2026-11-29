@@ -1391,7 +1391,7 @@
         const ligados = Object.entries(ctx.config().modulos || {}).filter(([, v]) => v === true).length;
         const foto = el('div', { class: 'vl-casa-foto', 'aria-hidden': 'true' });
         if (visual && /^[a-z]{2}-\d+(-\d+)*(\.[a-z]{2}-\d+(-\d+)*)*$/.test(visual)) {
-          foto.appendChild(el('img', { alt: '', src: 'https://imaging.habblet.city/avatarimage?figure=' + encodeURIComponent(visual) + '&direction=2&head_direction=3&gesture=sml&size=m' }));
+          foto.appendChild(el('img', { alt: '', src: 'https://imaging.habblet.city/avatarimage?figure=' + encodeURIComponent(visual) + '&direction=2&head_direction=3&gesture=sml&size=l' }));
         } else {
           foto.classList.add('sem-foto');
         }
@@ -1404,7 +1404,7 @@
           ]),
         ]);
         const contados = Object.entries(uso).filter(([id, n]) => porId.has(id) && n > 0).sort((a, b) => b[1] - a[1]).map(([id]) => id);
-        const mais = [...new Set(contados.concat(PADRAO_MAIS_USADOS).filter((id) => porId.has(id)))].slice(0, 6);
+        const mais = [...new Set(contados.concat(PADRAO_MAIS_USADOS).filter((id) => porId.has(id)))].slice(0, 5);
         const cartao = (id) => {
           const a = porId.get(id);
           return el('button', { type: 'button', class: 'vl-casa-cartao', onclick() { selecionar(id); } }, [
@@ -1416,6 +1416,11 @@
         const outras = abas.filter((a) => !mais.includes(a.id));
         const filhos = [
           topo,
+          el('button', { type:'button', class:'vl-botao', texto:'Buscar funções e ajustes', onclick() {
+            const raizPainel = alvo.getRootNode();
+            selecionar('inicio');
+            requestAnimationFrame(() => raizPainel.querySelector('#vl-busca-ajustes')?.focus());
+          } }),
           el('h3', { class: 'vl-casa-titulo', texto: contados.length ? 'Você mais usa' : 'Para começar' }),
           el('div', { class: 'vl-casa-grade' }, mais.map(cartao)),
         ];
@@ -1431,7 +1436,7 @@
           filhos.push(el('h3', { class: 'vl-casa-titulo', texto: 'Todas as seções' }));
           filhos.push(el('div', { class: 'vl-casa-lista' }, outras.map((a) => el('button', { type: 'button', class: 'vl-casa-item', onclick() { selecionar(a.id); } }, [
             ilustrado('aba:' + a.id, 'vl-casa-ilus pequena', 24, desenharIcone(caminhosAbas[a.id] || caminhosAbas.inicio, 'vl-casa-icone pequena')),
-            el('span', { texto: a.titulo }),
+            el('span', { texto: [a.titulo, DESCRICAO_ABAS[a.id]].filter(Boolean).join(' · ') }),
           ]))));
         }
         filhos.push(el('p', { class: 'vl-nota vl-casa-dica', texto: 'Procurando uma função? Abra Ajustes e escreva na busca o que você quer fazer.' }));

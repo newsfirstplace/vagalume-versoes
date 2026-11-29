@@ -679,7 +679,7 @@
         const p = pontos(l), n = D.qtd[nome] || 0, vez = !!v && !v.fim && (v.esquecido ? v.esquecido.nome : v.vez) === nome;
         tag.className = 'vl-zr-tag' + (l.lado === 'L' ? ' l' : l.lado === 'R' ? ' r' : ' eu') + (vez ? ' vez' : '');
         tag.style.left = p.ax * ESC + 'px'; tag.style.top = (p.ay - 72) * ESC + 'px';
-        tag.replaceChildren(...[el('span', { texto: nome === eu ? 'Você' : nome }), el('span', { class: 'n', texto: n, title: n + ' cartas' }), D.ultima[nome] && n === 1 ? el('span', { class: 'um', texto: '1!' }) : null,
+        tag.replaceChildren(...[v.times ? el('b', {style:'color:' + (v.times[nome] === 1 ? '#a8ddff' : '#ffce99') + ';background:#20232d;padding:1px 3px', texto:'E' + v.times[nome], title:v.times[nome] === v.times[eu] ? 'Sua equipe' : 'Equipe ' + v.times[nome]}) : null, el('span', { texto: nome === eu ? 'Você' : nome }), el('span', { class: 'n', texto: n, title: n + ' cartas' }), D.ultima[nome] && n === 1 ? el('span', { class: 'um', texto: '1!' }) : null,
           vez && v.tempo ? el('span', { class: 'vl-zr-tempo', 'data-relogio': '1' }, [el('i')]) : null].filter(Boolean));
       }
       if (!monteNum) { monteNum = el('div', { class: 'vl-zr-monte' }); sobre.appendChild(monteNum); }
@@ -757,7 +757,7 @@
         painel = el('div', { class: 'vl-zr-painel', role: 'dialog', 'aria-label': 'Última carta' }, [
           el('h4', { texto: souEu ? 'Você esqueceu!' : v.esquecido.nome + ' esqueceu!' }),
           el('p', { texto: souEu ? 'Grite antes que alguém pegue você.' : 'Ficou com uma carta sem gritar. Pegue antes que ' + v.esquecido.nome + ' grite!' }),
-          el('button', { type: 'button', class: 'vl-zr-b grande ' + (souEu ? 'ultima' : 'pegar'), texto: souEu ? 'ÚLTIMA!' : 'PEGAR!', onclick() { agir(souEu ? { tipo: 'ultima' } : { tipo: 'pegar' }); } }),
+          el('button', { type: 'button', disabled: !souEu && v.times && v.times[eu] === v.times[v.esquecido.nome], class: 'vl-zr-b grande ' + (souEu ? 'ultima' : 'pegar'), texto: souEu ? 'ÚLTIMA!' : 'PEGAR!', onclick() { agir(souEu ? { tipo: 'ultima' } : { tipo: 'pegar' }); } }),
           el('div', { class: 'vl-zr-contagem', 'data-janela': '1' }, [el('i')]),
         ]);
       } else if (escolhendo != null && minhaVez()) {
@@ -792,14 +792,15 @@
           el('div', { class: 'bloco' }, [el('span', { texto: String(i + 1) })]),
         ]);
       };
-      const venci = f.vencedor === eu;
+      const equipe = v.times && f.vencedores;
+      const venci = equipe ? equipe.includes(eu) : f.vencedor === eu;
       fimEl = el('div', { class: 'vl-zr-fim', role: 'dialog', 'aria-label': 'Fim de partida' }, [el('div', { class: 'vl-zr-fim-caixa' }, [
         el('h4', null, [el('img', { alt: '', src: A.icone() }), 'Fim de partida']),
-        el('h2', { texto: venci ? 'Você zerou!' : nomeDe(f.vencedor) + ' zerou!' }),
-        el('p', { class: 'sub', texto: venci ? 'As cartas que sobraram com os outros viraram seus pontos.' : 'Quem zera primeiro leva os pontos das cartas dos outros.' }),
-        el('div', { class: 'vl-zr-podio' }, [degrau(1), degrau(0), degrau(2)]),
+        el('h2', { texto: equipe ? 'Equipe ' + v.times[f.vencedor] + ' venceu!' : venci ? 'Você zerou!' : nomeDe(f.vencedor) + ' zerou!' }),
+        el('p', { class: 'sub', texto: equipe ? equipe.map(nomeDe).join(' + ') + ' · ' + f.pontos + ' pontos para a equipe' : venci ? 'As cartas que sobraram com os outros viraram seus pontos.' : 'Quem zera primeiro leva os pontos das cartas dos outros.' }),
+        el('div', { class: 'vl-zr-podio' }, equipe ? equipe.map(n => el('div',{class:'vl-zr-degrau p1'},[el('div',{class:'av'},[el('img',{alt:'',src:avatarEmPe(n,'sml',true)})]),el('b',{texto:nomeDe(n)}),el('div',{class:'bloco'},['1'])])) : [degrau(1), degrau(0), degrau(2)]),
         el('div', { class: 'vl-zr-chao' }),
-        ordem.length > 3 ? el('div', { class: 'vl-zr-resto' }, ordem.slice(3).map((n, k) => el('span', null, [
+        !equipe && ordem.length > 3 ? el('div', { class: 'vl-zr-resto' }, ordem.slice(3).map((n, k) => el('span', null, [
           el('i', null, [el('img', { alt: '', src: IMAGER + encodeURIComponent(figura(n)) + '&headonly=1&direction=2&head_direction=3&size=m' })]),
           el('b', { class: 'vl-zr-ord', texto: (k + 4) + 'º' }), el('em', { texto: nomeDe(n) }), ' · ' + ((f.pts && f.pts[n]) || 0) + ' pts']))) : null,
         el('div', { class: 'vl-zr-fim-botoes' }, [
@@ -863,7 +864,9 @@
     texto: 'Jogue a mesma cor ou o mesmo número da carta de cima. +2 e +4 acumulam para o próximo. Grite "ÚLTIMA!" quando ficar com uma carta, senão alguém pega você. Zere a mão para vencer!',
     fatos: ['De 2 a 6 jogadores', 'Bots em 3 níveis', '+2 e +4 acumulam'],
     bots: [['facil', 'Fácil'], ['normal', 'Normal'], ['dificil', 'Difícil']],
-    opcoes: [{ id: 'tempo', rotulo: 'Tempo por vez', valores: [['20', '20 s'], ['30', '30 s'], ['0', 'Sem limite']], padrao: '30' }],
+    podeComecar(op,n) { return op.duplas !== 'sim' || n === 4 || n === 6; },
+    avisoLugares: 'Para jogar em equipes, reúna 4 ou 6 jogadores.',
+    opcoes: [{id:'duplas',rotulo:'Modo',valores:[['nao','Individual'],['sim','Duplas']],padrao:'nao'}, { id: 'tempo', rotulo: 'Tempo por vez', valores: [['20', '20 s'], ['30', '30 s'], ['0', 'Sem limite']], padrao: '30' }],
     nova(jogadores, op) {
       const e = K.nova(jogadores, op);
       e.visuais = {};

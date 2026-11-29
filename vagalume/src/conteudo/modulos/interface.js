@@ -71,7 +71,7 @@
     H + '.nitro-card-accordion-set .friend-row { background-color: var(--vl-f1) !important; color: var(--vl-texto) !important; border-color: var(--vl-borda) !important; }',
     H + '.nitro-card-accordion-set .friend-row:hover { background-color: var(--vl-f2) !important; }',
     // Amigo selecionado: o jogo põe .bg-primary.text-white na linha (lido no cliente); no tema, limão.
-    H + '.nitro-card-accordion-set .friend-row.bg-primary { background-color: rgba(214, 242, 74, .18) !important; box-shadow: inset 3px 0 0 var(--vl-acento), inset 0 0 0 1px rgba(214, 242, 74, .45) !important; color: var(--vl-acento) !important; }',
+    H + '.nitro-card-accordion-set .friend-row.bg-primary { background-color: color-mix(in srgb, var(--vl-acento) 18%, transparent) !important; box-shadow: inset 3px 0 0 var(--vl-acento), inset 0 0 0 1px color-mix(in srgb, var(--vl-acento) 45%, transparent) !important; color: var(--vl-acento) !important; }',
     H + '.nitro-card-accordion-set .text-black { color: var(--vl-texto) !important; }',
     // botões com texto: sem imagem de fundo nem de borda clara (os só de ícone ficam, para não perder o desenho)
     P + ' .btn:not(:empty):not(.active):not(.btn-primary):not(.btn-success):not(.btn-danger):not(.btn-warning):not(.btn-info), ' + H + '.nitro-card-accordion-set .btn-search { background-image: none !important; border-image: none !important; background-color: var(--vl-f3) !important; color: var(--vl-texto) !important; border: 1px solid var(--vl-borda) !important; }',
@@ -114,7 +114,7 @@
     H + '.nitro-room-chatinput-component .chatstyles-selector { background-color: var(--vl-f2) !important; }',
     H + '.nitro-room-chatinput-component .text-black { color: var(--vl-texto) !important; }',
     H + '.nitro-infostand .btn-white, ' + H + '.nitro-infostand .btn-light { background-color: var(--vl-f3) !important; color: var(--vl-texto) !important; border-color: var(--vl-borda) !important; }',
-    H + '.nitro-notification-bubble { background-color: rgba(21, 26, 36, .94) !important; color: var(--vl-texto) !important; }',
+    H + '.nitro-notification-bubble { background-color: var(--vl-f1) !important; color: var(--vl-texto) !important; }',
     // Ferramenta de construção do jogo (classes lidas no código do cliente em 2026-11-15): títulos de seção
     // em limão, chaves no jeito das do painel (no lugar das vermelhas), campos e botões escuros.
     H + '.nitro-room-construction-tool .content { background-color: var(--vl-f1) !important; color: var(--vl-texto) !important; }',
@@ -140,8 +140,8 @@
     H + '[class*="-chooser-widget"] .border-bottom { border-color: var(--vl-acento) !important; color: var(--vl-acento) !important; background-color: var(--vl-f1) !important; }',
     H + '[class*="-chooser-widget"] .user-row, ' + H + '[class*="-chooser-widget"] .furni-row { background-color: transparent !important; color: var(--vl-texto) !important; border-radius: 4px; }',
     H + '[class*="-chooser-widget"] .user-row:nth-child(even), ' + H + '[class*="-chooser-widget"] .furni-row:nth-child(even) { background-color: rgba(255, 255, 255, .04) !important; }',
-    H + '[class*="-chooser-widget"] .user-row:hover, ' + H + '[class*="-chooser-widget"] .furni-row:hover { background-color: rgba(214, 242, 74, .12) !important; }',
-    H + '[class*="-chooser-widget"] .user-row.selected, ' + H + '[class*="-chooser-widget"] .furni-row.selected, ' + H + '[class*="-chooser-widget"] .user-row.active, ' + H + '[class*="-chooser-widget"] .furni-row.active { background-color: rgba(214, 242, 74, .22) !important; color: var(--vl-acento) !important; }',
+    H + '[class*="-chooser-widget"] .user-row:hover, ' + H + '[class*="-chooser-widget"] .furni-row:hover { background-color: color-mix(in srgb, var(--vl-acento) 12%, transparent) !important; }',
+    H + '[class*="-chooser-widget"] .user-row.selected, ' + H + '[class*="-chooser-widget"] .furni-row.selected, ' + H + '[class*="-chooser-widget"] .user-row.active, ' + H + '[class*="-chooser-widget"] .furni-row.active { background-color: color-mix(in srgb, var(--vl-acento) 22%, transparent) !important; color: var(--vl-acento) !important; }',
     H + '[class*="-chooser-widget"] .row-text, ' + H + '[class*="-chooser-widget"] .column-text { color: inherit !important; }',
     H + '[class*="-chooser-widget"] .users-count-text, ' + H + '[class*="-chooser-widget"] .items-count-text { color: var(--vl-suave) !important; }',
   ];
@@ -164,26 +164,26 @@
   const VISTA = H + '.nitro-hotel-view';
   const VISTA_HOTEL = [
     VISTA + ' { background: radial-gradient(ellipse 70% 55% at 50% 112%, rgba(120, 160, 30, .28) 0%, rgba(60, 90, 20, .12) 45%, transparent 75%),'
-      + ' radial-gradient(circle 70px at 82% 16%, rgba(233, 255, 122, .55) 0, rgba(214, 242, 74, .16) 45px, transparent 70px),'
+      + ' radial-gradient(circle 70px at 82% 16%, rgba(233, 255, 122, .55) 0, color-mix(in srgb, var(--vl-acento) 16%, transparent) 45px, transparent 70px),'
       + ' linear-gradient(180deg, #060910 0%, #0b1220 35%, #101a26 68%, #16200f 100%) !important; }',
     VISTA + ' > .background, ' + VISTA + ' > .sun { display: none !important; }',
     VISTA + ' > .drape:not([data-vl-noite]) { filter: brightness(.7) saturate(.8) !important; }',
     // Enquanto a imagem repintada (vistaNoturna) não fica pronta, ou se ela falhar, um filtro parecido.
     VISTA + ' > :is(.left, .right, .right-repeat):not([data-vl-noite]) { filter: brightness(.5) saturate(.7) hue-rotate(-8deg) contrast(1.05) !important; }',
-    VISTA + ' > :is(.left, .right, .right-repeat)[data-vl-noite] { filter: drop-shadow(0 0 14px rgba(214, 242, 74, .12)) !important; }',
+    VISTA + ' > :is(.left, .right, .right-repeat)[data-vl-noite] { filter: drop-shadow(0 0 14px color-mix(in srgb, var(--vl-acento) 12%, transparent)) !important; }',
     // Lua limão no lugar do sol, estrelas paradas que piscam (::before) e vagalumes que sobem (::after).
     VISTA + '::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: '
-      + 'radial-gradient(circle 34px at 82% 16%, #f3ffb8 0, #d6f24a 26px, rgba(214, 242, 74, 0) 34px), '
+      + 'radial-gradient(circle 34px at 82% 16%, #f3ffb8 0, var(--vl-acento) 26px, color-mix(in srgb, var(--vl-acento) 0%, transparent) 34px), '
       + pontos(46, 7, 1.1, 'rgba(235, 242, 255, .9)', 'rgba(235, 242, 255, .35)') + '; animation: vl-hv-estrelas 5s ease-in-out infinite alternate; }',
     VISTA + '::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1; background: '
-      + pontos(22, 31, 2.2, 'rgba(243, 255, 170, 1)', 'rgba(214, 242, 74, .55)') + '; animation: vl-hv-subir 14s ease-in-out infinite alternate, vl-hv-piscar 2.6s ease-in-out infinite alternate; }',
+      + pontos(22, 31, 2.2, 'rgba(243, 255, 170, 1)', 'color-mix(in srgb, var(--vl-acento) 55%, transparent)') + '; animation: vl-hv-subir 14s ease-in-out infinite alternate, vl-hv-piscar 2.6s ease-in-out infinite alternate; }',
     '@keyframes vl-hv-estrelas { from { opacity: .55; } to { opacity: 1; } }',
     '@keyframes vl-hv-subir { from { transform: translate(0, 10px); } to { transform: translate(-14px, -22px); } }',
     '@keyframes vl-hv-piscar { 0% { opacity: .35; } 60% { opacity: .95; } 100% { opacity: .6; } }',
     // Textos e botões das novidades no tema.
     VISTA + ' .landing-widgets { position: relative; z-index: 2; }',
-    VISTA + ' .landing-widgets .btn, ' + VISTA + ' .landing-widgets button { background: rgba(18, 22, 31, .85) !important; background-image: none !important; border: 1px solid #d6f24a !important; border-image: none !important; color: #d6f24a !important; border-radius: 8px !important; text-shadow: none !important; box-shadow: 0 0 10px rgba(214, 242, 74, .18) !important; }',
-    VISTA + ' .landing-widgets .btn:hover, ' + VISTA + ' .landing-widgets button:hover { background: #d6f24a !important; color: #12161f !important; }',
+    VISTA + ' .landing-widgets .btn, ' + VISTA + ' .landing-widgets button { background: rgba(18, 22, 31, .85) !important; background-image: none !important; border: 1px solid var(--vl-acento) !important; border-image: none !important; color: var(--vl-acento) !important; border-radius: 8px !important; text-shadow: none !important; box-shadow: 0 0 10px color-mix(in srgb, var(--vl-acento) 18%, transparent) !important; }',
+    VISTA + ' .landing-widgets .btn:hover, ' + VISTA + ' .landing-widgets button:hover { background: var(--vl-acento) !important; color: #12161f !important; }',
     '@media (prefers-reduced-motion: reduce) { ' + VISTA + '::before, ' + VISTA + '::after { animation: none !important; } }',
   ];
   // Vagalume: o escuro e mais a cara da extensão — limão como acento, brilho, cantos arredondados.
@@ -199,10 +199,10 @@
     // O branco em volta da lista, da grade e do "Escolha um item!" vem de box-shadow (print do usuário
     // com as classes): sem sombra clara, com um contorno limão discreto.
     H + '.nitro-catalog .nitro-card-content *:not(.layout-grid-item):not(.layout-grid-item *):not(.nitro-catalog-navigation-grid-container):not(.furni-btn):not(.h-100.px-1.py-2.overflow-hidden) { box-shadow: none !important; }',
-    H + '.nitro-catalog .nitro-catalog-navigation-grid-container, ' + H + '.nitro-catalog .h-100.px-1.py-2.overflow-hidden, ' + H + '.nitro-catalog .furni-btn { box-shadow: 0 0 0 1px rgba(214, 242, 74, .35) !important; border-radius: 8px !important; background-color: var(--vl-f1) !important; background-image: none !important; }',
+    H + '.nitro-catalog .nitro-catalog-navigation-grid-container, ' + H + '.nitro-catalog .h-100.px-1.py-2.overflow-hidden, ' + H + '.nitro-catalog .furni-btn { box-shadow: 0 0 0 1px color-mix(in srgb, var(--vl-acento) 35%, transparent) !important; border-radius: 8px !important; background-color: var(--vl-f1) !important; background-image: none !important; }',
     H + '.nitro-catalog .furni-btn { color: var(--vl-acento) !important; text-shadow: none !important; }',
     H + '.vl-fundo-claro { box-shadow: 0 0 0 1px var(--vl-borda) !important; }',
-    H + '.nitro-catalog .catalog-header { background: linear-gradient(90deg, #1c2614, #12161f) !important; border-bottom: 1px solid rgba(214, 242, 74, .35) !important; }',
+    H + '.nitro-catalog .catalog-header { background: var(--vl-f2) !important; border-bottom: 1px solid color-mix(in srgb, var(--vl-acento) 35%, transparent) !important; }',
     H + '.nitro-catalog .catalog-header .ctlg-header img { filter: grayscale(1) sepia(1) hue-rotate(28deg) saturate(2.4) brightness(.5) !important; }',
     H + '.nitro-catalog .ctlg-title { color: var(--vl-acento) !important; text-shadow: none !important; }',
     H + '.nitro-catalog .ctlg-description, ' + H + '.nitro-catalog .catalog-teaser-text { color: var(--vl-texto) !important; text-shadow: none !important; }',
@@ -232,43 +232,45 @@
     // Estrutura lida no código do cliente: .nitro-loading > .loading > .photo + .overlay(-leet|-hidden).
     // Logo na tela de carregamento, com uma animação leve (pedido do usuário em 2026-11-16): flutua, o
     // brilho limão pulsa e um reflexo de luz passa pelas letras (a própria logo serve de máscara).
-    H + '.nitro-loading .loading { position: relative !important; width: 520px !important; height: 154px !important; max-width: 90vw; margin-bottom: 18px; filter: drop-shadow(0 0 18px rgba(214, 242, 74, .18)); animation: vl-logo-flutua 3.6s ease-in-out infinite; background: ' + LOGO_CARGA + ' center / contain no-repeat !important; }',
+    H + '.nitro-loading .loading { position: relative !important; width: 520px !important; height: 154px !important; max-width: 90vw; margin-bottom: 18px; filter: drop-shadow(0 0 18px color-mix(in srgb, var(--vl-acento) 18%, transparent)); animation: vl-logo-flutua 3.6s ease-in-out infinite; background: ' + LOGO_CARGA + ' center / contain no-repeat !important; }',
     H + '.nitro-loading .loading::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 240, .75) 50%, transparent 62%) no-repeat; background-size: 260% 100%; -webkit-mask: ' + LOGO_CARGA + ' center / contain no-repeat; mask: ' + LOGO_CARGA + ' center / contain no-repeat; animation: vl-logo-reflexo 3.6s ease-in-out infinite; }',
-    '@keyframes vl-logo-flutua { 0%, 100% { transform: translateY(0); filter: drop-shadow(0 0 14px rgba(214, 242, 74, .14)); } 50% { transform: translateY(-6px); filter: drop-shadow(0 0 26px rgba(214, 242, 74, .38)); } }',
+    '@keyframes vl-logo-flutua { 0%, 100% { transform: translateY(0); filter: drop-shadow(0 0 14px color-mix(in srgb, var(--vl-acento) 14%, transparent)); } 50% { transform: translateY(-6px); filter: drop-shadow(0 0 26px color-mix(in srgb, var(--vl-acento) 38%, transparent)); } }',
     '@keyframes vl-logo-reflexo { 0%, 45% { background-position: 130% 0; } 75%, 100% { background-position: -30% 0; } }',
     '@media (prefers-reduced-motion: reduce) { ' + H + '.nitro-loading .loading, ' + H + '.nitro-loading .loading::after { animation: none !important; } }',
     H + '.nitro-loading .loading > * { display: none !important; }',
-    H + '.nitro-loading-bar { border: 1px solid #5d7222 !important; border-radius: 999px !important; overflow: hidden; background: #12161f !important; box-shadow: 0 0 14px rgba(214, 242, 74, .22); }',
-    H + '.nitro-loading-bar-inner { background: linear-gradient(90deg, #7f9f18, #d6f24a) !important; border-radius: 999px; box-shadow: 0 0 10px rgba(214, 242, 74, .8); }',
-    H + '.loading-ellipsis { color: #d6f24a !important; letter-spacing: .06em; }',
-    P + ' { border: 1px solid rgba(214, 242, 74, .28) !important; border-radius: 10px !important; box-shadow: 0 12px 32px rgba(0, 0, 0, .55), 0 0 0 1px rgba(0, 0, 0, .4) !important; overflow: hidden; }',
-    P + ' .nitro-card-header { background: linear-gradient(90deg, #1d2431, #1f2a1c) !important; border-bottom: 2px solid var(--vl-acento) !important; }',
+    H + '.nitro-loading-bar { border: 1px solid var(--vl-borda) !important; border-radius: 999px !important; overflow: hidden; background: #12161f !important; box-shadow: 0 0 14px color-mix(in srgb, var(--vl-acento) 22%, transparent); }',
+    H + '.nitro-loading-bar-inner { background: var(--vl-acento) !important; border-radius: 999px; box-shadow: 0 0 10px color-mix(in srgb, var(--vl-acento) 80%, transparent); }',
+    H + '.loading-ellipsis { color: var(--vl-acento) !important; letter-spacing: .06em; }',
+    P + ' { border: 1px solid color-mix(in srgb, var(--vl-acento) 28%, transparent) !important; border-radius: 10px !important; box-shadow: 0 12px 32px rgba(0, 0, 0, .55), 0 0 0 1px rgba(0, 0, 0, .4) !important; overflow: hidden; }',
+    P + ' .nitro-card-header { background: var(--vl-f2) !important; border-bottom: 2px solid var(--vl-acento) !important; }',
     P + ' .nitro-card-header-text { color: var(--vl-acento) !important; letter-spacing: .04em; }',
     P + ' .nitro-card-header-text::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; vertical-align: middle; border-radius: 50%; background-color: var(--vl-acento); box-shadow: 0 0 8px var(--vl-acento); }',
     P + ' .menu > *, ' + P + ' .navigator-tab { color: var(--vl-suave) !important; }',
     P + ' .menu > .active, ' + P + ' .navigator-tab.active { background-color: transparent !important; color: var(--vl-acento) !important; box-shadow: inset 0 -2px 0 var(--vl-acento) !important; }',
     P + ' .layout-grid-item { border-radius: 8px !important; }',
-    P + ' .layout-grid-item.active { box-shadow: 0 0 0 1px var(--vl-acento), 0 0 10px rgba(214, 242, 74, .35) !important; }',
-    P + ' .btn { border-radius: 8px !important; }',
+    P + ' .layout-grid-item.active { box-shadow: 0 0 0 1px var(--vl-acento), 0 0 10px color-mix(in srgb, var(--vl-acento) 35%, transparent) !important; }',
+    P + ' .btn { border:2px solid #101318 !important; border-radius:5px !important; box-shadow:0 2px 0 #090a0c; font-family:Goldfish,Volter,Ubuntu,system-ui; }',
+    P + ' .btn:active { transform:translateY(2px); box-shadow:none; }',
+    P + ' .nitro-card-header-text { font-family:Goldfish,Volter,Ubuntu,system-ui; }',
     P + ' .btn-success { background-color: var(--vl-acento) !important; color: var(--vl-acento-txt) !important; border-color: var(--vl-acento) !important; font-weight: 700; }',
-    P + ' *::-webkit-scrollbar { width: 8px; height: 8px; } ' + P + ' *::-webkit-scrollbar-track { background-color: var(--vl-f0); } ' + P + ' *::-webkit-scrollbar-thumb { background-color: #4a5a1f; border-radius: 8px; } ' + P + ' *::-webkit-scrollbar-thumb:hover { background-color: var(--vl-acento); }',
-    H + '.nitro-toolbar { background-color: rgba(14, 18, 25, .94) !important; box-shadow: 0 -1px 0 var(--vl-acento), 0 -8px 22px rgba(214, 242, 74, .12) !important; }',
-    H + '.nitro-room-chatinput-component .chatinput-container { border-radius: 6px !important; border: 1px solid rgba(214, 242, 74, .35) !important; box-shadow: 0 4px 16px rgba(0, 0, 0, .45) !important; }',
+    P + ' *::-webkit-scrollbar { width: 8px; height: 8px; } ' + P + ' *::-webkit-scrollbar-track { background-color: var(--vl-f0); } ' + P + ' *::-webkit-scrollbar-thumb { background-color: var(--vl-borda); border-radius: 8px; } ' + P + ' *::-webkit-scrollbar-thumb:hover { background-color: var(--vl-acento); }',
+    H + '.nitro-toolbar { background-color: rgba(14, 18, 25, .94) !important; box-shadow: 0 -1px 0 var(--vl-acento), 0 -8px 22px color-mix(in srgb, var(--vl-acento) 12%, transparent) !important; }',
+    H + '.nitro-room-chatinput-component .chatinput-container { border-radius: 6px !important; border: 1px solid color-mix(in srgb, var(--vl-acento) 35%, transparent) !important; box-shadow: 0 4px 16px rgba(0, 0, 0, .45) !important; }',
     H + '.nitro-room-chatinput-component .chatinput-container::before { display: none !important; }',
     // Botões da mídia no campo de chat: escuros no campo branco do jogo, limão no campo escuro do tema.
-    H + '.vl-chat-botoes button:not(.ativo):not(.gravando) { color: #d6f24a; } ' + H + '.vl-chat-botoes button:not(.ativo):not(.gravando):hover { background: rgba(214, 242, 74, .16); }',
-    H + '.nitro-room-chatinput-component .chatstyles-selector { border-radius: 6px !important; border-color: rgba(214, 242, 74, .35) !important; }',
-    H + '.nitro-room-chatinput-component .chatinput-container:focus-within { border-color: var(--vl-acento) !important; box-shadow: 0 0 0 2px rgba(214, 242, 74, .25), 0 4px 16px rgba(0, 0, 0, .45) !important; }',
-    H + '.nitro-purse-container, ' + H + '.nitro-purse { background-color: rgba(21, 26, 36, .94) !important; border: 1px solid rgba(214, 242, 74, .28) !important; border-radius: 10px !important; }',
-    H + '.nitro-infostand { background-color: rgba(21, 26, 36, .95) !important; border: 1px solid rgba(214, 242, 74, .28) !important; border-left: 3px solid var(--vl-acento) !important; border-radius: 10px !important; }',
-    H + '[class*=nitro-infostand] .btn-dark { background-color: var(--vl-f2) !important; color: var(--vl-texto) !important; border: 1px solid rgba(214, 242, 74, .35) !important; border-radius: 6px !important; }',
+    H + '.vl-chat-botoes button:not(.ativo):not(.gravando) { color: var(--vl-acento); } ' + H + '.vl-chat-botoes button:not(.ativo):not(.gravando):hover { background: color-mix(in srgb, var(--vl-acento) 16%, transparent); }',
+    H + '.nitro-room-chatinput-component .chatstyles-selector { border-radius: 6px !important; border-color: color-mix(in srgb, var(--vl-acento) 35%, transparent) !important; }',
+    H + '.nitro-room-chatinput-component .chatinput-container:focus-within { border-color: var(--vl-acento) !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--vl-acento) 25%, transparent), 0 4px 16px rgba(0, 0, 0, .45) !important; }',
+    H + '.nitro-purse-container, ' + H + '.nitro-purse { background-color: var(--vl-f1) !important; border: 1px solid color-mix(in srgb, var(--vl-acento) 28%, transparent) !important; border-radius: 10px !important; }',
+    H + '.nitro-infostand { background-color: var(--vl-f1) !important; border: 1px solid color-mix(in srgb, var(--vl-acento) 28%, transparent) !important; border-left: 3px solid var(--vl-acento) !important; border-radius: 10px !important; }',
+    H + '[class*=nitro-infostand] .btn-dark { background-color: var(--vl-f2) !important; color: var(--vl-texto) !important; border: 1px solid color-mix(in srgb, var(--vl-acento) 35%, transparent) !important; border-radius: 6px !important; }',
     H + '[class*=nitro-infostand] .btn-dark:hover { background-color: var(--vl-acento) !important; color: var(--vl-acento-txt) !important; }',
-    H + '.nitro-context-menu { background-color: rgba(21, 26, 36, .96) !important; border: 1px solid rgba(214, 242, 74, .35) !important; border-radius: 10px !important; }',
-    H + '.nitro-context-menu .menu-header { background-color: transparent !important; color: var(--vl-acento) !important; border-bottom: 1px solid rgba(214, 242, 74, .35) !important; }',
+    H + '.nitro-context-menu { background-color: rgba(21, 26, 36, .96) !important; border: 1px solid color-mix(in srgb, var(--vl-acento) 35%, transparent) !important; border-radius: 10px !important; }',
+    H + '.nitro-context-menu .menu-header { background-color: transparent !important; color: var(--vl-acento) !important; border-bottom: 1px solid color-mix(in srgb, var(--vl-acento) 35%, transparent) !important; }',
     H + '.nitro-context-menu > div:hover { color: var(--vl-acento) !important; }',
-    H + '.nitro-notification-bubble { border: 1px solid rgba(214, 242, 74, .25) !important; border-radius: 10px !important; }',
-    P + ', ' + P + ' * { scrollbar-color: #6b8424 var(--vl-f0) !important; }',
-    H + '.nitro-infostand .motto-container { background-color: rgba(214, 242, 74, .08) !important; border: 1px solid rgba(214, 242, 74, .4) !important; border-radius: 8px !important; }',
+    H + '.nitro-notification-bubble { border: 1px solid color-mix(in srgb, var(--vl-acento) 25%, transparent) !important; border-radius: 10px !important; }',
+    P + ', ' + P + ' * { scrollbar-color: var(--vl-borda) var(--vl-f0) !important; }',
+    H + '.nitro-infostand .motto-container { background-color: color-mix(in srgb, var(--vl-acento) 8%, transparent) !important; border: 1px solid color-mix(in srgb, var(--vl-acento) 40%, transparent) !important; border-radius: 8px !important; }',
     H + '.nitro-infostand .motto-container .motto-content, ' + H + '.nitro-infostand .motto-container .motto-content * { color: #eef7c4 !important; }',
     H + '.nitro-friends-messenger .messenger-line { background: linear-gradient(var(--vl-acento), var(--vl-acento)) center / 100% 1px no-repeat !important; }',
     // Balões do bate-papo: o jogo desenha o fundo branco com border-image (".message-bubble") e a
@@ -276,20 +278,20 @@
     // põe o próprio avatar ao lado); "right" é a do outro. Cores sólidas, para a pontinha casar.
     H + '.nitro-friends-messenger .message-bubble { border-image: none !important; border: 1px solid #36425a !important; border-radius: 8px !important; background-color: #232c3c !important; color: var(--vl-texto) !important; box-shadow: 0 2px 6px rgba(0, 0, 0, .35) !important; line-height: 1.35 !important; }',
     H + '.nitro-friends-messenger .message-bubble .text-break { color: var(--vl-texto) !important; }',
-    H + '.nitro-friends-messenger .messages-group-left .message-bubble { background-color: #2b3520 !important; border-color: #5d7222 !important; }',
+    H + '.nitro-friends-messenger .messages-group-left .message-bubble { background-color: var(--vl-f3) !important; border-color: var(--vl-borda) !important; }',
     H + '.nitro-friends-messenger .messages-group-left .message-bubble .text-break { color: #f1f8d2 !important; }',
     H + '.nitro-friends-messenger .messages-group-left::before, ' + H + '.nitro-friends-messenger .messages-group-right::before { background-image: none !important; width: 0 !important; height: 0 !important; border-top: 5px solid transparent !important; border-bottom: 5px solid transparent !important; }',
-    H + '.nitro-friends-messenger .messages-group-left::before { border-right: 6px solid #5d7222 !important; left: -6px !important; }',
+    H + '.nitro-friends-messenger .messages-group-left::before { border-right: 6px solid var(--vl-borda) !important; left: -6px !important; }',
     H + '.nitro-friends-messenger .messages-group-right::before { border-left: 6px solid #36425a !important; right: -6px !important; left: auto !important; }',
     H + '.nitro-friends-messenger .message-bubble .username { color: var(--vl-suave) !important; }',
     H + '.nitro-friends-messenger .messages-group-left .message-bubble .username { color: var(--vl-acento) !important; }',
     H + '.nitro-friends-messenger .message-bubble-time { color: var(--vl-suave) !important; font-size: 10px !important; }',
-    H + '.nitro-room-chatinput-component .chatstyles-selector { border-color: rgba(214, 242, 74, .35) !important; }',
-    H + '.nitro-room-chatinput-component .chatstyles-selector::before { background: var(--vl-acento); box-shadow: 0 0 8px rgba(214, 242, 74, .5); }',
+    H + '.nitro-room-chatinput-component .chatstyles-selector { border-color: color-mix(in srgb, var(--vl-acento) 35%, transparent) !important; }',
+    H + '.nitro-room-chatinput-component .chatstyles-selector::before { background: var(--vl-acento); box-shadow: 0 0 8px color-mix(in srgb, var(--vl-acento) 50%, transparent); }',
     H + '.nitro-room-chatinput-component .chatstyles-selector::after { border-top-color: var(--vl-acento); }',
     // Lista de estilos de balão (popover do jogo, lido no código do cliente):
     // .popover.nitro-chat-style-selector-container > .bg-transparent > grade > .bubble-parent-container > .bubble-container > .chat-bubble.bubble-N
-    H + '.nitro-chat-style-selector-container { background-color: rgba(21, 26, 36, .97) !important; background-image: none !important; border-image: none !important; border: 1px solid rgba(214, 242, 74, .4) !important; border-radius: 10px !important; padding: 6px !important; box-shadow: 0 12px 28px rgba(0, 0, 0, .55), 0 0 16px rgba(214, 242, 74, .14) !important; }',
+    H + '.nitro-chat-style-selector-container { background-color: rgba(21, 26, 36, .97) !important; background-image: none !important; border-image: none !important; border: 1px solid color-mix(in srgb, var(--vl-acento) 40%, transparent) !important; border-radius: 10px !important; padding: 6px !important; box-shadow: 0 12px 28px rgba(0, 0, 0, .55), 0 0 16px color-mix(in srgb, var(--vl-acento) 14%, transparent) !important; }',
     H + '.nitro-chat-style-selector-container > *, ' + H + '.nitro-chat-style-selector-container .bg-transparent { background-color: transparent !important; }',
     // Todos os balões à vista, sem rolagem: a janela cresce e a grade vira 6 colunas.
     H + '.nitro-chat-style-selector-container { width: auto !important; max-width: none !important; height: auto !important; max-height: none !important; }',
@@ -297,29 +299,29 @@
     H + '.nitro-chat-style-selector-container .bg-transparent > * { display: grid !important; grid-template-columns: repeat(6, 64px) !important; grid-auto-rows: 36px !important; gap: 4px !important; }',
     H + '.nitro-chat-style-selector-container .bubble-parent-container { box-sizing: border-box !important; width: 64px !important; height: 36px !important; min-height: 0 !important; overflow: hidden !important; }',
     H + '.nitro-chat-style-selector-container .bubble-parent-container { border-radius: 8px !important; padding: 4px 2px !important; background-color: rgba(255, 255, 255, .035) !important; border: 1px solid rgba(255, 255, 255, .06) !important; transition: background-color .12s ease, border-color .12s ease, box-shadow .12s ease; }',
-    H + '.nitro-chat-style-selector-container .bubble-parent-container:hover { background-color: rgba(214, 242, 74, .13) !important; border-color: rgba(214, 242, 74, .6) !important; box-shadow: 0 0 10px rgba(214, 242, 74, .25) !important; }',
-    H + '.nitro-chat-style-selector-container, ' + H + '.nitro-chat-style-selector-container * { scrollbar-color: #6b8424 var(--vl-f0) !important; }',
-    H + '.nitro-chat-style-selector-container *::-webkit-scrollbar { width: 8px; } ' + H + '.nitro-chat-style-selector-container *::-webkit-scrollbar-track { background-color: var(--vl-f0); border-radius: 8px; } ' + H + '.nitro-chat-style-selector-container *::-webkit-scrollbar-thumb { background-color: #6b8424; border-radius: 8px; }',
-    H + '.nitro-chat-style-selector-container .popover-arrow::before, ' + H + '.nitro-chat-style-selector-container .arrow::before { border-top-color: rgba(214, 242, 74, .55) !important; }',
+    H + '.nitro-chat-style-selector-container .bubble-parent-container:hover { background-color: color-mix(in srgb, var(--vl-acento) 13%, transparent) !important; border-color: color-mix(in srgb, var(--vl-acento) 60%, transparent) !important; box-shadow: 0 0 10px color-mix(in srgb, var(--vl-acento) 25%, transparent) !important; }',
+    H + '.nitro-chat-style-selector-container, ' + H + '.nitro-chat-style-selector-container * { scrollbar-color: var(--vl-borda) var(--vl-f0) !important; }',
+    H + '.nitro-chat-style-selector-container *::-webkit-scrollbar { width: 8px; } ' + H + '.nitro-chat-style-selector-container *::-webkit-scrollbar-track { background-color: var(--vl-f0); border-radius: 8px; } ' + H + '.nitro-chat-style-selector-container *::-webkit-scrollbar-thumb { background-color: var(--vl-borda); border-radius: 8px; }',
+    H + '.nitro-chat-style-selector-container .popover-arrow::before, ' + H + '.nitro-chat-style-selector-container .arrow::before { border-top-color: color-mix(in srgb, var(--vl-acento) 55%, transparent) !important; }',
     H + '.nitro-chat-style-selector-container .popover-arrow::after, ' + H + '.nitro-chat-style-selector-container .arrow::after { border-top-color: rgb(21, 26, 36) !important; }',
     // Caixas recolhíveis da coluna da direita (Quartel do Grupo e afins; 2026-11-20, pedido do usuário).
     // Classes lidas no cliente: .purse-collapse.content.(down|left) > .header (.icon, .header-text,
     // .collapse-button) + .m-2 (.group-badge, nome, botão .btn-secondary). O fundo era border-image.
-    H + '.nitro-right-side .purse-collapse { border-image: none !important; background: rgba(21, 26, 36, .94) !important; border: 1px solid rgba(214, 242, 74, .26) !important; border-radius: 12px !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 6px 18px rgba(0, 0, 0, .32) !important; overflow: hidden; }',
+    H + '.nitro-right-side .purse-collapse { border-image: none !important; background: var(--vl-f1) !important; border: 1px solid color-mix(in srgb, var(--vl-acento) 26%, transparent) !important; border-radius: 12px !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 6px 18px rgba(0, 0, 0, .32) !important; overflow: hidden; }',
     H + '.nitro-right-side .purse-collapse .header { height: 30px !important; padding: 0 9px !important; }',
-    H + '.nitro-right-side .purse-collapse.down .header { border-bottom: 1px solid rgba(214, 242, 74, .18); background: linear-gradient(90deg, rgba(214, 242, 74, .10), transparent 70%); }',
-    H + '.nitro-right-side .purse-collapse .header .header-text { color: #d6f24a !important; letter-spacing: .2px; text-shadow: 0 0 8px rgba(214, 242, 74, .35); }',
-    H + '.nitro-right-side .purse-collapse .header .collapse-button { background-image: none !important; width: 18px !important; height: 18px !important; border-radius: 6px; border: 1px solid rgba(214, 242, 74, .35); display: flex; align-items: center; justify-content: center; transition: background-color .15s ease; }',
-    H + '.nitro-right-side .purse-collapse .header .collapse-button::before { content: ""; width: 5px; height: 5px; border-right: 2px solid #d6f24a; border-bottom: 2px solid #d6f24a; transform: translateY(-1px) rotate(45deg); transition: transform .2s ease; }',
+    H + '.nitro-right-side .purse-collapse.down .header { border-bottom: 1px solid color-mix(in srgb, var(--vl-acento) 18%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--vl-acento) 10%, transparent), transparent 70%); }',
+    H + '.nitro-right-side .purse-collapse .header .header-text { color: var(--vl-acento) !important; letter-spacing: .2px; text-shadow: 0 0 8px color-mix(in srgb, var(--vl-acento) 35%, transparent); }',
+    H + '.nitro-right-side .purse-collapse .header .collapse-button { background-image: none !important; width: 18px !important; height: 18px !important; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--vl-acento) 35%, transparent); display: flex; align-items: center; justify-content: center; transition: background-color .15s ease; }',
+    H + '.nitro-right-side .purse-collapse .header .collapse-button::before { content: ""; width: 5px; height: 5px; border-right: 2px solid var(--vl-acento); border-bottom: 2px solid var(--vl-acento); transform: translateY(-1px) rotate(45deg); transition: transform .2s ease; }',
     H + '.nitro-right-side .purse-collapse .header .collapse-button.left::before { transform: translateX(1px) rotate(135deg); }',
-    H + '.nitro-right-side .purse-collapse .header:hover .collapse-button { background-color: rgba(214, 242, 74, .16); }',
+    H + '.nitro-right-side .purse-collapse .header:hover .collapse-button { background-color: color-mix(in srgb, var(--vl-acento) 16%, transparent); }',
     H + '.nitro-right-side .purse-collapse .m-2 { margin: 9px !important; gap: 9px !important; }',
-    H + '.nitro-right-side .purse-collapse .group-badge { border-radius: 50%; background-color: rgba(255, 255, 255, .06) !important; box-shadow: 0 0 0 2px rgba(214, 242, 74, .55), 0 0 14px rgba(214, 242, 74, .25); flex: 0 0 auto; }',
+    H + '.nitro-right-side .purse-collapse .group-badge { border-radius: 50%; background-color: rgba(255, 255, 255, .06) !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--vl-acento) 55%, transparent), 0 0 14px color-mix(in srgb, var(--vl-acento) 25%, transparent); flex: 0 0 auto; }',
     H + '.nitro-right-side .purse-collapse .m-2 > .cursor-pointer { padding: 4px; border-radius: 10px; transition: background-color .15s ease; }',
-    H + '.nitro-right-side .purse-collapse .m-2 > .cursor-pointer:hover { background-color: rgba(214, 242, 74, .08); }',
-    H + '.nitro-right-side .purse-collapse .m-2 > .cursor-pointer:hover .text-white { color: #d6f24a !important; }',
-    H + '.nitro-right-side .purse-collapse .m-2 .btn-secondary, ' + H + '.nitro-right-side .purse-collapse .m-2 .btn-secondary.w-100 { outline: none !important; background-image: none !important; border-image: none !important; background-color: rgba(214, 242, 74, .08) !important; color: #e9f5c0 !important; border: 1px solid rgba(214, 242, 74, .45) !important; border-radius: 9px !important; padding: 5px 8px !important; transition: background-color .15s ease, color .15s ease; }',
-    H + '.nitro-right-side .purse-collapse .m-2 .btn-secondary.w-100:hover:not(:disabled), ' + H + '.nitro-right-side .purse-collapse .m-2 .btn-secondary:hover:not(:disabled) { background-color: #d6f24a !important; color: #12161f !important; }',
+    H + '.nitro-right-side .purse-collapse .m-2 > .cursor-pointer:hover { background-color: color-mix(in srgb, var(--vl-acento) 8%, transparent); }',
+    H + '.nitro-right-side .purse-collapse .m-2 > .cursor-pointer:hover .text-white { color: var(--vl-acento) !important; }',
+    H + '.nitro-right-side .purse-collapse .m-2 .btn-secondary, ' + H + '.nitro-right-side .purse-collapse .m-2 .btn-secondary.w-100 { outline: none !important; background-image: none !important; border-image: none !important; background-color: color-mix(in srgb, var(--vl-acento) 8%, transparent) !important; color: var(--vl-texto) !important; border: 1px solid color-mix(in srgb, var(--vl-acento) 45%, transparent) !important; border-radius: 9px !important; padding: 5px 8px !important; transition: background-color .15s ease, color .15s ease; }',
+    H + '.nitro-right-side .purse-collapse .m-2 .btn-secondary.w-100:hover:not(:disabled), ' + H + '.nitro-right-side .purse-collapse .m-2 .btn-secondary:hover:not(:disabled) { background-color: var(--vl-acento) !important; color: #12161f !important; }',
     H + '.nitro-right-side .purse-collapse .btn-secondary:disabled { opacity: .55; }',
   ]);
   // Coluna da direita em vidro (2026-11-20, pedido do usuário): carteira, moedas da temporada e balões
@@ -332,24 +334,32 @@
     RS + '.nitro-purse, ' + RS + '.nitro-purse-seasonal-currency, ' + RS + '.nitro-notification-bubble {'
       + ' background: linear-gradient(160deg, rgba(38, 48, 66, .62), rgba(14, 18, 25, .48)) !important;'
       + ' -webkit-backdrop-filter: blur(9px) saturate(1.35); backdrop-filter: blur(9px) saturate(1.35);'
-      + ' border: 1px solid rgba(214, 242, 74, .26) !important; border-radius: 12px !important;'
+      + ' border: 1px solid color-mix(in srgb, var(--vl-acento) 26%, transparent) !important; border-radius: 12px !important;'
       + ' box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 6px 18px rgba(0, 0, 0, .32) !important; }',
     RS + '.nitro-purse { margin-top: 4px !important; }',
     RS + '.purse-collapse { background: linear-gradient(160deg, rgba(38, 48, 66, .62), rgba(14, 18, 25, .48)) !important; -webkit-backdrop-filter: blur(9px) saturate(1.35); backdrop-filter: blur(9px) saturate(1.35); }',
     RS + '.nitro-purse-seasonal-currency { height: auto !important; min-height: 30px; padding: 3px 4px 3px 0 !important; }',
-    RS + '.nitro-purse-seasonal-currency .currency-icon { border-radius: 9px !important; border-color: rgba(214, 242, 74, .35) !important; top: 0 !important; height: 26px !important; }',
-    RS + '.nitro-purse-seasonal-currency .text-white:not(.currency-amount) { color: #d6f24a !important; }',
-    RS + '.nitro-purse .nitro-purse-button:hover, ' + RS + '.nitro-purse .nitro-purse-subscription { background-color: rgba(214, 242, 74, .10) !important; }',
+    RS + '.nitro-purse-seasonal-currency .currency-icon { border-radius: 9px !important; border-color: color-mix(in srgb, var(--vl-acento) 35%, transparent) !important; top: 0 !important; height: 26px !important; }',
+    RS + '.nitro-purse-seasonal-currency .text-white:not(.currency-amount) { color: var(--vl-acento) !important; }',
+    RS + '.nitro-purse .nitro-purse-button:hover, ' + RS + '.nitro-purse .nitro-purse-subscription { background-color: color-mix(in srgb, var(--vl-acento) 10%, transparent) !important; }',
     RS + '.nitro-purse .nitro-purse-button { border-radius: 8px !important; }',
-    RS + '.vl-fundo-claro, ' + RS + '.purse-collapse .w-100.justify-content-center { background-color: rgba(255, 255, 255, .07) !important; border: 1px solid rgba(214, 242, 74, .30) !important; border-radius: 9px !important; }',
-    RS + '.vl-fundo-claro:hover, ' + RS + '.purse-collapse .w-100.justify-content-center:hover { background-color: rgba(214, 242, 74, .16) !important; }',
-    RS + 'input[type=range] { accent-color: #d6f24a; }',
+    RS + '.vl-fundo-claro, ' + RS + '.purse-collapse .w-100.justify-content-center { background-color: rgba(255, 255, 255, .07) !important; border: 1px solid color-mix(in srgb, var(--vl-acento) 30%, transparent) !important; border-radius: 9px !important; }',
+    RS + '.vl-fundo-claro:hover, ' + RS + '.purse-collapse .w-100.justify-content-center:hover { background-color: color-mix(in srgb, var(--vl-acento) 16%, transparent) !important; }',
+    RS + 'input[type=range] { accent-color: var(--vl-acento); }',
   ].join(' ');
   const TEMAS = {
     nenhum: '',
     vagalume: VAGALUME.join('\n'),
   };
 
+  const PALETAS = {
+    allblack: '--vl-f0:#020202;--vl-f1:#090909;--vl-f2:#171717;--vl-f3:#292929;--vl-borda:#535353;--vl-acento:#eeeeee',
+    azul: '--vl-f0:#091522;--vl-f1:#102138;--vl-f2:#192f48;--vl-f3:#284360;--vl-borda:#425d79;--vl-acento:#82caff',
+    verde: '--vl-f0:#0b1711;--vl-f1:#12271c;--vl-f2:#1b3425;--vl-f3:#284535;--vl-borda:#41634e;--vl-acento:#96e9ac',
+    roxo: '--vl-f0:#160e20;--vl-f1:#22172f;--vl-f2:#30213f;--vl-f3:#453054;--vl-borda:#634875;--vl-acento:#ddaaff',
+    rosa: '--vl-f0:#1d0d16;--vl-f1:#301724;--vl-f2:#432033;--vl-f3:#573249;--vl-borda:#765167;--vl-acento:#ffaacb',
+  };
+  for (const [nome, cores] of Object.entries(PALETAS)) TEMAS[nome] = TEMAS.vagalume + '\n:root {' + cores + '}';
   function montarRegras(opcoes) {
     const regras = [];
     if (opcoes.ocultarCarteira) regras.push(jogo.seletor('carteira') + ' { display: none !important; }');
@@ -368,7 +378,7 @@
     const filtro = FILTROS[opcoes.filtro] || '';
     if (filtro) regras.push(jogo.seletor('quarto') + ' { filter: ' + filtro + ' !important; }');
     if (TEMAS[opcoes.tema]) regras.push(TEMAS[opcoes.tema]);
-    if (opcoes.tema === 'vagalume' && opcoes.colunaVidro) regras.push(VIDRO);
+    if (TEMAS[opcoes.tema] && opcoes.colunaVidro) regras.push(VIDRO);
     // Conferidos ao vivo: o infostand é `.nitro-infostand-container > … > .nitro-infostand`, a prévia do
     // mobi nele é `.furni-image`, e na loja o "Presentear" é o botão que vem logo antes do "Comprar".
     if (opcoes.ocultarInfostands) regras.push('.nitro-infostand-container { display: none !important; }');
@@ -381,16 +391,16 @@
     // A rádio do Habblet é um balão da coluna da direita com .radio-item e um <audio> (conferido ao vivo).
     if (opcoes.botaoLateral) regras.push('.nitro-right-side { transition: transform .2s ease !important; } html[data-vl-lateral-recolhida] .nitro-right-side { transform: translateX(calc(100% + 12px)) !important; }');
     if (opcoes.ocultarRadio) regras.push('.nitro-notification-bubble:has(.radio-item) { display: none !important; }');
-    if (opcoes.missaoClicavel) regras.push('html body .nitro-infostand .motto-container [data-vl-link], html body .nitro-infostand [data-vl-link], html body .profile-bar > [data-vl-link] { color: #d6f24a !important; text-decoration: underline !important; cursor: pointer !important; }');
+    if (opcoes.missaoClicavel) regras.push('html body .nitro-infostand .motto-container [data-vl-link], html body .nitro-infostand [data-vl-link], html body .profile-bar > [data-vl-link] { color: var(--vl-acento,currentColor) !important; text-decoration: underline !important; cursor: pointer !important; }');
     if (opcoes.ocultarRodapeAmigos) regras.push('.nitro-friends > .footer { display: none !important; }');
-    if (opcoes.atalhosNoQuadro) regras.push('.vl-atalhos-quadro { display: flex; flex-wrap: wrap; gap: 3px; padding: 4px 6px 6px; } .vl-atalhos-quadro:empty { display: none; } .vl-atalhos-quadro > button { flex: 1 1 auto; font: 600 10px/1.2 inherit; padding: 3px 6px; border-radius: 5px; border: 1px solid #5d7222; background: #1b2330; color: #e9f5c0; cursor: pointer; } .vl-atalhos-quadro > button:hover { background: #2b3520; border-color: #d6f24a; color: #d6f24a; }'
+    if (opcoes.atalhosNoQuadro) regras.push('.vl-atalhos-quadro { display: flex; flex-wrap: wrap; gap: 3px; padding: 4px 6px 6px; } .vl-atalhos-quadro:empty { display: none; } .vl-atalhos-quadro > button { flex: 1 1 auto; font: 600 10px/1.2 inherit; padding: 3px 6px; border-radius: 5px; border: 1px solid var(--vl-borda,#596372); background: var(--vl-f2,#e4e8ec); color: var(--vl-texto,#273342); cursor: pointer; } .vl-atalhos-quadro > button:hover { background: var(--vl-f3,#cdd5dd); border-color: var(--vl-acento,#546171); color: var(--vl-acento,#546171); }'
       + ' .vl-acoes-quadro { display: flex; flex-wrap: nowrap; justify-content: flex-end; gap: 5px; pointer-events: auto; }'
-      + ' .vl-acoes-quadro > button { flex: none; white-space: nowrap; font: 700 12px/1.2 inherit; padding: 5px 10px; border-radius: 7px; border: 1.5px solid #d6f24a; background: #12161f; color: #e9f5c0; cursor: pointer; box-shadow: 0 2px 6px rgba(0, 0, 0, .5); }'
-      + ' .vl-acoes-quadro > button:hover { background: #d6f24a; color: #12161f; }'
-      + ' .vl-bussola { position: absolute; right: calc(100% + 6px); bottom: 0; display: grid; grid-template-columns: repeat(3, 24px); grid-auto-rows: 24px; gap: 2px; padding: 4px; border-radius: 9px; border: 1px solid #5d7222; background: linear-gradient(180deg, rgba(27, 35, 48, .96), rgba(14, 18, 26, .96)); box-shadow: 0 4px 14px rgba(0, 0, 0, .45), 0 0 10px rgba(214, 242, 74, .12); pointer-events: auto; }'
-      + ' .vl-bussola > button { padding: 0; border-radius: 6px; border: 1px solid #3a4658; background: #1b2330; color: #d6f24a; font: 700 13px/1 system-ui, sans-serif; cursor: pointer; }'
-      + ' .vl-bussola > button:hover { background: #2b3520; border-color: #d6f24a; }'
-      + ' .vl-bussola > span { display: grid; place-items: center; color: #d6f24a; filter: drop-shadow(0 0 4px rgba(214, 242, 74, .55)); }');
+      + ' .vl-acoes-quadro > button { flex: none; white-space: nowrap; font: 700 12px/1.2 inherit; padding: 5px 10px; border-radius: 7px; border: 1.5px solid var(--vl-acento,#546171); background: var(--vl-acento-txt,#fff); color: var(--vl-texto,#273342); cursor: pointer; box-shadow: 0 2px 6px rgba(0, 0, 0, .5); }'
+      + ' .vl-acoes-quadro > button:hover { background: var(--vl-acento,#546171); color: var(--vl-acento-txt,#fff); }'
+      + ' .vl-bussola { position: absolute; right: calc(100% + 6px); bottom: 0; display: grid; grid-template-columns: repeat(3, 24px); grid-auto-rows: 24px; gap: 2px; padding: 4px; border-radius: 9px; border: 1px solid var(--vl-borda,#596372); background: var(--vl-f1,#f4f5f6); box-shadow: 0 3px 0 #15181b; pointer-events: auto; }'
+      + ' .vl-bussola > button { padding: 0; border-radius: 6px; border: 1px solid #3a4658; background: var(--vl-f2,#e4e8ec); color: var(--vl-acento,#546171); font: 700 13px/1 system-ui, sans-serif; cursor: pointer; }'
+      + ' .vl-bussola > button:hover { background: var(--vl-f3,#cdd5dd); border-color: var(--vl-acento,#546171); }'
+      + ' .vl-bussola > span { display: grid; place-items: center; color: var(--vl-acento,#546171); cursor:grab; touch-action:none; }');
     if (opcoes.removerPresentear) regras.push('.nitro-catalog .content > .btn-secondary.flex-fill:has(+ .btn-success) { display: none !important; }');
     return regras;
   }
@@ -732,6 +742,28 @@
         b.addEventListener('click', function (ev) { ev.stopPropagation(); rodar('olhar', [lado[0]]); });
         caixa.appendChild(b);
       }
+      const alca = caixa.querySelector('.vl-bussola-olho');
+      alca.title = 'Arraste para mover. Clique duas vezes para voltar.';
+      const chavePos = 'vl.bussola.posicao';
+      let deslocamento;
+      function posicionar(x, y) {
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+        Object.assign(caixa.style, { position:'fixed', right:'auto', bottom:'auto',
+          left:Math.max(0, Math.min(innerWidth - 86, x)) + 'px', top:Math.max(0, Math.min(innerHeight - 86, y)) + 'px' });
+      }
+      try { const p = JSON.parse(localStorage.getItem(chavePos)); if (p) posicionar(p.x,p.y); } catch {}
+      alca.onpointerdown = ev => {
+        if (ev.button !== 0) return;
+        const r = caixa.getBoundingClientRect();
+        deslocamento = [ev.clientX-r.left, ev.clientY-r.top];
+        alca.setPointerCapture(ev.pointerId);
+      };
+      alca.onpointermove = ev => { if (deslocamento) posicionar(ev.clientX-deslocamento[0], ev.clientY-deslocamento[1]); };
+      alca.onlostpointercapture = () => {
+        deslocamento = null;
+        if (caixa.style.left) try { localStorage.setItem(chavePos, JSON.stringify({x:parseFloat(caixa.style.left),y:parseFloat(caixa.style.top)})); } catch {}
+      };
+      alca.ondblclick = () => { caixa.removeAttribute('style'); try { localStorage.removeItem(chavePos); } catch {} };
       return caixa;
     }
     // ---------- Menu do avatar das outras pessoas (2026-11-20, pedido do usuário) ----------
@@ -999,7 +1031,7 @@
       if (ctx.secao().relacionamentosPrimeiro && document.body) relacionamentosPrimeiro(ctx);
       if (ctx.secao().missaoClicavel && document.body) missaoClicavel(ctx);
       if ((ctx.secao().pausarRadio || ctx.secao().ocultarRadio) && document.body) cuidarDaRadio(ctx, ctx.secao().ocultarRadio);
-      if (ctx.secao().tema === 'vagalume' && document.body) { varrerClaros(ctx); vistaNoturna(ctx); }
+      if (TEMAS[ctx.secao().tema] && document.body) { varrerClaros(ctx); vistaNoturna(ctx); }
       if (ctx.secao().botaoLateral && document.body) recolherLateral(ctx);
       if (ctx.secao().chatArrastavel && document.body) chatArrastavel(ctx);
       const regras = montarRegras(ctx.secao());

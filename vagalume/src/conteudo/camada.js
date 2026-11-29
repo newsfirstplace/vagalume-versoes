@@ -53,6 +53,7 @@
 
 .vl-veu { position: absolute; inset: 0; z-index: 20; pointer-events: auto; background: rgba(8, 10, 15, .62);
   display: flex; align-items: center; justify-content: center; padding: 16px; }
+.vl-veu[popover] { position:fixed; inset:0; margin:0; width:100%; height:100%; max-width:none; max-height:none; border:0; color:var(--texto); box-sizing:border-box; }
 .vl-dialogo { width: min(440px, 100%); max-height: 100%; overflow: auto; background: var(--superficie);
   border: 1px solid var(--borda); border-radius: 12px; padding: 18px; box-shadow: 0 18px 48px rgba(0, 0, 0, .6); }
 .vl-dialogo h2 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
@@ -340,11 +341,14 @@
   display: flex; flex-direction: column; background: var(--superficie); border: 1px solid var(--borda);
   border-radius: 12px; box-shadow: 0 14px 40px rgba(0, 0, 0, .55); overflow: hidden; }
 .vl-cabecalho { display: flex; align-items: center; gap: 8px; padding: 9px 8px 9px 14px;
-  background: linear-gradient(90deg, #1d2431, #1f2a1c); border-bottom: 2px solid var(--brilho);
+  background: var(--fundo); border-bottom: 2px solid var(--brilho);
   cursor: move; touch-action: none; user-select: none; -webkit-user-select: none; }
 .vl-marca { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--brilho);
   box-shadow: 0 0 8px 2px rgba(214, 242, 74, .55); }
-.vl-titulo { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: .04em; color: var(--brilho); }
+.vl-janela { border:2px solid #090c11; border-radius:6px; box-shadow:0 4px 0 #090c11,0 10px 22px #0005; }
+.vl-janela :is(.vl-modulo,.vl-ajuste,.vl-botao) { border-radius:5px; }
+.vl-janela .vl-botao:active:not(:disabled) { transform:translateY(1px); }
+.vl-titulo { font-family:Goldfish,Volter,Ubuntu,system-ui; margin: 0; font-size: 14px; font-weight: 700; letter-spacing: .04em; color: var(--brilho); }
 .vl-versao { flex: 1; color: var(--suave); font: 11px var(--mono); }
 .vl-miolo { flex: 1; min-height: 0; display: flex; }
 .vl-fechar { font: inherit; font-size: 17px; line-height: 1; color: var(--suave); background: transparent;
@@ -734,7 +738,13 @@
 .vl-casa-topo { display: flex; align-items: center; gap: 14px; padding: 12px 14px; margin-bottom: 4px; border: 1px solid rgba(214, 242, 74, .3); border-radius: 12px;
   background: radial-gradient(circle at 15% 50%, rgba(214, 242, 74, .16), transparent 55%), linear-gradient(135deg, #1d2431, #172019); }
 .vl-casa-foto { flex: none; width: 64px; height: 76px; border-radius: 10px; background: rgba(0, 0, 0, .25); overflow: hidden; display: grid; place-items: end center; }
-.vl-casa-foto img { width: 64px; height: auto; margin-bottom: -6px; image-rendering: pixelated; }
+.vl-casa-foto img { position:relative; z-index:1; width:auto; max-width:none; height: auto; margin-bottom: -6px; image-rendering: pixelated; }
+.vl-casa-topo, .vl-janela .vl-casa-cartao { background:var(--superficie-2); border:2px solid #101318; border-radius:5px; box-shadow:0 3px 0 #090b10; }
+.vl-janela .vl-casa-foto { position:relative; width:120px; height:144px; background:var(--fundo); border-radius:4px; }
+.vl-casa-foto img { height:128px; margin:0; object-fit:contain; align-self:center; }
+.vl-casa-foto:not(.sem-foto)::before { content:''; position:absolute; bottom:10px; width:92px; height:30px; background:#63763b; clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%); }
+.vl-janela .vl-casa-ola strong,.vl-janela h3,.vl-janela .vl-casa-cartao strong { font-family:Goldfish,Volter,Ubuntu,system-ui; }
+.vl-janela .vl-interruptor,.vl-janela .vl-interruptor::after { border-radius:3px; }
 .vl-casa-foto.sem-foto { place-items: center; }
 .vl-casa-foto.sem-foto::after { content: ""; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f4ffc2, #d6f24a 45%, #8fb11a); box-shadow: 0 0 14px rgba(214, 242, 74, .7); }
 .vl-casa-ola { display: grid; gap: 4px; min-width: 0; }
@@ -884,7 +894,7 @@
       const veu = el('div', { class: 'vl-veu' + (o.lateral ? ' lateral' : '') }, [caixa]);
       // minimizar: o diálogo vira uma barrinha no canto (o jogo fica livre) e volta ao clicar nela.
       if (o.minimizar) {
-        const alternar = function () { const min = !veu.classList.contains('minimizado'); veu.classList.toggle('minimizado', min); botaoMin.textContent = min ? '▢' : '−'; botaoMin.setAttribute('aria-label', min ? 'Restaurar' : 'Minimizar'); botaoMin.title = botaoMin.getAttribute('aria-label'); };
+        const alternar = function () { const min = !veu.classList.contains('minimizado'); veu.classList.toggle('minimizado', min); caixa.setAttribute('aria-modal', String(!min)); botaoMin.textContent = min ? '▢' : '−'; botaoMin.setAttribute('aria-label', min ? 'Restaurar' : 'Minimizar'); botaoMin.title = botaoMin.getAttribute('aria-label'); };
         const botaoMin = el('button', { type: 'button', class: 'vl-dialogo-min', texto: '−', title: 'Minimizar', 'aria-label': 'Minimizar', onclick: alternar });
         caixa.prepend(botaoMin);
         caixa.querySelector('h2').addEventListener('click', function () { if (veu.classList.contains('minimizado')) alternar(); });
@@ -942,7 +952,9 @@
 
       dialogosAbertos.add(fechar);
       window.addEventListener('keydown', aoTeclar, true);
+      if (o.acimaDoHotel) veu.popover = 'manual';
       raizEl.appendChild(veu);
+      if (o.acimaDoHotel) veu.showPopover();
       (inicial || acoes.querySelector('button')).focus();
       if (typeof o.aoAbrir === 'function') o.aoAbrir({ fechar });
     });

@@ -629,7 +629,8 @@
       const escolhas = opcoesValidas(def, mesa.opcoes);
       const cheio = mesa.jogadores.length >= def.max;
       const humanos = mesa.jogadores.filter((p) => !p.bot).length;
-      const pode = mesa.jogadores.length >= def.min && humanos >= (def.minPessoas || 0);
+      const lugaresValidos = !def.podeComecar || def.podeComecar(escolhas, mesa.jogadores.length);
+      const pode = lugaresValidos && mesa.jogadores.length >= def.min && humanos >= (def.minPessoas || 0);
       const nivelRotulo = (id) => (/^p:\d+$/.test(String(id)) ? 'Bot ' + String(id).slice(2) + ' ppm' : def.bots.length > 1 ? 'Bot ' + String((def.bots.find(([b]) => b === id) || [, ''])[1]).toLowerCase() : 'Bot');
       const bots = mesa.jogadores.filter((p) => p.bot);
       const limiteBots = def.maxBots || Infinity;
@@ -714,7 +715,7 @@
         el('div', { class: 'vl-jg-colunas' }, [blocoJogadores, blocoLado]),
         anf ? el('div', { class: 'vl-ms-comecar' }, [
           el('button', { type: 'button', class: 'vl-jg-botao forte grande', 'data-foco': 'comecar', disabled: !pode, onclick: comecar }, [el('span', { 'aria-hidden': 'true', texto: '▶' }), el('span', { texto: 'Começar a partida' })]),
-          el('p', { class: 'vl-jg-nota', texto: pode ? 'Tudo pronto: ' + mesa.jogadores.length + ' na mesa.' : (humanos < (def.minPessoas || 0) ? 'Precisa de pelo menos ' + def.minPessoas + ' pessoas com o Vagalume' + (def.bots.length ? '.' : ' (este jogo não tem bots).') : 'Precisa de pelo menos ' + def.min + ' jogadores (bots contam).') }),
+          el('p', { class: 'vl-jg-nota', texto: pode ? 'Tudo pronto: ' + mesa.jogadores.length + ' na mesa.' : (!lugaresValidos ? def.avisoLugares : humanos < (def.minPessoas || 0) ? 'Precisa de pelo menos ' + def.minPessoas + ' pessoas com o Vagalume' + (def.bots.length ? '.' : ' (este jogo não tem bots).') : 'Precisa de pelo menos ' + def.min + ' jogadores (bots contam).') }),
         ]) : null,
       ])];
     }
@@ -790,6 +791,7 @@
     function comecar() {
       const def = JOGOS[mesa.jogo];
       if (mesa.jogadores.length < def.min || mesa.jogadores.filter((p) => !p.bot).length < (def.minPessoas || 0)) return;
+      if (def.podeComecar && !def.podeComecar(mesa.opcoes, mesa.jogadores.length)) return;
       mesa.estado = def.nova(mesa.jogadores, opcoesValidas(def, mesa.opcoes));
       mesa.fase = 'jogo'; mesa.versao = 0; mesa.tela = null; mesa.resultado = null; mesa.festejado = false;
       publicar();
