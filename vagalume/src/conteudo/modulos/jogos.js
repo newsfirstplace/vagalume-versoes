@@ -64,7 +64,9 @@
   .vl-jg-sobre::after { content: ''; position: absolute; left: 50%; bottom: -8px; margin-left: -6px; border: 6px solid transparent; border-top-color: #000; border-bottom-width: 0; }
   .vl-jg-sobre .vivo { position: absolute; right: -7px; top: -7px; width: 12px; height: 12px; border-radius: 50%; background: #e5484d; border: 2px solid #000; box-shadow: 0 0 6px #e5484d; }
   .vl-jg-sobre.eu .vivo { display: none; }
-  .vl-jg-sobre:hover, .vl-jg-sobre:focus-visible { filter: brightness(1.12); outline: none; box-shadow: 0 2px 0 #000, 0 0 0 3px #d6f24a, 0 0 18px rgba(255,196,0,.8); }
+  .vl-jg-sobre.so-ver { cursor: help; }
+  .vl-jg-sobre.so-ver .vivo { display: none; } /* sem a bolinha de ao vivo: não é amigo, não dá para assistir */
+  .vl-jg-sobre:not(.so-ver):hover, .vl-jg-sobre:not(.so-ver):focus-visible { filter: brightness(1.12); outline: none; box-shadow: 0 2px 0 #000, 0 0 0 3px #d6f24a, 0 0 18px rgba(255,196,0,.8); }
   .vl-jg-sobre[hidden] { display: none !important; }
   .vl-jg-sobre .vl-jg-dama { width: 16px; height: 16px; }
   @keyframes vl-jg-sobre { 50% { margin-top: -4px; } }
@@ -714,7 +716,7 @@
         desenhar();
       }
       // Som e velocidade são lidos a cada uso: mudar o ajuste só redesenha (sem reiniciar o módulo e perder a partida).
-      ctx.aoConfig(function (secao) { if (secao === 'jogos') desenhar(); });
+      ctx.aoConfig(function (secao) { if (secao === 'jogos') { desenhar(); if (typeof atualizarIcones === 'function') atualizarIcones(); } });
       const seletorVelocidade = (curto) => segmento('Velocidade das jogadas', [['lenta', curto ? 'Mais lenta' : 'Um pouco mais lenta'], ['rapida', 'Rápida']], velocidade(), escolherVelocidade, 'vel');
       function linhaVelocidade() { return el('div', { class: 'vl-jg-vel' }, [el('span', { texto: 'Animação:' }), seletorVelocidade(true)]); }
 
@@ -2201,6 +2203,7 @@
         if (VL.pessoas && VL.pessoas.indiceDe) for (const [k, x] of jogando) { const i = VL.pessoas.indiceDe(x.nome); if (i != null) quem.push({ k, i, x }); }
         const st = meuStatus(), meu = st && VL.pessoas && VL.pessoas.meuIndice ? VL.pessoas.meuIndice() : null;
         if (st && meu != null) quem.push({ k: '', i: meu, x: { nome: eu(), j: st.j, eu: true } });
+        if (ctx.secao().icones === false) quem.length = 0; // ícones escondidos nos ajustes
         const vivos = new Set(quem.map((q) => q.k));
         for (const [k, no] of icones) if (!vivos.has(k)) { no.remove(); icones.delete(k); }
         if (!quem.length) return;
@@ -2212,14 +2215,14 @@
         for (const q of quem) {
           let no = icones.get(q.k);
           if (!no) {
-            no = el('button', { type: 'button', class: 'vl-jg-sobre' + (q.x.eu ? ' eu' : ''), hidden: true, onclick() { clicarIcone(q.k); } }, [el('span', { class: 'g', 'aria-hidden': 'true' }), el('span', { class: 'vivo', 'aria-hidden': 'true' })]);
+            no = el('button', { type: 'button', class: 'vl-jg-sobre' + (q.x.eu ? ' eu' : !eAmigo(q.x.nome) ? ' so-ver' : ''), hidden: true, onclick() { clicarIcone(q.k); } }, [el('span', { class: 'g', 'aria-hidden': 'true' }), el('span', { class: 'vivo', 'aria-hidden': 'true' })]);
             icones.set(q.k, no);
             camada.area().appendChild(no);
           }
           if (no.dataset.j !== q.x.j) {
             no.dataset.j = q.x.j;
             no.firstChild.replaceChildren(glifoDoJogo(q.x.j));
-            const rotulo = q.x.eu ? 'Você está jogando ' + nomeDoJogo(q.x.j) + ' · clique para abrir' : q.x.nome + ' está jogando ' + nomeDoJogo(q.x.j) + ' · clique para assistir';
+            const rotulo = q.x.eu ? 'Você está jogando ' + nomeDoJogo(q.x.j) + ' · clique para abrir' : q.x.nome + ' está jogando ' + nomeDoJogo(q.x.j) + (eAmigo(q.x.nome) ? ' · clique para assistir' : ' · só amigos podem assistir');
             no.title = rotulo; no.setAttribute('aria-label', rotulo);
           }
           const p = pos && pos[q.i];
@@ -2239,8 +2242,11 @@
         const x = jogando.get(k);
         if (x) assistirQuem(x);
       }
+      // Só dá para assistir partidas de amigos (pedido do usuário em 2026-11-29); o ícone continua aparecendo para todos.
+      const eAmigo = (nome) => !!(VL.amigos && VL.amigos.eAmigo && VL.amigos.eAmigo(nome));
       // Assistir: a mesa (jogos em grupo) pede ao anfitrião; um contra um, à própria pessoa.
       function assistirQuem(x) {
+        if (!eAmigo(x.nome)) { camada.aviso(x.nome + ' está jogando ' + nomeDoJogo(x.j) + '. Só dá para assistir partidas de amigos.'); return; }
         if (partida && !partida.fim && partida.modo !== 'assistir') { camada.aviso('Termine a sua partida antes de assistir outra.', { tipo: 'erro' }); abrir(); return; }
         const m = mesaApi && mesaApi.mesa();
         if (x.k === 'mesa') {
@@ -2256,10 +2262,10 @@
       }
       // Na lista de jogos: quem está jogando agora no quarto.
       function aoVivoNoQuarto() {
-        const lista = [...jogando.values()].filter((x) => VL.pessoas && VL.pessoas.indiceDe && VL.pessoas.indiceDe(x.nome) != null);
+        const lista = [...jogando.values()].filter((x) => eAmigo(x.nome) && VL.pessoas && VL.pessoas.indiceDe && VL.pessoas.indiceDe(x.nome) != null);
         if (!lista.length) return null;
         return el('section', { class: 'vl-hub-sec' }, [
-          el('header', null, [el('h3', { texto: 'Jogando agora neste quarto' }), el('small', { texto: 'Clique para assistir ao vivo' }), el('em', { texto: lista.length + (lista.length === 1 ? ' pessoa' : ' pessoas') })]),
+          el('header', null, [el('h3', { texto: 'Amigos jogando neste quarto' }), el('small', { texto: 'Clique para assistir ao vivo' }), el('em', { texto: lista.length + (lista.length === 1 ? ' pessoa' : ' pessoas') })]),
           el('div', { class: 'vl-hub-aovivo' }, lista.map((x) => el('button', { type: 'button', class: 'vl-hub-live', 'data-foco': 'ver-' + x.nome, 'aria-label': 'Assistir ' + x.nome + ' jogando ' + nomeDoJogo(x.j), onclick() { assistirQuem(x); } }, [
             cabeca(x.nome), el('span', { class: 'quem' }, [el('b', { texto: x.nome }), el('small', { texto: 'jogando ' + nomeDoJogo(x.j) })]), el('span', { class: 'ao-vivo', 'aria-hidden': 'true', texto: '● Assistir' }),
           ]))),

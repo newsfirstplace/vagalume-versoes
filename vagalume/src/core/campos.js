@@ -62,6 +62,7 @@
     ],
     jogos: [
       { tipo: 'escolha', chave: 'velocidade', rotulo: 'Velocidade das jogadas', nota: 'Cada peça desliza até a casa nova e as tomadas somem aos poucos. "Um pouco mais lenta" dá tempo de ver o que o adversário fez.', opcoes: [{ valor: 'lenta', rotulo: 'Um pouco mais lenta' }, { valor: 'rapida', rotulo: 'Rápida' }] },
+      { tipo: 'chave', chave: 'icones', rotulo: 'Mostrar o ícone de jogo em cima de quem está jogando', nota: 'O ícone aparece em cima da cabeça de quem usa o Vagalume e está numa partida (o seu também). Clicar no de um amigo abre a partida para assistir; só dá para assistir amigos.' },
       { tipo: 'chave', chave: 'som', rotulo: 'Som dos jogos', nota: 'Um estalo baixinho a cada lance (mais grave nas capturas) e, no ping-pong, nas rebatidas e nos pontos.' },
     ],
     notificacoes: [
