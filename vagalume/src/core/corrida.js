@@ -35,83 +35,89 @@
     'Pinte o quarto da cor que te deixa feliz quando você acorda.',
     'O trem atrasou cinco minutos e todo mundo reclamou ao mesmo tempo.',
   ];
-  // ---------- gerador de frases (2026-11-29: as frases fixas repetiam muito) ----------
-  // Monta uma frase nova a cada rodada com peças que combinam: quem (pessoa ou bicho, com gênero), o que fez
-  // (cada ação diz que tipo de coisa ela aceita), onde e quando, e uma reação que concorda com quem reage.
-  const QUEM = [
-    ['o menino', 'm', 'p'], ['a menina', 'f', 'p'], ['o vovô', 'm', 'p'], ['a vovó', 'f', 'p'], ['a professora', 'f', 'p'], ['o professor', 'm', 'p'],
-    ['o pescador', 'm', 'p'], ['a cozinheira', 'f', 'p'], ['o carteiro', 'm', 'p'], ['a turista', 'f', 'p'], ['o meu vizinho', 'm', 'p'], ['a minha prima', 'f', 'p'],
-    ['o palhaço', 'm', 'p'], ['a pirata', 'f', 'p'], ['o astronauta', 'm', 'p'], ['a cientista', 'f', 'p'], ['o jardineiro', 'm', 'p'], ['a bailarina', 'f', 'p'],
-    ['o detetive', 'm', 'p'], ['a goleira', 'f', 'p'], ['o padeiro', 'm', 'p'], ['a médica', 'f', 'p'], ['o mágico', 'm', 'p'], ['a pintora', 'f', 'p'],
-    ['o gato da vizinha', 'm', 'b'], ['a gata', 'f', 'b'], ['o cachorro', 'm', 'b'], ['a cadela', 'f', 'b'], ['o papagaio', 'm', 'b'], ['a coruja', 'f', 'b'],
-    ['o coelho', 'm', 'b'], ['a tartaruga', 'f', 'b'], ['o pinguim', 'm', 'b'], ['a raposa', 'f', 'b'],
+  // ---------- frases geradas (2026-11-29: as fixas repetiam muito; juntar peças ao acaso ficava sem sentido) ----------
+  // Cada modelo é uma cena pequena escrita inteira, com trechos {a|b|c} que podem trocar sem mudar o sentido.
+  // Assim toda combinação faz sentido e há milhares de frases diferentes.
+  const CENAS = [
+    'O {padeiro|confeiteiro} acordou às {quatro|cinco} da manhã para assar {pães quentinhos|bolos de fubá}.',
+    'A chuva {começou|apertou} de repente e todo mundo correu para {debaixo da marquise|dentro da padaria}.',
+    'Meu {cachorro|gato} dorme o dia inteiro no sofá e só acorda na hora {da comida|do jantar}.',
+    '{Domingo|Sábado} de manhã a feira estava cheia e o cheiro de {pastel|bolo de milho} tomava a rua.',
+    'Ela esqueceu o guarda-chuva no ônibus justo no dia em que {caiu um temporal|choveu sem parar}.',
+    'O time {virou o jogo|fez o gol da vitória} no último minuto e a torcida {gritou|pulou} sem parar.',
+    'Minha avó guarda {as receitas|as fotos antigas} da família numa caixa de {lata|madeira} em cima do armário.',
+    'Antes de dormir, o menino pediu {mais uma história|um copo de leite} e {um beijo de boa noite|a luz do corredor acesa}.',
+    'O ônibus {atrasou|demorou} tanto que {a fila|a turma} inteira decidiu ir a pé para a escola.',
+    'Na praia, as crianças fizeram um castelo de areia {enorme|com torres e muralhas} antes da maré subir.',
+    'O {vizinho|porteiro} sempre {assobia|cantarola} a mesma música enquanto rega as plantas da entrada.',
+    'Quando a luz {acabou|apagou}, a família {acendeu velas|pegou as lanternas} e jogou cartas na mesa da sala.',
+    'O {professor|diretor} pediu silêncio e anunciou que a excursão para o {museu|zoológico} seria na sexta.',
+    'A gata da vizinha {derrubou|empurrou} o vaso da janela e saiu correndo pelo telhado.',
+    'Depois do almoço de domingo, {o tio|o avô} sempre {cochila|tira um cochilo} na rede da varanda.',
+    'O {pescador|barqueiro} saiu cedo, mas voltou ao meio-dia com o barco {vazio|cheio de peixes}.',
+    'Na festa junina, {a quadrilha|a dança} começou atrasada porque {o sanfoneiro|o violeiro} perdeu o ônibus.',
+    'A {padaria|lanchonete} da esquina faz o melhor {pão de queijo|café com leite} do bairro.',
+    'Ela treinou {todos os dias|o ano inteiro} e finalmente {ganhou a medalha|venceu a corrida} da escola.',
+    'O {trem|metrô} estava tão cheio que ninguém conseguia {sentar|mexer os braços} até a estação final.',
+    'A biblioteca fecha às {oito|seis}, então ele {correu|pedalou} para devolver o livro a tempo.',
+    'Meu irmão {queimou|esqueceu} a pipoca no fogo e a casa inteira ficou com cheiro de fumaça.',
+    'No aniversário, o bolo tinha {três andares|cobertura de morango} e velas que {soltavam faíscas|tocavam música}.',
+    'O {carteiro|entregador} tocou a campainha {três vezes|duas vezes} e deixou o pacote com o porteiro.',
+    'Durante a viagem, {a família|a turma} cantou {as mesmas músicas|todas as músicas} do rádio até chegar.',
+    'O {cachorro|filhote} encontrou {um osso|uma bola} enterrado no quintal e não quis soltar de jeito nenhum.',
+    'A professora {colou|pendurou} os desenhos dos alunos na parede {do corredor|da sala} para a reunião.',
+    'Na fila do cinema, {um menino|uma menina} derrubou o balde de pipoca e todo mundo ajudou a catar.',
+    'O {sorveteiro|pipoqueiro} da praça já sabe o sabor preferido de cada criança da rua.',
+    'Ele {perdeu a chave|esqueceu a chave} de casa e teve que esperar a mãe chegar sentado na calçada.',
+    'O vento {levou|arrastou} o chapéu {da senhora|do moço} até o meio da praça e um cachorro foi buscar.',
+    'A {horta|plantação} do quintal deu tantos tomates que a vizinhança {inteira|toda} ganhou um pouco.',
+    'Ela {pintou|decorou} o quarto de {azul claro|verde menta} e colou estrelas que brilham no escuro.',
+    'O jogo de futebol na rua parou {três vezes|duas vezes} porque a bola caiu no quintal do vizinho.',
+    'No inverno, a {vovó|tia} faz {sopa de legumes|chocolate quente} para todo mundo que chega em casa.',
+    'O {mágico|palhaço} tirou um coelho do chapéu e as crianças da primeira fila {gritaram|bateram palmas}.',
+    'A menina {juntou|economizou} as moedas do cofrinho {durante meses|o ano todo} para comprar uma bicicleta.',
+    'Quando o ônibus fez a curva, a sacola caiu e {as laranjas|as maçãs} rolaram pelo corredor.',
+    'O galo cantou antes do sol nascer e acordou {a casa inteira|todos os hóspedes} da fazenda.',
+    'Na mudança, a caixa dos {pratos|copos} veio escrita {frágil|cuidado} em letras {bem grandes|vermelhas}.',
+    'O {zelador|jardineiro} encontrou um ninho de passarinho no {telhado|muro} e pediu para ninguém mexer.',
+    'Eles {acamparam|montaram a barraca} perto do rio e passaram a noite olhando as estrelas.',
+    'O {dentista|médico} deu um adesivo de dinossauro para o menino que não chorou na consulta.',
+    'A {loja|papelaria} da esquina vende {de tudo|um pouco de tudo}, de cadernos a guarda-chuvas.',
+    'Na hora do recreio, a turma inteira {correu|foi} para a quadra ver quem pulava corda por mais tempo.',
+    'O {carro|caminhão} de sorvete passou tocando música e as crianças saíram correndo de casa.',
+    'Ela {abriu|leu} a carta da avó e encontrou uma foto de quando {era bebê|tinha três anos}.',
+    'O {porteiro|vigia} do prédio conhece todos os moradores pelo nome e pelo jeito de andar.',
+    'Depois da tempestade, apareceu um arco-íris {enorme|bem colorido} em cima da {montanha|cidade}.',
+    'O {menino|garoto} construiu uma pipa com {jornal|papel de seda} e varetas de bambu e ela voou alto.',
+    'A {cozinheira|chef} provou o molho, colocou mais uma pitada de sal e {sorriu|aprovou} satisfeita.',
+    'Quem chega {cedo|primeiro} ao quarto escolhe o melhor lugar perto da janela.',
+    'O vagalume acendeu a cauda e o {quarto|jardim} inteiro ficou verde por um instante.',
+    'Na noite de {São João|ano novo}, a rua inteira se juntou para ver os fogos no céu.',
+    'O {gato|cachorro} da família aprendeu a abrir a porta da cozinha com {a pata|o focinho}.',
+    'A {turma|equipe} ensaiou a peça {o mês inteiro|durante semanas} e no dia da estreia ninguém esqueceu a fala.',
+    'O {avô|tio} conta a mesma história da pescaria e o peixe fica {maior|mais pesado} a cada vez.',
+    'Ela {guardou|escondeu} o último pedaço de bolo na geladeira, mas o irmão achou primeiro.',
+    'A {estrada|trilha} até a cachoeira era cheia de pedras, mas a água {gelada|cristalina} valeu a pena.',
+    'O {relógio|sino} da igreja bateu {meio-dia|seis horas} e as lojas da praça começaram a fechar.',
+    'Na volta das férias, a {sala|casa} estava cheia de poeira e a planta da janela {tinha crescido|tinha florido}.',
+    'O {coelho|hamster} fugiu da gaiola e foi encontrado dormindo dentro de um {sapato|chinelo}.',
+    'O {cinema|teatro} estava lotado e os amigos tiveram que sentar {separados|na última fila}.',
+    'A {padeira|vendedora} sempre dá um pão a mais para quem leva a sacola de casa.',
+    'Ninguém sabia quem tinha colocado aquela cadeira em cima da mesa {da cozinha|do quintal}.',
+    'Ele {treinou|ensaiou} o discurso na frente do espelho {a noite toda|várias vezes} antes da formatura.',
+    'O {parque|museu} abriu de graça no domingo e a fila dava a volta no quarteirão.',
+    'A {menina|criança} plantou um feijão no algodão e todo dia {media|olhava} o quanto ele tinha crescido.',
   ];
-  // coisas: [nome, gênero, tipo] — tipo: c comida, o objeto pequeno, g coisa grande ou máquina
-  const COISAS = [
-    ['bolo de chocolate', 'm', 'c'], ['pastel', 'm', 'c'], ['pão de queijo', 'm', 'c'], ['sorvete', 'm', 'c'], ['torta de maçã', 'f', 'c'], ['pipoca', 'f', 'c'],
-    ['melancia', 'f', 'c'], ['sopa de legumes', 'f', 'c'], ['banana', 'f', 'c'], ['biscoito', 'm', 'c'], ['coxinha', 'f', 'c'], ['brigadeiro', 'm', 'c'],
-    ['chave', 'f', 'o'], ['mapa', 'm', 'o'], ['bilhete', 'm', 'o'], ['moeda', 'f', 'o'], ['guarda-chuva', 'm', 'o'], ['lanterna', 'f', 'o'], ['caderno', 'm', 'o'],
-    ['óculos', 'm', 'o'], ['chapéu', 'm', 'o'], ['bola', 'f', 'o'], ['carta', 'f', 'o'], ['caneta', 'f', 'o'], ['anel', 'm', 'o'], ['foto', 'f', 'o'],
-    ['bicicleta', 'f', 'g'], ['geladeira', 'f', 'g'], ['relógio', 'm', 'g'], ['rádio', 'm', 'g'], ['barco', 'm', 'g'], ['piano', 'm', 'g'], ['portão', 'm', 'g'],
-    ['ventilador', 'm', 'g'], ['carrinho', 'm', 'g'], ['telhado', 'm', 'g'],
-  ];
-  // adjetivos por tipo de coisa (c comida, o objeto pequeno, g coisa grande), para não sair "geladeira quentinha"
-  const ADJ = {
-    c: [['enorme', 'enorme'], ['delicioso', 'deliciosa'], ['fresquinho', 'fresquinha'], ['gigante', 'gigante']],
-    o: [['velho', 'velha'], ['novo', 'nova'], ['pequeno', 'pequena'], ['amarelo', 'amarela'], ['azul', 'azul'], ['misterioso', 'misteriosa'], ['perdido', 'perdida'], ['brilhante', 'brilhante'], ['esquecido', 'esquecida']],
-    g: [['velho', 'velha'], ['novo', 'nova'], ['enorme', 'enorme'], ['antigo', 'antiga'], ['amarelo', 'amarela'], ['azul', 'azul'], ['vermelho', 'vermelha'], ['quebrado', 'quebrada']],
-  };
-  // ações: [verbo, tipos de coisa que aceita, quem pode (p pessoa, b bicho)]
-  const ACOES = [
-    ['comeu', 'c', 'pb'], ['dividiu', 'c', 'p'], ['provou', 'c', 'p'], ['guardou', 'co', 'p'], ['encontrou', 'cog', 'pb'], ['perdeu', 'o', 'p'], ['escondeu', 'co', 'pb'],
-    ['levou', 'co', 'pb'], ['consertou', 'g', 'p'], ['pintou', 'g', 'p'], ['desenhou', 'cog', 'p'], ['limpou', 'g', 'p'], ['vendeu', 'cog', 'p'], ['ganhou', 'co', 'p'],
-    ['procurou', 'o', 'pb'], ['achou', 'o', 'pb'], ['derrubou', 'cog', 'pb'], ['cheirou', 'c', 'b'],
-  ];
-  const SOZINHO = { p: ['dançou', 'cantou bem alto', 'dormiu', 'correu', 'pulou de alegria', 'riu sem parar', 'fez um piquenique', 'tirou uma foto', 'contou uma história', 'esperou o ônibus'],
-    b: ['dormiu', 'correu', 'pulou', 'brincou', 'tirou um cochilo', 'apareceu', 'fez bagunça', 'se escondeu'] };
-  const ONDE = ['na praia', 'no parque', 'na cozinha', 'perto da padaria', 'atrás da escola', 'na feira', 'no quintal', 'na biblioteca', 'no meio da praça',
-    'perto do lago', 'no ônibus', 'na estação de trem', 'no jardim', 'em cima do telhado', 'na beira do rio', 'no topo do morro', 'na varanda', 'no corredor do hotel'];
-  const QUANDO = ['ontem à noite', 'logo cedo', 'depois do almoço', 'no fim de semana', 'durante a chuva', 'antes do jantar', 'na hora do recreio', 'bem de madrugada',
-    'no último domingo', 'ao pôr do sol', 'numa tarde fria', 'no dia do aniversário'];
-  const PORQUE = ['estava muito feliz', 'queria fazer uma surpresa', 'não tinha mais nada para fazer', 'tinha prometido', 'estava com muita fome', 'achou que ia chover',
-    'queria ganhar uma aposta', 'estava de férias'];
-  // reações: [masculino, feminino] (concordam com quem reage)
-  const REACAO = { p: [['ficou surpreso', 'ficou surpresa'], ['deu uma risada', 'deu uma risada'], ['bateu palmas', 'bateu palmas'], ['ficou curioso', 'ficou curiosa'],
-    ['não acreditou', 'não acreditou'], ['chamou os amigos', 'chamou as amigas'], ['ficou contente', 'ficou contente']],
-    b: [['saiu correndo', 'saiu correndo'], ['ficou assustado', 'ficou assustada'], ['começou a pular', 'começou a pular'], ['ficou olhando', 'ficou olhando'], ['se escondeu debaixo da mesa', 'se escondeu debaixo da mesa']] };
-
   function gerarFrase(aleatorio) {
     const r = aleatorio || Math.random;
-    const um = (lista) => lista[Math.floor(r() * lista.length)];
-    const sujeito = (tipo) => { const l = tipo ? QUEM.filter((q) => q[2] === tipo) : QUEM; return um(l); };
-    const coisa = (tipos) => {
-      const [n, g, t] = um(COISAS.filter((c) => tipos.includes(c[2])));
-      const adj = r() < 0.55 ? ' ' + um(ADJ[t])[g === 'f' ? 1 : 0] : '';
-      const plural = n === 'óculos';
-      return (plural ? 'uns ' : g === 'f' ? 'uma ' : 'um ') + n + (plural && adj ? adj.replace(/o$/, 'os').replace(/e$/, 'es') : adj);
-    };
-    // quem fez o quê: uma ação com coisa (combinando com quem é) ou sozinha
-    const feito = (q) => {
-      const acoes = ACOES.filter((a) => a[2].includes(q[2]));
-      if (r() < 0.72) { const a = um(acoes); return a[0] + ' ' + coisa(a[1]); }
-      return um(SOZINHO[q[2]]);
-    };
-    const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-    const modelos = [
-      () => { const q = sujeito(); return cap(q[0] + ' ' + feito(q) + ' ' + um(ONDE) + ' ' + um(QUANDO)); },
-      () => { const q = sujeito(); return cap(um(QUANDO) + ', ' + q[0] + ' ' + feito(q) + ' ' + um(ONDE)); },
-      () => { const q = sujeito('p'); return cap(q[0] + ' ' + feito(q) + ' ' + um(ONDE) + ' porque ' + um(PORQUE)); },
-      () => { const a = sujeito(), b = sujeito(); if (a === b) return null; const re = um(REACAO[b[2]]);
-        return cap('quando ' + a[0] + ' ' + feito(a) + ' ' + um(ONDE) + ', ' + b[0] + ' ' + re[b[1] === 'f' ? 1 : 0]); },
-      () => { const q = sujeito(); return cap(um(ONDE) + ', ' + q[0] + ' ' + feito(q) + ' ' + um(QUANDO)); },
-    ];
-    for (let k = 0; k < 40; k++) {
-      const f = um(modelos)();
-      if (f && f.length >= 38 && f.length <= 92) return f + '.';
+    for (let k = 0; k < 20; k++) {
+      const m = CENAS[Math.floor(r() * CENAS.length)];
+      const f = m.replace(/\{([^}]+)\}/g, (_, op) => { const l = op.split('|'); return l[Math.floor(r() * l.length)]; });
+      const pronta = f.charAt(0).toUpperCase() + f.slice(1);
+      if (pronta.length >= 38 && pronta.length <= 95) return pronta;
     }
     return FRASES[Math.floor(r() * FRASES.length)];
   }
-
   const NIVEIS_BOT = { facil: 28, medio: 48, dificil: 75, muitodificil: 120 }; // palavras por minuto
   const PPM_MIN = 10, PPM_MAX = 250;
   // Nível do bot: um dos de NIVEIS_BOT ou 'p:N' (personalizado, N palavras por minuto, de 10 a 250).
@@ -234,7 +240,7 @@
     if (ps.every((p) => p.fimMs != null)) fecharRodada(e, Date.now(), false);
   }
 
-  const api = { FRASES, gerarFrase, NIVEIS_BOT, PPM_MIN, PPM_MAX, ppmDoBot, DURACAO, conferir, ppm, nova, aplicar, andarBots, classificacao, geral, tempoEsgotado, tick, sair };
+  const api = { FRASES, CENAS, gerarFrase, NIVEIS_BOT, PPM_MIN, PPM_MAX, ppmDoBot, DURACAO, conferir, ppm, nova, aplicar, andarBots, classificacao, geral, tempoEsgotado, tick, sair };
   raiz.VL = raiz.VL || {};
   raiz.VL.corrida = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
