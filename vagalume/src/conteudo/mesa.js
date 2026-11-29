@@ -157,12 +157,12 @@
   /* Corrida: o balão de digitando do jogo, em pixel, sobre o laranja da janela (Habbo retrô) */
   .vl-jg-cartao .vl-jg-mini.corrida, .vl-jg-arte.corrida, .vl-ms-convite-arte.corrida { background: linear-gradient(180deg, #ffb238, #f08a12 55%, #c96a00); box-shadow: inset 0 0 0 2px #000, inset 0 3px 0 2px rgba(255,255,255,.35); }
   .vl-ms-arte.corrida .bolha { position: absolute; left: 14%; right: 14%; top: 18%; bottom: 18%; background: var(--b) center / contain no-repeat; image-rendering: pixelated; }
-  /* Duelo de Pistas: grade de palavras */
-  .vl-jg-cartao .vl-jg-mini.pistas, .vl-jg-arte.pistas, .vl-ms-convite-arte.pistas { background: linear-gradient(160deg, #2b2340, #141824); }
-  .vl-ms-arte.pistas { display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: 7%; padding: 15%; }
-  .vl-ms-arte.pistas i { border-radius: 20%; background: #e9e2cf; box-shadow: 0 .04em 0 rgba(0,0,0,.45); }
-  .vl-ms-arte.pistas i.l { background: #b9dc2e; } .vl-ms-arte.pistas i.r { background: #ea5a9e; }
-  .vl-ms-arte.pistas i.b { background: #0b0d12; box-shadow: inset 0 0 0 .035em #e5484d, 0 .04em 0 rgba(0,0,0,.45); }
+  /* Duelo de Pistas: os dois espiões em pixel (verde e vermelho) sobre uma carta de papel, na mesa de madeira */
+  .vl-jg-cartao .vl-jg-mini.pistas, .vl-jg-arte.pistas, .vl-ms-convite-arte.pistas { background: repeating-linear-gradient(90deg, #8c5a30 0 18%, #7d4f2a 18% 20%), #8c5a30; box-shadow: inset 0 0 0 2px #000, inset 0 0 0 5px #5e3a1c; }
+  .vl-ms-arte.pistas .papel { position: absolute; left: 14%; right: 14%; top: 22%; bottom: 14%; border: 2px solid #000; border-radius: 6%; background: linear-gradient(#fffaf0, #ece2c6); box-shadow: 0 .04em 0 #000; }
+  .vl-ms-arte.pistas .papel::before { content: ''; position: absolute; top: 6%; left: 50%; width: 12%; aspect-ratio: 1; margin-left: -6%; border-radius: 50%; border: 2px solid #000; background: #c0392b; }
+  .vl-ms-arte.pistas img { position: absolute; bottom: 18%; width: 36%; image-rendering: pixelated; }
+  .vl-ms-arte.pistas img.v { left: 15%; } .vl-ms-arte.pistas img.r { right: 15%; transform: scaleX(-1); }
   /* Ludo: tabuleiro de quatro cores */
   .vl-jg-cartao .vl-jg-mini.ludo, .vl-jg-arte.ludo, .vl-ms-convite-arte.ludo { background:
     conic-gradient(from -45deg, #3a8ee8 0 25%, #ea5a9e 0 50%, #f39232 0 75%, #b9dc2e 0) 50% 50% / 30% 30% no-repeat,
@@ -190,7 +190,7 @@
   .vl-ms-arte.cartas img { position: absolute; left: 14%; top: 12%; width: 72%; height: 76%; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 .03em 0 rgba(0,0,0,.45)); }
   .vl-jg-heroi.cartas { background: linear-gradient(120deg, rgba(255,204,0,.28), rgba(255,204,0,0) 60%), #1b2a38; }
   .vl-jg-heroi.corrida { background: linear-gradient(120deg, rgba(214,242,74,.26), rgba(214,242,74,0) 62%), #151a25; }
-  .vl-jg-heroi.pistas { background: linear-gradient(120deg, rgba(150,110,230,.4), rgba(150,110,230,0) 62%), #151a25; }
+  .vl-jg-heroi.pistas { background: linear-gradient(120deg, rgba(63,168,42,.35), rgba(224,58,58,.25) 62%), #151a25; }
   .vl-jg-heroi.ludo { background: linear-gradient(120deg, rgba(58,142,232,.42), rgba(185,220,46,.12) 50%, rgba(0,0,0,0) 72%), #151a25; }
   .vl-jg-heroi.sinuca { background: linear-gradient(120deg, rgba(31,150,88,.5), rgba(31,150,88,0) 62%), #151a25; }
   .vl-ms-opcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 16px; }
@@ -318,7 +318,7 @@
   // Desenho de cada jogo (cartão da lista de jogos, cabeçalho da sala e convite); escala pelo tamanho da caixa.
   const ARTE = {
     corrida: () => [el('i', { class: 'bolha', style: '--b:' + bolhaDoJogo() })],
-    pistas: () => ['', 'l', '', 'r', 'b', 'l', '', 'r', ''].map((c) => el('i', { class: c || null })),
+    pistas: () => { const A = VL.pistasArte; return [el('i', { class: 'papel' }), el('img', { class: 'v', alt: '', src: A ? A.icone('lima') : '' }), el('img', { class: 'r', alt: '', src: A ? A.icone('rosa') : '' })]; },
     ludo: () => [el('i'), el('i'), el('i'), el('i')],
     sinuca: () => ['b0', 'b1', 'b11', 'b8'].map((c) => el('i', { class: c })),
     cartas: () => [el('img', { alt: '', src: VL.cartasArte ? VL.cartasArte.icone() : '', draggable: 'false' })],

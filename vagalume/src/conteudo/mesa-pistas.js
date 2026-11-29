@@ -38,6 +38,8 @@
     bomba: sprite(BOMBA, { '#': '#000', b: '#2b2b30', w: '#8a8a96', r: '#a5662b', l: '#ffcc00' }),
   });
 
+  // Os bonequinhos também servem ao ícone do jogo (mesa.js) e à capa (capas-jogos.js).
+  VL.pistasArte = { icone: (t) => icones()[t] || '', ESPIAO, BOMBA };
   const CSS = `
   .vl-dp { display: grid; gap: 10px; font-family: ${PIXEL}; color: #fff; }
   .vl-dp-topo { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: stretch; }
@@ -87,7 +89,10 @@
   .vl-dp-carta.t-neutra:not(.aberta) { box-shadow: inset 0 -8px 0 #a8a08c, 0 3px 0 #000; } .vl-dp-carta.t-bomba:not(.aberta) { box-shadow: inset 0 -8px 0 #111, 0 3px 0 #000; background: linear-gradient(#d9d2bd, #bdb397); }
   .vl-dp-carta.aberta { grid-template-columns: auto 1fr; gap: 4px; padding: 5px 6px 12px; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.5); font-size: 12px; }
   .vl-dp-carta.aberta::before { display: none; }
-  .vl-dp-carta.aberta img { width: 28px; height: 32px; image-rendering: pixelated; animation: vl-dp-vira .35s steps(4); }
+  .vl-dp-carta.aberta img { width: 28px; height: 32px; image-rendering: pixelated; }
+  /* só a carta que acabou de abrir anima: vira como papel e o bonequinho salta */
+  .vl-dp-carta.nova { animation: vl-dp-vira .5s cubic-bezier(.2,.8,.3,1) both; }
+  .vl-dp-carta.nova img { animation: vl-dp-salta .55s cubic-bezier(.2,1.5,.4,1) .18s both; }
   .vl-dp-carta.aberta.t-lima { background: linear-gradient(#56c23c, #2f8a1d); } .vl-dp-carta.aberta.t-rosa { background: linear-gradient(#ee5252, #b02323); }
   .vl-dp-carta.aberta.t-neutra { background: linear-gradient(#cfc7b0, #9b937d); } .vl-dp-carta.aberta.t-bomba { background: linear-gradient(#3a3a3a, #111); color: #ff6b6b; }
   .vl-dp-carta .por { position: absolute; left: 4px; right: 4px; bottom: 2px; font: 10px/1 system-ui, sans-serif; text-transform: none; letter-spacing: 0; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -108,9 +113,10 @@
   .vl-dp-hist h5 { margin: 0 0 4px; font: 700 13px ${PIXEL}; } .vl-dp-hist section.lima h5 { color: #7fe05a; } .vl-dp-hist section.rosa h5 { color: #ff8a7a; }
   .vl-dp-hist p { margin: 2px 0; font: 12px/1.35 system-ui, sans-serif; color: #dfe7ef; }
   .vl-dp-hist p b { text-transform: uppercase; } .vl-dp-hist p .ok { color: #7fe05a; } .vl-dp-hist p .ruim { color: #ff8a7a; } .vl-dp-hist p .neutra { color: #cfc4a8; }
-  @keyframes vl-dp-vira { from { transform: scaleX(0); } }
+  @keyframes vl-dp-vira { 0% { transform: perspective(400px) rotateY(90deg) scale(.96); filter: brightness(1.4); } 60% { transform: perspective(400px) rotateY(-8deg) scale(1.04); } 100% { transform: none; filter: none; } }
+  @keyframes vl-dp-salta { 0% { transform: translateY(8px) scale(.3); opacity: 0; } 70% { transform: translateY(-3px) scale(1.12); opacity: 1; } 100% { transform: none; } }
   @media (max-width: 700px) { .vl-dp-topo { grid-template-columns: 1fr 1fr; } .vl-dp-meio { grid-column: 1 / -1; order: 3; } .vl-dp-carta { font-size: 12px; min-height: 52px; } }
-  @media (prefers-reduced-motion: reduce) { .vl-dp-carta.aberta img { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .vl-dp-carta.nova, .vl-dp-carta.nova img { animation: none; } }
   `;
   VL.mesa.registrar('pistas', {
     nome: 'Duelo de Pistas', glifo: '🕵', min: 4, minPessoas: 1, max: 10,
@@ -164,6 +170,7 @@
         darBotao.disabled = !x || !!proibida || forma;
       }
       palavra.addEventListener('input', conferir);
+      for (const t of ['keyup', 'keypress']) palavra.addEventListener(t, (ev) => ev.stopPropagation()); // o hotel não pega as teclas da pista
       palavra.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Enter' && !darBotao.disabled) darPista(); });
       function darPista() { conferir(); if (darBotao.disabled) return; api.agir({ tipo: 'pista', palavra: palavra.value.trim(), n: numero }); palavra.value = ''; conferir(); }
       const relogio = el('span', { class: 'vl-dp-relogio', hidden: true });
@@ -174,6 +181,9 @@
         relogio.hidden = false; relogio.textContent = '⏱ ' + s + ' s'; relogio.classList.toggle('pouco', s <= 10);
       }
       const marcaDe = (n) => String(n).slice(0, 3);
+      // Cartas e barra só são refeitas quando algo nelas muda: refazer à toa reinicia a animação das cartas abertas
+      // e tira o foco do campo da pista (aí o que se digita vai para o chat do hotel).
+      let chaveGrade = '', chaveBarra = '', abertasAntes = null;
       return {
         el: raizEl,
         atualizar(nova) {
@@ -204,7 +214,10 @@
           else pista.replaceChildren(rosto, el('span', { class: 'txt' }, [el('span', { class: 'quem', texto: (mestre || 'Mestre') + ':' }),
             el('span', { class: 'palavra' }, [v.pista.palavra, el('span', { class: 'n', texto: String(v.pista.n) })]),
             el('span', { class: 'resta', texto: NOME[v.vez] + (v.pista.n === 0 ? ': quantos palpites quiser' : ': ' + v.restam + ' palpite(s)') })]));
-          grade.replaceChildren(...v.cartas.map(function (c, i) {
+          const pode0 = souAdivinho && v.fase === 'palpite';
+          const novaChaveGrade = JSON.stringify([v.cartas, v.marcas, pode0]);
+          const abertasAgora = new Set(v.cartas.map((c, i) => (c.aberta ? i : -1)).filter((i) => i >= 0));
+          if (novaChaveGrade !== chaveGrade) chaveGrade = novaChaveGrade, grade.replaceChildren(...v.cartas.map(function (c, i) {
             const pode = souAdivinho && v.fase === 'palpite' && !c.aberta;
             const marcas = (v.marcas && v.marcas[i]) || [];
             const abrir = () => api.agir({ tipo: 'escolher', i });
@@ -219,12 +232,22 @@
               pode ? el('button', { type: 'button', class: 'pin', 'aria-label': 'Marcar ' + c.p + ' para o time', texto: '📌', onclick(ev) { ev.stopPropagation(); api.agir({ tipo: 'marcar', i }); } }) : null,
               marcas.length && !c.aberta ? el('span', { class: 'marcas' }, marcas.slice(0, 3).map((n) => el('i', { title: n, texto: marcaDe(n) }))) : null]);
           }));
+          // a carta que abriu agora (não as que já estavam abertas) ganha a animação
+          if (abertasAntes) for (const i of abertasAgora) if (!abertasAntes.has(i) && grade.children[i]) grade.children[i].classList.add('nova');
+          abertasAntes = abertasAgora;
+          const novaChaveBarra = [minhaVez && v.mestre && v.fase === 'pista', souAdivinho && v.fase === 'palpite', v.mestre && !v.fim && !assistindo].join();
+          if (novaChaveBarra === chaveBarra) { conferir(); } else {
+          chaveBarra = novaChaveBarra;
+          const tinhaFoco = raizEl.getRootNode && raizEl.getRootNode().activeElement === palavra;
           const itens = [];
           if (minhaVez && v.mestre && v.fase === 'pista') { itens.push(el('b', { texto: 'Sua pista:' }), palavra, num, darBotao, erro); conferir(); }
           if (souAdivinho && v.fase === 'palpite') itens.push(el('button', { type: 'button', class: 'vl-jg-botao', texto: 'Passar a vez', onclick() { api.agir({ tipo: 'passar' }); } }));
           if (v.mestre && !v.fim && !assistindo) itens.push(el('span', { class: 'vl-dp-nota', texto: 'Você vê as cores: verde e vermelho são dos times, bege é neutra e a escura é a bomba. Pistas e chat não aceitam palavras da mesa (nem o plural).' }));
           else if (souAdivinho && v.fase === 'palpite') itens.push(el('span', { class: 'vl-dp-nota', texto: 'Clique numa palavra para abrir. O 📌 marca a palavra para o time combinar antes.' }));
           barra.replaceChildren(...itens);
+          // na vez de dar a pista, o cursor já vai para o campo
+          if ((tinhaFoco || (minhaVez && v.mestre && v.fase === 'pista')) && palavra.isConnected) palavra.focus();
+          }
           const linhas = (t) => (v.hist || []).filter((h) => h.time === t).map((h) => el('p', null, [el('b', { texto: h.palavra }), ' ' + h.n + ' → ',
             ...h.abertas.map((a, k) => el('span', { class: a.tipo === t ? 'ok' : a.tipo === 'neutra' ? 'neutra' : 'ruim', texto: (k ? ', ' : '') + a.p })), h.abertas.length ? '' : '…']));
           hist.replaceChildren(...P.TIMES.map((t) => el('section', { class: t }, [el('h5', { texto: 'Pistas do ' + NOME[t] }), ...linhas(t)])));

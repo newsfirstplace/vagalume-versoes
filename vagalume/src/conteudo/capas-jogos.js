@@ -270,35 +270,39 @@
       vinheta(c);
     },
     pistas(c) {
-      fundo(c, 150, 40, 280, ['#2a4046', '#121c1f', '#060a0b']);
-      brilhoDeLuz(c, 150, 30, 150, 'rgba(255,240,200,.2)');
-      const p = plano([[58, 36], [262, 36], [350, 196], [-30, 196]]);
-      const palavras = ['LUA', 'FOGO', 'MAPA', 'REI', 'PONTE', 'ONDA', 'CHAVE', 'SOL', 'TREM', 'OLHO', 'GELO', 'NAVE', 'PIANO', 'RODA', 'CAMPO', 'LAGO', 'VENTO', 'ILHA', 'NEVE', 'TORRE'];
-      const cores = { 1: 'lima', 6: 'rosa', 8: 'lima', 12: 'bomba', 13: 'rosa', 17: 'lima' };
-      for (let r = 0; r < 4; r++) for (let k = 0; k < 5; k++) {
-        const i = r * 5 + k, u0 = k * .2 + .015, u1 = u0 + .17, v0 = r * .25 + .02, v1 = v0 + .2, tipo = cores[i];
-        const a = p(u0, v1), b = p(u1, v1), alt = p.passo(u0, v1, .2) * .05;
-        c.fillStyle = 'rgba(0,0,0,.35)'; quad(c, p, u0 + .01, v0 + .02, u1 + .01, v1 + .02); c.fill();
-        c.fillStyle = tipo === 'bomba' ? '#060607' : '#a7967a'; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(b[0], b[1] + alt); c.lineTo(a[0], a[1] + alt); c.fill();
-        const topo = tipo === 'lima' ? ['#c6ec5c', '#8fc823'] : tipo === 'rosa' ? ['#ff8fb4', '#e8457f'] : tipo === 'bomba' ? ['#2a2a30', '#141418'] : ['#f6ecd6', '#e3d3b2'];
-        c.fillStyle = linear(c, 0, p(u0, v0)[1], 0, a[1], topo); quad(c, p, u0, v0, u1, v1); c.fill();
-        const [tx, ty] = p((u0 + u1) / 2, (v0 + v1) / 2), fs = p.passo((u0 + u1) / 2, (v0 + v1) / 2, .17) * .2;
-        c.textAlign = 'center'; c.textBaseline = 'middle';
-        if (tipo === 'bomba') { c.fillStyle = '#ff4040'; c.font = '900 ' + (fs * 1.5).toFixed(1) + 'px ' + FONTE; c.fillText('✸', tx, ty); }
-        else { c.fillStyle = tipo ? 'rgba(20,20,20,.85)' : '#3b3326'; c.font = '800 ' + fs.toFixed(1) + "px 'Courier New', monospace"; c.fillText(palavras[i], tx, ty); }
-      }
-      // lupa
-      c.save(); c.translate(256, 112); c.rotate(-.7);
-      sombra(c, 14, 46, 30, 9, .45, 5);
-      c.fillStyle = linear(c, -6, 0, 6, 0, ['#3a2410', '#8a5a2c', '#2e1c0c']); cantoRedondo(c, -6, 32, 12, 52, 5); c.fill();
-      c.fillStyle = '#c9a24a'; c.fillRect(-7, 28, 14, 8);
-      c.lineWidth = 6; c.strokeStyle = linear(c, -30, -30, 30, 30, ['#f3d27a', '#a07818', '#6a4c08']); c.beginPath(); c.arc(0, 0, 30, 0, Math.PI * 2); c.stroke();
-      c.fillStyle = radial(c, -10, -12, 2, 32, ['rgba(255,255,255,.4)', 'rgba(180,230,255,.12)', 'rgba(120,180,220,.2)'], 0, 0); c.beginPath(); c.arc(0, 0, 27, 0, Math.PI * 2); c.fill();
-      c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(-11, -12, 9, 4.5, -.7, 0, Math.PI * 2); c.fill();
-      c.restore();
-      vinheta(c);
-    },
-    ludo(c) {
+      // Duelo de Pistas no jeito do hotel: cartas de papel com alfinete sobre a mesa de madeira, algumas já abertas com
+      // os espiões em pixel (verde e vermelho), a bomba, e a pista num balão de chat (as etiquetas do cartão ficam em cima).
+      c.fillStyle = '#8c5a30'; c.fillRect(0, 0, BASE_L, BASE_A);
+      for (let x = 0; x < BASE_L; x += 48) { c.fillStyle = '#7d4f2a'; c.fillRect(x, 0, 2, BASE_A); c.fillStyle = (x / 48) % 2 ? '#96633a' : '#8c5a30'; c.fillRect(x + 2, 0, 46, BASE_A); }
+      c.fillStyle = 'rgba(255,255,255,.1)'; for (let y = 6; y < BASE_A; y += 14) c.fillRect(0, y, BASE_L, 1);
+      const A = globalThis.VL && globalThis.VL.pistasArte;
+      const boneco = (mapa, cores, x, y, k) => mapa && mapa.forEach((linha, j) => [...linha].forEach((ch, i) => { if (cores[ch]) { c.fillStyle = cores[ch]; c.fillRect(x + i * k, y + j * k, k, k); } }));
+      const COR = {
+        lima: { '#': '#111', h: '#1d4d12', f: '#9be35a', p: '#f3c9a0', o: '#111', c: '#3fa82a', s: '#2a7d18' },
+        rosa: { '#': '#111', h: '#5c1111', f: '#ff8a7a', p: '#f3c9a0', o: '#111', c: '#e03a3a', s: '#a51f1f' },
+        bomba: { '#': '#000', b: '#2b2b30', w: '#8a8a96', r: '#a5662b', l: '#ffcc00' },
+      };
+      const FUNDO = { lima: ['#56c23c', '#2f8a1d'], rosa: ['#ee5252', '#b02323'], bomba: ['#3a3a3a', '#111'] };
+      const cartas = [['LUA'], ['MAPA', 'lima'], ['FOGO'], ['ONDA'], ['REI', 'rosa'], ['SOL'], ['CHAVE'], ['NAVE', 'bomba'], ['TREM', 'lima'], ['GELO'], ['PIANO', 'rosa'], ['RODA'], ['LAGO'], ['MAR', 'lima'], ['VELA']];
+      c.font = '700 10px ui-monospace, Consolas, monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      cartas.forEach(([p, tipo], k) => {
+        const x = 8 + (k % 5) * 62, y = 48 + Math.floor(k / 5) * 44, w = 56, h = 38;
+        c.fillStyle = '#000'; c.fillRect(x - 2, y - 2, w + 4, h + 5);
+        c.fillStyle = tipo ? linear(c, 0, y, 0, y + h, FUNDO[tipo]) : linear(c, 0, y, 0, y + h, ['#fffaf0', '#ece2c6']); c.fillRect(x, y, w, h);
+        c.fillStyle = 'rgba(0,0,0,.14)'; c.fillRect(x, y + h - 4, w, 4);
+        if (tipo && A) boneco(tipo === 'bomba' ? A.BOMBA : A.ESPIAO, COR[tipo], x + 14, y + 3, 2);
+        else { c.fillStyle = '#000'; c.fillRect(x + w / 2 - 3, y + 2, 6, 6); c.fillStyle = '#c0392b'; c.fillRect(x + w / 2 - 2, y + 3, 4, 4); c.fillStyle = '#2a2418'; c.fillText(p, x + w / 2, y + h / 2 + 3); }
+      });
+      // balão de chat do Habbo com a pista
+      const bx = 196, by = 8, bw = 116, bh = 30;
+      c.fillStyle = '#000'; c.fillRect(bx - 2, by - 2, bw + 4, bh + 4); c.fillStyle = '#fff'; c.fillRect(bx, by, bw, bh); c.fillStyle = '#dadada'; c.fillRect(bx, by + bh - 3, bw, 3);
+      c.fillStyle = '#000'; c.beginPath(); c.moveTo(bx + 50, by + bh + 2); c.lineTo(bx + 58, by + bh + 10); c.lineTo(bx + 66, by + bh + 2); c.fill();
+      c.fillStyle = '#fff'; c.beginPath(); c.moveTo(bx + 53, by + bh); c.lineTo(bx + 58, by + bh + 6); c.lineTo(bx + 63, by + bh); c.fill();
+      if (A) boneco(A.ESPIAO, COR.lima, bx + 4, by + 3, 1.5);
+      c.fillStyle = '#000'; c.font = '700 13px ui-monospace, Consolas, monospace'; c.textAlign = 'left'; c.fillText('OCEANO', bx + 28, by + bh / 2);
+      c.fillStyle = '#000'; c.fillRect(bx + 89, by + 6, 20, 18); c.fillStyle = '#ffcc00'; c.fillRect(bx + 91, by + 8, 16, 14);
+      c.fillStyle = '#000'; c.textAlign = 'center'; c.fillText('2', bx + 99, by + 15.5);
+    },    ludo(c) {
       fundo(c, 160, 40, 280, ['#5fb4ff', '#2a7fd6', '#0e3c7d']);
       const p = plano([[100, 20], [220, 20], [300, 172], [20, 172]]);
       c.fillStyle = 'rgba(0,0,0,.25)'; quad(c, p, .02, .03, 1.03, 1.05); c.fill();
