@@ -1017,7 +1017,7 @@
       }
       ctx.comando({nome:'dancar',apelidos:['dançar'],uso:'dancar [número ou nome]',
         descricao:'Escolha a dança pelo nome ou número. Use 0 para parar. Extras: '+Object.values(EXTRAS).join(', ')+'.',
-        executar(pedido){const n=dancaPedida(pedido.args.join(' '));if(n==null)camada.aviso('Dança desconhecida. Escolha no menu Dançar ou use /dancar com o nome.',{tipo:'erro'});else executarDanca(n);},
+        executar(pedido){const texto=pedido.args.join(' '),faltando=Object.entries(dancas?.pendentes?.()||{}).find(([id,nome])=>texto.trim()===id||simples(texto)===simples(nome));if(faltando){camada.aviso('Os movimentos originais de '+faltando[1]+' ainda não estão disponíveis.',{tipo:'erro'});return;}const n=dancaPedida(texto);if(n==null)camada.aviso('Dança desconhecida. Escolha no menu Dançar ou use /dancar com o nome.',{tipo:'erro'});else executarDanca(n);},
       });
       function cuidarDoMenuDancas() {
         if(typeof document.querySelectorAll!=='function')return;
