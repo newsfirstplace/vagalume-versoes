@@ -54,20 +54,20 @@
       const meu = dado => dado.id === VL.pessoas?.meuId?.();
       const chaveLocal = id => 'vl.perfilPersonalizado.' + id;
       const vivo = (j, id = j.dado.id) => ativo && janelas.get(j.chave) === j && j.nativo.isConnected && j.dado.id === id;
-      const chaveVisual=(visual,cabeca)=>(cabeca?'h:':'b:')+visual;
-      function pedirAvatar(visual,cabeca) {
+      const chaveVisual=(visual,cabeca,direcao=2)=>(cabeca?'h:':'b:')+direcao+':'+visual;
+      function pedirAvatar(visual,cabeca,direcao=2) {
         if(!VL.perfilTela.figura(visual))return;
-        const chave=chaveVisual(visual,cabeca);if(avatares.has(chave))return;
-        const item={chave:'vlperfil-'+(++sequenciaAvatar),figura:visual,genero:'auto',direcao:2,cabeca,url:''};
+        const chave=chaveVisual(visual,cabeca,direcao);if(avatares.has(chave))return;
+        const item={chave:'vlperfil-'+(++sequenciaAvatar),figura:visual,genero:'auto',direcao,cabeca,url:''};
         avatares.set(chave,item);porChaveAvatar.set(item.chave,item);filaAvatares.push(item);
-        while(avatares.size>160){const antigo=avatares.keys().next().value;porChaveAvatar.delete(avatares.get(antigo).chave);avatares.delete(antigo);}
+        while(avatares.size>320){const antigo=avatares.keys().next().value;porChaveAvatar.delete(avatares.get(antigo).chave);avatares.delete(antigo);}
         if(!relogioAvatar)relogioAvatar=setTimeout(()=>{
           relogioAvatar=0;const itens=filaAvatares.splice(0).map(({chave,figura,genero,direcao,cabeca})=>({chave,figura,genero,direcao,cabeca}));
           for(let i=0;i<itens.length;i+=96)document.dispatchEvent(new CustomEvent('vl:avatar:lote',{detail:JSON.stringify({itens:itens.slice(i,i+96)})}));
         },16);
       }
       function prepararAvatares(dado){
-        pedirAvatar(dado.visual,true);pedirAvatar(dado.visual,false);
+        pedirAvatar(dado.visual,true);pedirAvatar(dado.visual,false,4);
       }
       ctx.escutar(document,'vl:avatar:miniatura',ev=>{
         let m;try{m=JSON.parse(String(ev.detail||''));}catch{return;}
@@ -82,7 +82,7 @@
         const dado = Object.assign({}, j.dado);
         prepararAvatares(dado);
         dado.cabeca=avatares.get(chaveVisual(dado.visual,true))?.url||'';
-        dado.avatar=avatares.get(chaveVisual(dado.visual,false))?.url||dado.avatar;
+        dado.avatar=avatares.get(chaveVisual(dado.visual,false,4))?.url||'';
         if (dado.prestigio == null && prestigios.has(dado.id)) dado.prestigio = prestigios.get(dado.id);
         j.tela.atualizar(dado, dado.bannerDoHotel ? dado.banner : j.banner, j.prefs);
       }
@@ -91,7 +91,7 @@
         if (!j) return;
         janelas.delete(chave);
         j.observadorTamanho?.disconnect();if(j.gravarTamanho)salvarDisposicao();clearTimeout(j.gravarTamanho);
-        j.soltarArraste?.();
+        j.soltarArraste?.();j.tela.destruir?.();
         j.host.remove();
         j.nativo.removeAttribute('data-vl-perfil-ativo');
         if(j.estiloNativoAnterior==null)j.nativo.removeAttribute('style');else j.nativo.setAttribute('style',j.estiloNativoAnterior);
@@ -209,6 +209,7 @@
         const j = { chave, nativo, janela, host, dado, banner: '', prefs: {}, estiloAnterior: janela.getAttribute('style'),estiloNativoAnterior:nativo.getAttribute('style') };
         j.tela = VL.perfilTela.montar(host, { meu, acao: (a, g) => acao(j, a, g),
           amigos: () => VL.amigos?.lista?.() || null, perfil: abrirPerfil,
+          avatar: (visual,pedir=false) => { if(pedir)pedirAvatar(visual,false);return avatares.get(chaveVisual(visual,false))?.url||''; },
           banner: f => banner(j, f), missao: () => missao(j), configurar: () => configurar(j),
           arrastar: (e, alca) => arrastar(j, e, alca) });
         janelas.set(chave, j);

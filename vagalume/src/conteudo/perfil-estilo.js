@@ -247,11 +247,11 @@ dialog textarea{resize:vertical;min-height:72px}
 .profile{display:flex;flex-direction:column;width:100%;height:100%;min-height:0;max-height:none;overflow:hidden;padding-bottom:12px;border-radius:8px}
 .titlebar{flex:0 0 40px;height:40px;position:relative}
 .titlebar .close{top:50%;right:8px;transform:translateY(-50%)}
-.banner{flex:0 0 82px;height:82px}
+.banner{flex:0 0 136px;height:136px}
 .summary{flex:none;padding-left:18px;padding-right:18px}
 .identity{min-height:86px;gap:14px}
-.portrait-wrap{width:104px}
-.portrait{width:104px;height:104px;margin-top:-48px;display:grid;place-items:center}
+.portrait-wrap{width:140px}
+.portrait{width:140px;height:140px;margin-top:-70px;display:grid;place-items:center}
 .portrait img{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;object-position:center}
 .overview{grid-template-columns:repeat(3,minmax(0,1fr)) 90px;gap:8px}
 .stat{min-height:64px;padding:8px 10px;gap:8px}
@@ -266,9 +266,10 @@ dialog textarea{resize:vertical;min-height:72px}
 .group-rail{height:100%;min-height:0;max-height:100%;width:72px;flex-direction:column;overflow-x:hidden;overflow-y:auto}
 .group-detail{min-height:0;max-height:100%;overflow:auto;padding:12px}
 .profile-list,.friends-content{height:100%;min-height:0}
-.friend-avatar{width:84px;height:88px}
-.friend-avatar img{max-width:80px;max-height:84px}
-.friend-card{min-height:108px;padding:8px;gap:10px}
+.friend-avatar{width:88px;height:112px;flex:none;display:grid;place-items:center}
+.friend-avatar img{max-width:84px;max-height:110px;object-fit:contain}
+.friend-avatar img.friend-avatar-fallback{width:64px;height:110px}
+.friend-card{min-height:128px;padding:8px;gap:10px}
 .rooms{grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
 .room-card{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px 10px;align-items:start;min-height:108px;padding:10px}
 .room-tile{grid-row:1/3;width:64px;height:56px}
@@ -278,7 +279,7 @@ dialog textarea{resize:vertical;min-height:72px}
 .room-card .button{grid-column:2;justify-self:start;margin:0}
 @container(max-width:680px){
   .overview{grid-template-columns:repeat(3,minmax(0,1fr))}.full-avatar{display:none}
-  .portrait-wrap{width:88px}.portrait{width:88px;height:88px;margin-top:-40px}
+  .portrait-wrap{width:112px}.portrait{width:112px;height:112px;margin-top:-54px}
   .identity-text h2{font-size:21px}.friends-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .rooms{grid-template-columns:1fr}.group-layout{grid-template-columns:64px minmax(0,1fr);gap:8px}.group-rail{width:64px}
 }
@@ -291,8 +292,8 @@ dialog textarea{resize:vertical;min-height:72px}
   .group-layout{grid-template-columns:64px minmax(0,1fr)}.group-rail{flex-direction:column}
 }
 @container(max-height:620px){
-  .titlebar{flex-basis:36px;height:36px}.banner{flex-basis:60px;height:60px}
-  .identity{min-height:72px}.portrait-wrap{width:86px}.portrait{width:86px;height:86px;margin-top:-40px}
+  .titlebar{flex-basis:36px;height:36px}.banner{flex-basis:96px;height:96px}
+  .identity{min-height:72px}.portrait-wrap{width:104px}.portrait{width:104px;height:104px;margin-top:-50px}
   .overview{grid-template-columns:repeat(3,minmax(0,1fr))}.full-avatar{display:none}
   .stat{min-height:54px;padding:6px 8px}.stat strong{font-size:15px}.stat span{font-size:10px}
   .relationships{padding:5px 8px}.relation{font-size:10px}.main-tabs{margin-top:6px}

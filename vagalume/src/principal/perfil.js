@@ -90,7 +90,7 @@
     if(!perfil)perfil=perfilDoEstado(inicio);
     if(!perfilValido(perfil))return null;
     const cartoes=[...raiz.querySelectorAll('.user-groups-container .layout-grid-item,.groups-list .layout-grid-item')];
-    const cartoesAmigos=[...raiz.querySelectorAll('.friends-box .friend-avatar')],cartoesQuartos=[...raiz.querySelectorAll('.rooms-box')];
+    const cartoesQuartos=[...raiz.querySelectorAll('.rooms-box')];
     const grupos=(perfil.groups||[]).slice(0,300).map((g,i)=>({
       id:inteiro(g.groupId),nome:texto(g.groupName,80),favorito:g.favourite===true,
       imagem:imagem(cartoes[i]),donoId:inteiro(g.ownerId),
@@ -126,9 +126,7 @@
       acoesImagem:['ajustar-banner','remover-banner','ajustar-avatar','remover-avatar'].filter(a=>controleImagem(raiz,a)),
       mensagem:disponivel(controleAmizade(raiz,'mensagem-amigo')),removerAmigo:!!raiz.querySelector(CONTROLES_PERFIL['remover-amigo']),
       abasNativas:abas.length===3,amigosOcultos:perfil.hideFriends===true,
-      listaAmigos:listaAmigos?.slice(0,1000).map((a,i)=>({id:inteiro(a.id),nome:texto(a.username,64),visual:texto(a.figure,300),
-        avatar:imagem(cartoesAmigos[i]),
-      })).filter(a=>a.id>0),
+      listaAmigos:listaAmigos?.slice(0,1000).map(a=>({id:inteiro(a.id),nome:texto(a.username,64),visual:texto(a.figure,300)})).filter(a=>a.id>0),
       listaQuartos:listaQuartos?.slice(0,300).map((q,i)=>({id:inteiro(q.id),nome:texto(q.name,100),descricao:texto(q.description,300),
         imagem:imagem(cartoesQuartos[i]?.querySelector('.thumbnail')),
       })).filter(q=>q.id>0),
