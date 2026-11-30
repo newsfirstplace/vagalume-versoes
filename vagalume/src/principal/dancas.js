@@ -26,16 +26,42 @@
     doc.addEventListener('vl:dancas:controle',controle);
     return {parar(){ligado=false;relogio.clearTimeout(timer);catalogo.retirar(estrutura);doc.removeEventListener('vl:dancas:controle',controle);}};
   }
-  if(typeof module!=='undefined'&&module.exports){module.exports={criarPonte};return;}
+  // Observa só a construção do gerenciador privado, antes de o cliente criar o motor.
+  // Toda atribuição mantém uma propriedade normal; a observação sai assim que o alvo é encontrado.
+  function capturarConstrucao(prototipo,receber,relogio=globalThis) {
+    const chave='_structure';if(!Object.isExtensible(prototipo)||Object.getOwnPropertyDescriptor(prototipo,chave))return ()=>{};
+    let timer=0;
+    function parar(){relogio.clearTimeout(timer);if(Object.getOwnPropertyDescriptor(prototipo,chave)?.set===atribuir)delete prototipo[chave];}
+    function atribuir(valor){
+      Object.defineProperty(this,chave,{value:valor,writable:true,configurable:true,enumerable:true});
+      let alvo=false;try{alvo=typeof this.createAvatarImage==='function';}catch{}
+      if(alvo){
+        parar();try{receber(this);}catch{}
+      }
+    }
+    Object.defineProperty(prototipo,chave,{configurable:true,set:atribuir});
+    timer=relogio.setTimeout(parar,90000);return parar;
+  }
+  if(typeof module!=='undefined'&&module.exports){module.exports={criarPonte,capturarConstrucao};return;}
   if(!raiz.document||!raiz.VL?.dancasProprias||raiz.__vlDancas)return;
   raiz.__vlDancas=true;
-  let requerer=null,gerenciador=null;
+  let requerer=null,gerenciador=null,soltarCaptura=()=>{};
+  function observarConstrucao(){
+    if(gerenciador)return;soltarCaptura();
+    soltarCaptura=capturarConstrucao(Object.prototype,motor=>{gerenciador=motor;});
+  }
+  observarConstrucao();
+  raiz.document.addEventListener('vl:dancas:controle',ev=>{
+    let m;try{m=JSON.parse(String(ev.detail||''));}catch{return;}
+    if(m?.ligado===false)soltarCaptura();else if(m?.ligado===true)observarConstrucao();
+  });
+  raiz.addEventListener('pagehide',()=>soltarCaptura(),{once:true});
   function estruturaDe(no){
-    try {const a=no?.avatar;return a&&typeof a.createAvatarImage==='function'?a.structure:null;}catch{return null;}
+    try {const a=typeof no?.createAvatarImage==='function'?no:no?.avatar;return a&&typeof a.createAvatarImage==='function'?(a.structure||a._structure):null;}catch{return null;}
   }
   function buscar() {
     let estrutura=estruturaDe(gerenciador)||estruturaDe(raiz.Nitro);
-    if(estrutura)return estrutura;
+    if(estrutura){soltarCaptura();return estrutura;}
     if(!requerer){
       const fila=raiz['webpackJsonpnitro-react'];if(!fila||fila.push===Array.prototype.push)return null;
       const chave='vl-dancas-'+Math.random().toString(36).slice(2);
@@ -48,7 +74,7 @@
           const valor=chave===null?e:e[chave];
           for(const candidato of [valor,valor?.instance,valor?.INSTANCE]){
             estrutura=estruturaDe(candidato);
-            if(estrutura){gerenciador=candidato;return estrutura;}
+            if(estrutura){gerenciador=candidato;soltarCaptura();return estrutura;}
           }
         }catch{ /* Exportação opcional ainda não inicializada. */ }
       }

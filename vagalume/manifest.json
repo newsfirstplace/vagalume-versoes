@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Vagalume",
   "short_name": "Vagalume",
-  "version": "0.1.42",
+  "version": "0.1.43",
   "description": "Chat, comandos, construção, wired, loja, visual, amigos e ajustes de tela para o Habblet. Independente, sem vínculo com o Habblet.",
   "minimum_chrome_version": "116",
   "icons": {
@@ -244,6 +244,8 @@
       "run_at": "document_start",
       "world": "MAIN",
       "js": [
+        "src/core/dancas.js",
+        "src/principal/dancas.js",
         "src/principal/construcao.js",
         "src/principal/digitando.js",
         "src/principal/fluido.js",

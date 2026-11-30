@@ -245,7 +245,7 @@ dialog textarea{resize:vertical;min-height:72px}
 /* Janela com redimensionamento nativo: o conteúdo não cria rolagem no perfil. */
 :host{container-type:size;height:100%;min-height:0}
 .profile{display:flex;flex-direction:column;width:100%;height:100%;min-height:0;max-height:none;overflow:hidden;padding-bottom:12px;border-radius:8px}
-.titlebar{flex:0 0 40px;height:40px;position:relative}
+.titlebar{touch-action:none;flex:0 0 40px;height:40px;position:relative}
 .titlebar .close{top:50%;right:8px;transform:translateY(-50%)}
 .banner{flex:0 0 136px;height:136px}
 .summary{flex:none;padding-left:18px;padding-right:18px}

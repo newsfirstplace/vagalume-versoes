@@ -125,6 +125,7 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'Perfil sem saltos ao arrastar e inicialização das danças corrigida para o motor privado do hotel.',
     '14 danças extras no menu Dançar e em /dancar, com animações próprias visíveis para quem usa o Vagalume.',
     'Perfil com banner maior, retrato ampliado e amigos desenhados pelo visual do jogo na mesma escala.' ,
     'Perfil com alça nativa de tamanho, rolagem só nas abas, quartos completos e avatares na escala dos sprites do jogo.',
@@ -149,7 +150,7 @@
     'Ping-pong, Corrida de Digitação e Ludo com visual novo no estilo do Xadrez nas salas de espera, cada um com as suas cores.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.42' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.43' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

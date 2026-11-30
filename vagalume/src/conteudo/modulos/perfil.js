@@ -19,6 +19,7 @@
       resize: both !important; color-scheme: dark;
     }
     html body .user-profile[data-vl-perfil-ativo] > :not(.vl-perfil-host) { display: none !important; }
+    html body [data-vl-perfil-janela] { position:fixed !important; transform:none !important; left:var(--vl-perfil-x,12px) !important; top:var(--vl-perfil-y,12px) !important; transition:none !important; }
     .vl-perfil-host { display: block; width: 100%; height: 100%; }
   `;
   const ACOES = new Set(['fechar', 'quartos', 'adicionar-amigo', 'selecionar-grupo', 'favorito', 'participar', 'quarto-grupo',
@@ -35,6 +36,13 @@
       let disposicao = {};
       try { disposicao = JSON.parse(localStorage.getItem('vl.perfil.disposicao') || '{}') || {}; } catch {}
       function salvarDisposicao() { try { localStorage.setItem('vl.perfil.disposicao', JSON.stringify(disposicao)); } catch {} }
+      function moverJanela(j,x,y) {
+        j.posicao={x,y};
+        j.janela.style.setProperty('--vl-perfil-x',x+'px');j.janela.style.setProperty('--vl-perfil-y',y+'px');
+        j.janela.style.left=x+'px';j.janela.style.top=y+'px';
+        j.nativo.style.setProperty('--vl-perfil-max-largura',(innerWidth-x-12)+'px');
+        j.nativo.style.setProperty('--vl-perfil-max-altura',(innerHeight-y-12)+'px');
+      }
       function posicionar(j) {
         const largura = Math.max(540, Math.min(1060, Number(disposicao.largura) || 780));
         const altura = Math.max(Math.min(560,innerHeight-24), Math.min(Math.max(560, Math.min(900, Number(disposicao.altura) || 680)), Math.floor(innerHeight * .86), innerHeight - 24));
@@ -44,7 +52,7 @@
         j.nativo.style.height = altura + 'px';
         j.nativo.style.setProperty('--vl-perfil-max-largura',(innerWidth-x-12)+'px');
         j.nativo.style.setProperty('--vl-perfil-max-altura',(innerHeight-y-12)+'px');
-        Object.assign(j.janela.style, { position: 'fixed', transform: 'none', left: x + 'px', top: y + 'px' });
+        Object.assign(j.janela.style, { position: 'fixed', transform: 'none' });moverJanela(j,x,y);
         const r=j.nativo.getBoundingClientRect();j.medidas={largura:Math.round(r.width),altura:Math.round(r.height)};
       }
       let sequencia = 0, ativo = true, pediuMeusDados = false;
@@ -79,6 +87,7 @@
 
       function atualizar(j) {
         if (!vivo(j)) return;
+        if(j.arrastando){j.redesenharDepois=true;return;}
         const dado = Object.assign({}, j.dado);
         prepararAvatares(dado);
         dado.cabeca=avatares.get(chaveVisual(dado.visual,true))?.url||'';
@@ -92,7 +101,7 @@
         janelas.delete(chave);
         j.observadorTamanho?.disconnect();if(j.gravarTamanho)salvarDisposicao();clearTimeout(j.gravarTamanho);
         j.soltarArraste?.();j.tela.destruir?.();
-        j.host.remove();
+        j.host.remove();j.janela.removeAttribute('data-vl-perfil-janela');
         j.nativo.removeAttribute('data-vl-perfil-ativo');
         if(j.estiloNativoAnterior==null)j.nativo.removeAttribute('style');else j.nativo.setAttribute('style',j.estiloNativoAnterior);
         if (j.estiloAnterior == null) j.janela.removeAttribute('style');
@@ -134,30 +143,27 @@
       function abrirPerfil(id) {
         if (Number.isSafeInteger(id) && id > 0) VL.conexao?.enviar(codigos.SAIDA.PERFIL, [['i', id], ['b', true]]);
       }
-      function arrastar(j, ev, alca) {
+      function arrastar(j,ev) {
         j.soltarArraste?.();
-        const inicio = j.janela.getBoundingClientRect(), x = ev.clientX, y = ev.clientY;
-        ev.preventDefault(); ev.stopPropagation();
-        alca.setPointerCapture(ev.pointerId);
-        function mover(e) {
-          j.janela.style.left = Math.max(12, Math.min(innerWidth - inicio.width - 12, inicio.left + e.clientX - x)) + 'px';
-          j.janela.style.top = Math.max(12, Math.min(innerHeight - inicio.height - 12, inicio.top + e.clientY - y)) + 'px';
-          j.nativo.style.setProperty('--vl-perfil-max-largura',(innerWidth-parseFloat(j.janela.style.left)-12)+'px');
-          j.nativo.style.setProperty('--vl-perfil-max-altura',(innerHeight-parseFloat(j.janela.style.top)-12)+'px');
+        const inicio=j.janela.getBoundingClientRect(),x=ev.clientX,y=ev.clientY,id=ev.pointerId;
+        j.arrastando=true;ev.preventDefault();ev.stopPropagation();
+        j.host.setPointerCapture(id);
+        function mover(e){
+          if(e.pointerId!==id)return;e.preventDefault();e.stopPropagation();
+          moverJanela(j,Math.max(12,Math.min(innerWidth-inicio.width-12,inicio.left+e.clientX-x)),Math.max(12,Math.min(innerHeight-inicio.height-12,inicio.top+e.clientY-y)));
         }
-        function soltar() {
-          disposicao = { ...disposicao, x: parseFloat(j.janela.style.left), y: parseFloat(j.janela.style.top) };
-          salvarDisposicao();
-          alca.removeEventListener('pointermove', mover);
-          alca.removeEventListener('pointerup', soltar);
-          alca.removeEventListener('pointercancel', soltar);
-          if (alca.hasPointerCapture(ev.pointerId)) alca.releasePointerCapture(ev.pointerId);
-          j.soltarArraste = null;
+        function soltar(e){
+          if(!j.arrastando||e&&e.pointerId!==id)return;
+          j.arrastando=false;j.soltarArraste=null;
+          disposicao={...disposicao,...j.posicao};salvarDisposicao();
+          document.removeEventListener('pointermove',mover,true);document.removeEventListener('pointerup',soltar,true);document.removeEventListener('pointercancel',soltar,true);
+          j.host.removeEventListener('lostpointercapture',soltar);
+          if(j.host.hasPointerCapture(id))j.host.releasePointerCapture(id);
+          if(j.redesenharDepois){j.redesenharDepois=false;atualizar(j);}
         }
-        j.soltarArraste = soltar;
-        alca.addEventListener('pointermove', mover);
-        alca.addEventListener('pointerup', soltar);
-        alca.addEventListener('pointercancel', soltar);
+        j.soltarArraste=soltar;
+        document.addEventListener('pointermove',mover,true);document.addEventListener('pointerup',soltar,true);document.addEventListener('pointercancel',soltar,true);
+        j.host.addEventListener('lostpointercapture',soltar);
       }
       async function banner(j, arquivo) {
         const id = j.dado.id;
@@ -215,14 +221,15 @@
         janelas.set(chave, j);
         atualizar(j);
         nativo.append(host);
-        nativo.setAttribute('data-vl-perfil-ativo', '');
+        nativo.setAttribute('data-vl-perfil-ativo', '');janela.setAttribute('data-vl-perfil-janela','');
+        host.addEventListener('mousedown',ev=>{if(j.arrastando){ev.preventDefault();ev.stopPropagation();}},true);
         posicionar(j);
         j.observadorTamanho=new ResizeObserver(()=>{
           if(!vivo(j))return;
           const r=nativo.getBoundingClientRect(),largura=Math.round(r.width),altura=Math.round(r.height);
           if(largura===j.medidas?.largura&&altura===j.medidas?.altura)return;
           j.medidas={largura,altura};
-          disposicao={...disposicao,largura,altura,x:parseFloat(janela.style.left),y:parseFloat(janela.style.top)};
+          disposicao={...disposicao,largura,altura,x:j.posicao.x,y:j.posicao.y};
           clearTimeout(j.gravarTamanho);j.gravarTamanho=setTimeout(()=>{salvarDisposicao();atualizar(j);},120);
         });
         j.observadorTamanho.observe(nativo);

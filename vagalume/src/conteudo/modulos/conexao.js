@@ -998,7 +998,7 @@
       // Danças do jogo e coreografias próprias, registradas antes de liberar cada opção.
       const dancas=VL.dancasProprias;
       const EXTRAS=dancas?.lista()||{};
-      let dancasProntas=new Set();
+      let dancasProntas=new Set(),estadoDancas='carregando';
       const simples=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
       function dancaPedida(texto) {
         if(texto==null||texto==='')return 1;
@@ -1024,12 +1024,13 @@
         const ligada=ctx.secao().dancasExtras!==false;
         for(const grupo of document.querySelectorAll('.vl-dancas-lista')){
           const menu=grupo.parentElement;
-          if(!ligada||!menu||![...menu.children].some(e=>!e.classList.contains('vl-dancas-lista')&&e.textContent.trim()==='Rollie')||grupo.dataset.prontas!==[...dancasProntas].join(','))grupo.remove();
+          if(!ligada||!menu||![...menu.children].some(e=>!e.classList.contains('vl-dancas-lista')&&e.textContent.trim()==='Rollie')||grupo.dataset.prontas!==[...dancasProntas].join(',')||grupo.dataset.estado!==estadoDancas)grupo.remove();
         }
-        if(!ligada||!dancasProntas.size)return;
+        if(!ligada)return;
         for(const item of document.querySelectorAll('.nitro-context-menu .list-item')){
           if(item.classList.contains('vl-danca')||item.textContent.trim()!=='Rollie'||item.parentElement.querySelector('.vl-dancas-lista'))continue;
-          const grupo=document.createElement('div');grupo.className='vl-dancas-lista';grupo.setAttribute('role','group');grupo.setAttribute('aria-label','Danças do Vagalume');grupo.dataset.prontas=[...dancasProntas].join(',');
+          const grupo=document.createElement('div');grupo.className='vl-dancas-lista';grupo.setAttribute('role','group');grupo.setAttribute('aria-label','Danças do Vagalume');grupo.dataset.prontas=[...dancasProntas].join(',');grupo.dataset.estado=estadoDancas;
+          if(!dancasProntas.size){const aviso=document.createElement('div');aviso.className='list-item vl-dancas-estado';aviso.setAttribute('role','status');aviso.textContent=estadoDancas==='incompativel'?'Recarregue para carregar as danças':'Carregando danças...';grupo.append(aviso);}
           for(const [id,nome]of Object.entries(EXTRAS)){
             if(!dancasProntas.has(Number(id)))continue;
             const novo=document.createElement('button');novo.type='button';novo.className='d-flex w-100 align-items-center justify-content-center menu-item list-item vl-danca';
@@ -1041,6 +1042,7 @@
       function aoEstadoDancas(ev){
         let m;try{m=JSON.parse(String(ev.detail||''));}catch{return;}
         if(!Array.isArray(m.ids))return;
+        estadoDancas=typeof m.motivo==='string'?m.motivo:'';
         dancasProntas=new Set(m.ids.filter(id=>Number.isInteger(id)&&Object.hasOwn(EXTRAS,id)));
         cuidarDoMenuDancas();
       }
