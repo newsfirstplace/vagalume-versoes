@@ -134,7 +134,11 @@
       let chave=raiz.dataset.vlPerfilChave;
       if(!chave||!janelas.has(chave)){chave='perfil-'+(++sequencia);raiz.dataset.vlPerfilChave=chave;janelas.set(chave,{raiz,ultimo:''});}
       const j=janelas.get(chave),lido=lerSeguro(raiz);
-      if(!lido){if(j.ultimo){j.ultimo='';emitir({tipo:'fechar',chave});}continue;}
+      if(!lido){
+        raiz.setAttribute('data-vl-perfil-fallback','');
+        if(j.ultimo){j.ultimo='';emitir({tipo:'fechar',chave});}continue;
+      }
+      raiz.removeAttribute('data-vl-perfil-fallback');
       Object.assign(j,lido);
       const json=JSON.stringify(lido.dado);
       if(forcar||json!==j.ultimo){j.ultimo=json;emitir({tipo:'dados',chave,dado:lido.dado});}
@@ -146,6 +150,8 @@
       if(alvo?.closest('.user-profile'))return true;
       return [...(r.addedNodes||[]),...(r.removedNodes||[])].some(no=>no instanceof Element&&(no.matches('.user-profile')||no.querySelector('.user-profile')));
     }))return;
+    // A primeira montagem ocorre no próprio ciclo de mutações, antes da próxima pintura.
+    if([...document.querySelectorAll('.user-profile')].some(no=>!janelas.has(no.dataset.vlPerfilChave))){varrer();return;}
     if(!relogio&&ligado)relogio=setTimeout(()=>{relogio=0;varrer();},100);
   }
   function clicar(no){if(!disponivel(no))return false;no.click();return true;}

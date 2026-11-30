@@ -6,6 +6,7 @@
   const { camada, codigos } = VL;
   const el = camada.el;
   const CSS = `
+    html[data-vl-perfil-ligado] .user-profile:not([data-vl-perfil-ativo]):not([data-vl-perfil-fallback]) { visibility: hidden !important; }
     html body .user-profile[data-vl-perfil-ativo] {
       width: min(900px, calc(100vw - 24px)) !important;
       height: auto !important; max-height: calc(100vh - 24px) !important;
@@ -28,6 +29,7 @@
       const janelas = new Map(), pedidos = new Map(), prestigios = new Map();
       let sequencia = 0, ativo = true, pediuMeusDados = false;
       ctx.aoParar(camada.estiloPagina('perfil-nativo', CSS));
+      document.documentElement.setAttribute('data-vl-perfil-ligado', '');
       const enviar = dado => document.dispatchEvent(new CustomEvent('vl:perfil:extensao', { detail: JSON.stringify(dado) }));
       const meu = dado => dado.id === VL.pessoas?.meuId?.();
       const chaveLocal = id => 'vl.perfilPersonalizado.' + id;
@@ -183,7 +185,14 @@
         if (!nativo) return;
         let j = janelas.get(m.chave);
         if (j && j.nativo !== nativo) { limpar(m.chave); j = null; }
-        if (!j) j = montar(m.chave, nativo, d);
+        if (!j) {
+          try { j = montar(m.chave, nativo, d); }
+          catch {
+            limpar(m.chave);
+            nativo.setAttribute('data-vl-perfil-fallback', '');
+            return;
+          }
+        }
         else {
           const mudou = j.dado.id !== d.id;
           j.dado = d;
@@ -212,6 +221,8 @@
       observador.observe(document.documentElement, { childList: true, subtree: true });
       ctx.aoParar(() => {
         ativo = false; observador.disconnect(); enviar({ tipo: 'ligar', ligado: false });
+        document.documentElement.removeAttribute('data-vl-perfil-ligado');
+        for (const no of document.querySelectorAll('[data-vl-perfil-fallback]')) no.removeAttribute('data-vl-perfil-fallback');
         for (const chave of [...janelas.keys()]) limpar(chave);
         for (const p of pedidos.values()) clearTimeout(p.relogio);
         pedidos.clear();
