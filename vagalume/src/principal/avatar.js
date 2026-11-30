@@ -159,7 +159,9 @@
     }
     while (itensLote.length > 160) enviadas.delete(itensLote.shift().chave);
     raizLote.render(m.React.createElement(m.React.Fragment, null, itensLote.map(function (it) {
-      return m.React.createElement(m.componente, { key: it.chave, figure: it.figura, gender: it.genero, direction: it.direcao, headOnly: it.cabeca, 'data-vl-chave': it.chave });
+      const props = { key: it.chave, figure: it.figura, direction: it.direcao, headOnly: it.cabeca, 'data-vl-chave': it.chave };
+      if (it.genero) props.gender = it.genero;
+      return m.React.createElement(m.componente, props);
     })));
     requestAnimationFrame(lerLote);
   }
@@ -170,7 +172,7 @@
     const itens = [];
     for (const it of p.itens.slice(0, 96)) {
       if (!it || typeof it.chave !== 'string' || !/^[\w-]{1,40}$/.test(it.chave) || typeof it.figura !== 'string' || !FIGURA_VALIDA.test(it.figura)) continue;
-      itens.push({ chave: it.chave, figura: it.figura, genero: it.genero === 'F' ? 'F' : 'M', direcao: Number.isInteger(it.direcao) && it.direcao >= 0 && it.direcao <= 7 ? it.direcao : 2, cabeca: !!it.cabeca });
+      itens.push({ chave: it.chave, figura: it.figura, genero: it.genero === 'auto' ? null : it.genero === 'F' ? 'F' : 'M', direcao: Number.isInteger(it.direcao) && it.direcao >= 0 && it.direcao <= 7 ? it.direcao : 2, cabeca: !!it.cabeca });
     }
     if (!itens.length) return;
     try { desenharLote(itens); } catch (e) { responder('vl:avatar:falhou', { motivo: 'erro' }); }

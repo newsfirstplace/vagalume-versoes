@@ -119,6 +119,7 @@
       prestigio:inteiro(perfil.level??perfil.respectsReceived??perfil.respectPoints),
       avatar:imagem(raiz.querySelector('.avatar-container,.profile-info-container .avatar-image')),
       retrato:imagem(raiz.querySelector('.content-area .header')),
+      retratoPersonalizado:!!perfil.avatarImage,
       banner:perfil.headerImage?imagem(raiz.querySelector('.header-banner')):'',
       bannerDoHotel:abas.length>0,editarBanner:!!raiz.querySelector(CONTROLES_PERFIL['editar-banner']),
       editarAvatar:!!raiz.querySelector(CONTROLES_PERFIL['editar-avatar']),

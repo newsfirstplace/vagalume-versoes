@@ -52,10 +52,13 @@
       || maxLargura < 1 || maxAltura < 1 || maxLargura > 1024 || maxAltura > 1024) return null;
     const dpr = Math.max(.5, Math.min(4, Number(proporcao) || 1));
     const limiteX = Math.max(1, Math.floor(maxLargura * dpr)), limiteY = Math.max(1, Math.floor(maxAltura * dpr));
-    const escala = Math.min(limiteX / largura, limiteY / altura);
-    const pixelsX = Math.max(1, Math.min(limiteX, Math.round(largura * escala)));
-    const pixelsY = Math.max(1, Math.min(limiteY, Math.round(altura * escala)));
-    return { pixelsX, pixelsY, largura: pixelsX / dpr, altura: pixelsY / dpr, dpr };
+    const ajuste = Math.min(maxLargura / largura, maxAltura / altura);
+    // Não estica o sprite para preencher a caixa. Usa 1x, 2x, 3x…; se necessário,
+    // reduz por um divisor inteiro, preservando a grade do desenho original.
+    const escala = ajuste >= 1 ? Math.floor(ajuste) : 1 / Math.ceil(1 / ajuste);
+    const pixelsX = Math.max(1, Math.min(limiteX, Math.round(largura * escala * dpr)));
+    const pixelsY = Math.max(1, Math.min(limiteY, Math.round(altura * escala * dpr)));
+    return { pixelsX, pixelsY, largura: pixelsX / dpr, altura: pixelsY / dpr, dpr, escala };
   }
 
   // A fábrica de canvas é recebida para manter o helper utilizável no Node e no navegador.
