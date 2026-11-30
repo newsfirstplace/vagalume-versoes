@@ -73,6 +73,39 @@
     return { ...plano, canvas };
   }
 
+  // O centro dos pés mantém o corpo estável mesmo com chapéus ou acessórios largos.
+  function medirFigura(dados, largura, altura) {
+    const caixa = recorte(dados, largura, altura);
+    if (!caixa) return null;
+    let soma = 0, quantidade = 0;
+    const fim = caixa.y + caixa.altura;
+    for (let y = Math.max(caixa.y, fim - 6); y < fim; y++) {
+      for (let x = caixa.x; x < caixa.x + caixa.largura; x++) {
+        if (dados[(y * largura + x) * 4 + 3] > 0) { soma += x + .5; quantidade++; }
+      }
+    }
+    return { x: Math.round(soma / quantidade), y: fim, caixa };
+  }
+
+  function desenharFigura(origem, ancora, tipo, largura, altura, proporcao, criarCanvas) {
+    if (!ancora || !Number.isFinite(ancora.x) || !Number.isFinite(ancora.y)
+      || !['amigo', 'retrato'].includes(tipo) || !Number.isFinite(largura) || !Number.isFinite(altura)
+      || largura < 1 || altura < 1 || largura > 1024 || altura > 1024 || typeof criarCanvas !== 'function') return null;
+    const dpr = Math.max(.5, Math.min(4, Number(proporcao) || 1));
+    const escala = tipo === 'retrato' && Math.min(largura, altura) >= 96 ? 2 : 1;
+    const canvas = criarCanvas();
+    canvas.width = Math.max(1, Math.floor(largura * dpr));
+    canvas.height = Math.max(1, Math.floor(altura * dpr));
+    const ctx = canvas.getContext('2d'); if (!ctx) return null;
+    ctx.imageSmoothingEnabled = false;
+    const x = Math.round(canvas.width / 2 - ancora.x * escala * dpr);
+    // No retrato, os pés ficam fora da moldura: o círculo recorta o busto, sem amputar a imagem de origem.
+    const base = tipo === 'retrato' ? Math.min(88, (ancora.caixa?.altura || 82) + 6) * escala : altura - 2;
+    const y = Math.round((base - ancora.y * escala) * dpr);
+    ctx.drawImage(origem, x, y, Math.round(origem.width * escala * dpr), Math.round(origem.height * escala * dpr));
+    return { canvas, largura: canvas.width / dpr, altura: canvas.height / dpr, escala, dpr };
+  }
+
   async function criar(blob) {
     if (!blob || !Number.isFinite(blob.size) || blob.size <= 0 || blob.size > MAX_BYTES) {
       throw new Error('Imagem de avatar fora do limite permitido.');
@@ -104,6 +137,6 @@
     }
   }
 
-  VL.avatarMiniatura = { figuraValida, recorte, enquadrar, planoNitido, desenharNitido, criar, LARGURA, ALTURA };
+  VL.avatarMiniatura = { figuraValida, recorte, enquadrar, planoNitido, desenharNitido, medirFigura, desenharFigura, criar, LARGURA, ALTURA };
   if (typeof module !== 'undefined' && module.exports) module.exports = VL.avatarMiniatura;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

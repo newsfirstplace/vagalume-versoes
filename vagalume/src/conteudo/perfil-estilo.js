@@ -268,7 +268,7 @@ dialog textarea{resize:vertical;min-height:72px}
 .profile-list,.friends-content{height:100%;min-height:0}
 .friend-avatar{width:88px;height:112px;flex:none;display:grid;place-items:center}
 .friend-avatar img{max-width:84px;max-height:110px;object-fit:contain}
-.friend-avatar img.friend-avatar-fallback{width:64px;height:110px}
+.friend-avatar img.friend-avatar-fallback{width:84px;height:110px;object-fit:none;object-position:center bottom}
 .friend-card{min-height:128px;padding:8px;gap:10px}
 .rooms{grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
 .room-card{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px 10px;align-items:start;min-height:108px;padding:10px}

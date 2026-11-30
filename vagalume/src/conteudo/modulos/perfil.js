@@ -31,7 +31,7 @@
     id: 'perfil',
     iniciar(ctx) {
       const janelas = new Map(), pedidos = new Map(), prestigios = new Map();
-      const avatares = new Map(), porChaveAvatar = new Map(), filaAvatares = [];
+      const avatares = new Map(), porChaveAvatar = new Map(), filaAvatares = [], avataresProntos = new Map();
       let sequenciaAvatar = 0, relogioAvatar = 0, relogioDesenho = 0;
       let disposicao = {};
       try { disposicao = JSON.parse(localStorage.getItem('vl.perfil.disposicao') || '{}') || {}; } catch {}
@@ -75,14 +75,18 @@
         },16);
       }
       function prepararAvatares(dado){
-        pedirAvatar(dado.visual,true);pedirAvatar(dado.visual,false,4);
+        pedirAvatar(dado.visual,false);pedirAvatar(dado.visual,false,4);
       }
       ctx.escutar(document,'vl:avatar:miniatura',ev=>{
         let m;try{m=JSON.parse(String(ev.detail||''));}catch{return;}
         const item=porChaveAvatar.get(m?.chave);
         if(!item||typeof m.url!=='string'||!/^data:image\/(png|webp);base64,/.test(m.url)||m.url.length>6000000||item.url===m.url)return;
         item.url=m.url;
-        if(!relogioDesenho)relogioDesenho=setTimeout(()=>{relogioDesenho=0;for(const j of janelas.values())atualizar(j);},32);
+        avataresProntos.set(item.chave,item);
+        if(!relogioDesenho)relogioDesenho=setTimeout(()=>{
+          relogioDesenho=0;const itens=[...avataresProntos.values()];avataresProntos.clear();
+          for(const j of janelas.values())if(vivo(j))j.tela.atualizarAvatares(itens);
+        },64);
       });
 
       function atualizar(j) {
@@ -90,7 +94,7 @@
         if(j.arrastando){j.redesenharDepois=true;return;}
         const dado = Object.assign({}, j.dado);
         prepararAvatares(dado);
-        dado.cabeca=avatares.get(chaveVisual(dado.visual,true))?.url||'';
+        dado.busto=avatares.get(chaveVisual(dado.visual,false))?.url||'';
         dado.avatar=avatares.get(chaveVisual(dado.visual,false,4))?.url||'';
         if (dado.prestigio == null && prestigios.has(dado.id)) dado.prestigio = prestigios.get(dado.id);
         j.tela.atualizar(dado, dado.bannerDoHotel ? dado.banner : j.banner, j.prefs);
@@ -291,7 +295,7 @@
       ctx.escutar(window, 'resize', () => { for (const j of janelas.values()) { posicionar(j); atualizar(j); } });
       ctx.aoParar(() => {
         ativo = false; observador.disconnect(); enviar({ tipo: 'ligar', ligado: false });
-        clearTimeout(relogioAvatar);clearTimeout(relogioDesenho);filaAvatares.length=0;avatares.clear();porChaveAvatar.clear();
+        clearTimeout(relogioAvatar);clearTimeout(relogioDesenho);filaAvatares.length=0;avatares.clear();porChaveAvatar.clear();avataresProntos.clear();
         document.documentElement.removeAttribute('data-vl-perfil-ligado');
         for (const no of document.querySelectorAll('[data-vl-perfil-fallback]')) no.removeAttribute('data-vl-perfil-fallback');
         for (const chave of [...janelas.keys()]) limpar(chave);

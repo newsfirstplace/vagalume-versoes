@@ -125,6 +125,9 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'Retrato do perfil com cabeça e tronco; amigos na escala nativa, sem reduzir o corpo por causa de acessórios largos.',
+    'Perfil mais leve: carrega os avatares próximos da área visível e atualiza imagens sem reconstruir a janela.',
+    'Tipo do mobi compacto, copiável e atualizado ao selecionar, sem a espera fixa anterior.',
     'Menu de danças compacto, com Mais danças e páginas curtas. Esquisito corrigido para manter o corpo junto.',
     'Danças com quadros e tempos originais. Lovezinho e Funk ficam indisponíveis enquanto faltarem os movimentos corretos.',
     'Perfil sem saltos ao arrastar e inicialização das danças corrigida para o motor privado do hotel.',
@@ -152,7 +155,7 @@
     'Ping-pong, Corrida de Digitação e Ludo com visual novo no estilo do Xadrez nas salas de espera, cada um com as suas cores.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.45' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.46' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

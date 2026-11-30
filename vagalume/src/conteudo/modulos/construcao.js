@@ -1200,25 +1200,33 @@
       // ---------- tipo no quadro de informações do mobi ----------
       // O quadro do jogo (.nitro-infostand) já mostra posição, altura, direção e id; falta o tipo.
       function marcarTipoNoQuadro() {
-        if (!ctx.secao().tipoNoQuadro) return;
         const m = mobis.get(selecionado);
-        if (!m) return;
+        for(const linha of document.querySelectorAll('.vl-tipo-mobi')){
+          if(!ctx.secao().tipoNoQuadro||!m||linha.dataset.mobi!==String(m.id))linha.remove();
+        }
+        if (!ctx.secao().tipoNoQuadro || !m) return;
         const quadro = [...document.querySelectorAll('.nitro-infostand')].find((q) => q.textContent.includes(String(m.id)));
         if (!quadro) return;
         let linha = quadro.querySelector('.vl-tipo-mobi');
         if (!linha) {
-          linha = document.createElement('div');
+          linha = document.createElement('button');
+          linha.type = 'button';
           linha.className = 'vl-tipo-mobi';
-          linha.style.cssText = 'cursor:pointer;font-size:11px;color:#d6f24a;padding:2px 0;';
+          linha.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:24px;min-height:0;padding:3px 2px;margin:4px 0 0;border:0;border-top:1px solid var(--vl-borda,#555);border-radius:0;box-shadow:none;background:transparent;color:inherit;font:inherit;font-size:11px;line-height:16px;cursor:pointer;';
           linha.title = 'Copiar o número do tipo';
+          linha.appendChild(document.createElement('span')).textContent='Tipo';
+          const numero=document.createElement('strong');numero.style.cssText='font:inherit;font-weight:bold;user-select:text;';linha.appendChild(numero);
           linha.addEventListener('click', function (ev) {
             ev.stopPropagation();
             camada.copiar(linha.dataset.tipo).then(function (ok) { camada.aviso(ok ? 'Tipo ' + linha.dataset.tipo + ' copiado.' : 'Não deu para copiar.'); });
           });
           quadro.appendChild(linha);
         }
-        linha.dataset.tipo = String(m.tipo);
-        linha.textContent = 'Tipo ' + m.tipo + ' (Vagalume)';
+        if(linha.dataset.tipo!==String(m.tipo)){
+          linha.dataset.tipo = String(m.tipo);linha.dataset.mobi=String(m.id);
+          linha.lastElementChild.textContent=String(m.tipo)+' ⧉';
+          linha.setAttribute('aria-label','Tipo '+m.tipo+'. Copiar número');
+        }
       }
       // "Colocar mais" usa o botão nativo do inventário: o jogo prende o mobi ao cursor
       // e deixa a pessoa escolher o piso, como em "Colocar no Quarto".
@@ -1233,7 +1241,7 @@
         b.className = (compre ? compre.className + ' ' : 'btn btn-sm ') + 'vl-colocar-mais';
         b.textContent = 'Colocar mais';
         b.title = 'Selecionar outro igual do inventário para colocar onde quiser (Vagalume)';
-        b.addEventListener('click', function (ev) { ev.stopPropagation(); colocarMais(m); });
+        b.addEventListener('click', function (ev) { ev.stopPropagation(); const atual=mobis.get(selecionado);if(atual)colocarMais(atual); });
         b.style.marginLeft = '6px';
         if (compre) compre.after(b); else quadro.appendChild(b);
       }
@@ -1303,8 +1311,24 @@
           colocandoMais = false;
         }
       }
-      cancelar.push(conexao.ouvir('saida', SAIDA.CLICAR_MOBI, function () { setTimeout(function () { marcarTipoNoQuadro(); botaoColocarMais(); }, 400); }));
-      ctx.aoParar(function () { document.querySelectorAll('.vl-tipo-mobi, .vl-colocar-mais').forEach((e) => e.remove()); });
+      let quadroPendente=0;
+      function atualizarQuadro(){quadroPendente=0;marcarTipoNoQuadro();botaoColocarMais();}
+      function agendarQuadro(){if(!quadroPendente)quadroPendente=requestAnimationFrame(atualizarQuadro);}
+      cancelar.push(conexao.ouvir('saida', SAIDA.CLICAR_MOBI, agendarQuadro));
+      if(typeof MutationObserver==='function'&&document.body){
+        const vigiaQuadro=new MutationObserver(registros=>{
+          for(const r of registros){
+            const alvo=r.target.nodeType===1?r.target:r.target.parentElement;
+            if(alvo?.closest?.('.vl-tipo-mobi,.vl-colocar-mais'))continue;
+            const proprios=[...r.addedNodes,...r.removedNodes];
+            if(proprios.length&&proprios.every(n=>n.matches?.('.vl-tipo-mobi,.vl-colocar-mais')))continue;
+            if(alvo?.closest?.('.nitro-infostand')||proprios.some(n=>n.matches?.('.nitro-infostand')||n.querySelector?.('.nitro-infostand'))){agendarQuadro();break;}
+          }
+        });
+        vigiaQuadro.observe(document.body,{childList:true,subtree:true,characterData:true});
+        ctx.aoParar(()=>vigiaQuadro.disconnect());
+      }
+      ctx.aoParar(function () { cancelAnimationFrame(quadroPendente);document.querySelectorAll('.vl-tipo-mobi, .vl-colocar-mais').forEach((e) => e.remove()); });
 
       // ---------- Área ----------
       let area = null;
