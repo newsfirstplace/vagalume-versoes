@@ -125,6 +125,7 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'Menu de danças compacto, com Mais danças e páginas curtas. Esquisito corrigido para manter o corpo junto.',
     'Danças com quadros e tempos originais. Lovezinho e Funk ficam indisponíveis enquanto faltarem os movimentos corretos.',
     'Perfil sem saltos ao arrastar e inicialização das danças corrigida para o motor privado do hotel.',
     'Danças extras no menu Dançar e em /dancar, visíveis para quem usa o Vagalume.',
@@ -151,7 +152,7 @@
     'Ping-pong, Corrida de Digitação e Ludo com visual novo no estilo do Xadrez nas salas de espera, cada um com as suas cores.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.44' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.45' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

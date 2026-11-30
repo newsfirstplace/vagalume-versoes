@@ -12,7 +12,11 @@
   function animacao(id){
     if(typeof id!=='number'&&typeof id!=='string')return null;const n=Number(id);
     if(!Number.isInteger(n)||!Object.hasOwn(dados,n))return null;
-    const d=dados[n];return {['Vagalume '+n]:{name:'dance.'+n,desc:d.nome,frames:d.quadros.map(q=>({...q,bodyparts:q.bodyparts.map(p=>({...p}))}))}};
+    const d=dados[n],quadros=d.quadros.map(q=>({...q,bodyparts:q.bodyparts.map(p=>({...p}))}));
+    // Estes dois deslocamentos na origem separavam o tronco e as pernas do avatar.
+    // Mantém as rotações, gestos e tempos do Esquisito, com as partes na posição de base.
+    if(n===22)for(const q of quadros)for(const p of q.bodyparts)if(p.id==='torso'||p.id==='legs'){p.dx=0;p.dy=0;}
+    return {['Vagalume '+n]:{name:'dance.'+n,desc:d.nome,frames:quadros}};
   }
   const instaladas=new WeakMap();
   function registrar(estrutura) {

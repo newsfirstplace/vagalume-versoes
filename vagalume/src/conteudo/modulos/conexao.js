@@ -1019,24 +1019,46 @@
         descricao:'Escolha a dança pelo nome ou número. Use 0 para parar. Extras: '+Object.values(EXTRAS).join(', ')+'.',
         executar(pedido){const texto=pedido.args.join(' '),faltando=Object.entries(dancas?.pendentes?.()||{}).find(([id,nome])=>texto.trim()===id||simples(texto)===simples(nome));if(faltando){camada.aviso('Os movimentos originais de '+faltando[1]+' ainda não estão disponíveis.',{tipo:'erro'});return;}const n=dancaPedida(texto);if(n==null)camada.aviso('Dança desconhecida. Escolha no menu Dançar ou use /dancar com o nome.',{tipo:'erro'});else executarDanca(n);},
       });
+      const estadosMenuDancas=new WeakMap(),DANCAS_POR_PAGINA=4;
+      function controleDancas(texto,acao,rotulo){
+        const e=document.createElement('button');e.type='button';e.className='d-flex w-100 align-items-center justify-content-center menu-item list-item vl-dancas-controle';
+        e.textContent=texto;e.dataset.vlDancasAcao=acao;if(rotulo)e.setAttribute('aria-label',rotulo);return e;
+      }
+      function desenharListaDancas(grupo,estado){
+        grupo.replaceChildren();const menu=grupo.parentElement;
+        const itens=Object.entries(EXTRAS).filter(([id])=>dancasProntas.has(Number(id)));
+        if(!itens.length){
+          menu?.removeAttribute('data-vl-dancas-aberto');
+          const aviso=document.createElement('div');aviso.className='list-item vl-dancas-estado';aviso.setAttribute('role','status');
+          aviso.textContent=estadoDancas==='incompativel'?'Recarregue para carregar as danças':'Carregando danças...';grupo.append(aviso);return;
+        }
+        if(!estado.aberto){menu?.removeAttribute('data-vl-dancas-aberto');grupo.append(controleDancas('Mais danças ›','abrir','Abrir mais danças'));return;}
+        menu?.setAttribute('data-vl-dancas-aberto','');
+        const paginas=Math.ceil(itens.length/DANCAS_POR_PAGINA);estado.pagina=Math.max(0,Math.min(paginas-1,estado.pagina));
+        grupo.append(controleDancas('‹ Danças do jogo','voltar','Voltar às danças do jogo'));
+        for(const [id,nome]of itens.slice(estado.pagina*DANCAS_POR_PAGINA,(estado.pagina+1)*DANCAS_POR_PAGINA)){
+          const novo=document.createElement('button');novo.type='button';novo.className='d-flex w-100 align-items-center justify-content-center menu-item list-item vl-danca';
+          novo.textContent=nome;novo.title='Dança '+id;novo.dataset.vlDanca=id;grupo.append(novo);
+        }
+        const barra=document.createElement('div');barra.className='vl-dancas-paginas';barra.setAttribute('aria-label','Páginas de danças');
+        const anterior=controleDancas('‹','anterior','Página anterior'),proxima=controleDancas('›','proxima','Próxima página');anterior.disabled=estado.pagina===0;proxima.disabled=estado.pagina===paginas-1;
+        const contador=document.createElement('span');contador.textContent=(estado.pagina+1)+' / '+paginas;contador.setAttribute('aria-live','polite');
+        barra.append(anterior,contador,proxima);grupo.append(barra);
+      }
+      function tirarListaDancas(grupo){const menu=grupo.parentElement;menu?.removeAttribute('data-vl-dancas-aberto');grupo.remove();}
       function cuidarDoMenuDancas() {
         if(typeof document.querySelectorAll!=='function')return;
         const ligada=ctx.secao().dancasExtras!==false;
         for(const grupo of document.querySelectorAll('.vl-dancas-lista')){
           const menu=grupo.parentElement;
-          if(!ligada||!menu||![...menu.children].some(e=>!e.classList.contains('vl-dancas-lista')&&e.textContent.trim()==='Rollie')||grupo.dataset.prontas!==[...dancasProntas].join(',')||grupo.dataset.estado!==estadoDancas)grupo.remove();
+          if(!ligada||!menu||![...menu.children].some(e=>!e.classList.contains('vl-dancas-lista')&&e.textContent.trim()==='Rollie')||grupo.dataset.prontas!==[...dancasProntas].join(',')||grupo.dataset.estado!==estadoDancas)tirarListaDancas(grupo);
         }
         if(!ligada)return;
         for(const item of document.querySelectorAll('.nitro-context-menu .list-item')){
           if(item.classList.contains('vl-danca')||item.textContent.trim()!=='Rollie'||item.parentElement.querySelector('.vl-dancas-lista'))continue;
+          const menu=item.parentElement;let estado=estadosMenuDancas.get(menu);if(!estado){estado={aberto:false,pagina:0};estadosMenuDancas.set(menu,estado);}
           const grupo=document.createElement('div');grupo.className='vl-dancas-lista';grupo.setAttribute('role','group');grupo.setAttribute('aria-label','Danças do Vagalume');grupo.dataset.prontas=[...dancasProntas].join(',');grupo.dataset.estado=estadoDancas;
-          if(!dancasProntas.size){const aviso=document.createElement('div');aviso.className='list-item vl-dancas-estado';aviso.setAttribute('role','status');aviso.textContent=estadoDancas==='incompativel'?'Recarregue para carregar as danças':'Carregando danças...';grupo.append(aviso);}
-          for(const [id,nome]of Object.entries(EXTRAS)){
-            if(!dancasProntas.has(Number(id)))continue;
-            const novo=document.createElement('button');novo.type='button';novo.className='d-flex w-100 align-items-center justify-content-center menu-item list-item vl-danca';
-            novo.textContent=nome;novo.title='Dança '+id;novo.dataset.vlDanca=id;grupo.append(novo);
-          }
-          item.after(grupo);
+          item.after(grupo);desenharListaDancas(grupo,estado);
         }
       }
       function aoEstadoDancas(ev){
@@ -1050,25 +1072,34 @@
       document.dispatchEvent(new CustomEvent('vl:dancas:controle',{detail:JSON.stringify({ligado:ctx.secao().dancasExtras!==false})}));
       ctx.aoConfig(secao=>{if(secao==='conexao')document.dispatchEvent(new CustomEvent('vl:dancas:controle',{detail:JSON.stringify({ligado:ctx.secao().dancasExtras!==false})}));});
       const tirarEstiloDancas=camada.estiloPagina('conexao-dancas',
-        '.nitro-context-menu .vl-dancas-lista{display:block;max-height:min(260px,38vh);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;border-top:1px solid currentColor;margin-top:3px;padding-top:3px}.nitro-context-menu .vl-danca{font:inherit;color:inherit;background:transparent;border:0;cursor:pointer;flex-shrink:0;min-height:24px}.nitro-context-menu .vl-danca:focus-visible{outline:1px solid currentColor;outline-offset:-2px}');
+        '.nitro-context-menu .vl-dancas-lista{display:block;width:100%;overflow:visible;border-top:1px solid var(--vl-borda,#ffffff30);margin-top:2px;padding-top:2px}.nitro-context-menu [data-vl-dancas-aberto]>.list-item,.nitro-context-menu[data-vl-dancas-aberto]>.list-item{display:none!important}.nitro-context-menu .vl-danca,.nitro-context-menu .vl-dancas-controle{font:inherit;color:inherit;background:transparent;border:0;cursor:pointer;flex-shrink:0;min-height:24px;padding:2px 5px}.nitro-context-menu .vl-dancas-paginas{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:24px;border-top:1px solid var(--vl-borda,#ffffff30);font-size:11px}.nitro-context-menu .vl-dancas-paginas .vl-dancas-controle{width:28px!important;min-height:22px;flex:none}.nitro-context-menu .vl-dancas-controle:disabled{opacity:.35;cursor:default}.nitro-context-menu .vl-danca:focus-visible,.nitro-context-menu .vl-dancas-controle:focus-visible{outline:1px solid currentColor;outline-offset:-2px}');
       let dancasPendente=false;
       const observarDancas=typeof MutationObserver==='function'?new MutationObserver(()=>{
         if(dancasPendente)return;dancasPendente=true;Promise.resolve().then(()=>{dancasPendente=false;cuidarDoMenuDancas();});
       }):null;
       if(observarDancas&&document.body)observarDancas.observe(document.body,{childList:true,subtree:true});
       function acionarDanca(ev){
-        const alvo=ev.target?.closest?.('.vl-danca');if(!alvo)return;
+        const alvo=ev.target?.closest?.('.vl-danca,.vl-dancas-controle'),grupo=ev.target?.closest?.('.vl-dancas-lista');if(!grupo)return;
         if(ev.type==='pointerdown'&&ev.button!==0)return;
         if((ev.type==='keydown'||ev.type==='keyup')&&!['Enter',' '].includes(ev.key))return;
         ev.preventDefault();ev.stopPropagation();
-        if(ev.type==='pointerdown'||ev.type==='keydown'&&!ev.repeat||ev.type==='click'&&ev.detail===0){const n=Number(alvo.dataset.vlDanca);if(Object.hasOwn(EXTRAS,n))executarDanca(n);}
+        if(ev.type==='pointerup'||ev.type==='pointercancel'){if(grupo.hasPointerCapture?.(ev.pointerId))grupo.releasePointerCapture(ev.pointerId);}
+        if(!alvo||alvo.disabled)return;
+        if(ev.type!=='pointerdown'&&!(ev.type==='keydown'&&!ev.repeat)&&!(ev.type==='click'&&ev.detail===0))return;
+        if(ev.type==='pointerdown')try{grupo.setPointerCapture(ev.pointerId);}catch{}
+        if(alvo.classList.contains('vl-danca')){const n=Number(alvo.dataset.vlDanca);if(Object.hasOwn(EXTRAS,n))executarDanca(n);return;}
+        const estado=estadosMenuDancas.get(grupo.parentElement);if(!estado)return;
+        const acao=alvo.dataset.vlDancasAcao;
+        if(acao==='abrir')estado.aberto=true;else if(acao==='voltar')estado.aberto=false;else if(acao==='anterior')estado.pagina--;else if(acao==='proxima')estado.pagina++;else return;
+        desenharListaDancas(grupo,estado);
+        (grupo.querySelector('[data-vl-dancas-acao="'+acao+'"]:not(:disabled)')||grupo.querySelector('button'))?.focus({preventScroll:true});
       }
-      for(const tipo of ['pointerdown','mousedown','mouseup','pointerup','click','keydown','keyup'])document.addEventListener(tipo,acionarDanca,true);
+      for(const tipo of ['pointerdown','mousedown','mouseup','pointerup','pointercancel','click','keydown','keyup'])document.addEventListener(tipo,acionarDanca,true);
       ctx.aoParar(()=>{
         document.dispatchEvent(new CustomEvent('vl:dancas:controle',{detail:JSON.stringify({ligado:false})}));
         document.removeEventListener('vl:dancas:estado',aoEstadoDancas);
-        for(const tipo of ['pointerdown','mousedown','mouseup','pointerup','click','keydown','keyup'])document.removeEventListener(tipo,acionarDanca,true);
-        observarDancas?.disconnect();for(const e of document.querySelectorAll('.vl-dancas-lista'))e.remove();tirarEstiloDancas?.();
+        for(const tipo of ['pointerdown','mousedown','mouseup','pointerup','pointercancel','click','keydown','keyup'])document.removeEventListener(tipo,acionarDanca,true);
+        observarDancas?.disconnect();for(const e of document.querySelectorAll('.vl-dancas-lista'))tirarListaDancas(e);tirarEstiloDancas?.();
       });
       ctx.comando({
         nome: 'placa',
