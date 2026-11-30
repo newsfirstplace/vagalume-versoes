@@ -205,6 +205,23 @@ dialog textarea{resize:vertical;min-height:72px}
     .friend-info{display:block;min-width:0}
     .friend-info strong{font-size:14px;line-height:1.3;overflow-wrap:anywhere}
     .friend-info small{display:block;margin-top:5px}
+    :host{container-type:inline-size}
+    .profile{max-height:min(760px,var(--perfil-altura,calc(100vh - 24px)))}
+    .banner{height:110px}
+    .panels.tab-friends,.panels.tab-rooms{height:240px;min-height:140px;max-height:34vh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+    .friend-card{min-height:96px;padding:8px 10px}
+    .rooms{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .room-card{flex-wrap:wrap;padding:10px;gap:8px}
+    .room-info{min-width:0}
+    .room-info strong{display:block;font-size:13px;overflow-wrap:anywhere}
+    .room-info small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:12px}
+    .room-card .button{margin-left:auto}
+    .size-toggle{position:absolute;right:47px;top:8px;width:30px;height:30px;font-size:19px}
+    .size-controls{position:absolute;top:44px;right:12px;width:250px;background:var(--caixa);border:1px solid var(--linha);border-radius:8px;padding:12px;box-shadow:0 4px 12px #0008;color:var(--texto);font-size:12px;cursor:default;z-index:5}
+    .size-controls[hidden]{display:none}.size-controls input{display:block;width:100%;margin-top:10px;accent-color:var(--lume)}.size-controls output{float:right;color:var(--suave)}
+    @container(max-width:700px){.friends-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.overview{grid-template-columns:repeat(3,minmax(0,1fr))}.full-avatar{display:none}.stat{padding:10px;gap:8px}.stat strong{font-size:16px}}
+    @container(max-width:550px){.rooms{grid-template-columns:1fr}.group-layout{grid-template-columns:64px minmax(0,1fr);gap:10px}.group-rail{width:64px}.group-choice{width:50px;height:50px;min-height:50px;flex-basis:50px}.summary{padding-left:14px;padding-right:14px}.identity-text h2{font-size:21px}}
+    @container(max-width:430px){.overview{grid-template-columns:1fr}.relationships{grid-column:1;grid-template-columns:1fr}.friends-grid{grid-template-columns:1fr}.group-layout{grid-template-columns:1fr}.group-rail{width:100%;flex-direction:row;max-height:none}.group-choice{flex:0 0 50px}}
     @media(max-width:680px){.friend-card{gap:10px;padding:10px}.friend-avatar{width:66px}}
     @media(max-width:430px){.friends-grid{grid-template-columns:1fr}.friend-card{min-height:100px}}
     @media(max-width:680px){.portrait-wrap{width:92px}}

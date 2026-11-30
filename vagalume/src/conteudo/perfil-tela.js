@@ -18,7 +18,7 @@
   function montar(host,op){
     const sombra=host.attachShadow({mode:'closed'});sombra.append(el('style',{texto:VL.perfilEstilo}));
     for(const tipo of ['keydown','keyup','keypress','input','change'])host.addEventListener(tipo,ev=>ev.stopPropagation());
-    let dado=null,prefs={},banner='',aba='groups',selecionado=null;
+    let dado=null,prefs={},banner='',aba='groups',selecionado=null,tamanhoAberto=false;
     const fechar=()=>op.acao('fechar');
     function botao(rotulo,fn,classe='button'){return el('button',{type:'button',class:classe,texto:rotulo,onclick:fn});}
     const recortes=new Map();
@@ -146,12 +146,19 @@
     function desenhar(){
       if(!dado)return;
       const corpoAnterior=sombra.querySelector('.profile');const scroll=corpoAnterior?.scrollTop||0;
+      const painelAnterior=sombra.querySelector('.panels'),rolagemPainel=painelAnterior?.scrollTop||0;
       const foco=sombra.activeElement?.getAttribute('data-foco');
       const perfil=el('main',{class:'profile','aria-label':'Perfil de '+dado.nome});
       const titulo=el('header',{class:'titlebar'},[el('h1',{texto:'Perfil Habblet'}),botao('×',fechar,'close')]);
       titulo.querySelector('button').setAttribute('aria-label','Fechar perfil');
+      const controle=el('div',{class:'size-controls',hidden:!tamanhoAberto});
+      const valor=el('output',{texto:String(op.largura?.()||820)+' px'});
+      const faixa=el('input',{type:'range',min:'540',max:'1060',step:'20',value:String(op.largura?.()||820),'aria-label':'Largura do perfil',oninput(ev){const n=Number(ev.target.value);op.redimensionar?.(n);valor.textContent=n+' px';}});
+      controle.append(el('label',{},['Tamanho do perfil ',valor,faixa]));
+      const regular=el('button',{type:'button',class:'icon-button size-toggle',texto:'↔','aria-label':'Ajustar tamanho do perfil','aria-expanded':String(tamanhoAberto),onclick(){tamanhoAberto=!tamanhoAberto;controle.hidden=!tamanhoAberto;regular.setAttribute('aria-expanded',String(tamanhoAberto));if(tamanhoAberto)faixa.focus();}});
+      titulo.append(regular,controle);
       titulo.addEventListener('pointerdown',ev=>{
-        if(ev.button!==0||ev.target.closest('button'))return;
+        if(ev.button!==0||ev.target.closest('button,input,label,.size-controls'))return;
         op.arrastar(ev,titulo);
       });
       const bannerEl=el('section',{class:'banner'+(banner?' has-photo':''),'aria-label':'Banner do perfil'});
@@ -205,12 +212,13 @@
       ids.forEach((id,i)=>abas.append(el('button',{type:'button',role:'tab','aria-selected':String(aba===id),'aria-controls':'vl-perfil-'+id,id:'vl-perfil-tab-'+id,'data-foco':'tab-'+id,tabindex:aba===id?'0':'-1',texto:titulos[i],
         onclick(){mudarAba(id);},onkeydown(ev){if(!['ArrowLeft','ArrowRight','Home','End'].includes(ev.key))return;ev.preventDefault();const k=ev.key==='Home'?0:ev.key==='End'?2:(i+(ev.key==='ArrowRight'?1:2))%3;mudarAba(ids[k],true);},
       })));
-      const painel=el('section',{class:'panels',role:'tabpanel',id:'vl-perfil-'+aba,'aria-labelledby':'vl-perfil-tab-'+aba},[
+      const painel=el('section',{class:'panels tab-'+aba,role:'tabpanel',id:'vl-perfil-'+aba,'aria-labelledby':'vl-perfil-tab-'+aba},[
         aba==='groups'?renderGrupos():aba==='friends'?renderAmigos():renderQuartos(),
       ]);
       perfil.append(titulo,bannerEl,resumo,abas,painel);
       const estilo=sombra.firstElementChild;
       sombra.replaceChildren(estilo,perfil);perfil.scrollTop=scroll;
+      if(painelAnterior?.id===painel.id)painel.scrollTop=rolagemPainel;
       if(foco)for(const e of sombra.querySelectorAll('[data-foco]'))if(e.getAttribute('data-foco')===foco)e.focus({preventScroll:true});
     }
     sombra.addEventListener('keydown',ev=>{if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();fechar();}});

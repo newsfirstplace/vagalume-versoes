@@ -8,7 +8,7 @@
   const CSS = `
     html[data-vl-perfil-ligado] .user-profile:not([data-vl-perfil-ativo]):not([data-vl-perfil-fallback]) { visibility: hidden !important; }
     html body .user-profile[data-vl-perfil-ativo] {
-      width: min(900px, calc(100vw - 24px)) !important;
+      width: min(var(--vl-perfil-largura, 820px), calc(100vw - 24px)) !important;
       height: auto !important; max-height: calc(100vh - 24px) !important;
       min-width: 0 !important; min-height: 0 !important;
       background: transparent !important; border: 0 !important;
@@ -27,6 +27,17 @@
     id: 'perfil',
     iniciar(ctx) {
       const janelas = new Map(), pedidos = new Map(), prestigios = new Map();
+      let disposicao = {};
+      try { disposicao = JSON.parse(localStorage.getItem('vl.perfil.disposicao') || '{}') || {}; } catch {}
+      function salvarDisposicao() { try { localStorage.setItem('vl.perfil.disposicao', JSON.stringify(disposicao)); } catch {} }
+      function posicionar(j) {
+        const largura = Math.max(540, Math.min(1060, Number(disposicao.largura) || 820));
+        const x = Math.max(12, Math.min(innerWidth - Math.min(largura, innerWidth - 24) - 12, Number.isFinite(disposicao.x) ? disposicao.x : (innerWidth - Math.min(largura, innerWidth - 24)) / 2));
+        const y = Math.max(12, Math.min(innerHeight - 120, Number(disposicao.y) || 12));
+        j.nativo.style.setProperty('--vl-perfil-largura', largura + 'px');
+        j.host.style.setProperty('--perfil-altura', Math.max(120, innerHeight - y - 12) + 'px');
+        Object.assign(j.janela.style, { position: 'fixed', transform: 'none', left: x + 'px', top: y + 'px' });
+      }
       let sequencia = 0, ativo = true, pediuMeusDados = false;
       ctx.aoParar(camada.estiloPagina('perfil-nativo', CSS));
       document.documentElement.setAttribute('data-vl-perfil-ligado', '');
@@ -48,6 +59,7 @@
         j.soltarArraste?.();
         j.host.remove();
         j.nativo.removeAttribute('data-vl-perfil-ativo');
+        j.nativo.style.removeProperty('--vl-perfil-largura');
         if (j.estiloAnterior == null) j.janela.removeAttribute('style');
         else j.janela.setAttribute('style', j.estiloAnterior);
       }
@@ -94,8 +106,11 @@
         function mover(e) {
           j.janela.style.left = Math.max(0, Math.min(innerWidth - inicio.width, inicio.left + e.clientX - x)) + 'px';
           j.janela.style.top = Math.max(0, Math.min(innerHeight - 40, inicio.top + e.clientY - y)) + 'px';
+          j.host.style.setProperty('--perfil-altura', Math.max(120, innerHeight - parseFloat(j.janela.style.top) - 12) + 'px');
         }
         function soltar() {
+          disposicao = { ...disposicao, x: parseFloat(j.janela.style.left), y: parseFloat(j.janela.style.top) };
+          salvarDisposicao();
           alca.removeEventListener('pointermove', mover);
           alca.removeEventListener('pointerup', soltar);
           alca.removeEventListener('pointercancel', soltar);
@@ -158,12 +173,17 @@
         j.tela = VL.perfilTela.montar(host, { meu, acao: (a, g) => acao(j, a, g),
           amigos: () => VL.amigos?.lista?.() || null, perfil: abrirPerfil,
           banner: f => banner(j, f), missao: () => missao(j), configurar: () => configurar(j),
+          largura: () => Number(disposicao.largura) || 820,
+          redimensionar: largura => {
+            disposicao = { ...disposicao, largura: Math.max(540, Math.min(1060, largura)) };
+            posicionar(j); salvarDisposicao();
+          },
           arrastar: (e, alca) => arrastar(j, e, alca) });
         janelas.set(chave, j);
         j.tela.atualizar(dado, dado.banner || '', {});
         nativo.append(host);
         nativo.setAttribute('data-vl-perfil-ativo', '');
-        Object.assign(janela.style, { position: 'fixed', transform: 'none', left: Math.max(12, (innerWidth - Math.min(900, innerWidth - 24)) / 2) + 'px', top: '12px' });
+        posicionar(j);
         carregar(j); j.tela.focar();
         return j;
       }
@@ -219,6 +239,7 @@
         if (remontar) enviar({ tipo: 'atualizar' });
       });
       observador.observe(document.documentElement, { childList: true, subtree: true });
+      ctx.escutar(window, 'resize', () => { for (const j of janelas.values()) posicionar(j); });
       ctx.aoParar(() => {
         ativo = false; observador.disconnect(); enviar({ tipo: 'ligar', ligado: false });
         document.documentElement.removeAttribute('data-vl-perfil-ligado');
