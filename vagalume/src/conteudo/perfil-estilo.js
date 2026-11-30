@@ -219,7 +219,12 @@ dialog textarea{resize:vertical;min-height:72px}
     .mission{overflow-wrap:anywhere}.mission a{color:var(--lume);text-decoration:underline;text-underline-offset:2px}.mission a:hover{color:var(--texto)}
     .profile-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;margin-bottom:8px}.profile-actions .button{font-size:12px;padding:6px 10px}
     .panels.tab-friends,.panels.tab-rooms{height:270px;max-height:38vh}
-    .list-toolbar{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:0 0 8px;background:var(--fundo);border-bottom:1px solid var(--linha)}
+    .profile-list{height:100%;min-height:0;display:flex;flex-direction:column}
+    .friends-content{height:100%;min-height:0;display:flex;flex-direction:column}
+    .friends-content>.profile-list{flex:1;height:auto;min-height:0}
+    .list-toolbar{position:static;flex:none;display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:0 0 10px;background:var(--fundo);border-bottom:1px solid var(--linha)}
+    .list-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:5px}
+    .panels.tab-friends,.panels.tab-rooms{overflow:hidden}
     .list-toolbar input{min-width:0;flex:1;background:var(--caixa);border:1px solid var(--linha);border-radius:6px;padding:7px 9px;color:var(--texto);font-size:12px}
     .list-count{flex:none;color:var(--suave);font-size:11px;font-variant-numeric:tabular-nums}
     .friend-card[hidden],.room-card[hidden]{display:none!important}
@@ -229,6 +234,7 @@ dialog textarea{resize:vertical;min-height:72px}
     .size-controls{position:absolute;top:44px;right:12px;width:250px;background:var(--caixa);border:1px solid var(--linha);border-radius:8px;padding:12px;box-shadow:0 4px 12px #0008;color:var(--texto);font-size:12px;cursor:default;z-index:5}
     .size-controls[hidden]{display:none}.size-controls input{display:block;width:100%;margin-top:10px;accent-color:var(--lume)}.size-controls output{float:right;color:var(--suave)}
     .size-controls label{display:block}.size-controls label+label{margin-top:14px}
+    img[data-nitido]{object-fit:fill;image-rendering:pixelated;filter:none;transform:none}
     :host([data-perfil-cabecalho-fixo]) .profile:has(.tab-friends),:host([data-perfil-cabecalho-fixo]) .profile:has(.tab-rooms){display:flex;flex-direction:column;overflow:hidden}
     :host([data-perfil-cabecalho-fixo]) .profile>.titlebar,:host([data-perfil-cabecalho-fixo]) .profile>.banner,:host([data-perfil-cabecalho-fixo]) .profile>.summary,:host([data-perfil-cabecalho-fixo]) .profile>.main-tabs{flex-shrink:0}
     :host([data-perfil-cabecalho-fixo]) .panels.tab-friends,:host([data-perfil-cabecalho-fixo]) .panels.tab-rooms{flex:1 1 270px;min-height:0;max-height:none}

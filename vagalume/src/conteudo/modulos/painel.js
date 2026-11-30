@@ -1409,10 +1409,11 @@
         const url = 'https://imaging.habblet.city/avatarimage?figure=' + encodeURIComponent(visual) + '&direction=2&head_direction=3&gesture=sml&size=l';
         const imagem = el('img', {alt:'',crossorigin:'anonymous'});
         const sexo = genero === 'F' ? 'F' : 'M';
-        let ultimoRecorte = '';
+        let ultimoRecorte = '', fonteOriginal = '';
         imagem.onload = function () {
           try {
             if (imagem.src === ultimoRecorte) return;
+            fonteOriginal = imagem.src;
             const helper = VL.avatarMiniatura;
             if (!helper || imagem.naturalWidth > 1024 || imagem.naturalHeight > 1024) return;
             const origem = document.createElement('canvas');
@@ -1421,12 +1422,17 @@
             desenho.drawImage(imagem,0,0);
             const caixa = helper.recorte(desenho.getImageData(0,0,origem.width,origem.height).data,origem.width,origem.height);
             if (!caixa) return;
-            const recorte = document.createElement('canvas');
-            recorte.width = caixa.largura; recorte.height = caixa.altura;
-            recorte.getContext('2d').drawImage(origem,caixa.x,caixa.y,caixa.largura,caixa.altura,0,0,caixa.largura,caixa.altura);
-            ultimoRecorte = recorte.toDataURL('image/png');
+            const nitido = helper.desenharNitido(origem, caixa, 108, 104, window.devicePixelRatio, () => document.createElement('canvas'));
+            if (!nitido) return;
+            ultimoRecorte = nitido.canvas.toDataURL('image/png');
+            imagem.style.width = nitido.largura + 'px'; imagem.style.height = nitido.altura + 'px';
+            const quadro = foto.getBoundingClientRect();
+            imagem.style.left = (Math.round((quadro.left + ((foto.clientWidth || 120) - nitido.largura) / 2) * nitido.dpr) / nitido.dpr - quadro.left) + 'px';
+            imagem.style.bottom = (quadro.bottom - Math.round((quadro.bottom - 24) * nitido.dpr) / nitido.dpr) + 'px';
+            imagem.style.transform = 'none'; imagem.style.filter = 'none';
             imagem.src = ultimoRecorte;
             imagem.dataset.retrato = 'recortado';
+            imagem.dataset.nitido = String(nitido.dpr);
           } catch (erro) { /* imagem original continua visível se o serviço impedir a leitura */ }
         };
         imagem.onerror = function () {
@@ -1443,8 +1449,10 @@
         document.addEventListener('vl:avatar:imagem',aoMotor);
         document.dispatchEvent(new CustomEvent('vl:avatar:pedir',{detail:JSON.stringify({figura:visual,genero:sexo,direcao:2})}));
         const espera=setTimeout(()=>{if(!imagem.getAttribute('src'))imagem.src=url;},1200);
+        function conferirDensidade() { if (imagem.dataset.nitido && Number(imagem.dataset.nitido) !== window.devicePixelRatio && fonteOriginal) imagem.src=fonteOriginal; }
+        window.addEventListener('resize',conferirDensidade);
         foto.appendChild(imagem);
-        return ()=>{clearTimeout(espera);document.removeEventListener('vl:avatar:imagem',aoMotor);imagem.onload=null;imagem.onerror=null;};
+        return ()=>{clearTimeout(espera);document.removeEventListener('vl:avatar:imagem',aoMotor);window.removeEventListener('resize',conferirDensidade);imagem.onload=null;imagem.onerror=null;};
       }
 
       function montarCasa(alvo) {

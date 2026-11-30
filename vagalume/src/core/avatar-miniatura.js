@@ -47,6 +47,29 @@
     return { x: (LARGURA - largura) / 2, y: (ALTURA - altura) / 2, largura, altura };
   }
 
+  function planoNitido(largura, altura, maxLargura, maxAltura, proporcao = 1) {
+    if (!dimensoesValidas(largura, altura) || !Number.isFinite(maxLargura) || !Number.isFinite(maxAltura)
+      || maxLargura < 1 || maxAltura < 1 || maxLargura > 1024 || maxAltura > 1024) return null;
+    const dpr = Math.max(.5, Math.min(4, Number(proporcao) || 1));
+    const limiteX = Math.max(1, Math.floor(maxLargura * dpr)), limiteY = Math.max(1, Math.floor(maxAltura * dpr));
+    const escala = Math.min(limiteX / largura, limiteY / altura);
+    const pixelsX = Math.max(1, Math.min(limiteX, Math.round(largura * escala)));
+    const pixelsY = Math.max(1, Math.min(limiteY, Math.round(altura * escala)));
+    return { pixelsX, pixelsY, largura: pixelsX / dpr, altura: pixelsY / dpr, dpr };
+  }
+
+  // A fábrica de canvas é recebida para manter o helper utilizável no Node e no navegador.
+  function desenharNitido(origem, caixa, maxLargura, maxAltura, proporcao, criarCanvas) {
+    if (!caixa || !Number.isFinite(caixa.x) || !Number.isFinite(caixa.y) || caixa.x < 0 || caixa.y < 0) return null;
+    const plano = planoNitido(caixa.largura, caixa.altura, maxLargura, maxAltura, proporcao);
+    if (!plano || typeof criarCanvas !== 'function') return null;
+    const canvas = criarCanvas(); canvas.width = plano.pixelsX; canvas.height = plano.pixelsY;
+    const ctx = canvas.getContext('2d'); if (!ctx) return null;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(origem, caixa.x, caixa.y, caixa.largura, caixa.altura, 0, 0, plano.pixelsX, plano.pixelsY);
+    return { ...plano, canvas };
+  }
+
   async function criar(blob) {
     if (!blob || !Number.isFinite(blob.size) || blob.size <= 0 || blob.size > MAX_BYTES) {
       throw new Error('Imagem de avatar fora do limite permitido.');
@@ -65,8 +88,7 @@
       const miniatura = new raiz.OffscreenCanvas(LARGURA, ALTURA);
       const desenho = miniatura.getContext('2d');
       if (!desenho) throw new Error('Não foi possível desenhar o avatar.');
-      desenho.imageSmoothingEnabled = true;
-      desenho.imageSmoothingQuality = 'low';
+      desenho.imageSmoothingEnabled = false;
       desenho.drawImage(bitmap, caixa.x, caixa.y, caixa.largura, caixa.altura,
         destino.x, destino.y, destino.largura, destino.altura);
       const png = await miniatura.convertToBlob({ type: 'image/png' });
@@ -79,6 +101,6 @@
     }
   }
 
-  VL.avatarMiniatura = { figuraValida, recorte, enquadrar, criar, LARGURA, ALTURA };
+  VL.avatarMiniatura = { figuraValida, recorte, enquadrar, planoNitido, desenharNitido, criar, LARGURA, ALTURA };
   if (typeof module !== 'undefined' && module.exports) module.exports = VL.avatarMiniatura;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

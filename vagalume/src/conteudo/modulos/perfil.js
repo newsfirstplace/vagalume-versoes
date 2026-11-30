@@ -246,7 +246,7 @@
         if (remontar) enviar({ tipo: 'atualizar' });
       });
       observador.observe(document.documentElement, { childList: true, subtree: true });
-      ctx.escutar(window, 'resize', () => { for (const j of janelas.values()) posicionar(j); });
+      ctx.escutar(window, 'resize', () => { for (const j of janelas.values()) { posicionar(j); atualizar(j); } });
       ctx.aoParar(() => {
         ativo = false; observador.disconnect(); enviar({ tipo: 'ligar', ligado: false });
         document.documentElement.removeAttribute('data-vl-perfil-ligado');

@@ -40,9 +40,16 @@
     function foto(p,alt,cabeca=false,formato=''){
       const src=formato==='retrato'?(imagemValida(p.retrato)||avatar(p,cabeca)):avatar(p,cabeca);
       if(!src)return el('span',{texto:'Sem visual'});
-      const chave=formato+src;
-      const img=el('img',{src:recortes.get(chave)||src,alt,referrerpolicy:'no-referrer'});
-      if(recortes.has(chave))img.dataset.recortado='1';
+      const dpr=window.devicePixelRatio||1,limiteRetrato=innerWidth<=680?86:114;
+      const chave=formato+dpr+':'+limiteRetrato+src;
+      const pronta=recortes.get(chave);
+      const img=el('img',{src:pronta?.url||src,alt,referrerpolicy:'no-referrer'});
+      function aplicar(nitido){
+        img.style.width=nitido.largura+'px';img.style.height=nitido.altura+'px';
+        img.style.transform='none';img.style.filter='none';img.style.imageRendering='pixelated';
+        img.dataset.recortado='1';img.dataset.nitido=String(dpr);
+      }
+      if(pronta)aplicar(pronta);
       if(formato&&!recortes.has(chave)&&/^data:image\//.test(src))img.onload=()=>{
         if(img.dataset.recortado||!VL.avatarMiniatura||img.naturalWidth>1024||img.naturalHeight>1024)return;
         try{
@@ -50,12 +57,16 @@
           const c=fonte.getContext('2d',{willReadFrequently:true});c.drawImage(img,0,0);
           const caixa=VL.avatarMiniatura.recorte(c.getImageData(0,0,fonte.width,fonte.height).data,fonte.width,fonte.height);
           if(!caixa)return;
-          const altura=formato==='retrato'?Math.min(caixa.altura,Math.max(caixa.largura,Math.round(caixa.altura*.55))):caixa.altura;
-          const saida=document.createElement('canvas');saida.width=caixa.largura;saida.height=altura;
-          saida.getContext('2d').drawImage(fonte,caixa.x,caixa.y,caixa.largura,altura,0,0,caixa.largura,altura);
-          const url=saida.toDataURL('image/png');
+          const altura=['retrato','amigo'].includes(formato)?Math.min(caixa.altura,Math.max(caixa.largura,Math.round(caixa.altura*.55))):caixa.altura;
+          let corte={...caixa,altura},maxX=94,maxY=132;
+          if(formato==='retrato'){
+            const lado=Math.min(caixa.largura,altura);corte={x:caixa.x+Math.floor((caixa.largura-lado)/2),y:caixa.y,largura:lado,altura:lado};maxX=limiteRetrato;maxY=limiteRetrato;
+          }else if(formato==='amigo'){maxX=66;maxY=72;}
+          const nitido=VL.avatarMiniatura.desenharNitido(fonte,corte,maxX,maxY,dpr,()=>document.createElement('canvas'));
+          if(!nitido)return;
+          const url=nitido.canvas.toDataURL('image/png'),registro={url,largura:nitido.largura,altura:nitido.altura};
           if(recortes.size>=128)recortes.delete(recortes.keys().next().value);
-          recortes.set(chave,url);img.dataset.recortado='1';img.src=url;
+          recortes.set(chave,registro);aplicar(registro);img.src=url;
         }catch{ /* A imagem do cliente continua visível quando não pode ser recortada. */ }
       };
       return img;
@@ -65,7 +76,7 @@
       const reserva=el('span',{class:'friend-avatar-reserva',texto:(a.nome||'?').slice(0,1).toUpperCase()});
       moldura.append(reserva);
       if(imagemValida(a.avatar)){
-        const img=foto(a,'',false,'retrato');
+        const img=foto(a,'',false,'amigo');
         img.addEventListener('load',()=>reserva.hidden=true);
         img.addEventListener('error',()=>{img.remove();reserva.hidden=false;});
         moldura.append(img);
@@ -121,7 +132,7 @@
         contador.textContent=total+' de '+itens.length;vazio.hidden=total>0;
       }
       campo.addEventListener('input',()=>{if(amigos)buscaAmigos=campo.value;else buscaQuartos=campo.value;filtrar();});
-      filtrar();return el('div',{class:'profile-list'},[el('div',{class:'list-toolbar'},[campo,contador]),grade,vazio]);
+      filtrar();return el('div',{class:'profile-list'},[el('div',{class:'list-toolbar'},[campo,contador]),el('div',{class:'list-body'},[grade,vazio])]);
     }
     function renderGrupos(){
       if(!dado.grupos.length)return el('p',{class:'empty',texto:'Este perfil não tem grupos.'});
@@ -154,7 +165,7 @@
       if(dado.amigosOcultos)return el('p',{class:'empty',texto:'Esta pessoa mantém a lista de amigos privada.'});
       const proprios=op.meu(dado)?op.amigos():null;
       const lista=dado.listaAmigos||proprios||dado.relacoes.filter(r=>r.id>0&&r.nome).map(r=>({id:r.id,nome:r.nome,visual:r.visual}));
-      const conteudo=el('div');
+      const conteudo=el('div',{class:'friends-content'});
       if(!dado.abasNativas&&!proprios)conteudo.append(el('p',{class:'friends-note',texto:'Amigos exibidos nos relacionamentos deste perfil.'}));
       if(dado.abasNativas&&!dado.listaAmigos&&!proprios)return el('p',{class:'empty',texto:'Carregando amigos do perfil…'});
       if(!lista.length){conteudo.append(el('p',{class:'empty',texto:'Nenhum amigo disponível para exibir.'}));return conteudo;}
@@ -184,7 +195,7 @@
     function desenhar(){
       if(!dado)return;
       const corpoAnterior=sombra.querySelector('.profile');const scroll=corpoAnterior?.scrollTop||0;
-      const painelAnterior=sombra.querySelector('.panels'),rolagemPainel=painelAnterior?.scrollTop||0;
+      const painelAnterior=sombra.querySelector('.panels'),rolagemPainel=(painelAnterior?.querySelector('.list-body')||painelAnterior)?.scrollTop||0;
       const foco=sombra.activeElement?.getAttribute('data-foco');
       const perfil=el('main',{class:'profile','aria-label':'Perfil de '+dado.nome});
       const titulo=el('header',{class:'titlebar'},[el('h1',{texto:'Perfil Habblet'}),botao('×',fechar,'close')]);
@@ -262,7 +273,7 @@
       perfil.append(titulo,bannerEl,resumo,abas,painel);
       const estilo=sombra.firstElementChild;
       sombra.replaceChildren(estilo,perfil);perfil.scrollTop=scroll;
-      if(painelAnterior?.id===painel.id)painel.scrollTop=rolagemPainel;
+      if(painelAnterior?.id===painel.id)(painel.querySelector('.list-body')||painel).scrollTop=rolagemPainel;
       if(foco)for(const e of sombra.querySelectorAll('[data-foco]'))if(e.getAttribute('data-foco')===foco)e.focus({preventScroll:true});
     }
     sombra.addEventListener('keydown',ev=>{if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();fechar();}});
