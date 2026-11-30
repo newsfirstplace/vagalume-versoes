@@ -69,10 +69,8 @@
   const EXPRESSOES = Object.freeze({ acenar: 1, beijo: 2, rir: 3 });
   const EXPRESSAO_INATIVO = 5; // "Inativo" no menu do avatar; número não conferido ao vivo
   const MAX_DANCA = 4;   // danças do menu do jogo (1 a 4)
-  // Números das danças próprias da HIBISCO (só para não usar os mesmos). O servidor repassa o número,
-  // mas o Habblet só tem dance.1 a dance.4 no EffectMap: a HIBISCO escreve a animação e a registra no
-  // motor de avatar. Sem isso, nada anima (conferido ao vivo em 2026-11-19).
-  const DANCAS_EXTRAS = { 5: 'Palmas', 6: 'Passinho do Jamal', 7: '1D', 8: 'John Cena', 9: 'Olha a onda', 11: 'Ombrinho' };
+  // As coreografias e os IDs extras ficam em core/dancas.js.
+  const DANCAS_EXTRAS = {};
   const MAX_PLACA = 17;  // 0 a 10 conferidos no menu; 11 a 17 são os ícones, ordem não conferida
 
   const ENTRADA = Object.freeze({

@@ -995,97 +995,78 @@
           executar() { mandar(SAIDA.EXPRESSAO, [['i', tipo]]); },
         });
       }
-      // Danças: as 4 do menu do jogo e as extras (codigos.DANCAS_EXTRAS), por número ou pelo nome.
-      // Só entram as danças com animação registrada no motor do jogo (VL.dancasProprias); o Habblet
-      // só tem as 4 do menu, e mandar outro número não anima nada (visto ao vivo em 2026-11-19).
-      const EXTRAS = (VL.dancasProprias && VL.dancasProprias.lista && VL.dancasProprias.lista()) || {};
-      const simples = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      // Danças do jogo e coreografias próprias, registradas antes de liberar cada opção.
+      const dancas=VL.dancasProprias;
+      const EXTRAS=dancas?.lista()||{};
+      let dancasProntas=new Set();
+      const simples=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
       function dancaPedida(texto) {
-        if (texto == null || texto === '') return 1;
-        const n = Number(String(texto).trim());
-        if (Number.isInteger(n)) return (n >= 0 && n <= codigos.MAX_DANCA) || EXTRAS[n] ? n : null;
-        const alvo = simples(texto);
-        if (!alvo) return null;
-        const nomes = Object.assign({ 1: 'Hap-Hop', 2: 'Pogo Mogo', 3: 'Duck Funk', 4: 'Rollie', 0: 'parar' }, EXTRAS);
-        const achado = Object.keys(nomes).find((k) => simples(nomes[k]) === alvo) || Object.keys(nomes).find((k) => simples(nomes[k]).startsWith(alvo));
-        return achado == null ? null : Number(achado);
+        if(texto==null||texto==='')return 1;
+        const n=Number(String(texto).trim());
+        if(Number.isInteger(n))return n>=0&&n<=codigos.MAX_DANCA?n:dancas?.canonico(n)??null;
+        const alvo=simples(texto);if(!alvo)return null;
+        const nomes={0:'parar',1:'Hap-Hop',2:'Pogo Mogo',3:'Duck Funk',4:'Rollie',...EXTRAS};
+        const achado=Object.keys(nomes).find(k=>simples(nomes[k])===alvo)||Object.keys(nomes).find(k=>simples(nomes[k]).startsWith(alvo));
+        return achado==null?null:Number(achado);
       }
-      const listaExtras = Object.keys(EXTRAS).map((k) => k + ' ' + EXTRAS[k]).join(', ');
-      ctx.comando({
-        nome: 'dancar',
-        apelidos: ['dançar'],
-        uso: 'dancar [número ou nome]',
-        descricao: 'Dança: 1 a ' + codigos.MAX_DANCA + ' são as do menu do jogo' + (listaExtras ? '; também ' + listaExtras : '') + '. 0 para de dançar.',
-        executar(pedido) {
-          const n = dancaPedida(pedido.args.join(' '));
-          if (n == null) camada.aviso('Dança desconhecida. Use 0 a ' + codigos.MAX_DANCA + (listaExtras ? ' ou uma destas: ' + listaExtras : ' (Hap-Hop, Pogo Mogo, Duck Funk, Rollie)') + '.', { tipo: 'erro', duracaoMs: 8000 });
-          else mandar(SAIDA.DANCAR, [['i', n]]);
-        },
+      function executarDanca(n) {
+        if(n>codigos.MAX_DANCA&&(!dancasProntas.has(n)||ctx.secao().dancasExtras===false)){
+          camada.aviso('As danças extras ainda não carregaram. Atualize a extensão e recarregue o hotel.',{tipo:'erro'});return;
+        }
+        mandar(SAIDA.DANCAR,[['i',n]]);
+      }
+      ctx.comando({nome:'dancar',apelidos:['dançar'],uso:'dancar [número ou nome]',
+        descricao:'Escolha a dança pelo nome ou número. Use 0 para parar. Extras: '+Object.values(EXTRAS).join(', ')+'.',
+        executar(pedido){const n=dancaPedida(pedido.args.join(' '));if(n==null)camada.aviso('Dança desconhecida. Escolha no menu Dançar ou use /dancar com o nome.',{tipo:'erro'});else executarDanca(n);},
       });
-
-      // Danças extras no menu "Dançar" do avatar, logo depois de Rollie, com as mesmas classes dos itens
-      // do jogo. O React redesenha o menu: um observador põe os itens de novo e tira os que sobraram
-      // em outra parte do menu.
       function cuidarDoMenuDancas() {
-        if (typeof document.querySelectorAll !== 'function') return;
-        const ligada = ctx.secao().dancasExtras !== false;
-        for (const velho of document.querySelectorAll('.nitro-context-menu .vl-danca')) {
-          const pai = velho.parentElement;
-          const temRollie = ligada && pai && [...pai.children].some((c) => !c.classList.contains('vl-danca') && c.textContent.trim() === 'Rollie');
-          if (!temRollie) velho.remove();
+        if(typeof document.querySelectorAll!=='function')return;
+        const ligada=ctx.secao().dancasExtras!==false;
+        for(const grupo of document.querySelectorAll('.vl-dancas-lista')){
+          const menu=grupo.parentElement;
+          if(!ligada||!menu||![...menu.children].some(e=>!e.classList.contains('vl-dancas-lista')&&e.textContent.trim()==='Rollie')||grupo.dataset.prontas!==[...dancasProntas].join(','))grupo.remove();
         }
-        if (!ligada) return;
-        for (const item of document.querySelectorAll('.nitro-context-menu .list-item')) {
-          if (item.classList.contains('vl-danca') || item.textContent.trim() !== 'Rollie') continue;
-          if (item.nextElementSibling && item.nextElementSibling.classList.contains('vl-danca')) continue;
-          let depois = item;
-          for (const k of Object.keys(EXTRAS)) {
-            const novo = document.createElement('div');
-            novo.className = 'd-flex w-100 align-items-center justify-content-center menu-item list-item vl-danca';
-            novo.textContent = EXTRAS[k];
-            novo.title = 'Dança ' + k;
-            novo.dataset.vlDanca = k;
-            depois.after(novo);
-            depois = novo;
+        if(!ligada||!dancasProntas.size)return;
+        for(const item of document.querySelectorAll('.nitro-context-menu .list-item')){
+          if(item.classList.contains('vl-danca')||item.textContent.trim()!=='Rollie'||item.parentElement.querySelector('.vl-dancas-lista'))continue;
+          const grupo=document.createElement('div');grupo.className='vl-dancas-lista';grupo.setAttribute('role','group');grupo.setAttribute('aria-label','Danças do Vagalume');grupo.dataset.prontas=[...dancasProntas].join(',');
+          for(const [id,nome]of Object.entries(EXTRAS)){
+            if(!dancasProntas.has(Number(id)))continue;
+            const novo=document.createElement('button');novo.type='button';novo.className='d-flex w-100 align-items-center justify-content-center menu-item list-item vl-danca';
+            novo.textContent=nome;novo.title='Dança '+id;novo.dataset.vlDanca=id;grupo.append(novo);
           }
+          item.after(grupo);
         }
       }
-      const tirarEstiloDancas = camada.estiloPagina('conexao-dancas',
-        '.nitro-context-menu .vl-danca::before { content: ""; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: #d6f24a; box-shadow: 0 0 4px rgba(214, 242, 74, .8); flex: none; }');
-      let dancasPendente = false;
-      const observarDancas = typeof MutationObserver === 'function' ? new MutationObserver(function () {
-        if (dancasPendente) return;
-        dancasPendente = true;
-        Promise.resolve().then(function () { dancasPendente = false; cuidarDoMenuDancas(); });
-      }) : null;
-      if (observarDancas && document.body) observarDancas.observe(document.body, { childList: true, subtree: true });
-      // O clique saía no item, mas não fazia nada (2026-11-19, print do usuário): o menu do jogo é
-      // redesenhado entre apertar e soltar o botão e o "click" se perde. A dança sai já no apertar,
-      // escutado na captura do documento (vale mesmo que o item seja trocado), e o jogo não vê o
-      // apertar (não fecha o menu nem anda).
-      function aoApertarDanca(ev) {
-        const alvo = ev.target && ev.target.closest ? ev.target.closest('.vl-danca') : null;
-        if (!alvo || ev.button !== 0) return;
-        ev.preventDefault();
-        ev.stopPropagation();
-        const n = Number(alvo.dataset.vlDanca);
-        if (Number.isInteger(n)) mandar(SAIDA.DANCAR, [['i', n]]);
+      function aoEstadoDancas(ev){
+        let m;try{m=JSON.parse(String(ev.detail||''));}catch{return;}
+        if(!Array.isArray(m.ids))return;
+        dancasProntas=new Set(m.ids.filter(id=>Number.isInteger(id)&&Object.hasOwn(EXTRAS,id)));
+        cuidarDoMenuDancas();
       }
-      function engolir(ev) {
-        if (ev.target && ev.target.closest && ev.target.closest('.vl-danca')) { ev.preventDefault(); ev.stopPropagation(); }
+      document.addEventListener('vl:dancas:estado',aoEstadoDancas);
+      document.dispatchEvent(new CustomEvent('vl:dancas:controle',{detail:JSON.stringify({ligado:ctx.secao().dancasExtras!==false})}));
+      ctx.aoConfig(secao=>{if(secao==='conexao')document.dispatchEvent(new CustomEvent('vl:dancas:controle',{detail:JSON.stringify({ligado:ctx.secao().dancasExtras!==false})}));});
+      const tirarEstiloDancas=camada.estiloPagina('conexao-dancas',
+        '.nitro-context-menu .vl-dancas-lista{display:block;max-height:min(260px,38vh);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;border-top:1px solid currentColor;margin-top:3px;padding-top:3px}.nitro-context-menu .vl-danca{font:inherit;color:inherit;background:transparent;border:0;cursor:pointer;flex-shrink:0;min-height:24px}.nitro-context-menu .vl-danca:focus-visible{outline:1px solid currentColor;outline-offset:-2px}');
+      let dancasPendente=false;
+      const observarDancas=typeof MutationObserver==='function'?new MutationObserver(()=>{
+        if(dancasPendente)return;dancasPendente=true;Promise.resolve().then(()=>{dancasPendente=false;cuidarDoMenuDancas();});
+      }):null;
+      if(observarDancas&&document.body)observarDancas.observe(document.body,{childList:true,subtree:true});
+      function acionarDanca(ev){
+        const alvo=ev.target?.closest?.('.vl-danca');if(!alvo)return;
+        if(ev.type==='pointerdown'&&ev.button!==0)return;
+        if((ev.type==='keydown'||ev.type==='keyup')&&!['Enter',' '].includes(ev.key))return;
+        ev.preventDefault();ev.stopPropagation();
+        if(ev.type==='pointerdown'||ev.type==='keydown'&&!ev.repeat||ev.type==='click'&&ev.detail===0){const n=Number(alvo.dataset.vlDanca);if(Object.hasOwn(EXTRAS,n))executarDanca(n);}
       }
-      if (typeof document.addEventListener === 'function') {
-        document.addEventListener('pointerdown', aoApertarDanca, true);
-        for (const tipo of ['mousedown', 'mouseup', 'pointerup', 'click']) document.addEventListener(tipo, engolir, true);
-      }
-      ctx.aoParar(function () {
-        if (typeof document.removeEventListener === 'function') {
-          document.removeEventListener('pointerdown', aoApertarDanca, true);
-          for (const tipo of ['mousedown', 'mouseup', 'pointerup', 'click']) document.removeEventListener(tipo, engolir, true);
-        }
-        if (observarDancas) observarDancas.disconnect();
-        if (typeof document.querySelectorAll === 'function') document.querySelectorAll('.vl-danca').forEach((n) => n.remove());
-        if (typeof tirarEstiloDancas === 'function') tirarEstiloDancas();
+      for(const tipo of ['pointerdown','mousedown','mouseup','pointerup','click','keydown','keyup'])document.addEventListener(tipo,acionarDanca,true);
+      ctx.aoParar(()=>{
+        document.dispatchEvent(new CustomEvent('vl:dancas:controle',{detail:JSON.stringify({ligado:false})}));
+        document.removeEventListener('vl:dancas:estado',aoEstadoDancas);
+        for(const tipo of ['pointerdown','mousedown','mouseup','pointerup','click','keydown','keyup'])document.removeEventListener(tipo,acionarDanca,true);
+        observarDancas?.disconnect();for(const e of document.querySelectorAll('.vl-dancas-lista'))e.remove();tirarEstiloDancas?.();
       });
       ctx.comando({
         nome: 'placa',

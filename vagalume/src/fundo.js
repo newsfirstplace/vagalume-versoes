@@ -12,7 +12,7 @@ const REGRAS = ['anuncios', 'medicao']; // ids dos conjuntos declarados no manif
 // O mundo MAIN é necessário para alcançar o requestAnimationFrame e o WebSocket do jogo.
 const SCRIPTS_PAGINA = [
   { id: 'vl-limite-fps', modulo: 'fps', js: ['src/principal/limite-fps.js'] },
-  { id: 'vl-conexao', modulo: 'conexao', js: ['src/core/protocolo.js', 'src/principal/conexao.js', 'src/principal/ids-quartos.js', 'src/principal/avatar.js'] },
+  { id: 'vl-conexao', modulo: 'conexao', js: ['src/core/protocolo.js', 'src/principal/conexao.js', 'src/principal/ids-quartos.js', 'src/principal/avatar.js', 'src/core/dancas.js', 'src/principal/dancas.js'] },
 ];
 const PAGINAS_HOTEL = ['*://*.habblet.city/hotel*'];
 const TITULO_PADRAO = (chrome.runtime.getManifest().action || {}).default_title || 'Vagalume';
