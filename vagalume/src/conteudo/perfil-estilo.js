@@ -196,6 +196,17 @@ dialog textarea{resize:vertical;min-height:72px}
     .portrait-wrap{position:relative;flex:none;width:120px}
     .avatar-edit{position:absolute;right:0;bottom:-8px;width:30px;height:30px}
     .avatar-edit .native{transform:scale(.8)}
+    .friend-card{min-height:104px;text-align:left;gap:12px;padding:12px;transition:border-color .12s,background-color .12s}
+    .friend-card:hover{border-color:var(--lume);background-color:var(--fundo)}
+    .friend-avatar{position:relative;display:grid;place-items:center;flex:none;width:76px;height:80px;overflow:hidden;border-radius:8px;background:var(--fundo)}
+    .friend-avatar img{grid-area:1/1;width:66px;height:72px;object-fit:contain;image-rendering:pixelated}
+    .friend-avatar-reserva{grid-area:1/1;color:var(--suave);font-size:26px;font-weight:700}
+    .friend-avatar-reserva[hidden]{display:none}
+    .friend-info{display:block;min-width:0}
+    .friend-info strong{font-size:14px;line-height:1.3;overflow-wrap:anywhere}
+    .friend-info small{display:block;margin-top:5px}
+    @media(max-width:680px){.friend-card{gap:10px;padding:10px}.friend-avatar{width:66px}}
+    @media(max-width:430px){.friends-grid{grid-template-columns:1fr}.friend-card{min-height:100px}}
     @media(max-width:680px){.portrait-wrap{width:92px}}
     @media(max-width:680px){.group-layout{grid-template-columns:64px minmax(0,1fr);gap:10px}.group-rail{width:64px}.group-choice{flex-basis:50px;min-height:50px;width:50px;height:50px;padding:4px}}
     @media(max-width:430px){.group-layout{grid-template-columns:1fr}.group-rail{width:100%;max-height:none;flex-direction:row;overflow:auto;justify-content:flex-start;padding:2px}.group-choice{flex:0 0 50px}}

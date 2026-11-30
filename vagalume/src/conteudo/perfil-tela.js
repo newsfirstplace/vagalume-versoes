@@ -22,11 +22,13 @@
     const fechar=()=>op.acao('fechar');
     function botao(rotulo,fn,classe='button'){return el('button',{type:'button',class:classe,texto:rotulo,onclick:fn});}
     const recortes=new Map();
+    const cabecas=new Map();
     function foto(p,alt,cabeca=false,formato=''){
       const src=formato==='retrato'?(imagemValida(p.retrato)||avatar(p,cabeca)):avatar(p,cabeca);
       if(!src)return el('span',{texto:'Sem visual'});
       const chave=formato+src;
       const img=el('img',{src:recortes.get(chave)||src,alt,referrerpolicy:'no-referrer'});
+      if(recortes.has(chave))img.dataset.recortado='1';
       if(formato&&!recortes.has(chave)&&/^data:image\//.test(src))img.onload=()=>{
         if(img.dataset.recortado||!VL.avatarMiniatura||img.naturalWidth>1024||img.naturalHeight>1024)return;
         try{
@@ -38,11 +40,38 @@
           const saida=document.createElement('canvas');saida.width=caixa.largura;saida.height=altura;
           saida.getContext('2d').drawImage(fonte,caixa.x,caixa.y,caixa.largura,altura,0,0,caixa.largura,altura);
           const url=saida.toDataURL('image/png');
-          if(recortes.size>=20)recortes.delete(recortes.keys().next().value);
+          if(recortes.size>=128)recortes.delete(recortes.keys().next().value);
           recortes.set(chave,url);img.dataset.recortado='1';img.src=url;
         }catch{ /* A imagem do cliente continua visível quando não pode ser recortada. */ }
       };
       return img;
+    }
+    function fotoAmigo(a){
+      const moldura=el('span',{class:'friend-avatar','aria-hidden':'true'});
+      const reserva=el('span',{class:'friend-avatar-reserva',texto:(a.nome||'?').slice(0,1).toUpperCase()});
+      moldura.append(reserva);
+      if(imagemValida(a.avatar)){
+        const img=foto(a,'',false,'retrato');
+        img.addEventListener('load',()=>reserva.hidden=true);
+        img.addEventListener('error',()=>{img.remove();reserva.hidden=false;});
+        moldura.append(img);
+      }else if(figura(a.visual)&&typeof chrome!=='undefined'&&chrome.runtime?.sendMessage){
+        let pedido=cabecas.get(a.visual);
+        if(!pedido){
+          pedido=Promise.resolve().then(()=>chrome.runtime.sendMessage({tipo:'avatar:miniatura',figura:a.visual})).catch(()=>null);
+          if(cabecas.size>=128)cabecas.delete(cabecas.keys().next().value);
+          cabecas.set(a.visual,pedido);
+        }
+        pedido.then(r=>{
+          const src=r?.ok&&imagemValida(r.url);
+          if(!moldura.isConnected||!src)return;
+          const img=el('img',{src,alt:'',class:'friend-avatar-normalizado'});
+          img.addEventListener('load',()=>reserva.hidden=true);
+          img.addEventListener('error',()=>{img.remove();reserva.hidden=false;});
+          moldura.append(img);
+        });
+      }
+      return moldura;
     }
     function emblema(url,classe=''){
       const src=imagemValida(url);
@@ -93,8 +122,8 @@
       if(!dado.abasNativas&&!proprios)conteudo.append(el('p',{class:'friends-note',texto:'Amigos exibidos nos relacionamentos deste perfil.'}));
       if(dado.abasNativas&&!dado.listaAmigos&&!proprios)return el('p',{class:'empty',texto:'Carregando amigos do perfil…'});
       if(!lista.length){conteudo.append(el('p',{class:'empty',texto:'Nenhum amigo disponível para exibir.'}));return conteudo;}
-      conteudo.append(el('div',{class:'friends-grid'},lista.map(a=>el('article',{class:'friend-card'},[
-        foto(a,'',true),el('div',{},[botao(a.nome,()=>op.perfil(a.id),'button'),el('small',{texto:a.online===true?'Online':a.online===false?'Offline':''})]),
+      conteudo.append(el('div',{class:'friends-grid'},lista.map(a=>el('button',{type:'button',class:'friend-card','aria-label':'Ver perfil de '+a.nome,onclick(){op.perfil(a.id);}},[
+        fotoAmigo(a),el('span',{class:'friend-info'},[el('strong',{texto:a.nome}),el('small',{texto:a.online===true?'Online':a.online===false?'Offline':''})]),
       ]))));
       return conteudo;
     }
