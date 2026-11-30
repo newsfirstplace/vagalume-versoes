@@ -8,7 +8,7 @@
   const CSS = `
     html[data-vl-perfil-ligado] .user-profile:not([data-vl-perfil-ativo]):not([data-vl-perfil-fallback]) { visibility: hidden !important; }
     html body .user-profile[data-vl-perfil-ativo] {
-      width: min(var(--vl-perfil-largura, 820px), calc(100vw - 24px)) !important;
+      width: min(var(--vl-perfil-largura, 780px), calc(100vw - 24px)) !important;
       height: auto !important; max-height: calc(100vh - 24px) !important;
       min-width: 0 !important; min-height: 0 !important;
       background: transparent !important; border: 0 !important;
@@ -31,11 +31,13 @@
       try { disposicao = JSON.parse(localStorage.getItem('vl.perfil.disposicao') || '{}') || {}; } catch {}
       function salvarDisposicao() { try { localStorage.setItem('vl.perfil.disposicao', JSON.stringify(disposicao)); } catch {} }
       function posicionar(j) {
-        const largura = Math.max(540, Math.min(1060, Number(disposicao.largura) || 820));
+        const largura = Math.max(540, Math.min(1060, Number(disposicao.largura) || 780));
+        const altura = Math.max(140, Math.min(Math.max(440, Math.min(900, Number(disposicao.altura) || 680)), Math.floor(innerHeight * .86), innerHeight - 24));
         const x = Math.max(12, Math.min(innerWidth - Math.min(largura, innerWidth - 24) - 12, Number.isFinite(disposicao.x) ? disposicao.x : (innerWidth - Math.min(largura, innerWidth - 24)) / 2));
-        const y = Math.max(12, Math.min(innerHeight - 120, Number(disposicao.y) || 12));
+        const y = Math.max(12, Math.min(innerHeight - altura - 12, Number.isFinite(disposicao.y) ? disposicao.y : 24));
         j.nativo.style.setProperty('--vl-perfil-largura', largura + 'px');
-        j.host.style.setProperty('--perfil-altura', Math.max(120, innerHeight - y - 12) + 'px');
+        j.host.style.setProperty('--perfil-altura', altura + 'px');
+        j.host.toggleAttribute('data-perfil-cabecalho-fixo', altura >= 600 && Math.min(largura, innerWidth - 24) >= 540);
         Object.assign(j.janela.style, { position: 'fixed', transform: 'none', left: x + 'px', top: y + 'px' });
       }
       let sequencia = 0, ativo = true, pediuMeusDados = false;
@@ -87,12 +89,13 @@
       }
       function acao(j, nome, grupo) {
         if (!vivo(j) || !ACOES.has(nome)) return;
+        if([...pedidos.values()].some(p=>p.j===j&&p.nome===nome))return;
         const pedido = 'perfil-acao-' + (++sequencia);
         const relogio = setTimeout(() => {
           pedidos.delete(pedido);
           if (vivo(j)) camada.aviso('O perfil mudou. Feche e abra novamente para tentar esta ação.');
         }, 3000);
-        pedidos.set(pedido, { j, relogio });
+        pedidos.set(pedido, { j, relogio, nome });
         enviar({ tipo: 'acao', chave: j.chave, id: j.dado.id, acao: nome, grupo, pedido });
       }
       function abrirPerfil(id) {
@@ -105,8 +108,7 @@
         alca.setPointerCapture(ev.pointerId);
         function mover(e) {
           j.janela.style.left = Math.max(0, Math.min(innerWidth - inicio.width, inicio.left + e.clientX - x)) + 'px';
-          j.janela.style.top = Math.max(0, Math.min(innerHeight - 40, inicio.top + e.clientY - y)) + 'px';
-          j.host.style.setProperty('--perfil-altura', Math.max(120, innerHeight - parseFloat(j.janela.style.top) - 12) + 'px');
+          j.janela.style.top = Math.max(12, Math.min(innerHeight - inicio.height - 12, inicio.top + e.clientY - y)) + 'px';
         }
         function soltar() {
           disposicao = { ...disposicao, x: parseFloat(j.janela.style.left), y: parseFloat(j.janela.style.top) };
@@ -173,9 +175,14 @@
         j.tela = VL.perfilTela.montar(host, { meu, acao: (a, g) => acao(j, a, g),
           amigos: () => VL.amigos?.lista?.() || null, perfil: abrirPerfil,
           banner: f => banner(j, f), missao: () => missao(j), configurar: () => configurar(j),
-          largura: () => Number(disposicao.largura) || 820,
+          largura: () => Number(disposicao.largura) || 780,
+          altura: () => Number(disposicao.altura) || 680,
           redimensionar: largura => {
             disposicao = { ...disposicao, largura: Math.max(540, Math.min(1060, largura)) };
+            posicionar(j); salvarDisposicao();
+          },
+          redimensionarAltura: altura => {
+            disposicao = { ...disposicao, altura: Math.max(440, Math.min(900, altura)) };
             posicionar(j); salvarDisposicao();
           },
           arrastar: (e, alca) => arrastar(j, e, alca) });

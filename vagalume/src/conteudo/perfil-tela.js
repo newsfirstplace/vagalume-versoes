@@ -15,10 +15,24 @@
   }
   const icone=nome=>el('i',{class:'native '+nome,'aria-hidden':'true'});
   const texto=v=>document.createTextNode(String(v));
+  function linksMissao(valor){
+    const s=String(valor||''),lista=[];
+    const padrao=/(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:\/[^\s<>"']*)?/gi;
+    for(const m of s.matchAll(padrao)){
+      if(m.index>0&&/[\w:@/]/.test(s[m.index-1]))continue;
+      const trecho=m[0].replace(/[),.;!?]+$/,'');
+      try{
+        const u=new URL(/^https?:\/\//i.test(trecho)?trecho:'https://'+trecho);
+        if(!['https:','http:'].includes(u.protocol)||u.username||u.password)continue;
+        lista.push({inicio:m.index,fim:m.index+trecho.length,url:u.href});
+      }catch{}
+    }
+    return lista;
+  }
   function montar(host,op){
     const sombra=host.attachShadow({mode:'closed'});sombra.append(el('style',{texto:VL.perfilEstilo}));
     for(const tipo of ['keydown','keyup','keypress','input','change'])host.addEventListener(tipo,ev=>ev.stopPropagation());
-    let dado=null,prefs={},banner='',aba='groups',selecionado=null,tamanhoAberto=false;
+    let dado=null,prefs={},banner='',aba='groups',selecionado=null,tamanhoAberto=false,buscaAmigos='',buscaQuartos='';
     const fechar=()=>op.acao('fechar');
     function botao(rotulo,fn,classe='button'){return el('button',{type:'button',class:classe,texto:rotulo,onclick:fn});}
     const recortes=new Map();
@@ -87,6 +101,28 @@
         el('strong',{class:valor==null?'missing':'',texto:valor==null?'Não informado':String(valor)}),el('span',{texto:rotulo}),
       ])]);
     }
+    function missao(valor){
+      const p=el('p',{class:'mission'}),s=String(valor||'');let inicio=0;
+      for(const l of linksMissao(s)){
+        p.append(texto(s.slice(inicio,l.inicio)),el('a',{href:l.url,target:'_blank',rel:'noopener noreferrer',texto:s.slice(l.inicio,l.fim),title:'Abrir em outra aba'}));
+        inicio=l.fim;
+      }
+      p.append(texto(s.slice(inicio)));return p;
+    }
+    function listaComBusca(grade,itens,tipo){
+      const amigos=tipo==='amigos',rotulo=amigos?'Buscar amigos':'Buscar quartos';
+      const campo=el('input',{type:'search',placeholder:rotulo+'…','aria-label':rotulo,value:amigos?buscaAmigos:buscaQuartos,'data-foco':'busca-'+tipo});
+      const contador=el('span',{class:'list-count',role:'status','aria-live':'polite'});
+      const vazio=el('p',{class:'empty',texto:amigos?'Nenhum amigo encontrado.':'Nenhum quarto encontrado.',hidden:true});
+      const normalizar=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+      function filtrar(){
+        const termo=normalizar(campo.value);let total=0;
+        [...grade.children].forEach((no,i)=>{const achou=normalizar(itens[i].nome+' '+(itens[i].descricao||'')).includes(termo);no.hidden=!achou;if(achou)total++;});
+        contador.textContent=total+' de '+itens.length;vazio.hidden=total>0;
+      }
+      campo.addEventListener('input',()=>{if(amigos)buscaAmigos=campo.value;else buscaQuartos=campo.value;filtrar();});
+      filtrar();return el('div',{class:'profile-list'},[el('div',{class:'list-toolbar'},[campo,contador]),grade,vazio]);
+    }
     function renderGrupos(){
       if(!dado.grupos.length)return el('p',{class:'empty',texto:'Este perfil não tem grupos.'});
       if(!dado.grupos.some(g=>g.id===selecionado))selecionado=dado.grupos.some(g=>g.id===dado.grupo?.id)?dado.grupo.id:dado.grupos[0].id;
@@ -122,20 +158,22 @@
       if(!dado.abasNativas&&!proprios)conteudo.append(el('p',{class:'friends-note',texto:'Amigos exibidos nos relacionamentos deste perfil.'}));
       if(dado.abasNativas&&!dado.listaAmigos&&!proprios)return el('p',{class:'empty',texto:'Carregando amigos do perfil…'});
       if(!lista.length){conteudo.append(el('p',{class:'empty',texto:'Nenhum amigo disponível para exibir.'}));return conteudo;}
-      conteudo.append(el('div',{class:'friends-grid'},lista.map(a=>el('button',{type:'button',class:'friend-card','aria-label':'Ver perfil de '+a.nome,onclick(){op.perfil(a.id);}},[
+      const grade=el('div',{class:'friends-grid'},lista.map(a=>el('button',{type:'button',class:'friend-card','aria-label':'Ver perfil de '+a.nome,onclick(){op.perfil(a.id);}},[
         fotoAmigo(a),el('span',{class:'friend-info'},[el('strong',{texto:a.nome}),el('small',{texto:a.online===true?'Online':a.online===false?'Offline':''})]),
-      ]))));
+      ])));
+      conteudo.append(listaComBusca(grade,lista,'amigos'));
       return conteudo;
     }
     function renderQuartos(){
       if(dado.abasNativas){
         if(!dado.listaQuartos)return el('p',{class:'empty',texto:'Carregando quartos do perfil…'});
         if(!dado.listaQuartos.length)return el('p',{class:'empty',texto:'Nenhum quarto disponível neste perfil.'});
-        return el('div',{class:'rooms'},dado.listaQuartos.map(q=>el('article',{class:'room-card'},[
-          el('div',{class:'room-tile'},[icone('house')]),
+        const grade=el('div',{class:'rooms'},dado.listaQuartos.map(q=>el('article',{class:'room-card'},[
+          el('div',{class:'room-tile'},[imagemValida(q.imagem)?el('img',{src:q.imagem,alt:'',loading:'lazy'}):icone('house')]),
           el('div',{class:'room-info'},[el('strong',{texto:q.nome}),el('small',{texto:q.descricao})]),
           botao('Visitar',()=>op.acao('abrir-quarto',q.id)),
         ])));
+        return listaComBusca(grade,dado.listaQuartos,'quartos');
       }
       return el('div',{class:'rooms'},[el('article',{class:'room-card'},[
         el('div',{class:'room-tile'},[icone('house')]),
@@ -152,9 +190,11 @@
       const titulo=el('header',{class:'titlebar'},[el('h1',{texto:'Perfil Habblet'}),botao('×',fechar,'close')]);
       titulo.querySelector('button').setAttribute('aria-label','Fechar perfil');
       const controle=el('div',{class:'size-controls',hidden:!tamanhoAberto});
-      const valor=el('output',{texto:String(op.largura?.()||820)+' px'});
-      const faixa=el('input',{type:'range',min:'540',max:'1060',step:'20',value:String(op.largura?.()||820),'aria-label':'Largura do perfil',oninput(ev){const n=Number(ev.target.value);op.redimensionar?.(n);valor.textContent=n+' px';}});
-      controle.append(el('label',{},['Tamanho do perfil ',valor,faixa]));
+      const valor=el('output',{texto:String(op.largura?.()||780)+' px'});
+      const faixa=el('input',{type:'range',min:'540',max:'1060',step:'20',value:String(op.largura?.()||780),'aria-label':'Largura do perfil',oninput(ev){const n=Number(ev.target.value);op.redimensionar?.(n);valor.textContent=n+' px';}});
+      const valorAltura=el('output',{texto:String(op.altura?.()||680)+' px'});
+      const faixaAltura=el('input',{type:'range',min:'440',max:'900',step:'20',value:String(op.altura?.()||680),'aria-label':'Altura do perfil',oninput(ev){const n=Number(ev.target.value);op.redimensionarAltura?.(n);valorAltura.textContent=n+' px';}});
+      controle.append(el('label',{},['Largura ',valor,faixa]),el('label',{},['Altura ',valorAltura,faixaAltura]));
       const regular=el('button',{type:'button',class:'icon-button size-toggle',texto:'↔','aria-label':'Ajustar tamanho do perfil','aria-expanded':String(tamanhoAberto),onclick(){tamanhoAberto=!tamanhoAberto;controle.hidden=!tamanhoAberto;regular.setAttribute('aria-expanded',String(tamanhoAberto));if(tamanhoAberto)faixa.focus();}});
       titulo.append(regular,controle);
       titulo.addEventListener('pointerdown',ev=>{
@@ -188,7 +228,7 @@
       const identidade=el('section',{class:'identity'},[
         el('div',{class:'portrait-wrap'},[el('div',{class:'portrait'},[foto(dado,'Avatar de '+dado.nome,false,'retrato')]),
           ...(op.meu(dado)&&dado.editarAvatar?[el('button',{type:'button',class:'icon-button avatar-edit','aria-label':'Editar imagem do perfil',onclick(){op.acao('editar-avatar');}},[icone('pencil')])]:[])]),
-        el('div',{class:'identity-text'},[el('h2',{texto:dado.nome}),presenca,el('p',{class:'mission',texto:dado.missao})]),ferramentas,
+        el('div',{class:'identity-text'},[el('h2',{texto:dado.nome}),presenca,missao(dado.missao)]),ferramentas,
       ]);
       const relacoes=el('div',{class:'relationships'},dado.relacoes.map((r,i)=>el('div',{class:'relation'},[
         icone(['heart','smile','skull'][i]),r.total>0?el('button',{type:'button',onclick(){if(r.id)op.perfil(r.id);},texto:r.nome+(r.total>1?' e mais '+(r.total-1):'')}):el('span',{texto:'Sem amigos nessa categoria'}),
@@ -199,14 +239,18 @@
       ]);
       const resumo=el('div',{class:'summary'},[identidade,overview]);
       if(dado.emblemas?.length)resumo.append(el('div',{class:'profile-badges','aria-label':'Emblemas'},dado.emblemas.map(e=>el('img',{src:imagemValida(e.imagem),alt:e.nome,title:e.nome}))));
+      const acoesPerfil=el('div',{class:'profile-actions'});
       if(!op.meu(dado)&&!dado.meuAmigo){
         const adicionar=botao(dado.pedidoEnviado?'Pedido enviado':'Adicionar amigo',()=>op.acao('adicionar-amigo'),'button');
-        adicionar.disabled=dado.pedidoEnviado;resumo.append(adicionar);
+        adicionar.disabled=dado.pedidoEnviado||!dado.podeAdicionar;
+        if(!dado.podeAdicionar&&!dado.pedidoEnviado)adicionar.title='Solicitação indisponível neste perfil no momento.';
+        acoesPerfil.append(adicionar);
       }
-      if(dado.mensagem||dado.removerAmigo)resumo.append(el('div',{class:'profile-actions'},[
+      if(dado.mensagem||dado.removerAmigo)acoesPerfil.append(...[
         ...(dado.mensagem?[botao('Enviar mensagem',()=>op.acao('mensagem-amigo'))]:[]),
         ...(dado.removerAmigo?[botao('Remover amigo',()=>op.acao('remover-amigo'))]:[]),
-      ]));
+      ]);
+      if(acoesPerfil.children.length)identidade.querySelector('.identity-text').append(acoesPerfil);
       const abas=el('nav',{class:'main-tabs',role:'tablist','aria-label':'Conteúdo do perfil'});
       const ids=['groups','friends','rooms'],titulos=['Grupos','Amigos'+(dado.amigos==null?'':' ('+dado.amigos+')'),'Quartos'];
       ids.forEach((id,i)=>abas.append(el('button',{type:'button',role:'tab','aria-selected':String(aba===id),'aria-controls':'vl-perfil-'+id,id:'vl-perfil-tab-'+id,'data-foco':'tab-'+id,tabindex:aba===id?'0':'-1',texto:titulos[i],
@@ -222,8 +266,8 @@
       if(foco)for(const e of sombra.querySelectorAll('[data-foco]'))if(e.getAttribute('data-foco')===foco)e.focus({preventScroll:true});
     }
     sombra.addEventListener('keydown',ev=>{if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();fechar();}});
-    return {atualizar(p,b,config){if(dado?.id!==p.id){aba='groups';selecionado=null;}dado=p;banner=b||'';prefs=config||{};desenhar();},focar(){sombra.querySelector('.close')?.focus();}};
+    return {atualizar(p,b,config){if(dado?.id!==p.id){aba='groups';selecionado=null;buscaAmigos='';buscaQuartos='';}dado=p;banner=b||'';prefs=config||{};desenhar();},focar(){sombra.querySelector('.close')?.focus();}};
   }
-  VL.perfilTela={montar,imagemValida,figura};
+  VL.perfilTela={montar,imagemValida,figura,linksMissao};
 })(globalThis);
 

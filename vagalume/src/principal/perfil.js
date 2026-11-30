@@ -3,14 +3,14 @@
   'use strict';
   if (window.__vlPerfil) return;
   Object.defineProperty(window, '__vlPerfil', {value:true});
-  let ligado=false, sequencia=0, relogio=0, observador=null;
+  let ligado=false, sequencia=0, relogio=0, observador=null,vigilancia=null;
   const janelas=new Map();
   const texto=(v,n=160)=>String(v??'').replace(/<[^>]*>/g,'').slice(0,n);
   const inteiro=v=>Number.isSafeInteger(v)&&v>=0?v:null;
   function imagem(no) {
     if (!no) return '';
     for (const e of [no,...no.querySelectorAll('.avatar-image,.badge-image,img')]) {
-      const valor=e.tagName==='IMG'?(e.currentSrc||e.src):getComputedStyle(e).backgroundImage;
+      const valor=e.tagName==='IMG'?(e.currentSrc||e.src):(e.style?.backgroundImage||getComputedStyle(e).backgroundImage);
       const m=/^url\(["']?(.*?)["']?\)$/.exec(valor||'');
       const url=m?m[1]:valor;
       if (/^data:image\/(?:png|webp);base64,/.test(url||'')&&url.length<6000000) return url;
@@ -40,6 +40,12 @@
     'mensagem-amigo':'.profile-actions .btn-primary', 'remover-amigo':'.profile-actions .btn-danger',
     'denunciar-perfil':'.nitro-card-header .icon-help',
   };
+  function controleAmizade(raiz,acao){
+    const area=raiz.querySelector('.profile-actions');
+    if(acao==='adicionar-amigo')return area?.querySelector('.btn-success,.btn-add-friend')||controle(area,'friends/request/')||controle(raiz.querySelector('.user-container'),'username');
+    if(acao==='mensagem-amigo')return area?.querySelector('.btn-primary,.btn-message')||null;
+    return null;
+  }
   function perfilValido(p){return p&&Number.isSafeInteger(p.id)&&p.id>0&&typeof p.username==='string'&&typeof p.figure==='string'&&Array.isArray(p.groups);}
   // O cliente atual mantém o perfil no estado do componente, sem passá-lo à aba Grupos.
   // Só lê candidatos com o formato público do perfil; não serializa hooks nem a árvore React.
@@ -84,6 +90,7 @@
     if(!perfil)perfil=perfilDoEstado(inicio);
     if(!perfilValido(perfil))return null;
     const cartoes=[...raiz.querySelectorAll('.user-groups-container .layout-grid-item,.groups-list .layout-grid-item')];
+    const cartoesAmigos=[...raiz.querySelectorAll('.friends-box .friend-avatar')],cartoesQuartos=[...raiz.querySelectorAll('.rooms-box')];
     const grupos=(perfil.groups||[]).slice(0,300).map((g,i)=>({
       id:inteiro(g.groupId),nome:texto(g.groupName,80),favorito:g.favourite===true,
       imagem:imagem(cartoes[i]),donoId:inteiro(g.ownerId),
@@ -108,7 +115,7 @@
       id:inteiro(perfil.id),nome:texto(perfil.username,64),visual:texto(perfil.figure,300),missao:texto(perfil.motto),
       criado:texto(perfil.registrationDate||perfil.registration,80).replaceAll('/','-'),conquistas:inteiro(perfil.achievementPoints),amigos:inteiro(perfil.friendsCount),
       online:perfil.isOnline===true,meuAmigo:perfil.isMyFriend===true,
-      pedidoEnviado:perfil.requestSent===true||(!perfil.isMyFriend&&!raiz.querySelector('.profile-actions .btn-success')&&!controle(raiz.querySelector('.user-container'),'username')),
+      pedidoEnviado:perfil.requestSent===true,podeAdicionar:disponivel(controleAmizade(raiz,'adicionar-amigo')),
       prestigio:inteiro(perfil.level??perfil.respectsReceived??perfil.respectPoints),
       avatar:imagem(raiz.querySelector('.avatar-container,.profile-info-container .avatar-image')),
       retrato:imagem(raiz.querySelector('.content-area .header')),
@@ -116,16 +123,18 @@
       bannerDoHotel:abas.length>0,editarBanner:!!raiz.querySelector(CONTROLES_PERFIL['editar-banner']),
       editarAvatar:!!raiz.querySelector(CONTROLES_PERFIL['editar-avatar']),
       acoesImagem:['ajustar-banner','remover-banner','ajustar-avatar','remover-avatar'].filter(a=>controleImagem(raiz,a)),
-      mensagem:!!raiz.querySelector(CONTROLES_PERFIL['mensagem-amigo']),removerAmigo:!!raiz.querySelector(CONTROLES_PERFIL['remover-amigo']),
+      mensagem:disponivel(controleAmizade(raiz,'mensagem-amigo')),removerAmigo:!!raiz.querySelector(CONTROLES_PERFIL['remover-amigo']),
       abasNativas:abas.length===3,amigosOcultos:perfil.hideFriends===true,
       listaAmigos:listaAmigos?.slice(0,1000).map((a,i)=>({id:inteiro(a.id),nome:texto(a.username,64),visual:texto(a.figure,300),
-        avatar:imagem(raiz.querySelectorAll('.friends-box .friend-avatar')[i]),
+        avatar:imagem(cartoesAmigos[i]),
       })).filter(a=>a.id>0),
-      listaQuartos:listaQuartos?.slice(0,300).map(q=>({id:inteiro(q.id),nome:texto(q.name,100),descricao:texto(q.description,300)})).filter(q=>q.id>0),
+      listaQuartos:listaQuartos?.slice(0,300).map((q,i)=>({id:inteiro(q.id),nome:texto(q.name,100),descricao:texto(q.description,300),
+        imagem:imagem(cartoesQuartos[i]?.querySelector('.thumbnail')),
+      })).filter(q=>q.id>0),
       grupos,grupo,relacoes:rel,
       emblemas:[...raiz.querySelectorAll('.user-container .badge-image,.profile-badges .badge-image')].slice(0,5).map(e=>({imagem:imagem(e),nome:texto(e.title||'Emblema',100)})).filter(e=>e.imagem),
     };
-    return {dado,perfil,fechar,cartoes,grupoDom,abas,quartos:[...raiz.querySelectorAll('.rooms-box')]};
+    return {dado,perfil,fechar,cartoes,grupoDom,abas,quartos:cartoesQuartos};
   }
   function emitir(d) {document.dispatchEvent(new CustomEvent('vl:perfil:pagina',{detail:JSON.stringify(d)}));}
   function lerSeguro(raiz){try{return ler(raiz);}catch{return null;}}
@@ -163,6 +172,7 @@
     if(!atual||atual.dado.id!==m.id)return false;
     Object.assign(j,atual);
     if(m.acao==='fechar'&&j.fechar){j.fechar();return true;}
+    if(m.acao==='adicionar-amigo'||m.acao==='mensagem-amigo')return clicar(controleAmizade(j.raiz,m.acao));
     if(CONTROLES_PERFIL[m.acao])return clicar(j.raiz.querySelector(CONTROLES_PERFIL[m.acao]));
     if(/^(ajustar|remover)-(banner|avatar)$/.test(m.acao))return clicar(controleImagem(j.raiz,m.acao));
     const indiceAba=['aba-grupos','aba-amigos','aba-quartos'].indexOf(m.acao);
@@ -172,9 +182,6 @@
       return i>=0&&clicar(j.quartos[i]);
     }
     if(m.acao==='quartos')return clicar(j.raiz.querySelector('.rooms-button-container [class*="cursor"],.rooms-button-container > *'));
-    if(m.acao==='adicionar-amigo'){
-      return clicar(j.raiz.querySelector('.profile-actions .btn-success')||controle(j.raiz.querySelector('.user-container'),'username'));
-    }
     const i=j.dado.grupos.findIndex(g=>g.id===m.grupo);
     if(i<0)return false;
     if(m.acao==='selecionar-grupo')return clicar(j.cartoes[i]);
@@ -194,8 +201,13 @@
     if(m.tipo==='ligar'){
       ligado=m.ligado===true;
       if(observador)observador.disconnect();
+      if(vigilancia)clearInterval(vigilancia);vigilancia=null;
       clearTimeout(relogio);relogio=0;
-      if(ligado){observador=new MutationObserver(agendar);observador.observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class','style','src']});varrer();}
+      if(ligado){
+        observador=new MutationObserver(agendar);observador.observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class','style','src']});varrer();
+        // Há mudanças de amizade no estado React que não alteram o DOM nativo escondido.
+        vigilancia=setInterval(()=>{if(janelas.size)varrer();},500);
+      }
       else{janelas.clear();}
     }else if(ligado&&m.tipo==='acao'){
       let ok=false;

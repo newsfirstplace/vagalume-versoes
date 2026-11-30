@@ -206,8 +206,8 @@ dialog textarea{resize:vertical;min-height:72px}
     .friend-info strong{font-size:14px;line-height:1.3;overflow-wrap:anywhere}
     .friend-info small{display:block;margin-top:5px}
     :host{container-type:inline-size}
-    .profile{max-height:min(760px,var(--perfil-altura,calc(100vh - 24px)))}
-    .banner{height:110px}
+    .profile{max-height:var(--perfil-altura,min(680px,86vh))}
+    .banner{height:90px}
     .panels.tab-friends,.panels.tab-rooms{height:240px;min-height:140px;max-height:34vh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
     .friend-card{min-height:96px;padding:8px 10px}
     .rooms{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -216,9 +216,22 @@ dialog textarea{resize:vertical;min-height:72px}
     .room-info strong{display:block;font-size:13px;overflow-wrap:anywhere}
     .room-info small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:12px}
     .room-card .button{margin-left:auto}
+    .mission{overflow-wrap:anywhere}.mission a{color:var(--lume);text-decoration:underline;text-underline-offset:2px}.mission a:hover{color:var(--texto)}
+    .profile-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;margin-bottom:8px}.profile-actions .button{font-size:12px;padding:6px 10px}
+    .panels.tab-friends,.panels.tab-rooms{height:270px;max-height:38vh}
+    .list-toolbar{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:0 0 8px;background:var(--fundo);border-bottom:1px solid var(--linha)}
+    .list-toolbar input{min-width:0;flex:1;background:var(--caixa);border:1px solid var(--linha);border-radius:6px;padding:7px 9px;color:var(--texto);font-size:12px}
+    .list-count{flex:none;color:var(--suave);font-size:11px;font-variant-numeric:tabular-nums}
+    .friend-card[hidden],.room-card[hidden]{display:none!important}
+    .room-tile{width:64px;height:52px;flex:none;display:grid;place-items:center;overflow:hidden;border-radius:6px;background:var(--fundo)}
+    .room-tile img{width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
     .size-toggle{position:absolute;right:47px;top:8px;width:30px;height:30px;font-size:19px}
     .size-controls{position:absolute;top:44px;right:12px;width:250px;background:var(--caixa);border:1px solid var(--linha);border-radius:8px;padding:12px;box-shadow:0 4px 12px #0008;color:var(--texto);font-size:12px;cursor:default;z-index:5}
     .size-controls[hidden]{display:none}.size-controls input{display:block;width:100%;margin-top:10px;accent-color:var(--lume)}.size-controls output{float:right;color:var(--suave)}
+    .size-controls label{display:block}.size-controls label+label{margin-top:14px}
+    :host([data-perfil-cabecalho-fixo]) .profile:has(.tab-friends),:host([data-perfil-cabecalho-fixo]) .profile:has(.tab-rooms){display:flex;flex-direction:column;overflow:hidden}
+    :host([data-perfil-cabecalho-fixo]) .profile>.titlebar,:host([data-perfil-cabecalho-fixo]) .profile>.banner,:host([data-perfil-cabecalho-fixo]) .profile>.summary,:host([data-perfil-cabecalho-fixo]) .profile>.main-tabs{flex-shrink:0}
+    :host([data-perfil-cabecalho-fixo]) .panels.tab-friends,:host([data-perfil-cabecalho-fixo]) .panels.tab-rooms{flex:0 1 270px;min-height:0}
     @container(max-width:700px){.friends-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.overview{grid-template-columns:repeat(3,minmax(0,1fr))}.full-avatar{display:none}.stat{padding:10px;gap:8px}.stat strong{font-size:16px}}
     @container(max-width:550px){.rooms{grid-template-columns:1fr}.group-layout{grid-template-columns:64px minmax(0,1fr);gap:10px}.group-rail{width:64px}.group-choice{width:50px;height:50px;min-height:50px;flex-basis:50px}.summary{padding-left:14px;padding-right:14px}.identity-text h2{font-size:21px}}
     @container(max-width:430px){.overview{grid-template-columns:1fr}.relationships{grid-column:1;grid-template-columns:1fr}.friends-grid{grid-template-columns:1fr}.group-layout{grid-template-columns:1fr}.group-rail{width:100%;flex-direction:row;max-height:none}.group-choice{flex:0 0 50px}}

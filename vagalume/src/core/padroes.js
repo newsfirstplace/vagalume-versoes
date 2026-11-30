@@ -125,6 +125,7 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'Perfil compacto com largura e altura salvas, busca de amigos/quartos, missão clicável e ações de amizade revisadas.',
     'Perfil menor, com posição e tamanho salvos, regulador no cabeçalho e abas Amigos/Quartos com rolagem própria e conteúdo responsivo.',
     'Avatares maiores e bem enquadrados na aba Amigos do perfil, com cartões clicáveis.',
     'Perfil abre diretamente no novo visual; grupos com emblemas inteiros e rolagem sem apertar os cartões.',
@@ -144,7 +145,7 @@
     'Ping-pong, Corrida de Digitação e Ludo com visual novo no estilo do Xadrez nas salas de espera, cada um com as suas cores.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.37' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.38' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
