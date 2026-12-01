@@ -116,7 +116,7 @@
       { tipo: 'chave', chave: 'destacarLotado', rotulo: 'Destacar amigos em quartos lotados: quem não é amigo muda de aparência por alguns segundos ao entrar (só na sua tela)', nota: 'Também pelo comando /lotado, a qualquer momento.' },
       { tipo: 'numero', chave: 'lotado', rotulo: 'Quarto lotado a partir de quantas pessoas', passo: 1, depende: 'destacarLotado' },
       { tipo: 'numero', chave: 'segundosLotado', rotulo: 'Por quantos segundos', passo: 1, depende: 'destacarLotado' },
-      { tipo: 'chave', chave: 'amigosNoNavegador', rotulo: 'Mostrar embaixo de cada quarto do navegador os amigos que estão nele', nota: 'Com o navegador aberto (no máximo a cada 15 segundos), o Vagalume pergunta ao jogo onde cada amigo online está, como o botão Seguir, mas segura a resposta: você não sai do quarto. Amigos que não deixam ser seguidos não aparecem.' },
+      { tipo: 'chave', chave: 'amigosNoNavegador', rotulo: 'Mostrar no navegador os amigos presentes no seu quarto', nota: 'Usa a presença já confirmada no quarto atual. Não consulta a localização dos outros amigos nem envia pedidos automáticos de Seguir.' },
       { tipo: 'chave', chave: 'mencaoPorConsole', rotulo: 'Ao falar "@amigo texto" no quarto, mandar o texto também por mensagem privada a esse amigo' },
       { tipo: 'chave', chave: 'avisarMensagens', rotulo: 'Avisar na tela quando chegar mensagem privada', nota: 'O formato dessa mensagem ainda não foi conferido no Habblet.' },
       { tipo: 'chave', chave: 'avisarOnline', rotulo: 'Avisar quando um amigo entrar ou sair do hotel', nota: 'O formato desse aviso ainda não foi conferido no Habblet.' },

@@ -55,7 +55,7 @@
           const r = codigos.lerAmigos(l);
           if (r.indice === 0 || !recebendo) recebendo = [];
           recebendo.push(...r.amigos);
-          if (r.indice >= r.total - 1) { guardar(recebendo); recebendo = null; const j = document.querySelector('.nitro-navigator'); if (j && j.getClientRects().length) rodada(); }
+          if (r.indice >= r.total - 1) { guardar(recebendo); recebendo = null; desenharNavegador(); }
         }),
         conexao.ouvir('entrada', ENTRADA.ATUALIZA_AMIGOS, function (l) {
           let mudancas;
@@ -127,59 +127,19 @@
       setTimeout(pedirLista, 1500);
       // Depois de relogar, o pedido pode sair antes de o servidor terminar o login e ficar sem resposta
       // (o navegador ficava sem os amigos): pede de novo no sinal de login e a cada 5 s até a lista chegar.
-      // Com o navegador aberto, a busca de onde os amigos estão também se refaz sozinha (no máximo a cada
-      // 15 s), mesmo sem a janela mudar (pedido do usuário em 2026-11-16).
+      // O indicador do navegador só usa presença já confirmada, sem consultar quartos pelo Seguir.
       cancelar.push(conexao.ouvir('entrada', ENTRADA.MEUS_DADOS, function () { setTimeout(pedirLista, 500); }));
       const relogioAmigos = setInterval(function () {
         if (!amigos.size && conexao.conectado()) pedirLista();
         const janela = document.querySelector('.nitro-navigator');
-        if (janela && janela.getClientRects().length) rodada();
+        if (janela && janela.getClientRects().length) desenharNavegador();
       }, 5000);
       ctx.aoParar(function () { clearInterval(relogioAmigos); });
 
       // ---------- amigos embaixo de cada quarto do navegador ----------
-      // Para saber onde cada amigo online está, sem ir até lá: pede "seguir" (3997) e segura a resposta
-      // antes de chegar ao jogo — o 160 (o quarto, que faria o jogo entrar nele) ou o 3048 (não deu,
-      // que faria o jogo mostrar um alerta). Um amigo por vez, a cada 350 ms, só com o navegador aberto
-      // e no máximo uma rodada por minuto. O id de cada linha do navegador vem do script da página
-      // principal/ids-quartos.js (atributo data-vl-quarto).
-      const quartoDoAmigo = new Map(); // id do amigo -> id do quarto
-      let ultimaRodada = 0;
-      let rodando = false;
-      function rodada() {
-        if (rodando || !ctx.secao().amigosNoNavegador || !conexao.conectado()) return;
-        if (Date.now() - ultimaRodada < 15000) return;
-        if (!amigos.size) return; // a lista ainda não chegou: a rodada sai quando ela chegar
-        const fila = [...amigos.values()].filter((a) => a.online && a.podeSeguir);
-        ultimaRodada = Date.now();
-        if (!fila.length) { quartoDoAmigo.clear(); desenharNavegador(); return; }
-        rodando = true;
-        let atual = null;
-        let relogio = null;
-        const soltar = [conexao.bloquear('entrada', ENTRADA.ENCAMINHAR_QUARTO), conexao.bloquear('entrada', ENTRADA.SEGUIR_FALHOU)];
-        const ouvir = [
-          conexao.ouvir('entrada', ENTRADA.ENCAMINHAR_QUARTO, function (l) { if (atual) { quartoDoAmigo.set(atual.id, l.inteiro()); proximo(); } }),
-          conexao.ouvir('entrada', ENTRADA.SEGUIR_FALHOU, function () { if (atual) { quartoDoAmigo.delete(atual.id); proximo(); } }),
-        ];
-        const novos = new Set(fila.map((a) => a.id));
-        for (const id of [...quartoDoAmigo.keys()]) if (!novos.has(id)) quartoDoAmigo.delete(id);
-        function fim() {
-          clearTimeout(relogio);
-          // Um pouco depois da última resposta, para não soltar um 160 atrasado para o jogo.
-          setTimeout(function () { soltar.forEach((f) => f()); ouvir.forEach((f) => f()); rodando = false; desenharNavegador(); }, 400);
-        }
-        function proximo() {
-          clearTimeout(relogio);
-          atual = fila.shift() || null;
-          desenharNavegador();
-          if (!atual) { fim(); return; }
-          setTimeout(function () {
-            conexao.enviar(SAIDA.SEGUIR_AMIGO, [['i', atual.id]]);
-            relogio = setTimeout(function () { if (atual) { quartoDoAmigo.delete(atual.id); proximo(); } }, 2500);
-          }, 350);
-        }
-        proximo();
-      }
+      // Nunca usa FOLLOW_FRIEND para sondar quartos: respostas não têm o id do pedido,
+      // podem chegar atrasadas e gerar alertas ou navegação sem ação da pessoa.
+      // A lista continua no navegador para os amigos cuja presença já foi confirmada aqui.
       function linhaDeAmigos(lista, aqui) {
         const caixa = document.createElement('div');
         caixa.className = 'vl-nav-amigos';
@@ -229,13 +189,12 @@
       function desenharNavegador() {
         const ligado = ctx.secao().amigosNoNavegador;
         const porQuarto = new Map();
-        if (ligado) for (const [idAmigo, idQuarto] of quartoDoAmigo) {
-          const a = amigos.get(idAmigo);
-          if (!a) continue;
-          if (!porQuarto.has(idQuarto)) porQuarto.set(idQuarto, []);
-          porQuarto.get(idQuarto).push(a);
+        const aqui = VL.pessoas?.quartoAtual?.();
+        if(ligado&&Number.isInteger(aqui)&&aqui>0){
+          const nomes=new Set((VL.pessoas?.lista?.()||[]).map(chave));
+          const lista=[...amigos.values()].filter(a=>nomes.has(chave(a.nome)));
+          porQuarto.set(aqui,lista);
         }
-        const aqui = VL.pessoas && VL.pessoas.quartoAtual ? VL.pessoas.quartoAtual() : null;
         document.querySelectorAll('.nitro-navigator .navigator-item').forEach(function (item) {
           const id = Number(item.getAttribute('data-vl-quarto'));
           const lista = (porQuarto.get(id) || []).sort((a, b) => a.nome.localeCompare(b.nome));
@@ -264,34 +223,33 @@
         + '.vl-nav-nomes { margin-left: 0; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; opacity: .85; }';
       let tirarCssNav = null;
       let observadorNav = null;
+      let relogioNav=0;
       function ligarNavegador() {
         const quer = ctx.secao().amigosNoNavegador;
         if (quer && !tirarCssNav) tirarCssNav = camada.estiloPagina('amigos-navegador', CSS_NAV);
         if (!quer && tirarCssNav) { tirarCssNav(); tirarCssNav = null; }
         if (quer && !observadorNav && document.body) {
-          let pendente = false;
-          let aberto = false;
           observadorNav = new MutationObserver(function () {
-            if (pendente) return;
-            pendente = true;
-            setTimeout(function () {
-              pendente = false;
+            if (relogioNav) return;
+            relogioNav=setTimeout(function () {
+              relogioNav=0;
+              if(!ctx.ativo('amigos')||!ctx.secao().amigosNoNavegador)return;
               // O jogo deixa a janela na página mesmo fechada: conta só se estiver visível.
               const janela = document.querySelector('.nitro-navigator');
               const agora = !!(janela && janela.getClientRects().length);
-              if (agora) rodada(); // ao abrir e enquanto a lista muda (no máximo a cada 15 s)
-              aberto = agora;
+              // Abrir o navegador nunca dispara pedidos de seguir.
               if (agora) desenharNavegador();
             }, 200);
           });
           observadorNav.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-vl-quarto'] });
         }
-        if (!quer && observadorNav) { observadorNav.disconnect(); observadorNav = null; }
+        if (!quer && observadorNav) { observadorNav.disconnect(); observadorNav = null;clearTimeout(relogioNav);relogioNav=0; }
         desenharNavegador();
       }
       ligarNavegador();
       ctx.aoConfig(function (secao) { if (secao === 'amigos') ligarNavegador(); });
       ctx.aoParar(function () {
+        clearTimeout(relogioNav);
         if (observadorNav) observadorNav.disconnect();
         if (tirarCssNav) tirarCssNav();
         document.querySelectorAll('.vl-nav-amigos').forEach((e) => e.remove());
