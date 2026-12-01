@@ -9,12 +9,24 @@
   if (!VL || !VL.nucleo || !VL.camada || !VL.conexao || !VL.codigos) return;
   const { nucleo, camada, conexao, codigos } = VL;
   const { SAIDA, ENTRADA } = codigos;
+  const CSS_TIPO = `
+    .nitro-infostand button.vl-tipo-mobi{appearance:none;box-sizing:border-box;display:flex;align-items:center;gap:6px;width:100%;height:26px!important;min-height:0!important;margin:5px 0 0;padding:3px 7px!important;border:1px solid color-mix(in srgb,var(--vl-acento,#aab5bf) 25%,transparent);border-radius:7px;box-shadow:none;background:color-mix(in srgb,var(--vl-acento,#aab5bf) 6%,transparent);color:inherit;font:600 11px/18px Ubuntu,Tahoma,system-ui,sans-serif;text-align:left;cursor:pointer}
+    .nitro-infostand .vl-tipo-rotulo{display:flex;align-items:center;gap:6px;color:var(--vl-suave,#bac4cd)}
+    .nitro-infostand .vl-tipo-rotulo::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--vl-acento,#bac4cd)}
+    .nitro-infostand .vl-tipo-mobi strong{margin-left:auto;font:inherit;font-variant-numeric:tabular-nums;color:inherit;user-select:text}
+    .nitro-infostand .vl-tipo-copiar{position:relative;width:11px;height:11px;margin-left:3px;opacity:.65;flex:none}
+    .nitro-infostand .vl-tipo-copiar::before,.nitro-infostand .vl-tipo-copiar::after{content:'';position:absolute;width:7px;height:7px;border:1px solid currentColor;border-radius:1px;box-sizing:border-box}
+    .nitro-infostand .vl-tipo-copiar::before{left:0;top:0}.nitro-infostand .vl-tipo-copiar::after{right:0;bottom:0;background:var(--vl-f2,#26313b)}
+    .nitro-infostand button.vl-tipo-mobi:hover{border-color:var(--vl-acento,#bac4cd)}
+    .nitro-infostand button.vl-tipo-mobi:focus-visible{outline:2px solid var(--vl-acento,#bac4cd);outline-offset:2px}
+  `;
 
   function emCampoDeTexto(alvo) { return VL.jogo.campoOcupado(alvo); }
 
   nucleo.definirModulo({
     id: 'construcao',
     iniciar(ctx) {
+      if(camada.estiloPagina)ctx.aoParar(camada.estiloPagina('tipo-mobi',CSS_TIPO));
       document.documentElement?.setAttribute('data-vl-construcao-alturas', 'nativa-397');
       ctx.aoParar(() => document.documentElement?.removeAttribute('data-vl-construcao-alturas'));
       const mobis = new Map(); // id -> mobi
@@ -1212,19 +1224,20 @@
           linha = document.createElement('button');
           linha.type = 'button';
           linha.className = 'vl-tipo-mobi';
-          linha.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:24px;min-height:0;padding:3px 2px;margin:4px 0 0;border:0;border-top:1px solid var(--vl-borda,#555);border-radius:0;box-shadow:none;background:transparent;color:inherit;font:inherit;font-size:11px;line-height:16px;cursor:pointer;';
           linha.title = 'Copiar o número do tipo';
-          linha.appendChild(document.createElement('span')).textContent='Tipo';
-          const numero=document.createElement('strong');numero.style.cssText='font:inherit;font-weight:bold;user-select:text;';linha.appendChild(numero);
+          const rotulo=document.createElement('span');rotulo.className='vl-tipo-rotulo';rotulo.textContent='Tipo';linha.appendChild(rotulo);
+          linha.appendChild(document.createElement('strong'));
+          const copiar=document.createElement('span');copiar.className='vl-tipo-copiar';copiar.setAttribute('aria-hidden','true');linha.appendChild(copiar);
           linha.addEventListener('click', function (ev) {
             ev.stopPropagation();
-            camada.copiar(linha.dataset.tipo).then(function (ok) { camada.aviso(ok ? 'Tipo ' + linha.dataset.tipo + ' copiado.' : 'Não deu para copiar.'); });
+            const tipo=linha.dataset.tipo;
+            camada.copiar(tipo).then(function (ok) { camada.aviso(ok ? 'Tipo ' + tipo + ' copiado.' : 'Não deu para copiar.'); });
           });
           quadro.appendChild(linha);
         }
         if(linha.dataset.tipo!==String(m.tipo)){
           linha.dataset.tipo = String(m.tipo);linha.dataset.mobi=String(m.id);
-          linha.lastElementChild.textContent=String(m.tipo)+' ⧉';
+          linha.querySelector('strong').textContent=String(m.tipo);
           linha.setAttribute('aria-label','Tipo '+m.tipo+'. Copiar número');
         }
       }

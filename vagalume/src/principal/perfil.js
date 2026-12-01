@@ -13,7 +13,7 @@
       const valor=e.tagName==='IMG'?(e.currentSrc||e.src):(e.style?.backgroundImage||getComputedStyle(e).backgroundImage);
       const m=/^url\(["']?(.*?)["']?\)$/.exec(valor||'');
       const url=m?m[1]:valor;
-      if (/^data:image\/(?:png|webp);base64,/.test(url||'')&&url.length<6000000) return url;
+      if (/^data:image\/(?:png|webp|jpeg|gif);base64,/.test(url||'')&&url.length<6000000) return url;
       try {const u=new URL(url);if(u.protocol==='https:'&&/(^|\.)habblet\.city$/.test(u.hostname))return u.href;}catch{}
     }
     return '';

@@ -6,12 +6,17 @@
   const figura=v=>typeof v==='string'&&v.length<=300&&/^[a-z]{2}-\d+(-\d+)*(\.[a-z]{2}-\d+(-\d+)*)*$/.test(v);
   function imagemValida(v){
     if(typeof v!=='string'||v.length>6000000)return '';
-    if(/^data:image\/(png|webp|jpeg);base64,/.test(v))return v;
+    if(/^data:image\/(png|webp|jpeg|gif);base64,/.test(v))return v;
     try{const u=new URL(v);return u.protocol==='https:'&&/(^|\.)habblet\.city$/.test(u.hostname)?u.href:'';}catch{return '';}
   }
   function avatar(p,cabeca=false,direcao=2){
     const pronta=imagemValida(p.avatar);if(pronta&&!cabeca)return pronta;
     return figura(p.visual)?'https://imaging.habblet.city/avatarimage?figure='+encodeURIComponent(p.visual)+'&direction='+direcao+'&head_direction='+direcao+'&gesture=sml&size=l'+(cabeca?'&headonly=1':''):'';
+  }
+  function retratoPersonalizado(p){
+    const src=imagemValida(p.retrato);if(!p.retratoPersonalizado||!src)return false;
+    try{const u=new URL(src);if(u.hostname==='imaging.habblet.city'&&u.pathname==='/avatarimage')return false;}catch{}
+    return true;
   }
   const icone=nome=>el('i',{class:'native '+nome,'aria-hidden':'true'});
   const texto=v=>document.createTextNode(String(v));
@@ -45,7 +50,7 @@
       }
     },{root:host,rootMargin:'100px'}):null;
     function foto(p,alt,cabeca=false,formato=''){
-      const personalizada=formato==='retrato'&&p.retratoPersonalizado;
+      const personalizada=formato==='retrato'&&retratoPersonalizado(p);
       const src=formato==='retrato'?(personalizada?imagemValida(p.retrato):imagemValida(p.busto)||avatar({visual:p.visual}).replace('&size=l','&size=m')):
         formato==='amigo'?imagemValida(p.avatar):avatar(p,cabeca,formato==='inteiro'?4:2);
       if(!src)return el('span',{texto:'Sem visual'});
@@ -53,6 +58,17 @@
       const chave=formato+dpr+':'+(formato==='amigo'?'84x110':host.clientWidth+'x'+host.clientHeight+':'+window.innerWidth+'x'+window.innerHeight)+src;
       const pronta=recortes.get(chave);
       const img=el('img',{src:pronta?.url||src,alt,referrerpolicy:'no-referrer'});
+      if(personalizada){
+        img.dataset.fotoPersonalizada='1';
+        img.onload=()=>{
+          const diametro=Math.max(1,(img.parentElement?.clientWidth||134)-4);
+          // Inscreve a imagem inteira no círculo. Não lê pixels nem converte GIF em PNG.
+          const fator=diametro/Math.hypot(img.naturalWidth,img.naturalHeight);
+          if(!Number.isFinite(fator))return;
+          img.style.width=Math.max(1,Math.floor(img.naturalWidth*fator*dpr))/dpr+'px';
+          img.style.height=Math.max(1,Math.floor(img.naturalHeight*fator*dpr))/dpr+'px';
+        };
+      }
       function aplicar(nitido){
         img.style.width=nitido.largura+'px';img.style.height=nitido.altura+'px';
         img.style.transform='none';img.style.filter='none';img.style.imageRendering='pixelated';
@@ -60,7 +76,7 @@
         img.dataset.escala=String(nitido.escala);
       }
       if(pronta)aplicar(pronta);
-      if(formato&&!personalizada&&!recortes.has(chave)&&/^data:image\//.test(src))img.onload=()=>{
+      if(formato&&!personalizada&&!recortes.has(chave))img.onload=()=>{
         if(img.dataset.recortado||!VL.avatarMiniatura||img.naturalWidth>1024||img.naturalHeight>1024)return;
         const salvo=recortes.get(chave);if(salvo){aplicar(salvo);img.src=salvo.url;return;}
         try{
@@ -80,7 +96,18 @@
           const url=nitido.canvas.toDataURL('image/png'),registro={url,largura:nitido.largura,altura:nitido.altura,escala:nitido.escala};
           if(recortes.size>=128)recortes.delete(recortes.keys().next().value);
           recortes.set(chave,registro);aplicar(registro);img.src=url;
-        }catch{ /* A imagem do cliente continua visível quando não pode ser recortada. */ }
+        }catch{
+          // O imager pode impedir leitura de pixels. Mantém o busto aproximado também
+          // nessa reserva, sem baixar outra imagem nem deixar o corpo inteiro pequeno.
+          if(formato==='retrato'){
+            const w=img.parentElement?.clientWidth||134,h=img.parentElement?.clientHeight||134;
+            const escala=Math.max(2,Math.ceil((h-12)/48));
+            img.style.cssText='position:absolute;max-width:none;max-height:none;object-fit:fill;image-rendering:pixelated;transform:none;filter:none;';
+            img.style.width=img.naturalWidth*escala+'px';img.style.height=img.naturalHeight*escala+'px';
+            img.style.left=Math.round((w-img.naturalWidth*escala)/2)+'px';
+            img.style.top=6-Math.max(0,img.naturalHeight-88)*escala+'px';img.dataset.reservaBusto='1';
+          }
+        }
       };
       return img;
     }
@@ -129,7 +156,7 @@
         if(item.figura!==dado.visual)continue;
         if(item.direcao===2){
           dado.busto=item.url;
-          if(!dado.retratoPersonalizado)sombra.querySelector('.portrait')?.replaceChildren(foto(dado,'Avatar de '+dado.nome,false,'retrato'));
+          if(!retratoPersonalizado(dado))sombra.querySelector('.portrait')?.replaceChildren(foto(dado,'Avatar de '+dado.nome,false,'retrato'));
         }else if(item.direcao===4){
           dado.avatar=item.url;
           sombra.querySelector('.full-avatar')?.replaceChildren(foto(dado,'Visual de '+dado.nome,false,'inteiro'));
@@ -313,6 +340,6 @@
     sombra.addEventListener('keydown',ev=>{if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();fechar();}});
     return {atualizarAvatares,destruir(){observadorAvatares?.disconnect();for(const r of reservasPendentes)clearTimeout(r);reservasPendentes.clear();recortes.clear();},atualizar(p,b,config){if(dado?.id!==p.id){aba='groups';selecionado=null;buscaAmigos='';buscaQuartos='';}dado=p;banner=b||'';prefs=config||{};desenhar();},focar(){sombra.querySelector('.close')?.focus();}};
   }
-  VL.perfilTela={montar,imagemValida,figura,linksMissao};
+  VL.perfilTela={montar,imagemValida,figura,linksMissao,retratoPersonalizado};
 })(globalThis);
 

@@ -253,6 +253,7 @@ dialog textarea{resize:vertical;min-height:72px}
 .portrait-wrap{width:140px}
 .portrait{width:140px;height:140px;margin-top:-70px;display:grid;place-items:center}
 .portrait img{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;object-position:center}
+.portrait img[data-foto-personalizada]{image-rendering:auto;object-fit:contain;transform:none;filter:none}
 .overview{grid-template-columns:repeat(3,minmax(0,1fr)) 90px;gap:8px}
 .stat{min-height:64px;padding:8px 10px;gap:8px}
 .stat strong{font-size:17px}.stat span{font-size:11px}

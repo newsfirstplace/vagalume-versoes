@@ -125,6 +125,8 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'Rosto mais próximo no retrato, inclusive em sprites menores. Fotos e GIFs personalizados aparecem inteiros, com a animação preservada.',
+    'Tipo do mobi no estilo das conexões do miniperfil, com número alinhado e ícone de copiar.',
     'Retrato do perfil com cabeça e tronco; amigos na escala nativa, sem reduzir o corpo por causa de acessórios largos.',
     'Perfil mais leve: carrega os avatares próximos da área visível e atualiza imagens sem reconstruir a janela.',
     'Tipo do mobi compacto, copiável e atualizado ao selecionar, sem a espera fixa anterior.',
@@ -155,7 +157,7 @@
     'Ping-pong, Corrida de Digitação e Ludo com visual novo no estilo do Xadrez nas salas de espera, cada um com as suas cores.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.46' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.47' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
