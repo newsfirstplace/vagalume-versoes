@@ -7,8 +7,8 @@
 
   function abrir() {
     if (!abertura) abertura = new Promise((resolver, rejeitar) => {
-      const pedido = indexedDB.open(nome, 1);
-      pedido.onupgradeneeded = () => pedido.result.createObjectStore(falas, { autoIncrement: true });
+      const pedido = indexedDB.open(nome, 2);
+      pedido.onupgradeneeded = () => {const db=pedido.result,arquivo=db.objectStoreNames.contains(falas)?pedido.transaction.objectStore(falas):db.createObjectStore(falas,{autoIncrement:true});if(!arquivo.indexNames.contains('falaId'))arquivo.createIndex('falaId','falaId',{unique:false});};
       pedido.onerror = () => rejeitar(pedido.error);
       pedido.onsuccess = () => {
         const banco = pedido.result;
@@ -30,16 +30,20 @@
     });
   }
 
+  const estilosPendentes=new Map();
   function adicionar(fala) {
     if (!fala || typeof fala.texto !== 'string' || !fala.texto || fala.texto.length > 16384) throw new Error('fala inválida');
     const item = {
       texto: fala.texto,
+      falaId:typeof fala.id==='string'&&/^[a-z0-9-]{1,80}$/i.test(fala.id)?fala.id:'',
+      estilo:estilosPendentes.get(fala.id)||(/^v(?:[1-9]|1[0-5])$/.test(fala.estilo||'')?fala.estilo:'jogo'),
       autor: typeof fala.autor === 'string' ? fala.autor.slice(0, 100) : '',
       quando: Number.isFinite(fala.quando) && Math.abs(fala.quando) <= 8.64e15 ? fala.quando : Date.now(),
     };
     return transacao('readwrite', (arquivo) => { arquivo.add(item); });
   }
 
+  function atualizarEstilo(id,estilo){if(typeof id!=='string'||!/^[a-z0-9-]{1,80}$/i.test(id)||!/^v(?:[1-9]|1[0-5])$/.test(estilo||''))throw Error('Estilo inválido');estilosPendentes.set(id,estilo);while(estilosPendentes.size>500)estilosPendentes.delete(estilosPendentes.keys().next().value);return transacao('readwrite',arquivo=>{const r=arquivo.index('falaId').getKey(id);r.onsuccess=()=>{if(r.result==null)return;const chave=r.result,item=arquivo.get(chave);item.onsuccess=()=>{if(item.result)arquivo.put({...item.result,estilo},chave);};};});}
   function pagina({ busca, autor, antes, limite }) {
     const normalizar = (s) => raiz.VL.texto.semAcento(typeof s === 'string' ? s.trim().slice(0, 400) : '');
     const termo = normalizar(busca);
@@ -72,6 +76,6 @@
   }
 
   (raiz.VL = raiz.VL || {}).historicoLocal = {
-    adicionar, pagina, limpar: () => transacao('readwrite', (arquivo) => { arquivo.clear(); }),
+    adicionar, atualizarEstilo, pagina, limpar: () => transacao('readwrite', (arquivo) => { arquivo.clear(); }),
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

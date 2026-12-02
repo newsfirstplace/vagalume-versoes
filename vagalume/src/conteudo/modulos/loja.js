@@ -16,7 +16,7 @@
   const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
   // Mobis custom: destaque no verde-limão da Vagalume e um C no canto do cartão.
   const CSS_CUSTOM = '.nitro-catalog .layout-grid-item[data-vl-custom], .nitro-inventory .layout-grid-item[data-vl-custom] { position: relative; background-color: color-mix(in srgb,var(--vl-acento,#566476) 16%,transparent) !important; box-shadow: inset 0 0 0 2px var(--vl-acento,#566476) !important; }'
-    + ' .layout-grid-item[data-vl-custom]::after { content: "C"; position: absolute; top: 2px; right: 2px; min-width: 13px; height: 13px; border-radius: 7px; background: var(--vl-acento,#566476); color: var(--vl-acento-txt,#fff); font: bold 9px/13px sans-serif; text-align: center; pointer-events: none; z-index: 3; }';
+    + ' .layout-grid-item[data-vl-custom]::after { content: "C"; position: absolute; bottom: 2px; left: 2px; min-width: 13px; height: 13px; border-radius: 7px; background: var(--vl-acento,#566476); color: var(--vl-acento-txt,#fff); font: bold 9px/13px sans-serif; text-align: center; pointer-events: none; z-index: 3; }';
   function marcarCustom(ctx) {
     if (!camada.estiloPagina || typeof MutationObserver === 'undefined' || !document.body) return;
     let porIcone = null, carregando = false, quadro = 0;
@@ -726,7 +726,10 @@
           });
           return cartao;
         });
+        const escolhido=marcados.size===1?todos.find(g=>marcados.has(g.classe)):null;
+        const colocar=varios=>{if(!escolhido)return;if(!VL.colocacaoInventario){camada.aviso('Ligue Construção para colocar os mobis pelo painel.');return;}ctx.emitir('painel:fechar');return varios?VL.colocacaoInventario.varios(escolhido.classe):VL.colocacaoInventario.colocar(escolhido.classe,escolhido.chao);};
         corpoAba.replaceChildren(
+          el('div',{class:'vl-linha'},[el('span',{class:'vl-nota',texto:escolhido?escolhido.nome:'Marque um único tipo para colocar.'}),el('button',{type:'button',class:'vl-botao primario',texto:'Colocar no quarto',disabled:!escolhido,onclick:()=>colocar(false)}),el('button',{type:'button',class:'vl-botao',texto:'Colocar vários',title:'Marcar uma área para colocar mobis de chão',disabled:!escolhido||escolhido.chao===false,onclick:()=>colocar(true)})]),
           el('p', { class: 'vl-nota', texto: (filtro.id === 'todos' ? '' : visiveis.length + ' tipos em ' + filtro.rotulo + ' · ') + inventario.size + ' mobis de ' + todos.length + ' tipos' + (marcados.size ? ' · ' + marcados.size + ' tipos marcados (' + totalSel + ' mobis)' : '') + '. Clique num mobi para marcar.' + (dadosMobis ? '' : ' Carregando nomes e imagens…') }),
           visiveis.length ? el('div', { class: 'vl-inv-grade' }, cartoes) : el('p', { class: 'vl-vazio', texto: inventario.size ? 'Nada com esse nome.' : 'Inventário vazio ou ainda não lido. Clique em Atualizar dentro de um quarto.' }),
         );

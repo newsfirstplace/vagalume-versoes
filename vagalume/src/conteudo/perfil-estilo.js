@@ -250,6 +250,8 @@ dialog textarea{resize:vertical;min-height:72px}
 .banner{flex:0 0 136px;height:136px}
 .summary{flex:none;padding-left:18px;padding-right:18px}
 .identity{min-height:86px;gap:14px}
+.titlebar{transition:background-color .12s}.titlebar:hover{background-color:var(--caixa)}
+.mission a:hover{color:var(--texto);text-decoration:underline;text-underline-offset:3px}.friend-card:hover{border-color:var(--lume)}
 .portrait-wrap{width:140px}
 .portrait{width:140px;height:140px;margin-top:-70px;display:grid;place-items:center}
 .portrait img{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;object-position:center}

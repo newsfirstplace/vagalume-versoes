@@ -107,6 +107,7 @@
       if (caminho === 'interface.filtro') { if (FILTROS_TELA.includes(v)) saida.filtro = v; continue; }
       if (caminho === 'interface.abrirMissao') { saida.abrirMissao = 'pagina'; continue; } // só o visor
       // O tema "escuro" saiu (2026-11-14): quem o tinha gravado passa para o vagalume.
+      if(caminho==='interface.cores'){saida.cores=(raiz.VL.temas||(typeof require==='function'?require('./temas.js'):null))?.limpar(v)||{};continue;}
       if (caminho === 'interface.tema') { const tv = v === 'escuro' ? 'vagalume' : v === 'jogo' ? 'nenhum' : v; if (TEMAS_JANELA.includes(tv)) saida.tema = tv; continue; }
       if (caminho === 'contador.canto') { if (['sup-esq', 'sup-dir', 'inf-esq', 'inf-dir'].includes(v)) saida.canto = v; continue; }
       // O Congelado saiu (2026-11-15: pesava no FPS): quem o tinha gravado passa para o Fantasma.

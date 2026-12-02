@@ -183,6 +183,7 @@
         titulo: 'Captura',
         ordem: 40,
         montar(alvo) {
+          const galeria=VL.galeriaUI?.montar();
           const notaAtalho = el('p', { class: 'vl-nota', texto: 'Conferindo o atalho da captura…' });
           try {
             chrome.runtime.sendMessage({ tipo: 'captura:qual-atalho' }).then(function (r) {
@@ -197,9 +198,9 @@
               el('button', { type: 'button', class: 'vl-botao', texto: 'Editar imagem', onclick() { capturar('editar'); } }),
             ]),
             notaAtalho,
-            el('p', { class: 'vl-nota', texto: 'A imagem fica no seu computador; nada é enviado a servidor algum.' })
+            el('p', { class: 'vl-nota', texto: 'A imagem fica no seu computador; nada é enviado a servidor algum.' }),galeria?.el
           );
-          return undefined;
+          return ()=>galeria?.destruir();
         },
       });
     },

@@ -27,7 +27,8 @@ html body .nitro-chat-style-selector-container .bg-transparent > .vl-dig-painel[
   nucleo.definirModulo({
     id: 'baloes',
     iniciar(ctx) {
-      const tirarCss = camada.estiloPagina('baloes-fala', B.cssPagina);
+      const tirarCss = camada.estiloPagina('baloes-fala', B.cssPagina.replaceAll('.nitro-chat-widget',':is(.nitro-chat-widget,.nitro-chat-history,[class*="chat-history"])'));
+      const registros=VL.historicoBaloes?.criar();ctx.aoParar(()=>registros?.limpar());
       ctx.aoParar(tirarCss);
       ctx.aoParar(camada.estiloPagina('baloes-digitando', CSS_DIGITANDO));
       const enviados = []; // fala enviada ao Habblet, ainda sem o balão correspondente
@@ -55,6 +56,7 @@ html body .nitro-chat-style-selector-container .bg-transparent > .vl-dig-painel[
       function marcar(balao, estilo) {
         if (!B.valido(estilo)) return;
         balao.setAttribute('data-vl-bolha', estilo);
+        const original=jogo.balaoDe?.(balao)||balao,f=jogo.lerFala?.(original);if(f&&!f.historica){registros?.registrar(f,estilo);ctx.emitir('baloes:estilo',{id:f.id,autor:f.autor,texto:f.texto,quando:f.quando,estilo});}
         marcados.add(balao);
       }
       function agendarEnvio() {
@@ -106,7 +108,8 @@ html body .nitro-chat-style-selector-container .bg-transparent > .vl-dig-painel[
         ctx.aoParar(VL.conexao.ouvir('saida', S.SUSSURRAR, (l) => aoSaida(l, true)));
       }
       function aoFala(fala) {
-        if (!fala || !fala.el || !fala.autor) return;
+        if (!fala || !fala.el || !fala.autor||fala.historica) return;
+        registros?.registrar(fala);
         const balao = fala.el.matches && fala.el.matches('.chat-bubble') ? fala.el : fala.el.querySelector && fala.el.querySelector('.chat-bubble');
         if (!balao) return;
         limparPendentes();
@@ -125,6 +128,14 @@ html body .nitro-chat-style-selector-container .bg-transparent > .vl-dig-painel[
         if (aguardando.length > 60) aguardando.shift();
       }
       ctx.aoParar(jogo.observarFalas(aoFala));
+      const raizesHistorico=new Set();let historicoPendente=false;ctx.aoParar(()=>raizesHistorico.clear());
+      if(jogo.observarHistorico)ctx.aoParar(jogo.observarHistorico(fala=>{
+        const raizHistorico=fala.el.closest(jogo.SELETOR_HISTORICO);if(!raizHistorico)return;raizesHistorico.add(raizHistorico);if(historicoPendente)return;historicoPendente=true;
+        queueMicrotask(()=>{historicoPendente=false;if(ctx.ativo?.('baloes')===false)return;for(const r of raizesHistorico){
+          const grupos=new Map();for(const no of new Set([...r.querySelectorAll(jogo.SELETORES.balao.join(','))].map(n=>jogo.balaoDe(n)||n))){const f=jogo.lerFala(no);if(!f)continue;const k=chave(f.autor)+':'+B.assinatura(f.texto);if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push({no,f});}
+          for(const lista of grupos.values())lista.forEach(({no,f},indice)=>{const estilo=registros?.buscar(f,indice,lista.length);if(!B.valido(estilo))return;const b=no.matches('.chat-bubble')?no:no.querySelector('.chat-bubble');if(b&&b.getAttribute('data-vl-bolha')!==estilo)b.setAttribute('data-vl-bolha',estilo);});
+        }raizesHistorico.clear();});
+      }));
 
       function aoAcao(m) {
         if (!m || m.de !== 'sala' || !['presenca:acao', 'presenca:direto'].includes(m.tipo) || !m.nome || !m.dado) return;

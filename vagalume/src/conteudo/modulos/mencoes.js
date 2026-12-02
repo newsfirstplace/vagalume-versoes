@@ -156,6 +156,7 @@
       });
 
       ctx.aoParar(jogo.observarFalas(function (fala) {
+        if(fala.historica||jogo.ehHistorico?.(fala.el))return;
         colorirArrobas(fala);
         if (silenciado(fala.autor)) return;
         emDia();

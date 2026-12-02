@@ -101,7 +101,7 @@
           // nessa reserva, sem baixar outra imagem nem deixar o corpo inteiro pequeno.
           if(formato==='retrato'){
             const w=img.parentElement?.clientWidth||134,h=img.parentElement?.clientHeight||134;
-            const escala=Math.max(2,Math.ceil((h-12)/48));
+            const escala=Math.max(1,Math.min(8,Math.ceil((h-24)/Math.max(16,img.naturalHeight*.65))));
             img.style.cssText='position:absolute;max-width:none;max-height:none;object-fit:fill;image-rendering:pixelated;transform:none;filter:none;';
             img.style.width=img.naturalWidth*escala+'px';img.style.height=img.naturalHeight*escala+'px';
             img.style.left=Math.round((w-img.naturalWidth*escala)/2)+'px';
@@ -183,7 +183,7 @@
     function missao(valor){
       const p=el('p',{class:'mission'}),s=String(valor||'');let inicio=0;
       for(const l of linksMissao(s)){
-        p.append(texto(s.slice(inicio,l.inicio)),el('a',{href:l.url,target:'_blank',rel:'noopener noreferrer',texto:s.slice(l.inicio,l.fim),title:'Abrir em outra aba'}));
+        p.append(texto(s.slice(inicio,l.inicio)),el('a',{href:l.url,target:'_blank',rel:'noopener noreferrer',texto:s.slice(l.inicio,l.fim),title:'Abrir no visor do Vagalume',onclick(ev){if(VL.interfaceTela?.abrirLink){ev.preventDefault();ev.stopPropagation();VL.interfaceTela.abrirLink(l.url);}}}));
         inicio=l.fim;
       }
       p.append(texto(s.slice(inicio)));return p;

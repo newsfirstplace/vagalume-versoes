@@ -112,6 +112,7 @@
         avisar(ERROS[motivo], 'erro');
         return;
       }
+      try{await chrome.runtime.sendMessage({tipo:'galeria:local',acao:'salvar',dataUrl,nome:'vagalume-'+carimbo()+'.png'});}catch{ /* Falha na galeria não impede salvar a captura. */ }
       if (modo === 'editar') {
         await abrirEditor(dataUrl);
         return;

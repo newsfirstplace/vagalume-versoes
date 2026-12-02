@@ -5,6 +5,7 @@
 
   const PADROES = {
     modulos: {
+      personalizacao: true,
       painel: true,
       comandos: true,
       macros: true,
@@ -66,11 +67,12 @@
       ocultarHotel: false, ocultarNavegador: false, ocultarMissoes: false, ocultarCatalogo: false, ocultarInventario: false,
       ocultarCamera: false, ocultarAmigos: false, ocultarBuscaAmigos: false,
       filtro: 'nenhum', // nenhum, cinza, sepia, inverter, contraste, vivo, suave, escuro
-      tema: 'vagalume', // nenhum ou vagalume (janelas do jogo)
-      colunaVidro: true, // carteira e balões da direita translúcidos (só com o tema Vagalume)
+      cores: {}, tema: 'vagalume', // nenhum ou vagalume (janelas do jogo)
+      colunaVidro: true, // carteira e balões da direita translúcidos em todos os temas escuros
       ocultarInfostands: false, minificarInfostand: false, removerPresentear: false, ocultarRodapeAmigos: false, pausarRadio: false, ocultarRadio: false, botaoLateral: true, chatArrastavel: true, missaoClicavel: true, abrirMissao: 'pagina',
       ocultarSetaEsquerda: false, ocultarSetaDireita: false, semAnimacaoBarra: false,
     },
+    personalizacao: {},
     estilo: { css: '' },
     fps: { limite: 30 },
     contador: { canto: 'sup-esq', mostrarFps: true, mostrarPing: true, intervaloPing: 10 }, // canto: sup-esq, sup-dir, inf-esq, inf-dir
@@ -93,6 +95,7 @@
     { id: 'macros', nome: 'Macros', grupo: 'automacao', resumo: 'Sequências de falas disparadas por atalho ou comando.' },
     { id: 'painel', nome: 'Painel no jogo', grupo: 'aparencia', resumo: 'Janela do Vagalume sobre o hotel, aberta por atalho.' },
     { id: 'janelas', nome: 'Janelas do jogo', grupo: 'aparencia', resumo: 'Esc fecha a janela da frente; duplo clique na barra de título minimiza; animação ao abrir.' },
+    { id: 'personalizacao', nome: 'Temas e página inicial', grupo: 'aparencia', resumo: 'Temas, cores por elemento, login automático opcional e novidades dos mobis.' },
     { id: 'interface', nome: 'Ajustes da tela', grupo: 'aparencia', resumo: 'Esconde a carteira, o ponteiro e ícones da barra; deixa o texto selecionável, a barra e os menus translúcidos, aplica um filtro de cor ao quarto e um tema escuro às janelas.' },
     { id: 'estilo', nome: 'Estilo personalizado', grupo: 'aparencia', resumo: 'Aplica o CSS que você escrever à tela do hotel.' },
     { id: 'zoom', nome: 'Zoom do quarto', grupo: 'aparencia', resumo: 'A roda do mouse sobre o quarto aproxima e afasta; o zoom pode ser ajustado ao entrar em cada quarto.' },
@@ -125,40 +128,18 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
-    'Navegador sem pedidos automáticos de Seguir: indicador de amigos usa apenas presença confirmada no quarto atual, evitando avisos e navegação involuntários.',
-    'Rosto mais próximo no retrato, inclusive em sprites menores. Fotos e GIFs personalizados aparecem inteiros, com a animação preservada.',
-    'Tipo do mobi no estilo das conexões do miniperfil, com número alinhado e ícone de copiar.',
-    'Retrato do perfil com cabeça e tronco; amigos na escala nativa, sem reduzir o corpo por causa de acessórios largos.',
-    'Perfil mais leve: carrega os avatares próximos da área visível e atualiza imagens sem reconstruir a janela.',
-    'Tipo do mobi compacto, copiável e atualizado ao selecionar, sem a espera fixa anterior.',
-    'Menu de danças compacto, com Mais danças e páginas curtas. Esquisito corrigido para manter o corpo junto.',
-    'Danças com quadros e tempos originais. Lovezinho e Funk ficam indisponíveis enquanto faltarem os movimentos corretos.',
-    'Perfil sem saltos ao arrastar e inicialização das danças corrigida para o motor privado do hotel.',
-    'Danças extras no menu Dançar e em /dancar, visíveis para quem usa o Vagalume.',
-    'Perfil com banner maior, retrato ampliado e amigos desenhados pelo visual do jogo na mesma escala.' ,
-    'Perfil com alça nativa de tamanho, rolagem só nas abas, quartos completos e avatares na escala dos sprites do jogo.',
-    'Busca do perfil sem sobrepor os cartões e avatares mais nítidos no perfil e no Início do painel.',
-    'Perfil compacto com largura e altura salvas, busca de amigos/quartos, missão clicável e ações de amizade revisadas.',
-    'Perfil menor, com posição e tamanho salvos, regulador no cabeçalho e abas Amigos/Quartos com rolagem própria e conteúdo responsivo.',
-    'Avatares maiores e bem enquadrados na aba Amigos do perfil, com cartões clicáveis.',
-    'Perfil abre diretamente no novo visual; grupos com emblemas inteiros e rolagem sem apertar os cartões.',
-    'Perfil Habblet compatível com o cliente atual: novo visual, ícones originais e o banner salvo pelo próprio hotel.',
-    'Novos temas de janelas e ZERA! em equipes de 4 ou 6 jogadores.',
-    'Ping-pong entre duas pessoas sem lag: os dois navegadores conversam direto (sem passar pelo servidor), então a bola não fica mais esperando na raquete do outro.',
-    'Ping-pong com mira: mova a raquete para o lado na hora da batida para escolher o canto, e empurre para a frente para mandar mais longe. Uma cruz na mesa do outro mostra onde a bola vai cair (vermelha se for sair).',
-    'Tela de vitória no meio da janela, com o pódio dos avatares, em todos os jogos (menos Xadrez e Damas): Corrida, Duelo de Pistas, Ludo, Sinuca e Ping-pong.',
-    'Duelo de Pistas repaginado: Time Verde contra Time Vermelho, a pista no balão de chat com a cabeça do mestre, cartas sobre uma mesa de madeira e bonequinhos em pixel art nas cartas abertas.',
-    'Duelo de Pistas no jeito do hotel: histórico das pistas de cada time, 📌 para marcar palavras, quem abriu cada carta e tempo por vez. Pistas e chat não aceitam as palavras da mesa.',
-    'Chat dos jogos: quem está assistindo aparece com a marca Espectador.',
-    'Corrida de Digitação no jeito do hotel: tema Habbo retrô (barra laranja, fonte de pixel, frase num balão), os avatares de quem joga andando pela raia com o balão de digitando, bot muito difícil (120 ppm) e personalizado (você escolhe os ppm). Contra bots, basta um.',
-    'Assistir partidas de amigos: quem está jogando ganha um ícone em cima da cabeça; clique no de um amigo (ou em Amigos jogando, na lista de jogos) para assistir ao vivo. Os ícones podem ser escondidos nos ajustes de Jogos.',
-    'Chat nos jogos: fica na lateral de todos os jogos, aberto de saída, com quem joga e com quem assiste; ao minimizar, ele encolhe animado até virar uma faixa que abre do mesmo jeito. No ZERA!, a fala aparece num balão em cima do avatar.',
-    'Janela dos jogos: o botão − deixa só uma barrinha com a fase da partida (Sua vez, Vez de alguém, relógio, placar) e o ⤡ deixa a janela menor.',
-    'Ludo e Ping-pong por dentro em pixel art, no jeito do ZERA!: tabuleiro, peões e dado desenhados ponto a ponto, e o ping-pong num quarto do hotel com torcida de avatares e o adversário em pé atrás da mesa.',
-    'Ping-pong, Corrida de Digitação e Ludo com visual novo no estilo do Xadrez nas salas de espera, cada um com as suas cores.',
+    "Temas: nova área para escolher a paleta e personalizar cada cor do painel, do hotel, do visor e do pop-up.",
+    "Página inicial: login automático opcional pelo formulário oficial. Dados locais, senha cifrada, opção desligada de fábrica e botão para apagar.",
+    "Captura: galeria neste navegador e visualizador com zoom, arraste e download do original. GIFs com prévia e envio só depois de confirmar.",
+    "Painel: saudação renovada, busca de comandos, colocar mobis pelo inventário e Novos mobis com verificação dos índices públicos do hotel.",
+    "Visual e perfil: escolha um único visual salvo como base do gerador; retrato com menos zoom e missão abrindo no visor.",
+    "Cores: paletas claras do guarda-roupa preservadas, coluna da direita igual nos temas, música no tema e títulos nativos com fonte normal.",
+    "Histórico: abrir falas antigas não repete o som da menção. Balões mantêm o estilo usado em cada mensagem; wireds continuam com o balão original.",
+    "Last.fm: o painel informa o motivo da indisponibilidade da chave. O Pro exigido pela API é do titular da chave, não de quem usa o Vagalume.",
+    "Conta-gotas no Toner de Fundo e selo/menu dos Vagalumes sem a espera artificial anterior. Lista de jogos no visual pixel e na paleta escolhida.",
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.48' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.49' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

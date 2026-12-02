@@ -117,6 +117,9 @@
     return String(s || '').replace(/\s+/g, ' ').trim().replace(/\s*:$/, '');
   }
 
+  const identidadesFala=new WeakMap();let sequenciaFala=0;
+  const SELETOR_HISTORICO='.nitro-card,.draggable-window,.nitro-chat-history,.chat-history,[class*="chat-history"],[data-vl-historico]';
+  function ehHistorico(balao){return !!balao?.closest?.(SELETOR_HISTORICO);}
   function lerFala(balao) {
     const elAutor = primeiro(balao, 'autor');
     const elMensagem = primeiro(balao, 'mensagem');
@@ -139,7 +142,8 @@
     }
     texto = String(texto).replace(/\s+/g, ' ').trim();
     if (!texto) return null;
-    return { autor: limparAutor(autor), texto, quando: Date.now(), el: balao };
+    let id=identidadesFala.get(balao);if(!id){id={id:'vl-fala-'+Date.now().toString(36)+'-'+(++sequenciaFala).toString(36),quando:Date.now()};identidadesFala.set(balao,id);}
+    return { autor: limparAutor(autor), texto, quando:id.quando,id:id.id,historica:ehHistorico(balao), el: balao };
   }
 
   // O balão "oficial" de um elemento: a alternativa mais externa que o contém.
@@ -190,7 +194,7 @@
     return total;
   }
 
-  const assinantes = new Set();
+  const assinantes = new Set(),assinantesHistorico=new Set();
   let observador = null;
   let vistos = new WeakSet();
 
@@ -198,11 +202,11 @@
     if (vistos.has(balao)) return;
     // O histórico do chat do próprio Habblet (janela) redesenha as falas antigas com as mesmas classes
     // de balão: elas não são falas novas. Balões de verdade nunca ficam dentro de uma janela.
-    if (balao.closest && balao.closest('.nitro-card, .draggable-window')) return;
+
     const fala = lerFala(balao);
     if (!fala) return; // balão ainda vazio: será lido quando o texto chegar
     vistos.add(balao);
-    for (const fn of Array.from(assinantes)) {
+    for (const fn of Array.from(fala.historica?assinantesHistorico:assinantes)) {
       try { fn(fala); } catch (erro) { /* um assinante com erro não derruba os outros */ }
     }
   }
@@ -223,16 +227,16 @@
   }
 
   // Um único observador para todos os módulos; ele só existe enquanto alguém estiver ouvindo.
-  function observarFalas(fn) {
+  function observarFalas(fn,historico=false) {
     if (typeof fn !== 'function') return function () {};
-    assinantes.add(fn);
+    const lista=historico?assinantesHistorico:assinantes;lista.add(fn);
     if (!observador && document.body) {
       observador = new MutationObserver(aoMudar);
       observador.observe(document.body, { childList: true, subtree: true });
     }
     return function parar() {
-      assinantes.delete(fn);
-      if (!assinantes.size && observador) {
+      lista.delete(fn);
+      if (!assinantes.size&&!assinantesHistorico.size && observador) {
         observador.disconnect();
         observador = null;
         vistos = new WeakSet();
@@ -299,7 +303,7 @@
   const api = {
     SELETORES, seletor,
     entradaChat, ehEntradaChat, campoOcupado, segurarModificador, definirValor, apertarEnter, limparEntrada, enviarFala,
-    lerFala, limparAutor, balaoDe, corpoDoBalao, observarFalas, marcarTrechos,
+    lerFala, ehHistorico, SELETOR_HISTORICO, observarHistorico:fn=>observarFalas(fn,true), limparAutor, balaoDe, corpoDoBalao, observarFalas, marcarTrechos,
     janelaDaFrente, fecharJanela, diagnostico,
   };
   VL.jogo = api;

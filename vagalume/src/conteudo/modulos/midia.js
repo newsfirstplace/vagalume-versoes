@@ -94,6 +94,7 @@
     + '.vl-gifs button { padding: 0; border: 1px solid #2a3446; border-radius: 6px; overflow: hidden; background: #12161f; cursor: pointer; aspect-ratio: 1; }'
     + '.vl-gifs button:hover { border-color: #d6f24a; }'
     + '.vl-gifs img { width: 100%; height: 100%; object-fit: cover; display: block; }'
+    + '.vl-gif-corpo{display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:12px}.vl-gif-previa{display:grid;place-items:center;align-content:center;padding:8px;border:1px solid var(--borda);border-radius:5px;background:var(--fundo)}.vl-gif-previa img{max-width:100%;max-height:250px;object-fit:contain}.vl-gifs button[aria-pressed=true]{outline:2px solid var(--brilho);outline-offset:-3px}.vl-gifs img{object-fit:contain!important}.vl-gif-busca .vl-gifs{max-height:330px;min-height:160px}@media(max-width:600px){.vl-gif-corpo{grid-template-columns:1fr}.vl-gif-previa{max-height:130px}.vl-gif-previa img{max-height:110px}}'
     + '.vl-gifs-mais { width: 100%; }'
     + '.vl-midia-grande { display: block; max-width: min(70vw, 720px); max-height: 60vh; margin: 6px auto; border-radius: 8px; }'
     + '.vl-fonte-gif { font-size: 10px; color: #8d99ad; text-align: right; }'
@@ -347,25 +348,25 @@
       // ---------- GIFs ----------
       async function buscarGifs(onde) {
         const campo = el('input', { type: 'search', class: 'vl-campo', placeholder: 'Procurar GIF… (vazio: os do momento)', 'aria-label': 'Procurar GIF' });
-        const grade = el('div', { class: 'vl-gifs' });
+        const grade = el('div', { class: 'vl-gifs',role:'list','aria-label':'Resultados de GIFs' });
         const nota = el('p', { class: 'vl-nota', texto: 'Carregando…' });
         const fonte = el('p', { class: 'vl-fonte-gif' });
         const mais = el('button', { type: 'button', class: 'vl-botao vl-gifs-mais', texto: 'Mais GIFs', hidden: true });
-        let escolhido = null;
+        let escolhido = null,confirmado=false;
         let fecharDialogo = null;
         let proximo = '';
         let busca = '';
         let pedido = 0;
         async function carregar(q, continuar) {
           const meu = ++pedido;
-          if (!continuar) { busca = q; proximo = ''; grade.replaceChildren(); }
+          if (!continuar) { busca = q; proximo = ''; escolhido=null;enviar.disabled=true;previa.replaceChildren(el('span',{class:'vl-nota',texto:'Escolha um GIF para conferir antes de enviar.'}));grade.replaceChildren(); }
           nota.textContent = 'Carregando…';
           mais.hidden = true;
           try {
             const r = await sala('gifs:buscar', { q: busca, pos: continuar ? proximo : '' });
             if (meu !== pedido) return;
             grade.append(...r.lista.map(function (g) {
-              return el('button', { type: 'button', title: 'Mandar este GIF', onclick() { escolhido = g.id; if (fecharDialogo) fecharDialogo(); } }, [el('img', { src: g.previa, alt: '' })]);
+              return el('button', { type: 'button', title: 'Selecionar este GIF','aria-label':'Selecionar GIF', onclick() { escolhido = g.id;for(const b of grade.querySelectorAll('button'))b.setAttribute('aria-pressed','false');this.setAttribute('aria-pressed','true');previa.replaceChildren(el('img',{src:g.previa,alt:'GIF selecionado'}));enviar.disabled=false; } }, [el('img', { src: g.previa, alt: '',loading:'lazy' })]);
             }));
             proximo = r.proximo || '';
             mais.hidden = !proximo;
@@ -375,16 +376,19 @@
         }
         mais.addEventListener('click', function () { carregar(busca, true); });
         let espera = null;
-        campo.addEventListener('input', function () { clearTimeout(espera); espera = setTimeout(function () { carregar(campo.value.trim(), false); }, 400); });
+        campo.addEventListener('input', function () { clearTimeout(espera);pedido++;escolhido=null;enviar.disabled=true;grade.replaceChildren();previa.replaceChildren(el('span',{class:'vl-nota',texto:'Escolha um GIF para conferir antes de enviar.'}));nota.textContent='Carregando…';mais.hidden=true;espera = setTimeout(function () { carregar(campo.value.trim(), false); }, 400); });
         campo.addEventListener('keydown', function (ev) { ev.stopPropagation(); });
-        const conteudo = el('div', {}, [campo, nota, grade, mais, fonte]);
+        const previa=el('div',{class:'vl-gif-previa'},[el('span',{class:'vl-nota',texto:'Escolha um GIF para conferir antes de enviar.'})]);
+        const enviar=el('button',{type:'button',class:'vl-botao primario',texto:'Enviar GIF',disabled:true,onclick(){if(escolhido&&fecharDialogo){confirmado=true;fecharDialogo();}}});
+        const cancelar=el('button',{type:'button',class:'vl-botao',texto:'Cancelar',onclick(){escolhido=null;if(fecharDialogo)fecharDialogo();}});
+        const conteudo = el('div', {class:'vl-gif-busca'}, [el('p',{class:'vl-nota',texto:'Pesquise, confira a prévia e confirme o envio.'}),campo, nota,el('div',{class:'vl-gif-corpo'},[grade,previa]),mais,fonte,el('div',{class:'vl-linha'},[enviar,cancelar])]);
         const aberto = camada.dialogo({ titulo: 'GIFs', conteudo, largo: true, botoes: [{ rotulo: 'Fechar', valor: null }] });
-        // Fecha o diálogo ao escolher: o diálogo da camada fecha com o Esc.
+        // Confirmar e cancelar usam o fechamento da camada; só a confirmação envia.
         fecharDialogo = function () { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); };
         setTimeout(function () { campo.focus(); }, 50);
         carregar('', false);
         await aberto;
-        if (!escolhido) return;
+        clearTimeout(espera);pedido++;if (!escolhido||!confirmado) return;
         try {
           camada.aviso('Enviando GIF…', { duracaoMs: 2000 });
           const r = await sala('gifs:salvar', { id: escolhido, autor: meuId() });
@@ -673,12 +677,7 @@
       }
 
       async function ampliar(dataUrl, id, autor) {
-        const r = await camada.dialogo({
-          titulo: 'Mídia de ' + (autor || 'alguém'),
-          conteudo: el('img', { class: 'vl-midia-grande', src: dataUrl, alt: '' }),
-          largo: true,
-          botoes: [{ rotulo: 'Fechar', valor: null, foco: true }, { rotulo: 'Não ver mais de ' + (autor || 'quem mandou'), valor: 'bloquear' }],
-        });
+        const r=await VL.abrirImagem({dataUrl,autor,bloquear:true});
         if (r === 'bloquear' && autor) {
           if (!bloqueados().includes(autor.toLowerCase())) await ctx.alterar('midia', { bloqueados: (ctx.secao().bloqueados || []).concat(autor) });
           camada.aviso('Você não vai mais ver imagens, GIFs e áudios de ' + autor + '.', { tipo: 'ok' });

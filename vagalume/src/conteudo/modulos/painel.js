@@ -22,6 +22,9 @@
     inventario: 'M3 7l9-4l9 4v11l-9 4l-9-4z M3 7l9 4l9-4 M12 11v11',
     wired: 'M4 5h6v6H4z M14 13h6v6h-6z M10 8h4a3 3 0 0 1 3 3v2 M7 11v5h7',
     jogos: 'M12 3a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5 M9.5 8h5l-1 6h-3z M8 14h8l1 4H7z M5 21h14',
+    temas: 'M12 3a9 9 0 1 0 0 18h2a2 2 0 0 0 0-4h-1a2 2 0 0 1 0-4h3a5 5 0 0 0 0-10z M7 9h1 M10 6h1 M15 6h1 M6 13h1',
+    'inicio-hotel': 'M3 11l9-8 9 8 M5 10v11h14V10 M10 21v-7h4v7',
+    'novidades-mobis': 'M3 5h18v15H3z M7 9h4v4H7z M14 9h4 M14 13h4 M7 17h11',
   };
   const caminhosAssuntos = {
     conversa: 'M4 5h16v12H9l-5 4v-4H4z M7 9h10 M7 12h7',
@@ -538,6 +541,7 @@
               if (!mus) { estado.textContent = 'Ligue o módulo Música (o interruptor acima) para confirmar.'; estado.className = 'vl-confirmacao'; gerar.disabled = true; return; }
               const e = mus.estado();
               gerar.disabled = !e.valido;
+              if(e.erro){estado.textContent=VL.lastfm.mensagemErro(e.erro);estado.className='vl-confirmacao erro';caixaCodigo.hidden=true;verificar.hidden=true;gerar.hidden=false;return;}
               if (e.confirmado) {
                 estado.textContent = '✓ Confirmado: ' + e.usuario + ' é seu. Quem usa o Vagalume já vê a sua música. Pode tirar o código do perfil do Last.fm.';
                 estado.className = 'vl-confirmacao ok';
@@ -562,12 +566,13 @@
                 verificar.disabled = false;
                 desenharEstado();
                 if (r && r.ok && !r.confere) { estado.textContent = 'O código ainda não aparece no seu Nome de exibição. Confira se salvou o perfil no Last.fm e tente de novo.'; estado.className = 'vl-confirmacao erro'; }
-                else if (!r || !r.ok) { estado.textContent = r && r.erro === 'nao-existe' ? 'Esse apelido não existe no Last.fm.' : 'Não deu para falar com o Last.fm agora. Tente de novo.'; estado.className = 'vl-confirmacao erro'; }
+                else if (!r || !r.ok) { estado.textContent = VL.lastfm.mensagemErro(r?.erro); estado.className = 'vl-confirmacao erro'; }
               });
             });
             ctx.ouvir('musica:estado', function () { if (estado.isConnected) desenharEstado(); });
             atualizar = function () { if (camada.foco() !== controle) controle.value = String(atual() || ''); desenharEstado(); };
             desenharEstado();
+            VL.musica?.atualizar?.();
             const no = el('div', { class: 'vl-ajuste empilhado vl-guia' }, [
               el('ol', { class: 'vl-passos' }, [
                 passo(1, 'Ligue o Spotify ao Last.fm', [
@@ -1474,8 +1479,10 @@
         const topo = el('section', { class: 'vl-casa-topo' }, [
           foto,
           el('div', { class: 'vl-casa-ola' }, [
+            el('small',{class:'vl-casa-saudacao',texto:'Seu espaço no hotel'}),
             el('strong', { texto: nome ? 'Olá, ' + nome + '!' : 'Olá!' }),
-            el('span', { texto: quarto ? 'Você está em ' + quarto : 'Entre num quarto para usar tudo' }),
+            el('span', { texto: quarto ? 'Você está em ' + quarto : 'Entre num quarto para usar tudo',title:quarto }),
+            nome?el('small',{class:'vl-casa-conectado',texto:'● Conta conectada'}):null,
           ]),
         ]);
         const contados = Object.entries(uso).filter(([id, n]) => porId.has(id) && n > 0).sort((a, b) => b[1] - a[1]).map(([id]) => id);

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Vagalume",
   "short_name": "Vagalume",
-  "version": "0.1.48",
+  "version": "0.1.49",
   "description": "Chat, comandos, construção, wired, loja, visual, amigos e ajustes de tela para o Habblet. Independente, sem vínculo com o Habblet.",
   "minimum_chrome_version": "116",
   "icons": {
@@ -87,7 +87,8 @@
         "icones/baloes/v14-icone.png",
         "icones/baloes/v15-corpo.png",
         "icones/baloes/v15-ponta.png",
-        "icones/baloes/v15-icone.png"
+        "icones/baloes/v15-icone.png",
+        "src/acesso/acesso.html"
       ],
       "matches": [
         "*://*.habblet.city/*"
@@ -150,6 +151,8 @@
         "src/core/digitando.js",
         "src/core/digitando-temas.js",
         "src/core/baloes.js",
+        "src/core/historico-baloes.js",
+        "src/core/temas.js",
         "src/core/config.js",
         "src/core/lastfm.js",
         "src/core/marca.js",
@@ -183,6 +186,7 @@
         "src/conteudo/catalogo-visual.js",
         "src/conteudo/dados-jogo.js",
         "src/conteudo/camada.js",
+        "src/conteudo/imagens.js",
         "src/conteudo/perfil-estilo.js",
         "src/conteudo/perfil-tela.js",
         "src/conteudo/ilustracoes.js",
@@ -232,6 +236,8 @@
         "src/conteudo/wiredtool-notas.js",
         "src/conteudo/modulos/wired.js",
         "src/conteudo/modulos/perfil.js",
+        "src/conteudo/toner.js",
+        "src/conteudo/modulos/personalizacao.js",
         "src/conteudo/iniciar.js"
       ]
     },
@@ -253,6 +259,20 @@
         "src/principal/fluido.js",
         "src/principal/perfil.js"
       ]
+    },
+    {
+      "matches": [
+        "https://habblet.city/*",
+        "https://www.habblet.city/*"
+      ],
+      "exclude_matches": [
+        "*://*/hotel*"
+      ],
+      "js": [
+        "src/inicio/login.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
     }
   ],
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA7HNNQJFYkSDpCUnhGd+/Jq8sZRcnRunYvZ2lbcbdw7fHiLbmvE0XqO29aMtEvKW13mXcq13JCZFabB6yeOxkImKWS4zacBFouVt1FCUknHWW0zYqhT3lBJeTmLK+v8FN4Di1Ce319gukT/z6rXKqxZc0BQbrDJ7/7hVkcND+npDgzk/Pkhy4sQJFXixEKoYBnDMZkGd3385Dcn1twgKBTk0I60h+GlrT96QjavTTFarnhpnD8DMkm9TmMECrv/zQMxhP/o8QFZ3Zwpe+qiPs9jM+g30KWJXqNYtPb+Gg+p0ti3/Q3RcMcf5tYVtzedDA+sigPQZ+e2dTj8bw4rslzwIDAQAB"

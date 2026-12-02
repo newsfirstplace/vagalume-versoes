@@ -1258,6 +1258,7 @@
         b.style.marginLeft = '6px';
         if (compre) compre.after(b); else quadro.appendChild(b);
       }
+      const apiColocacao={colocar:(tipo,chao=true)=>colocarMais({tipo,chao}),varios:tipo=>colocarVarios(tipo)};VL.colocacaoInventario=apiColocacao;ctx.aoParar(()=>{if(VL.colocacaoInventario===apiColocacao)delete VL.colocacaoInventario;});
       let colocandoMais = false;
       function esperarNoInventario(encontrar, tempo = 3500) {
         return new Promise(function (resolver) {
@@ -1280,11 +1281,11 @@
         try {
           const itens = await pedirInventario();
           if (!itens) throw new Error('O inventário não respondeu.');
-          if (!itens.some((i) => i.classe === m.tipo && i.chao !== false)) throw new Error('Você não tem outro desse mobi no inventário.');
+          if (!itens.some((i) => i.classe === m.tipo && (m.chao===false?i.chao===false:i.chao!==false))) throw new Error('Você não tem outro desse mobi no inventário.');
           const dados = dadosMobis || await VL.dadosJogo?.mobis();
           if (!dados) throw new Error('Não consegui identificar o mobi no inventário.');
           dadosMobis = dados;
-          const ficha = dados.chao.get(m.tipo);
+          const ficha = (m.chao===false?dados.parede:dados.chao).get(m.tipo);
           const icone = ficha && VL.dadosJogo.iconeDe(ficha.classe);
           if (!icone) throw new Error('Não consegui identificar o mobi no inventário.');
           let inventario = document.querySelector('.nitro-inventory');
@@ -2224,22 +2225,22 @@
 
       // "Colocar Vários" no inventário do jogo: pega o mobi escolhido (pelo ícone do cartão), fecha o
       // inventário, deixa marcar a área no chão e põe um por piso livre.
-      async function colocarVarios() {
+      async function colocarVarios(tipoEscolhido) {
         if (!conexao.disponivel()) { exigir(); return; }
         if (!ferramenta) { camada.aviso('A ferramenta de construção não está pronta.', { tipo: 'erro' }); return; }
         const inv = document.querySelector('.nitro-inventory');
         const cartao = inv && inv.querySelector('.layout-grid-item.active');
         const url = cartao && /url\(["']?([^"')]+)/.exec(cartao.style.backgroundImage || '');
-        if (!url) { camada.aviso('Escolha antes um mobi de chão no inventário.', { tipo: 'erro' }); return; }
+        if (!url&&!Number.isSafeInteger(tipoEscolhido)) { camada.aviso('Escolha antes um mobi de chão no inventário.', { tipo: 'erro' }); return; }
         let tipo = 0, ficha = null;
         try {
           const dados = await VL.dadosJogo.mobis();
-          for (const [id, f] of dados.chao) if (VL.dadosJogo.iconeDe(f.classe) === url[1]) { tipo = id; ficha = f; break; }
+          for (const [id, f] of dados.chao) if (Number.isSafeInteger(tipoEscolhido)?id===tipoEscolhido:VL.dadosJogo.iconeDe(f.classe) === url[1]) { tipo = id; ficha = f; break; }
         } catch (e) { /* sem os dados do jogo não dá para saber o tipo */ }
         if (!tipo) { camada.aviso('Só dá para colocar vários mobis de chão (não achei o tipo deste).', { tipo: 'erro' }); return; }
         const itens = await pedirInventario();
         if (!itens) { camada.aviso('O inventário não respondeu.', { tipo: 'erro' }); return; }
-        const fechar = inv.querySelector('.nitro-card-header-close');
+        const fechar = inv?.querySelector('.nitro-card-header-close');
         if (fechar) fechar.click();
         camada.aviso('Arraste no chão para marcar onde colocar ' + (ficha.nome || 'o mobi') + '. Esc cancela.', { duracaoMs: 7000 });
         const grande = (a) => (a.x2 - a.x1 + 1) * (a.y2 - a.y1 + 1) > codigos.MAX_PISOS_PREENCHER;

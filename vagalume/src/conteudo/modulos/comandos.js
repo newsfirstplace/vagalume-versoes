@@ -598,11 +598,13 @@
         titulo: 'Comandos',
         ordem: 20,
         montar(alvo) {
+          const busca=el('input',{type:'search',class:'vl-campo',placeholder:'Buscar comando, descrição ou apelido…','aria-label':'Buscar comandos'});
+          const lista=el('div');busca.addEventListener('input',desenhar);
           function desenhar() {
             const p = prefixo();
-            alvo.replaceChildren(
+            lista.replaceChildren(
               el('p', { class: 'vl-nota', texto: 'Digite no chat do jogo e aperte Enter. O comando não é enviado como fala.' }),
-              el('ul', { class: 'vl-lista' }, nucleo.comandos.listar().map((c) => el('li', { class: 'vl-item' }, [
+              el('ul', { class: 'vl-lista' }, nucleo.comandos.listar().filter(c=>VL.texto.semAcento([c.nome,c.uso,c.descricao,...(c.apelidos||[])].join(' ')).includes(VL.texto.semAcento(busca.value.trim()))).map((c) => el('li', { class: 'vl-item' }, [
                 el('code', { class: 'vl-codigo', texto: p + (c.uso || c.nome) }),
                 el('div', { texto: c.descricao || '' }),
                 c.apelidos && c.apelidos.length
@@ -612,7 +614,7 @@
               ])))
             );
           }
-          desenhar();
+          alvo.replaceChildren(busca,lista);desenhar();
           const parar1 = nucleo.ouvir('config', desenhar);
           const parar2 = nucleo.ouvir('modulo', desenhar);
           return function () {

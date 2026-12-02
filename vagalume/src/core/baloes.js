@@ -48,7 +48,8 @@
     for (let i = 0; i < s.length; i++) hash = Math.imul(hash ^ s.charCodeAt(i), 16777619);
     return s.length.toString(36) + ':' + (hash >>> 0).toString(36);
   }
-  const api = { ESTILOS, GEOMETRIA, valido, recurso, assinatura, cssPagina };
+  const cssHistorico='.vl-historico-balao{position:relative;min-height:28px;margin:12px 0 5px;padding:5px 7px;border:1px solid var(--borda);background:var(--superficie);border-radius:4px;overflow-wrap:anywhere}.vl-historico-balao[data-vl-bolha]{border-radius:0;background:transparent;color:var(--vl-bolha-texto);border-image-repeat:repeat repeat;}.vl-historico-balao[data-vl-bolha] .vl-autor{color:inherit}.vl-historico-balao .chat-content{position:relative}'+temas('.vl-historico-balao');
+  const api = { cssHistorico, ESTILOS, GEOMETRIA, valido, recurso, assinatura, cssPagina };
   raiz.VL = raiz.VL || {};
   raiz.VL.baloes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

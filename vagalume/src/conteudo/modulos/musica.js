@@ -12,19 +12,19 @@
   const VL = raiz.VL;
   if (!VL || !VL.nucleo || !VL.camada || !VL.lastfm) return;
   const { nucleo, camada, lastfm } = VL;
-  const CSS = '.vl-musica { display: flex; align-items: center; gap: 8px; margin: 2px 6px 4px; padding: 6px; border-radius: 8px; border: 1px solid rgba(214, 242, 74, .35); background: linear-gradient(180deg, rgba(27, 35, 48, .95), rgba(14, 18, 26, .95)); cursor: pointer; min-width: 0; }'
-    + '.vl-musica:hover { border-color: #d6f24a; }'
-    + '.vl-musica-capa { flex: none; width: 38px; height: 38px; border-radius: 6px; background: #1b2330 center / cover no-repeat; display: grid; place-items: center; color: #d6f24a; font: 700 16px/1 system-ui, sans-serif; }'
+  const CSS = '.vl-musica { display: flex; align-items: center; gap: 8px; margin: 2px 6px 4px; padding: 6px; border-radius: 8px; border: 1px solid color-mix(in srgb,var(--vl-acento,#9cd9ef) 35%,transparent); background:var(--vl-f1,#1b2330); cursor: pointer; min-width: 0; }'
+    + '.vl-musica:hover { border-color: var(--vl-acento,#9cd9ef); }'
+    + '.vl-musica-capa { flex: none; width: 38px; height: 38px; border-radius: 6px; background: var(--vl-f2,#1b2330) center / cover no-repeat; display: grid; place-items: center; color: var(--vl-acento,#9cd9ef); font: 700 16px/1 system-ui, sans-serif; }'
     + '.vl-musica-texto { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }'
-    + '.vl-musica-estado { display: flex; align-items: center; gap: 5px; font: 700 9.5px/1.2 system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; color: #8ea06b; }'
-    + '.vl-musica.agora .vl-musica-estado { color: #d6f24a; }'
+    + '.vl-musica-estado { display: flex; align-items: center; gap: 5px; font: 700 9.5px/1.2 system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; color: var(--vl-suave,#a9b4c7); }'
+    + '.vl-musica.agora .vl-musica-estado { color: var(--vl-acento,#9cd9ef); }'
     + '.vl-musica-barras { display: none; align-items: flex-end; gap: 1px; height: 9px; }'
     + '.vl-musica.agora .vl-musica-barras { display: inline-flex; }'
-    + '.vl-musica-barras i { width: 2px; background: #d6f24a; border-radius: 1px; animation: vl-musica-barra .9s ease-in-out infinite; }'
+    + '.vl-musica-barras i { width: 2px; background: var(--vl-acento,#9cd9ef); border-radius: 1px; animation: vl-musica-barra .9s ease-in-out infinite; }'
     + '.vl-musica-barras i:nth-child(2) { animation-delay: -.3s; } .vl-musica-barras i:nth-child(3) { animation-delay: -.6s; }'
     + '@keyframes vl-musica-barra { 0%, 100% { height: 3px; } 50% { height: 9px; } }'
-    + '.vl-musica-nome { font: 700 11.5px/1.25 system-ui, sans-serif; color: #f2f7e1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }'
-    + '.vl-musica-artista { font: 500 10.5px/1.25 system-ui, sans-serif; color: #b9c4a3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }'
+    + '.vl-musica-nome { font: 700 11.5px/1.25 system-ui, sans-serif; color: var(--vl-texto,#e8edf5); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }'
+    + '.vl-musica-artista { font: 500 10.5px/1.25 system-ui, sans-serif; color: var(--vl-suave,#a9b4c7); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }'
     + '.vl-musica-conectar { width: calc(100% - 12px); text-align: left; }';
 
   nucleo.definirModulo({
@@ -34,6 +34,7 @@
       ctx.aoParar(tirarCss);
 
       // Pergunta ao fundo; guarda por 30 s.
+      let ultimaFalha='';
       const respostas = new Map(); // usuário -> { quando, resposta }
       const pendentes = new Map(); // usuário -> Promise
       function consultar(usuario) {
@@ -42,10 +43,11 @@
         if (g && Date.now() - g.quando < 30000) return Promise.resolve(g.resposta);
         if (pendentes.has(chave)) return pendentes.get(chave);
         const p = chrome.runtime.sendMessage({ tipo: 'musica:agora', usuario }).then(function (r) {
+          if(souEu(VL.pessoas?.eu?.()||'')&&usuario.toLowerCase()===meuUsuario().toLowerCase()){ultimaFalha=r?.ok?'':r?.erro||'rede';avisarPainel();}
           respostas.set(chave, { quando: Date.now(), resposta: r });
           pendentes.delete(chave);
           return r;
-        }, function () { pendentes.delete(chave); return { ok: false, erro: 'rede' }; });
+        }, function () { pendentes.delete(chave);if(usuario.toLowerCase()===meuUsuario().toLowerCase()){ultimaFalha='rede';avisarPainel();}return { ok: false, erro: 'rede' }; });
         pendentes.set(chave, p);
         return p;
       }
@@ -73,7 +75,7 @@
       function avisarPainel() { ctx.emitir('musica:estado', estado()); }
       function estado() {
         const u = meuUsuario();
-        return { usuario: u, valido: lastfm.usuarioValido(u), confirmado: estaConfirmado(), codigo: aConfirmar && aConfirmar.usuario.toLowerCase() === u.toLowerCase() ? aConfirmar.codigo : '' };
+        return { erro:ultimaFalha,usuario: u, valido: lastfm.usuarioValido(u), confirmado: estaConfirmado(), codigo: aConfirmar && aConfirmar.usuario.toLowerCase() === u.toLowerCase() ? aConfirmar.codigo : '' };
       }
       function comecarConfirmacao() {
         const u = meuUsuario();
@@ -92,12 +94,13 @@
             if (area) area.set({ [CHAVE_CONFIRMADO]: confirmado }).catch(function () {});
             respostas.clear();
           }
-          avisarPainel();
+          ultimaFalha=r?.ok?'':r?.erro||'rede';avisarPainel();
           cuidar();
           return r;
         }, function () { return { ok: false, erro: 'rede' }; });
       }
-      VL.musica = { estado, comecarConfirmacao, verificar };
+      ctx.aoConfig(secao=>{if(secao==='musica'){ultimaFalha='';respostas.clear();avisarPainel();cuidar();}});
+      VL.musica = { estado, comecarConfirmacao, verificar,atualizar:()=>lastfm.usuarioValido(meuUsuario())?consultar(meuUsuario()):Promise.resolve(null) };
       ctx.aoParar(function () { delete VL.musica; });
       ctx.aoConfig(function (secao) { if (secao === 'musica') avisarPainel(); });
       function eu() { return VL.pessoas && VL.pessoas.eu ? String(VL.pessoas.eu() || '') : ''; }
@@ -167,13 +170,14 @@
           const f = r && r.ok ? r.faixa : null;
           caixa.classList.toggle('agora', !!(f && f.agora));
           if (r && !r.ok) {
-            rotulo.textContent = r.erro === 'sem-chave' ? 'Last.fm: falta a chave' : r.erro === 'nao-existe' ? 'Last.fm: usuário não existe' : 'Last.fm indisponível';
-            nome.textContent = r.erro === 'sem-chave' ? 'O Vagalume ainda não tem a chave da API' : usuario;
+            rotulo.textContent = r.erro==='pro'?'Last.fm: chave precisa de Pro':r.erro==='chave'?'Last.fm: chave inválida':r.erro==='limite'?'Last.fm: aguarde um instante':r.erro === 'sem-chave' ? 'Last.fm: falta a chave' : r.erro === 'nao-existe' ? 'Last.fm: usuário não existe' : 'Last.fm: sem conexão';
+            caixa.title=lastfm.mensagemErro(r.erro);
+            nome.textContent = r.erro==='pro'?'Regularize a chave em Conexões':r.erro === 'sem-chave' ? 'O Vagalume ainda não tem a chave da API' : usuario;
             artista.textContent = '';
             return;
           }
           if (!f) { rotulo.textContent = 'Last.fm'; nome.textContent = 'Nada ouvido ainda'; artista.textContent = usuario; return; }
-          rotulo.textContent = f.agora ? 'Ouvindo agora' : 'Ouviu por último · ' + lastfm.tempoAtras(f.quando);
+          rotulo.textContent = r.desatualizada?'Última atualização salva':f.agora ? 'Ouvindo agora' : 'Ouviu por último · ' + lastfm.tempoAtras(f.quando);
           nome.textContent = f.nome;
           nome.title = f.nome + (f.album ? ' — ' + f.album : '');
           artista.textContent = f.artista;

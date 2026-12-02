@@ -47,14 +47,15 @@
     return pedidoFiguras;
   }
 
-  function mobis() {
+  function mobis(atualizar=false) {
+    if(atualizar)pedidoMobis=null;
     if (!pedidoMobis) {
-      pedidoMobis = fetch(ENDERECO_MOBIS, { credentials: 'omit', cache: 'force-cache' })
+      pedidoMobis = fetch(ENDERECO_MOBIS, { credentials: 'omit', cache: atualizar?'no-cache':'force-cache' })
         .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
         .then(function (d) {
           const chao = new Map();
           const parede = new Map();
-          const guardar = (lista, mapa) => { for (const f of lista || []) if (f && Number.isInteger(f.id)) mapa.set(f.id, { classe: String(f.classname || ''), nome: String(f.name || ''), oferta: Number(f.offerid) || 0, sentar: f.cansiton === true, deitar: f.canlayon === true, largura: Number(f.xdim) || 1, comprimento: Number(f.ydim) || 1 }); };
+          const guardar = (lista, mapa) => { for (const f of lista || []) if (f && Number.isInteger(f.id)) mapa.set(f.id, { classe: String(f.classname || ''), nome: String(f.name || ''), oferta: Number(f.offerid) || 0, versao:Number(f.revision)||0, descricao:String(f.description||'').slice(0,500), sentar: f.cansiton === true, deitar: f.canlayon === true, largura: Number(f.xdim) || 1, comprimento: Number(f.ydim) || 1 }); };
           guardar(d.roomitemtypes && d.roomitemtypes.furnitype, chao);
           guardar(d.wallitemtypes && d.wallitemtypes.furnitype, parede);
           return { chao, parede };
@@ -105,8 +106,14 @@
       return [...saida.values()].sort((a, b) => a.id - b.id);
     });
   }
+  const ENDERECO_BIBLIOTECA='https://images.habblet.city/habblet-asset-bundles/libraries/furniture/';
+  let pedidoBiblioteca;
+  function biblioteca(){if(!pedidoBiblioteca){
+    pedidoBiblioteca = fetch(ENDERECO_BIBLIOTECA, { credentials: 'omit', cache: 'no-cache',signal:AbortSignal.timeout(10000) })
+      .then(async r=>{if(!r.ok)throw Error('Listagem indisponível');const html=await r.text();if(html.length>4000000)throw Error('Listagem grande demais');const lista=new Map();for(const m of html.matchAll(/href=["']([^"']+\.nitro(?:\?[^"']*)?)["']/gi)){const u=new URL(m[1],ENDERECO_BIBLIOTECA);if(u.origin!=='https://images.habblet.city'||!u.pathname.startsWith('/habblet-asset-bundles/libraries/furniture/'))continue;const classe=decodeURIComponent(u.pathname.split('/').pop()).replace(/\.nitro$/i,'');if(/^[a-z0-9_.*-]{1,150}$/i.test(classe))lista.set(classe,{classe,arquivo:u.href});}if(!lista.size)throw Error('A pasta não permite listagem');return [...lista.values()];})
+      .catch(e=>{pedidoBiblioteca=null;throw e;});}return pedidoBiblioteca;}
   function efeitos() { return listaVisual('efeitos', /^fx_(\d+)$/, 'Efeito'); }
   function itensDeMao() { return listaVisual('itens', /^handitem(\d+)$/, 'Item'); }
 
-  VL.dadosJogo = { efeitos, itensDeMao, mobis, figuras, iconeDe, ENDERECO_TEXTOS, ENDERECO_MOBIS, ENDERECO_FIGURAS };
+  VL.dadosJogo = { biblioteca, efeitos, itensDeMao, mobis, figuras, iconeDe, ENDERECO_TEXTOS, ENDERECO_MOBIS, ENDERECO_FIGURAS };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

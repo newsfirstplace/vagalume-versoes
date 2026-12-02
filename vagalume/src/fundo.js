@@ -1,10 +1,10 @@
 // Vagalume — service worker. Mantém as regras de bloqueio e o limitador de quadros de acordo com a
 // configuração, captura a tela a pedido da aba do hotel e abre a página de opções.
-// Não guarda estado próprio: tudo é relido do armazenamento, porque o navegador encerra este
-// script quando ele fica ocioso.
+// Reabre o armazenamento quando necessário: o navegador encerra este script quando ele fica ocioso.
+// Credenciais cifradas, capturas e histórico permanecem apenas nos bancos locais da extensão.
 'use strict';
 
-importScripts('core/padroes.js', 'core/atalhos.js', 'core/texto.js', 'core/config.js', 'core/lastfm.js', 'core/conexoes-perfil.js', 'core/youtube-busca.js', 'core/historico-local.js', 'core/avatar-miniatura.js', 'captura/recorte.js');
+importScripts('core/temas.js','core/arquivo-pessoal.js','core/login-formulario.js','core/padroes.js', 'core/atalhos.js', 'core/texto.js', 'core/config.js', 'core/lastfm.js', 'core/conexoes-perfil.js', 'core/youtube-busca.js', 'core/historico-local.js', 'core/avatar-miniatura.js', 'captura/recorte.js');
 
 const armazem = self.VL.config.criarArmazem(chrome.storage);
 const REGRAS = ['anuncios', 'medicao']; // ids dos conjuntos declarados no manifesto
@@ -99,7 +99,8 @@ async function capturarPara(remetente) {
   if (!aba.active) return { ok: false, erro: 'aba-inativa' };
   try {
     const dataUrl = await chrome.tabs.captureVisibleTab(aba.windowId, { format: 'png' });
-    return { ok: true, dataUrl };
+    let galeriaSalva=true;try{await self.VL.arquivoPessoal.salvarCaptura(dataUrl,'vagalume-'+Date.now()+'.png');}catch{galeriaSalva=false;}
+    return { ok: true, dataUrl,galeriaSalva };
   } catch (erro) {
     const detalhe = String((erro && erro.message) || erro);
     let motivo = 'falha';
@@ -124,6 +125,7 @@ async function abrirEditor(remetente, dataUrl) {
 // Pergunta ao Last.fm o que um usuário está ouvindo (user.getrecenttracks, sem cookies) e traz a capa
 // como data: (a página do Habblet não carrega imagens de outros sites). Uma resposta por usuário a cada
 // 25 s, guardada na memória do fundo.
+const musicaEmCurso=new Map();
 const musicaCache = new Map(); // usuário -> { quando, resposta }
 function bytesParaBase64(buffer) {
   const bytes = new Uint8Array(buffer);
@@ -131,26 +133,27 @@ function bytesParaBase64(buffer) {
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   return btoa(s);
 }
-async function musicaAgora(usuario) {
+async function buscarMusicaAgora(usuario) {
   const L = self.VL.lastfm;
   if (!L.usuarioValido(usuario)) return { ok: false, erro: 'usuario' };
   const chaveUsuario = String(usuario).toLowerCase();
   const guardado = musicaCache.get(chaveUsuario);
-  if (guardado && Date.now() - guardado.quando < 25000) return guardado.resposta;
+  if (guardado && Date.now() - guardado.quando < (guardado.resposta.ok?25000:5000)) return guardado.resposta;
   const cfg = await armazem.ler();
   const chave = (cfg.musica && cfg.musica.chave) || L.CHAVE_PADRAO;
   if (!chave) return { ok: false, erro: 'sem-chave' };
-  const r = await fetch(L.endereco(usuario, chave), { credentials: 'omit', cache: 'no-store' });
+  const r = await fetch(L.endereco(usuario, chave), { credentials: 'omit', cache: 'no-store', signal:AbortSignal.timeout(8000) });
   let json = null;
   try { json = await r.json(); } catch (erro) { json = null; }
+  if(!json||(!r.ok&&!json.error))return {ok:false,erro:'resposta'};
   const faixa = L.lerFaixa(json);
   let resposta;
   if (!faixa) resposta = { ok: true, faixa: null };
-  else if (faixa.erro) resposta = { ok: false, erro: faixa.erro === 6 ? 'nao-existe' : 'lastfm', detalhe: faixa.mensagem };
+  else if (faixa.erro) resposta = { ok: false, erro: L.erroApi(faixa.erro), detalhe: faixa.mensagem };
   else {
     if (faixa.capa) {
       try {
-        const img = await fetch(faixa.capa, { credentials: 'omit' });
+        const img = await fetch(faixa.capa, { credentials: 'omit',signal:AbortSignal.timeout(5000) });
         const tipo = img.headers.get('content-type') || 'image/jpeg';
         const buf = await img.arrayBuffer();
         faixa.capa = /^image\//.test(tipo) && buf.byteLength < 400000 ? 'data:' + tipo + ';base64,' + bytesParaBase64(buf) : '';
@@ -162,6 +165,8 @@ async function musicaAgora(usuario) {
   musicaCache.set(chaveUsuario, { quando: Date.now(), resposta });
   return resposta;
 }
+function musicaAgora(usuario){const k=String(usuario).toLowerCase();if(musicaEmCurso.has(k))return musicaEmCurso.get(k);const p=buscarMusicaAgora(usuario).catch(()=>{const antigo=musicaCache.get(k);return antigo?.resposta.ok&&Date.now()-antigo.quando<300000?{...antigo.resposta,desatualizada:true}:{ok:false,erro:'rede'};}).finally(()=>musicaEmCurso.delete(k));musicaEmCurso.set(k,p);return p;}
+chrome.storage.onChanged.addListener(m=>{if(m['vl.musica'])musicaCache.clear();});
 
 // Confere se o código de confirmação está no "Nome de exibição" do Last.fm da pessoa.
 async function musicaVerificar(usuario, codigo) {
@@ -173,7 +178,7 @@ async function musicaVerificar(usuario, codigo) {
   const r = await fetch(L.enderecoInfo(usuario, chave), { credentials: 'omit', cache: 'no-store' });
   let json = null;
   try { json = await r.json(); } catch (erro) { json = null; }
-  if (!json || json.error) return { ok: false, erro: json && json.error === 6 ? 'nao-existe' : 'lastfm' };
+  if (!json || json.error) return { ok: false, erro: L.erroApi(json?.error) };
   return { ok: true, confere: L.confere(json, codigo), nome: String((json.user && json.user.name) || usuario) };
 }
 
@@ -307,6 +312,24 @@ chrome.runtime.onMessage.addListener(function (mensagem, remetente, responder) {
   // Só conversa com as páginas e os scripts da própria extensão.
   if (!remetente || remetente.id !== chrome.runtime.id || !mensagem || typeof mensagem.tipo !== 'string') return undefined;
 
+  if(mensagem.tipo==='login:local'){
+    const A=self.VL.arquivoPessoal,propria=remetente.url===chrome.runtime.getURL('src/acesso/acesso.html');
+    if(!propria){responder({ok:false,erro:'Acesso negado'});return;}
+    Promise.resolve().then(()=>{if(mensagem.acao==='estado')return A.estadoLogin();if(mensagem.acao==='salvar')return A.salvarLogin(mensagem);if(mensagem.acao==='apagar')return A.apagarLogin();throw Error('Ação inválida');}).then(async estado=>{if(mensagem.acao==='salvar'||mensagem.acao==='apagar')await chrome.storage.session.remove('vl.loginTentativas');responder({ok:true,estado});},e=>responder({ok:false,erro:e.message}));return true;
+  }
+  if(mensagem.tipo==='login:executar'){
+    if(!remetente.tab||remetente.frameId!==0||!self.VL.arquivoPessoal.paginaLogin(remetente.url)){responder({ok:false,erro:'pagina'});return;}
+    (async()=>{const A=self.VL.arquivoPessoal,c=await A.lerLogin();if(!c)return {ok:false,erro:'desligado'};
+      const r=await chrome.storage.session.get('vl.loginTentativas'),tentativas=r['vl.loginTentativas']||{},k=String(remetente.tab.id);
+      if(Date.now()-(tentativas[k]||0)<30000)return {ok:false,erro:'aguarde'};tentativas[k]=Date.now();for(const id of Object.keys(tentativas))if(Date.now()-tentativas[id]>300000)delete tentativas[id];await chrome.storage.session.set({'vl.loginTentativas':tentativas});
+      const res=await chrome.scripting.executeScript({target:{tabId:remetente.tab.id,frameIds:[0]},func:self.VL.loginFormulario.preencherLogin,args:[c]});return res[0]?.result||{ok:false,erro:'formulario'};
+    })().then(responder,()=>responder({ok:false,erro:'arquivo-local'}));return true;
+  }
+  if(mensagem.tipo==='galeria:local'){
+    const url=remetente.url||'',propria=url.startsWith(chrome.runtime.getURL('src/')),hotel=remetente.tab&&remetente.frameId===0&&ehHotel(url);
+    if(!propria&&!hotel){responder({ok:false});return;}
+    const A=self.VL.arquivoPessoal;Promise.resolve().then(()=>{switch(mensagem.acao){case 'salvar':return A.salvarCaptura(mensagem.dataUrl,mensagem.nome);case 'listar':return A.listarCapturas();case 'obter':return A.obterCaptura(mensagem.id);case 'apagar':return A.apagarCaptura(mensagem.id);case 'limpar':return A.limparCapturas();default:throw Error('Ação inválida');}}).then(dados=>responder({ok:true,dados}),()=>responder({ok:false}));return true;
+  }
   if (mensagem.tipo === 'avatar:miniatura') {
     if (!remetente.tab || !/^https?:\/\/(?:[a-z\d-]+\.)*habblet\.city\/hotel(?:[/?#]|$)/i.test(remetente.url || '')) return undefined;
     miniaturaCabeca(mensagem.figura).then(
@@ -331,6 +354,7 @@ chrome.runtime.onMessage.addListener(function (mensagem, remetente, responder) {
     Promise.resolve().then(() => {
       if (mensagem.acao === 'adicionar') return arquivo.adicionar(mensagem.fala);
       if (mensagem.acao === 'pagina') return arquivo.pagina(mensagem);
+      if (mensagem.acao === 'estilo') return arquivo.atualizarEstilo(mensagem.id,mensagem.estilo);
       if (mensagem.acao === 'limpar') return arquivo.limpar();
       throw new Error('ação inválida');
     }).then((dados) => responder({ ok: true, dados }), () => responder({ ok: false }));

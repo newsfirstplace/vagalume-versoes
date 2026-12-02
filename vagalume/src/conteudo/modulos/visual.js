@@ -190,24 +190,27 @@
         }
         return {};
       }
-      function controlesDeEstilo(estilo) {
+      function controlesDeEstilo(estilo,lista) {
         const temas = VL.geradorVisual.TEMAS;
         const escolha = el('select', { class: 'vl-campo', title: 'Estilo do próximo visual' }, [
           el('option', { value: '', texto: 'Meu estilo' }),
           ...Object.keys(temas).map((k) => el('option', { value: 'tema:' + k, texto: 'Tema: ' + temas[k].nome })),
           el('option', { value: 'combinar', texto: 'Combinar com alguém do quarto…' }),
         ]);
+        const base=el('select',{class:'vl-campo','aria-label':'Visual salvo usado como base'},[el('option',{value:'',texto:'Base: todos os meus visuais'}),...lista.map((v,i)=>el('option',{value:String(i),texto:'Base: visual '+(v.nome||v.id||i+1)}))]);
+        base.value=Number.isInteger(estilo.base)?String(estilo.base):'';
         const quem = el('input', { class: 'vl-campo', type: 'text', placeholder: 'apelido', title: 'Com quem combinar', maxlength: '40' });
         escolha.value = estilo.combinar ? 'combinar' : (estilo.tema ? 'tema:' + estilo.tema : '');
         quem.value = estilo.combinar || '';
         quem.hidden = escolha.value !== 'combinar';
         escolha.addEventListener('change', function () { quem.hidden = escolha.value !== 'combinar'; if (!quem.hidden) quem.focus(); });
-        const ler = function () {
+        const lerEstilo = function () {
           if (escolha.value === 'combinar') return quem.value.trim() ? { combinar: quem.value.trim().replace(/^@/, '') } : {};
           if (escolha.value.indexOf('tema:') === 0) return { tema: escolha.value.slice(5) };
           return {};
         };
-        return { el: el('div', { class: 'vl-linha vl-visual-estilo' }, [escolha, quem]), ler };
+        const ler=()=>({...lerEstilo(),...(base.value!==''?{base:Number(base.value)}:{})});
+        return { el: el('div', { class: 'vl-linha vl-visual-estilo' }, [el('label',{texto:'Usar como base'}),base,escolha, quem]), ler };
       }
       function mostrarGerado(lista, genero, catalogo, estilo) {
         estilo = estilo || {};
@@ -218,10 +221,11 @@
         for (const [t, ids] of Object.entries(estilo.evitados || {})) if (ids && ids.length) evitados[t] = ids.slice();
         const coresEvitadas = {};
         for (const [t, ids] of Object.entries(estilo.coresEvitadas || {})) if (ids && ids.length) coresEvitadas[t] = ids.slice();
-        const r = VL.geradorVisual.gerar(lista, Object.assign({ genero, catalogo, evitados, coresEvitadas }, extra));
+        const bases=Number.isInteger(estilo.base)&&lista[estilo.base]?[lista[estilo.base]]:lista;
+        const r = VL.geradorVisual.gerar(bases, Object.assign({ genero, catalogo, evitados, coresEvitadas }, extra));
         if (!r) { camada.aviso('Não deu para criar um visual diferente: salve mais visuais em "Meu guarda-roupa" para o Vagalume conhecer o seu estilo.', { tipo: 'erro', duracaoMs: 8000 }); return; }
         const n = lista.filter((v) => String(v.genero).toUpperCase() === r.genero).length;
-        const controles = controlesDeEstilo(estilo);
+        const controles = controlesDeEstilo(estilo,lista);
         // Peças fixas (pedido do usuário em 2026-11-16): escolhidas à direita entre as peças dos visuais
         // salvos; ficam em todos os visuais gerados até serem soltas.
         const fixos = Object.assign({}, estilo.fixos || {});
@@ -254,7 +258,7 @@
         const acoes = el('div', { class: 'vl-gr-acoes' }, [acao('Gerar outro', 'outro'), acao('Vestir', 'vestir', true)]);
         camada.dialogo({
           titulo: 'Visual novo', acimaDoHotel: true,
-          texto: 'Este gerador não entrega um visual pronto para usar: ele monta uma ideia a partir do seu gosto (dos seus ' + n + ' visuais salvos) para inspirar um visual novo. Fixe peças à direita para elas ficarem nos próximos visuais gerados, ou marque as que você quer evitar.',
+          texto: 'Gere uma ideia nova a partir de todos os seus visuais ou selecione apenas um como base. Fixe peças e cores à direita para mantê-las nos próximos resultados.',
           conteudo: el('div', { class: 'vl-gr-junto' }, [el('div', { class: 'vl-gr-esq' }, [previa, el('p', { class: 'vl-nota vl-visual-aviso', texto: '* Se o visual não aparecer logo, espere só alguns segundos que ele já vai estar pronto.' }), controles.el, acoes]), painel]),
           largo: true,
           minimizar: true, fecharFora: false, // pedido do usuário em 2026-11-29: clicar fora não fecha

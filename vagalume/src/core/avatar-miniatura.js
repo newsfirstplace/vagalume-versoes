@@ -95,8 +95,8 @@
     // O retrato mostra só a parte superior. Compensa também sprites menores de origem,
     // sem depender da largura de acessórios nem deixar o corpo inteiro caber no círculo.
     const caixa=ancora.caixa;
-    const trecho=Math.min(48,Math.max(12,(caixa?.altura||82)*.64));
-    const escala=tipo==='retrato'?Math.max(2,Math.min(8,Math.ceil((altura-12)/trecho))):1;
+    const trecho=Math.max(16,(caixa?.altura||82)*.8);
+    const escala=tipo==='retrato'?Math.max(1,Math.min(8,Math.ceil((altura-24)/trecho))):1;
     const canvas = criarCanvas();
     canvas.width = Math.max(1, Math.floor(largura * dpr));
     canvas.height = Math.max(1, Math.floor(altura * dpr));

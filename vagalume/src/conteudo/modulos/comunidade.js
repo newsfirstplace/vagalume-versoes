@@ -409,7 +409,7 @@
       const observador = new MutationObserver(function () {
         if (pendente) return;
         pendente = true;
-        setTimeout(function () { pendente = false; marcarQuadros(); }, 60);
+        queueMicrotask(function () { pendente = false;if(ctx.ativo('comunidade'))marcarQuadros(); });
       });
       if (document.body) observador.observe(document.body, { childList: true, subtree: true });
       ctx.aoParar(function () {

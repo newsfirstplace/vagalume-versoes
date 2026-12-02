@@ -18,8 +18,9 @@
       let aoMudar = null;
       let falhou = false;
       let exportando = false;
-      ctx.aoParar(jogo.observarFalas(({ autor, texto, quando }) => {
-        pedir('adicionar', { fala: { autor, texto, quando } }).then(() => {
+      ctx.aoParar(jogo.observarFalas(({ autor, texto, quando,id,historica }) => {
+        if(historica)return;
+        pedir('adicionar', { fala: { autor, texto, quando,id } }).then(() => {
           falhou = false;
           aoMudar?.();
         }).catch(() => {
@@ -27,6 +28,7 @@
           falhou = true;
         });
       }));
+      ctx.ouvir('baloes:estilo',fala=>{if(fala.id)pedir('estilo',{id:fala.id,estilo:fala.estilo}).then(()=>aoMudar?.()).catch(()=>{});});
       ctx.aoConfig((secao) => { if (secao === 'historico') aoMudar?.(true); });
 
       async function exportar(formato) {
@@ -129,7 +131,7 @@
               contagem.textContent = 'Guardadas neste navegador: ' + r.total + ' · Página ' + cursores.length;
               resultado.replaceChildren(r.itens.length ? el('ul', { class: 'vl-lista' }, r.itens.map((f) => el('li', { class: 'vl-item' }, [
                 el('time', { class: 'vl-hora', title: new Date(f.quando).toLocaleString('pt-BR'), texto: new Date(f.quando).toLocaleDateString('pt-BR') + ' ' + texto.hora(f.quando) }), ' ',
-                el('span', { class: 'vl-autor', texto: f.autor || '?' }), ' ' + f.texto,
+                el('div',{class:'vl-historico-balao',...(VL.baloes?.valido(f.estilo)?{'data-vl-bolha':f.estilo}:{})},[el('div',{class:'chat-content'},[el('span', { class: 'vl-autor', texto: f.autor || '?' }), ' ' + f.texto])]),
               ]))) : el('p', { class: 'vl-vazio', texto: busca || autor ? 'Nenhuma fala combina com a busca.' : 'Nenhuma fala nesta página.' }));
             } catch (e) {
               if (vez === geracao) {
@@ -142,6 +144,7 @@
           }
 
           alvo.replaceChildren(
+            el('style',{texto:VL.baloes?.cssHistorico||''}),
             el('div', { class: 'vl-linha' }, [campoBusca, campoAutor]),
             el('div', { class: 'vl-linha' }, [
               el('button', { type: 'button', class: 'vl-botao', texto: 'Salvar .txt', onclick() { exportar('txt'); } }),

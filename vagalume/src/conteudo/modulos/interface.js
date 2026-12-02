@@ -251,7 +251,7 @@
     P + ' .layout-grid-item.active { box-shadow: 0 0 0 1px var(--vl-acento), 0 0 10px color-mix(in srgb, var(--vl-acento) 35%, transparent) !important; }',
     P + ' .btn { border-radius:4px !important; }',
     P + ' .btn:active { box-shadow:none; }',
-    P + ' .nitro-card-header-text { font-family:Goldfish,Volter,Ubuntu,system-ui; }',
+    P + ' .nitro-card-header-text { font-family:Ubuntu,system-ui,sans-serif !important; }',
     P + ' .btn-success { background-color: var(--vl-acento) !important; color: var(--vl-acento-txt) !important; border-color: var(--vl-acento) !important; }',
     P + ' *::-webkit-scrollbar { width: 8px; height: 8px; } ' + P + ' *::-webkit-scrollbar-track { background-color: var(--vl-f0); } ' + P + ' *::-webkit-scrollbar-thumb { background-color: var(--vl-borda); border-radius: 8px; } ' + P + ' *::-webkit-scrollbar-thumb:hover { background-color: var(--vl-acento); }',
     H + '.nitro-toolbar { background-color: color-mix(in srgb,var(--vl-f1) 94%,transparent) !important; box-shadow: 0 -1px 0 var(--vl-acento), 0 -8px 22px color-mix(in srgb, var(--vl-acento) 12%, transparent) !important; }',
@@ -377,8 +377,9 @@
     if (ocultos.length) regras.push(ocultos.join(', ') + ' { display: none !important; }');
     const filtro = FILTROS[opcoes.filtro] || '';
     if (filtro) regras.push(jogo.seletor('quarto') + ' { filter: ' + filtro + ' !important; }');
-    if (TEMAS[opcoes.tema]) regras.push(TEMAS[opcoes.tema]);
-    if (TEMAS[opcoes.tema] && opcoes.colunaVidro) regras.push(VIDRO);
+    if (TEMAS[opcoes.tema]) regras.push(TEMAS[opcoes.tema],'.nitro-avatar-editor [data-vl-cor-roupa]{background-color:var(--vl-cor-roupa)!important;filter:none!important}');
+    if(TEMAS[opcoes.tema]&&VL.temas)regras.push(':root{'+VL.temas.css(opcoes)+'}');
+    if (opcoes.colunaVidro && TEMAS[opcoes.tema]) regras.push(VIDRO);
     // Conferidos ao vivo: o infostand é `.nitro-infostand-container > … > .nitro-infostand`, a prévia do
     // mobi nele é `.furni-image`, e na loja o "Presentear" é o botão que vem logo antes do "Comprar".
     if (opcoes.ocultarInfostands) regras.push('.nitro-infostand-container { display: none !important; }');
@@ -393,6 +394,7 @@
     if (opcoes.ocultarRadio) regras.push('.nitro-notification-bubble:has(.radio-item) { display: none !important; }');
     if (opcoes.missaoClicavel) regras.push('html body .nitro-infostand .motto-container [data-vl-link], html body .nitro-infostand [data-vl-link], html body .profile-bar > [data-vl-link] { color: var(--vl-acento,currentColor) !important; text-decoration: underline !important; cursor: pointer !important; }');
     if (opcoes.ocultarRodapeAmigos) regras.push('.nitro-friends > .footer { display: none !important; }');
+    regras.push('.profile-bar:hover,.nitro-infostand .goldfish.fw-bold:hover{background-color:color-mix(in srgb,var(--vl-acento,#aab5bf) 10%,transparent);transition:background-color .12s}');
     if (opcoes.atalhosNoQuadro) regras.push('.vl-atalhos-quadro { display: flex; flex-wrap: wrap; gap: 3px; padding: 4px 6px 6px; } .vl-atalhos-quadro:empty { display: none; } .vl-atalhos-quadro > button { flex: 1 1 auto; font: 600 10px/1.2 inherit; padding: 3px 6px; border-radius: 5px; border: 1px solid var(--vl-borda,#596372); background: var(--vl-f2,#e4e8ec); color: var(--vl-texto,#273342); cursor: pointer; } .vl-atalhos-quadro > button:hover { background: var(--vl-f3,#cdd5dd); border-color: var(--vl-acento,#546171); color: var(--vl-acento,#546171); }'
       + ' .vl-acoes-quadro { display: flex; flex-wrap: nowrap; justify-content: flex-end; gap: 5px; pointer-events: auto; }'
       + ' .vl-acoes-quadro > button { flex: none; white-space: nowrap; font: 700 12px/1.2 inherit; padding: 5px 10px; border-radius: 7px; border: 1.5px solid var(--vl-acento,#546171); background: var(--vl-acento-txt,#fff); color: var(--vl-texto,#273342); cursor: pointer; box-shadow: 0 2px 6px rgba(0, 0, 0, .5); }'
@@ -449,6 +451,8 @@
       relogio = null;
       for (const area of document.querySelectorAll(AREAS_DO_TEMA)) {
         for (const el of area.querySelectorAll('*')) {
+          if(el.closest('.nitro-avatar-editor')&&el.style.backgroundColor){const r=el.getBoundingClientRect();if(r.width<=64&&r.height<=64){const cor=el.style.backgroundColor;if(el.style.getPropertyValue('--vl-cor-roupa')!==cor)el.style.setProperty('--vl-cor-roupa',cor);el.setAttribute('data-vl-cor-roupa','');}continue;}
+          if(el.closest('.nitro-avatar-editor .color-palette,.nitro-avatar-editor .color-picker,.nitro-avatar-editor .color-container'))continue;
           if (el.classList.contains('vl-fundo-claro')) continue;
           const r = el.getBoundingClientRect();
           if (r.width < 6 || r.height < 6) continue;
@@ -472,6 +476,7 @@
     ctx.aoParar(function () {
       observador.disconnect();
       clearTimeout(relogio);
+      document.querySelectorAll('[data-vl-cor-roupa]').forEach(e=>{e.removeAttribute('data-vl-cor-roupa');e.style.removeProperty('--vl-cor-roupa');});
       document.querySelectorAll('.vl-fundo-claro, .vl-texto-escuro').forEach((e) => e.classList.remove('vl-fundo-claro', 'vl-texto-escuro'));
     });
   }
@@ -594,9 +599,9 @@
     veu.addEventListener('mousedown', function (ev) { if (ev.target === veu) fechar(); });
     window.addEventListener('message', aoMensagem);
     window.addEventListener('keydown', aoTeclar, true);
-    camada.area().appendChild(veu);
+    veu.popover='manual';veu.style.cssText='margin:0;border:0;width:100vw;height:100vh;';camada.area().appendChild(veu);veu.showPopover();
     visorAberto = fechar;
-    ctx.aoParar(function () { if (visorAberto) visorAberto(); });
+    ctx?.aoParar?.(function () { if (visorAberto) visorAberto(); });
   }
   function missaoClicavel(ctx) {
     function nomeDoQuadro(quadro) {
@@ -894,7 +899,7 @@
     const observador = new MutationObserver(function () {
       if (pendente) return;
       pendente = true;
-      setTimeout(function () { pendente = false; cuidar(); }, 150);
+      queueMicrotask(function () { pendente = false; if(ctx.ativo('interface'))cuidar(); });
     });
     observador.observe(document.body, { childList: true, subtree: true });
     cuidar();
@@ -1040,5 +1045,5 @@
     },
   });
 
-  VL.interfaceTela = { enderecoDaMissao, ICONES, FILTROS, TEMAS, montarRegras };
+  VL.interfaceTela = { abrirLink:(url)=>abrirNoVisor(null,url), enderecoDaMissao, ICONES, FILTROS, TEMAS, montarRegras };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -1,0 +1,24 @@
+(function(raiz){
+  'use strict';
+  function rgbParaHsl(hex){if(!/^#[0-9a-f]{6}$/i.test(hex))return null;const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255),max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min,l=(max+min)/2;let h=0,s=0;if(d){s=d/(1-Math.abs(2*l-1));h=max===r?((g-b)/d)%6:max===g?(b-r)/d+2:(r-g)/d+4;h=(h/6+1)%1;}return {h,s,l,r,g,b};}
+  const VL=raiz.VL=raiz.VL||{};
+  VL.instalarContaGotas=function(ctx){
+    if(!document.body)return;let quadro=0,parado=false;
+    const definir=(campo,v)=>{const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set;if(set)set.call(campo,String(v));else campo.value=String(v);campo.dispatchEvent(new Event('input',{bubbles:true}));campo.dispatchEvent(new Event('change',{bubbles:true}));};
+    function aplicar(janela,hex){const cor=rgbParaHsl(hex);if(!cor)throw Error('Cor inválida');const color=janela.querySelector('input[type=color]');if(color){definir(color,hex);return;}
+      const faixas=[...janela.querySelectorAll('input[type=range]')];if(faixas.length<3)throw Error('Não encontrei os três controles de cor deste toner.');
+      for(let i=0;i<3;i++){const campo=faixas[i],nome=[campo.name,campo.id,campo.getAttribute('aria-label'),campo.parentElement?.textContent].join(' ').toLowerCase();let v=/red|vermelh/.test(nome)?cor.r:/green|verde/.test(nome)?cor.g:/blue|azul/.test(nome)?cor.b:/hue|matiz/.test(nome)?cor.h:/satur/.test(nome)?cor.s:/light|lumin|clarid/.test(nome)?cor.l:[cor.h,cor.s,cor.l][i];const min=Number(campo.min)||0,max=Number(campo.max)||255,step=campo.step==='any'?0:Number(campo.step)||1;v=min+v*(max-min);definir(campo,step?min+Math.round((v-min)/step)*step:v);}
+    }
+    function varrer(){quadro=0;if(parado)return;
+      for(const candidato of document.querySelectorAll('.nitro-room-background-color,.nitro-room-background,.nitro-room-color-picker,[class*="room-background"],.nitro-card')){
+        const janela=candidato.closest('.nitro-card')||candidato;
+        if(janela.querySelector('.vl-conta-gotas')||(!/toner de fundo|background toner|cor do fundo/i.test(janela.textContent)&&!String(janela.className).includes('room-background')))continue;
+        if(!janela.querySelector('input[type=range],input[type=color]'))continue;
+        const b=document.createElement('button');b.type='button';b.className='btn btn-primary btn-sm vl-conta-gotas';b.textContent='Conta-gotas';b.title='Escolher a cor de um pixel do quarto';b.style.cssText='margin:6px;display:inline-flex;align-items:center;gap:6px;font-size:11px;';b.disabled=typeof raiz.EyeDropper!=='function';if(b.disabled)b.title='Conta-gotas disponível no Chrome e no Edge';
+        b.addEventListener('mousedown',e=>e.stopPropagation());b.addEventListener('click',async e=>{e.stopPropagation();b.disabled=true;try{const r=await new raiz.EyeDropper().open();if(janela.isConnected){aplicar(janela,r.sRGBHex);b.title='Cor selecionada: '+r.sRGBHex+'. Use Aplicar no toner para confirmar.';}}catch(err){if(err.name!=='AbortError')VL.camada.aviso(err.message||'Não consegui selecionar a cor.',{tipo:'erro'});}finally{if(b.isConnected)b.disabled=false;}});janela.append(b);
+      }
+    }
+    const observar=new MutationObserver(registros=>{if(quadro)return;for(const r of registros){if(r.target.closest?.('.nitro-card,[class*="room-background"]')||[...r.addedNodes].some(n=>n.matches?.('.nitro-card,[class*="room-background"]')||n.querySelector?.('.nitro-card,[class*="room-background"]'))){quadro=requestAnimationFrame(varrer);break;}}});observar.observe(document.body,{childList:true,subtree:true});varrer();ctx.aoParar(()=>{parado=true;observar.disconnect();cancelAnimationFrame(quadro);document.querySelectorAll('.vl-conta-gotas').forEach(b=>b.remove());});
+  };
+  if(typeof module!=='undefined'&&module.exports)module.exports={rgbParaHsl};
+})(typeof globalThis!=='undefined'?globalThis:this);

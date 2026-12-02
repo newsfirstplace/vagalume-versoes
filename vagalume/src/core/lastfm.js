@@ -92,7 +92,9 @@
     return 'há ' + d + (d === 1 ? ' dia' : ' dias');
   }
 
-  const api = { CHAVE_PADRAO, ENDERECO_API, PEDIDO, usuarioValido, resposta, lerRecado, codigoConfirmacao, confere, enderecoInfo, endereco, lerFaixa, tempoAtras };
+  function erroApi(codigo){return ({6:'nao-existe',10:'chave',26:'suspensa',29:'limite',33:'pro'})[Number(codigo)]||'lastfm';}
+  function mensagemErro(erro){return ({'sem-chave':'Falta configurar a chave da API.','nao-existe':'Usuário do Last.fm não encontrado.',chave:'A chave da API foi recusada.',suspensa:'A chave da API está suspensa.',limite:'O Last.fm pediu uma pausa. Vamos tentar novamente.',pro:'O titular da chave da API precisa manter o Last.fm Pro ativo. Isso não exige Pro de quem só usa o Vagalume.',rede:'Não foi possível conectar ao Last.fm.',resposta:'O Last.fm devolveu uma resposta inválida.'})[erro]||'O Last.fm não respondeu agora. Tente novamente em instantes.';}
+  const api = { erroApi,mensagemErro,CHAVE_PADRAO, ENDERECO_API, PEDIDO, usuarioValido, resposta, lerRecado, codigoConfirmacao, confere, enderecoInfo, endereco, lerFaixa, tempoAtras };
   raiz.VL = raiz.VL || {};
   raiz.VL.lastfm = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
