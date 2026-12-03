@@ -31,6 +31,10 @@ html body .nitro-chat-style-selector-container .bg-transparent > .vl-dig-painel[
       const registros=VL.historicoBaloes?.criar();ctx.aoParar(()=>registros?.limpar());
       ctx.aoParar(tirarCss);
       ctx.aoParar(camada.estiloPagina('baloes-digitando', CSS_DIGITANDO));
+      // Os PNGs são locais da extensão. Aquece o desenho antes de chegar a primeira fala temática.
+      const imagensProntas=[];
+      if(typeof Image==='function')for(const tema of B.ESTILOS)for(const parte of ['corpo','ponta']){const img=new Image();img.src=B.recurso(tema.id,parte);img.decode?.().catch(()=>{});imagensProntas.push(img);}
+      ctx.aoParar(()=>{imagensProntas.length=0;});
       const enviados = []; // fala enviada ao Habblet, ainda sem o balão correspondente
       const aguardando = []; // balão de outro usuário, ainda sem o aviso Vagalume correspondente
       const sinais = []; // aviso Vagalume recebido antes do balão
@@ -61,21 +65,24 @@ html body .nitro-chat-style-selector-container .bg-transparent > .vl-dig-painel[
       }
       function agendarEnvio() {
         if (transmissao || !fila.length) return;
-        transmissao = setTimeout(enviarLote, 1800);
+        const menor=Math.min(...fila.map(item=>item.tentativas));
+        transmissao = setTimeout(enviarLote, menor<=1?200:menor===2?800:1800);
       }
       function enviarLote() {
         transmissao = 0;
         const atual = quarto();
         for (let i = fila.length - 1; i >= 0; i--) if (fila[i].quarto !== atual) fila.splice(i, 1);
         if (!fila.length) return;
-        if (!VL.comunidade || !VL.comunidade.acao) { agendarEnvio(); return; }
-        const lote = fila.slice(0, 12);
+        if (!VL.comunidade || !VL.comunidade.acao) { transmissao=setTimeout(enviarLote,1800);return; }
+        // Mensagens novas não ficam atrás das retransmissões de uma conversa rápida.
+        const lote = [...fila.filter(item=>item.tentativas===0),...fila.filter(item=>item.tentativas>0)].slice(0,12);
         const empacotar = (itens) => ({ t: 'chat:fala', q: atual, a: itens.map((item) => [item.token, item.assinaturas.length === 1 ? item.assinaturas[0] : item.assinaturas, item.estilo]) });
-        const novos = lote.filter((item) => item.tentativas === 0);
-        if (novos.length && VL.comunidade.fala) VL.comunidade.fala(empacotar(novos));
-        VL.comunidade.acao(empacotar(lote));
+        const mandar=partes=>{const pacote=empacotar(partes);VL.comunidade.fala?.(pacote);VL.comunidade.acao(pacote);};
+        let partes=[];
+        for(const item of lote){const proximo=[...partes,item];if(partes.length&&JSON.stringify({t:'vl:direto',d:empacotar(proximo)}).length>600){mandar(partes);partes=[item];}else partes=proximo;}
+        if(partes.length)mandar(partes);
         for (const item of lote) item.tentativas++;
-        for (let i = fila.length - 1; i >= 0; i--) if (fila[i].tentativas >= 3) fila.splice(i, 1);
+        for (let i = fila.length - 1; i >= 0; i--) if (fila[i].tentativas >= 4) fila.splice(i, 1);
         agendarEnvio();
       }
       function anunciarFala(assinaturas, estilo) {

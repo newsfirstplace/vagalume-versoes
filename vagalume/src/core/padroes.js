@@ -128,11 +128,11 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
-    'Gerar visual: galeria com miniatura e número de cada visual salvo. A base escolhida fica visível e pode ser trocada sem perder as peças fixadas.',
-    'Gerar visual: botão de fechar ao lado do minimizar, inclusive quando a janela está recolhida. Navegação por teclado e miniaturas carregadas conforme ficam visíveis.',
+    'Temas de fala: mensagens novas têm prioridade e retransmissões também usam o canal rápido, em lotes que respeitam o limite do servidor.',
+    'Desenhos dos balões preparados antes da primeira fala temática, mantendo o estilo original das mensagens antigas e dos wireds.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.50' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.51' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
