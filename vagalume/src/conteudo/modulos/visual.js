@@ -197,8 +197,29 @@
           ...Object.keys(temas).map((k) => el('option', { value: 'tema:' + k, texto: 'Tema: ' + temas[k].nome })),
           el('option', { value: 'combinar', texto: 'Combinar com alguém do quarto…' }),
         ]);
-        const base=el('select',{class:'vl-campo','aria-label':'Visual salvo usado como base'},[el('option',{value:'',texto:'Base: todos os meus visuais'}),...lista.map((v,i)=>el('option',{value:String(i),texto:'Base: visual '+(v.nome||v.id||i+1)}))]);
-        base.value=Number.isInteger(estilo.base)?String(estilo.base):'';
+        let base=Number.isInteger(estilo.base)&&lista[estilo.base]?estilo.base:null;
+        const nomeBase=i=>lista[i].nome||'Visual '+(lista[i].posicao>0?lista[i].posicao:i+1);
+        const retrato=el('span',{class:'vl-base-retrato','aria-hidden':'true'}),nome=el('strong'),detalhe=el('span',{class:'vl-nota'}),aviso=el('small',{class:'vl-base-aviso',role:'status'});
+        function miniatura(i,compacta=false){
+          const img=imagemDoVisual(lista[i].visual,lista[i].genero);img.className='vl-base-miniatura';img.alt='';let recortado='';
+          img.addEventListener('load',()=>{if(img.src===recortado||!VL.avatarMiniatura||img.naturalWidth>1024||img.naturalHeight>1024)return;try{const fonte=document.createElement('canvas');fonte.width=img.naturalWidth;fonte.height=img.naturalHeight;const c=fonte.getContext('2d',{willReadFrequently:true});c.drawImage(img,0,0);const caixa=VL.avatarMiniatura.recorte(c.getImageData(0,0,fonte.width,fonte.height).data,fonte.width,fonte.height);if(!caixa)return;const r=VL.avatarMiniatura.desenharNitido(fonte,caixa,compacta?52:76,compacta?70:94,window.devicePixelRatio,()=>document.createElement('canvas'));if(!r)return;recortado=r.canvas.toDataURL();img.style.setProperty('width',r.largura+'px','important');img.style.setProperty('height',r.altura+'px','important');img.src=recortado;}catch{/* Sem acesso aos pixels, preserva a imagem original. */}});
+          return img;
+        }
+        function atualizarBase(){nome.textContent=base===null?'Todos os meus visuais':nomeBase(base);detalhe.textContent=base===null?lista.length+' visuais salvos':'Usando só este visual como inspiração';retrato.replaceChildren(base===null?el('span',{class:'vl-base-todos','aria-hidden':'true'},[el('i'),el('i'),el('i')]):miniatura(base,true));}
+        const trocar=el('button',{type:'button',class:'vl-botao pequeno',texto:'Escolher',title:'Ver as prévias dos visuais salvos','aria-haspopup':'dialog',onclick:escolherBase});
+        async function escolherBase(){
+          if(trocar.disabled)return;trocar.disabled=true;let fecharEscolha,observador;
+          const grade=el('div',{class:'vl-base-grade',role:'group','aria-label':'Visuais salvos usados como base'}),botoes=[];
+          const carregar=b=>{if(b.dataset.carregado)return;b.dataset.carregado='1';const i=Number(b.dataset.indice);b.querySelector('.vl-base-thumb').replaceChildren(miniatura(i));observador?.unobserve(b);};
+          if(typeof IntersectionObserver==='function')observador=new IntersectionObserver(itens=>{for(const it of itens)if(it.isIntersecting)carregar(it.target);},{root:grade,rootMargin:'40px'});
+          const todos=el('button',{type:'button',class:'vl-base-opcao vl-base-opcao-todos','aria-pressed':String(base===null),onclick:()=>fecharEscolha?.({base:null})},[el('span',{class:'vl-base-todos','aria-hidden':'true'},[el('i'),el('i'),el('i')]),el('strong',{texto:'Usar todos'}),el('small',{texto:lista.length+' visuais'})]);botoes.push(todos);grade.append(todos);
+          lista.forEach((v,i)=>{const b=el('button',{type:'button',class:'vl-base-opcao','data-indice':String(i),'aria-label':nomeBase(i),'aria-pressed':String(base===i),onclick:()=>fecharEscolha?.({base:i})},[el('span',{class:'vl-base-thumb','aria-hidden':'true'},[el('span',{class:'vl-base-espera',texto:'…'})]),el('strong',{texto:nomeBase(i)})]);b.addEventListener('focus',()=>carregar(b));botoes.push(b);grade.append(b);if(observador)observador.observe(b);else carregar(b);});
+          grade.addEventListener('keydown',ev=>{const i=botoes.indexOf(ev.target);if(i<0)return;const colunas=Math.max(1,Math.round(grade.clientWidth/((botoes[0].offsetWidth||88)+8)));let j;if(ev.key==='ArrowRight')j=i+1;else if(ev.key==='ArrowLeft')j=i-1;else if(ev.key==='ArrowDown')j=i+colunas;else if(ev.key==='ArrowUp')j=i-colunas;else if(ev.key==='Home')j=0;else if(ev.key==='End')j=botoes.length-1;else return;ev.preventDefault();ev.stopPropagation();const alvo=botoes[Math.max(0,Math.min(botoes.length-1,j))];alvo.focus();alvo.scrollIntoView({block:'nearest'});});
+          try{const resposta=await camada.dialogo({titulo:'Escolher visual-base',texto:'Veja seus visuais salvos e escolha qual vai inspirar a próxima geração.',conteudo:grade,largo:true,classe:'vl-base-dialogo',acimaDoHotel:true,fecharNoTopo:true,fecharFora:false,aoAbrir(api){fecharEscolha=api.fechar;const selecionado=botoes[base===null?0:base+1];selecionado.focus();selecionado.scrollIntoView({block:'nearest'});}});if(resposta){base=resposta.base;atualizarBase();aviso.textContent=(base===null?'Todos os visuais selecionados.':nomeBase(base)+' selecionado.')+' Clique em Gerar outro.';}}
+          finally{observador?.disconnect();trocar.disabled=false;if(trocar.isConnected)trocar.focus();}
+        }
+        atualizarBase();
+        const painelBase=el('section',{class:'vl-base','aria-label':'Base do novo visual'},[el('span',{class:'vl-base-titulo',texto:'Base do novo visual'}),el('div',{class:'vl-base-resumo'},[retrato,el('div',{class:'vl-base-info'},[nome,detalhe]),trocar]),aviso]);
         const quem = el('input', { class: 'vl-campo', type: 'text', placeholder: 'apelido', title: 'Com quem combinar', maxlength: '40' });
         escolha.value = estilo.combinar ? 'combinar' : (estilo.tema ? 'tema:' + estilo.tema : '');
         quem.value = estilo.combinar || '';
@@ -209,8 +230,8 @@
           if (escolha.value.indexOf('tema:') === 0) return { tema: escolha.value.slice(5) };
           return {};
         };
-        const ler=()=>({...lerEstilo(),...(base.value!==''?{base:Number(base.value)}:{})});
-        return { el: el('div', { class: 'vl-linha vl-visual-estilo' }, [el('label',{texto:'Usar como base'}),base,escolha, quem]), ler };
+        const ler=()=>({...lerEstilo(),...(base!==null?{base}:{})});
+        return { el: el('div', { class: 'vl-visual-estilo' }, [painelBase,el('span',{class:'vl-base-titulo',texto:'Estilo da combinação'}),escolha, quem]), ler };
       }
       function mostrarGerado(lista, genero, catalogo, estilo) {
         estilo = estilo || {};
@@ -257,12 +278,11 @@
         } });
         const acoes = el('div', { class: 'vl-gr-acoes' }, [acao('Gerar outro', 'outro'), acao('Vestir', 'vestir', true)]);
         camada.dialogo({
-          titulo: 'Visual novo', acimaDoHotel: true,
+          titulo: 'Visual novo', acimaDoHotel: true,fecharNoTopo:true,
           texto: 'Gere uma ideia nova a partir de todos os seus visuais ou selecione apenas um como base. Fixe peças e cores à direita para mantê-las nos próximos resultados.',
           conteudo: el('div', { class: 'vl-gr-junto' }, [el('div', { class: 'vl-gr-esq' }, [previa, el('p', { class: 'vl-nota vl-visual-aviso', texto: '* Se o visual não aparecer logo, espere só alguns segundos que ele já vai estar pronto.' }), controles.el, acoes]), painel]),
           largo: true,
           minimizar: true, fecharFora: false, // pedido do usuário em 2026-11-29: clicar fora não fecha
-          botoes: [{ rotulo: 'Fechar', valor: null, foco: true }],
         }).then(function (valor) {
           const escolha = escolhida || valor;
           if (escolha === 'outro') mostrarGerado(lista, genero, catalogo, Object.assign(controles.ler(), { fixos, evitados, coresEvitadas }));
@@ -367,7 +387,11 @@
         + '.vl-gr-cores p.vl-gr-aviso-cor { color: #c9a94c; }'
         + '.vl-visual-aviso { margin: -2px 2px 0; font-size: 11px; line-height: 1.4; color: #8d99ad; font-style: italic; }'
         + '.vl-gr-estado { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #c9d2e0; min-height: 28px; }'
-        + '.vl-gr-estado span { flex: 1; }';
+        + '.vl-gr-estado span { flex: 1; }'
+        + '.vl-visual-estilo {display:grid;gap:7px;min-width:0}.vl-base {padding:10px;border:1px solid var(--borda);border-radius:6px;background:var(--superficie-2)}.vl-base-titulo {display:block;font-size:11px;font-weight:600;color:var(--suave);margin-bottom:5px}.vl-base-resumo {display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:9px;align-items:center}.vl-base-retrato {height:72px;display:grid;place-items:center;overflow:hidden;border:1px solid var(--borda);border-radius:5px;background:var(--fundo)}.vl-base-info {min-width:0;display:grid;gap:4px}.vl-base-info strong {font-size:13px;overflow-wrap:anywhere}.vl-base-info .vl-nota {font-size:11px;line-height:1.35}.vl-base-aviso {display:block;margin-top:6px;font-size:10px;color:var(--brilho)}.vl-base-aviso:empty {display:none}'
+        + '.vl-base-dialogo.largo {width:min(680px,100%)}.vl-base-grade {display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;max-height:min(54vh,440px);overflow:auto;padding:3px;scrollbar-gutter:stable;overscroll-behavior:contain}.vl-base-opcao {position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:126px;padding:7px 4px;border:1px solid var(--borda);border-radius:5px;background:var(--fundo);color:var(--texto);font:inherit;cursor:pointer}.vl-base-opcao strong {font-size:11px;line-height:1.3;max-width:100%;overflow-wrap:anywhere}.vl-base-opcao small {font-size:10px;color:var(--suave)}.vl-base-opcao:hover {background:var(--superficie-2);border-color:var(--brilho)}.vl-base-opcao[aria-pressed=true] {border-color:var(--brilho);box-shadow:inset 0 0 0 1px var(--brilho)}.vl-base-opcao[aria-pressed=true]::after {content:"✓";position:absolute;right:5px;top:4px;color:var(--brilho);font-size:12px;font-weight:700}.vl-base-thumb {height:94px;display:grid;place-items:center;width:100%;overflow:hidden}.vl-base-miniatura {display:block;width:auto!important;height:auto!important;max-width:76px;max-height:94px;object-fit:contain;image-rendering:pixelated}.vl-base-retrato .vl-base-miniatura {max-width:52px;max-height:70px}.vl-base-espera {color:var(--suave)}'
+        + '.vl-base-todos {position:relative;display:block;width:42px;height:44px;margin:8px auto}.vl-base-todos i {position:absolute;width:26px;height:32px;border:1px solid var(--brilho);border-radius:3px;background:var(--superficie)}.vl-base-todos i:nth-child(1) {left:1px;top:0;opacity:.45}.vl-base-todos i:nth-child(2) {left:8px;top:5px;opacity:.7}.vl-base-todos i:nth-child(3) {left:15px;top:10px}.vl-base-todos i:nth-child(3)::after {content:"";display:block;width:12px;height:12px;margin:8px auto;border:1px solid var(--brilho)}'
+        + '@media(max-width:520px){.vl-base-resumo {grid-template-columns:48px minmax(0,1fr)}.vl-base-resumo>button {grid-column:1/-1}.vl-base-grade {grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}}';
       const estiloGr = camada.el('style', { texto: CSS_GR });
       camada.area().appendChild(estiloGr);
       ctx.aoParar(function () { estiloGr.remove(); });

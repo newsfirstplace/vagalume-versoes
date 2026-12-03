@@ -67,11 +67,16 @@
 .vl-dialogo:has(> .vl-dialogo-min) > h2 { padding-right: 36px; }
 .vl-dialogo-min { position: absolute; top: 10px; right: 10px; width: 28px; height: 26px; border-radius: 6px; border: 1px solid var(--borda); background: var(--fundo); color: var(--texto); font: 700 15px/1 system-ui, sans-serif; cursor: pointer; z-index: 2; }
 .vl-dialogo-min:hover { border-color: var(--brilho); color: var(--brilho); }
+.vl-dialogo-fechar {position:absolute;top:10px;right:10px;width:28px;height:26px;border-radius:6px;border:1px solid var(--borda);background:var(--fundo);color:var(--texto);font:700 15px/1 system-ui;cursor:pointer;z-index:2;}
+.vl-dialogo-fechar:hover {border-color:var(--erro);color:var(--erro);}
+.vl-dialogo:has(>.vl-dialogo-fechar)>h2 {padding-right:72px;}
+.vl-dialogo:has(>.vl-dialogo-fechar)>.vl-dialogo-min {right:44px;}
 .vl-veu.minimizado { background: transparent; pointer-events: none; align-items: flex-end; justify-content: flex-end; padding-bottom: 64px; }
 .vl-veu.minimizado .vl-dialogo { pointer-events: auto; width: auto !important; min-width: 220px; padding: 10px 48px 10px 14px; overflow: hidden; }
-.vl-veu.minimizado .vl-dialogo > :not(h2):not(.vl-dialogo-min) { display: none !important; }
+.vl-veu.minimizado .vl-dialogo > :not(h2):not(.vl-dialogo-min):not(.vl-dialogo-fechar) { display: none !important; }
 .vl-veu.minimizado .vl-dialogo h2 { margin: 0; cursor: pointer; }
 .vl-veu.minimizado .vl-dialogo-min { top: 50%; transform: translateY(-50%); }
+.vl-veu.minimizado .vl-dialogo-fechar {top:50%;transform:translateY(-50%);}
 /* Diálogo de lado: sem escurecer, preso à esquerda, o quarto continua à vista e clicável. */
 .vl-veu.lateral { background: transparent; pointer-events: none; justify-content: flex-start; }
 .vl-dialogo.lateral { pointer-events: auto; width: 268px; max-height: calc(100% - 32px); padding: 16px;
@@ -1006,7 +1011,7 @@
       const focoFora = document.activeElement;
       const focoDentro = sombra.activeElement;
       const idTitulo = 'vl-dialogo-' + (++contador);
-      const botoes = o.botoes && o.botoes.length ? o.botoes : [{ rotulo: 'Fechar', valor: null, foco: true }];
+      const botoes = o.botoes && o.botoes.length ? o.botoes : o.fecharNoTopo ? [] : [{ rotulo: 'Fechar', valor: null, foco: true }];
       const acoes = el('div', { class: 'vl-acoes' });
       const caixa = el('div', { class: 'vl-dialogo' + (o.largo ? ' largo' : '') + (o.lateral ? ' lateral' : '') + (o.classe ? ' ' + o.classe : ''), role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': idTitulo }, [
         el('h2', { id: idTitulo, texto: o.titulo || 'Vagalume' }),
@@ -1016,6 +1021,8 @@
         acoes,
       ]);
       const veu = el('div', { class: 'vl-veu' + (o.lateral ? ' lateral' : '') }, [caixa]);
+      const fecharTopo=o.fecharNoTopo?el('button',{type:'button',class:'vl-dialogo-fechar',texto:'×',title:'Fechar','aria-label':'Fechar',onclick(){fechar(null);}}):null;
+      if(fecharTopo)caixa.prepend(fecharTopo);
       // minimizar: o diálogo vira uma barrinha no canto (o jogo fica livre) e volta ao clicar nela.
       if (o.minimizar) {
         const alternar = function () { const min = !veu.classList.contains('minimizado'); veu.classList.toggle('minimizado', min); caixa.setAttribute('aria-modal', String(!min)); botaoMin.textContent = min ? '▢' : '−'; botaoMin.setAttribute('aria-label', min ? 'Restaurar' : 'Minimizar'); botaoMin.title = botaoMin.getAttribute('aria-label'); };
@@ -1079,7 +1086,7 @@
       if (o.acimaDoHotel) veu.popover = 'manual';
       raizEl.appendChild(veu);
       if (o.acimaDoHotel) veu.showPopover();
-      (inicial || acoes.querySelector('button')).focus();
+      (inicial || acoes.querySelector('button') || fecharTopo)?.focus();
       if (typeof o.aoAbrir === 'function') o.aoAbrir({ fechar });
     });
   }

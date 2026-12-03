@@ -128,18 +128,11 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
-    "Temas: nova área para escolher a paleta e personalizar cada cor do painel, do hotel, do visor e do pop-up.",
-    "Página inicial: login automático opcional pelo formulário oficial. Dados locais, senha cifrada, opção desligada de fábrica e botão para apagar.",
-    "Captura: galeria neste navegador e visualizador com zoom, arraste e download do original. GIFs com prévia e envio só depois de confirmar.",
-    "Painel: saudação renovada, busca de comandos, colocar mobis pelo inventário e Novos mobis com verificação dos índices públicos do hotel.",
-    "Visual e perfil: escolha um único visual salvo como base do gerador; retrato com menos zoom e missão abrindo no visor.",
-    "Cores: paletas claras do guarda-roupa preservadas, coluna da direita igual nos temas, música no tema e títulos nativos com fonte normal.",
-    "Histórico: abrir falas antigas não repete o som da menção. Balões mantêm o estilo usado em cada mensagem; wireds continuam com o balão original.",
-    "Last.fm: o painel informa o motivo da indisponibilidade da chave. O Pro exigido pela API é do titular da chave, não de quem usa o Vagalume.",
-    "Conta-gotas no Toner de Fundo e selo/menu dos Vagalumes sem a espera artificial anterior. Lista de jogos no visual pixel e na paleta escolhida.",
+    'Gerar visual: galeria com miniatura e número de cada visual salvo. A base escolhida fica visível e pode ser trocada sem perder as peças fixadas.',
+    'Gerar visual: botão de fechar ao lado do minimizar, inclusive quando a janela está recolhida. Navegação por teclado e miniaturas carregadas conforme ficam visíveis.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.49' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.50' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
