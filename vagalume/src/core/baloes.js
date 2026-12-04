@@ -43,7 +43,8 @@
     + 'html body .nitro-chat-style-selector-container .bubble-parent-container.vl-bolha-picker:hover,html body .nitro-chat-style-selector-container .bubble-parent-container.vl-bolha-picker.ativa{border-color:#d6f24a!important;box-shadow:0 0 0 1px #d6f24a88!important}'
     + '.vl-bolha-picker img{max-width:60px;max-height:28px;width:auto;height:auto;object-fit:contain;image-rendering:pixelated}';
   function assinatura(texto) {
-    const s = String(texto || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    // No sussurro em grupo o hotel mostra 'Grupo de sussurro (a, b): mensagem'; a assinatura é só da mensagem.
+    const s = String(texto || '').replace(/\s+/g, ' ').trim().replace(/^grupo de sussurro\s*\([^)]*\)\s*:\s*/i, '').toLowerCase();
     let hash = 2166136261;
     for (let i = 0; i < s.length; i++) hash = Math.imul(hash ^ s.charCodeAt(i), 16777619);
     return s.length.toString(36) + ':' + (hash >>> 0).toString(36);
