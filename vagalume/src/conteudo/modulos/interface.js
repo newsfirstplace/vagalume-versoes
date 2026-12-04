@@ -268,8 +268,8 @@
     H + '.nitro-context-menu .menu-header { background-color: transparent !important; color: var(--vl-acento) !important; border-bottom: 1px solid color-mix(in srgb, var(--vl-acento) 35%, transparent) !important; }',
     H + '.nitro-context-menu > div:hover { color: var(--vl-acento) !important; }',
     // Itens do menu do avatar (o jogo pinta em listras azuis): nas cores do tema escolhido.
-    H + '.nitro-context-menu .menu-item.list-item { background: var(--vl-f2) !important; color: var(--vl-texto) !important; border-radius: 4px !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vl-acento) 14%, transparent) !important; }',
-    H + '.nitro-context-menu .menu-item.list-item:not(.disabled):hover { background: color-mix(in srgb, var(--vl-acento) 22%, var(--vl-f2)) !important; color: var(--vl-acento) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vl-acento) 55%, transparent) !important; }',
+    H + '.nitro-context-menu .menu-item.list-item { background: var(--vl-f2) !important; color: var(--vl-texto) !important; border-radius: 4px !important; box-shadow: none !important; border: 0 !important; }',
+    H + '.nitro-context-menu .menu-item.list-item:not(.disabled):hover { background: color-mix(in srgb, var(--vl-acento) 22%, var(--vl-f2)) !important; color: var(--vl-acento) !important; box-shadow: none !important; }',
     H + '.nitro-notification-bubble:not(:has(.radio-item)) { border: 1px solid color-mix(in srgb, var(--vl-acento) 25%, transparent) !important; border-radius: 10px !important; }',
     P + ', ' + P + ' * { scrollbar-color: var(--vl-borda) var(--vl-f0) !important; }',
     H + '.nitro-infostand .motto-container { background-color: color-mix(in srgb, var(--vl-acento) 8%, transparent) !important; border: 1px solid color-mix(in srgb, var(--vl-acento) 40%, transparent) !important; border-radius: 8px !important; }',
