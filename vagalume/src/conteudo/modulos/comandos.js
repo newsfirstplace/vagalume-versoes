@@ -575,8 +575,12 @@
                   title: prefixo() + i.cmd + (args.length ? ' ' + args.join(' ') : ''),
                   onclick() { const c = nucleo.comandos.achar(i.cmd); if (c) c.executar({ nome: i.cmd, args, resto: args.join(' ') }); },
                 }, [
-                  el('span', { class: 'vl-acao-topo' }, [el('strong', { texto: i.rotulo }), ligado == null ? null : el('span', { class: 'vl-acao-estado', texto: ligado ? 'ligado' : 'desligado' })]),
-                  el('span', { class: 'vl-acao-desc', texto: i.desc }),
+                  // Ícone do jogo em cada cartão, no padrão do painel (pedido de 2026-12-03).
+                  VL.ilustracoes ? VL.ilustracoes.elemento('quarto:' + i.cmd, 'vl-acao-ilus', 30) : null,
+                  el('span', { class: 'vl-acao-texto' }, [
+                    el('span', { class: 'vl-acao-topo' }, [el('strong', { texto: i.rotulo }), ligado == null ? null : el('span', { class: 'vl-acao-estado', texto: ligado ? 'ligado' : 'desligado' })]),
+                    el('span', { class: 'vl-acao-desc', texto: i.desc }),
+                  ]),
                 ]);
               });
               return botoes.length ? [el('h3', { class: 'vl-acoes-titulo', texto: g.titulo }), el('div', { class: 'vl-acoes' }, botoes)] : [];

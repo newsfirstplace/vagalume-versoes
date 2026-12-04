@@ -39,7 +39,8 @@
   const MAX_SILENCIADOS = 100;
   const MODOS_SILENCIO = ['esconder', 'esmaecer'];
   const FILTROS_TELA = ['nenhum', 'cinza', 'sepia', 'inverter', 'contraste', 'vivo', 'suave', 'escuro'];
-  const TEMAS_JANELA = ['nenhum', 'vagalume', 'allblack', 'azul', 'verde', 'roxo', 'rosa'];
+  const IDIOMAS_TRADUCAO = ['pt', 'en', 'es', 'fr', 'it', 'de', 'nl', 'tr', 'ru', 'ar', 'ja', 'ko', 'zh'];
+  const TEMAS_JANELA = ['nenhum', 'vagalume', 'allblack', 'grafite', 'azul', 'oceano', 'verde', 'roxo', 'rosa', 'vinho', 'sol', 'dourado', 'personalizado'];
   // Seções grandes ficam só neste computador; as demais acompanham a conta do navegador.
   const LOCAIS = new Set(['estilo', 'macros']);
   const PREFIXO_CHAVE = 'vl.';
@@ -109,6 +110,8 @@
       // O tema "escuro" saiu (2026-11-14): quem o tinha gravado passa para o vagalume.
       if(caminho==='interface.cores'){saida.cores=(raiz.VL.temas||(typeof require==='function'?require('./temas.js'):null))?.limpar(v)||{};continue;}
       if (caminho === 'interface.tema') { const tv = v === 'escuro' ? 'vagalume' : v === 'jogo' ? 'nenhum' : v; if (TEMAS_JANELA.includes(tv)) saida.tema = tv; continue; }
+      if (caminho === 'chat.idiomaTraducao') { if (IDIOMAS_TRADUCAO.includes(v)) saida.idiomaTraducao = v; continue; }
+      if (caminho === 'chat.idiomaEscrita') { if (v === '' || IDIOMAS_TRADUCAO.includes(v)) saida.idiomaEscrita = v; continue; }
       if (caminho === 'contador.canto') { if (['sup-esq', 'sup-dir', 'inf-esq', 'inf-dir'].includes(v)) saida.canto = v; continue; }
       // O Congelado saiu (2026-11-15: pesava no FPS): quem o tinha gravado passa para o Fantasma.
       if (caminho === 'amigos.desconhecidos') { saida.desconhecidos = 'fantasma'; continue; } // só o Fantasma (pedido do usuário em 2026-11-16)

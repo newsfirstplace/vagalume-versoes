@@ -15,7 +15,7 @@
   // ROOM_RIGHTS (780) para "simular direitos"; lista de pessoas (374) e saída (2661) para "mostrar só
   // amigos"; efeito do avatar (1167) para "destacar amigos"; sussurro (2704) para devolver ao jogo os
   // sussurros comuns enquanto o Vagalume esconde os recados técnicos da música.
-  const INJETAVEIS = new Set([780, 374, 2661, 1167, 2704, 1640, 2233, 1474, 1797]); // 1640 e 2233: estado e dança de quem volta da tela
+  const INJETAVEIS = new Set([780, 374, 2661, 1167, 2704, 1640, 2233, 1474, 1797, 3801, 5100]); // 3801 e 5100: avisos devolvidos pela busca de amigos do navegador // 1640 e 2233: estado e dança de quem volta da tela
 
   function listaDeCodigos(valor) {
     if (!Array.isArray(valor)) return [];

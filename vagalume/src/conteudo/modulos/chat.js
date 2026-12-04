@@ -178,6 +178,78 @@
       }
       ctx.aoParar(jogo.observarFalas(botaoCopiar));
 
+      // ---------- tradução (pedido de 2026-12-03) ----------
+      // Tradutor embutido do Chrome (core/tradutor.js): o texto não sai do navegador.
+      const TR = VL.tradutor;
+      const meuIdioma = () => ctx.secao().idiomaTraducao || 'pt';
+      const souEu = (autor) => { const eu = VL.pessoas && VL.pessoas.eu ? String(VL.pessoas.eu() || '') : ''; return !!eu && eu.toLowerCase() === String(autor || '').toLowerCase(); };
+      function mostrarTraducao(fala, r) {
+        const conteudo = fala.el.querySelector('.chat-content') || fala.el;
+        if (!r || conteudo.querySelector(':scope > .vl-traducao')) return;
+        const s = document.createElement('span');
+        s.className = 'vl-traducao';
+        s.title = 'Traduzido do ' + (TR.IDIOMAS[r.de] || r.de) + ' pelo tradutor do Chrome';
+        s.textContent = r.texto;
+        conteudo.appendChild(s);
+      }
+      async function traduzirFala(fala, avisar) {
+        if (!TR || !fala || !fala.el || !fala.texto || (VL.servidor && VL.servidor.ler(fala.texto))) return;
+        try {
+          const r = await TR.traduzir(fala.texto, meuIdioma());
+          if (r) mostrarTraducao(fala, r);
+          else if (avisar) camada.aviso('Essa fala já está em ' + TR.IDIOMAS[meuIdioma()] + '.');
+        } catch (e) { if (avisar) camada.aviso(e.message, { tipo: 'erro' }); }
+      }
+      function botaoTraduzir(fala) {
+        if (!TR || !ctx.secao().botaoTraduzir || !fala || !fala.el || typeof document.createElement !== 'function' || !fala.el.querySelector || fala.el.querySelector('.vl-traduzir-fala')) return;
+        if (VL.servidor && VL.servidor.ler(fala.texto)) return;
+        const b = document.createElement('span');
+        b.className = 'vl-traduzir-fala';
+        b.title = 'Traduzir para ' + TR.IDIOMAS[meuIdioma()];
+        const svg = document.createElementNS(NS, 'svg');
+        svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('width', '13'); svg.setAttribute('height', '13');
+        const p = document.createElementNS(NS, 'path');
+        p.setAttribute('d', 'M8 1.8a6.2 6.2 0 1 0 0 12.4A6.2 6.2 0 0 0 8 1.8zM1.8 8h12.4M8 1.8c1.8 1.9 2.6 4 2.6 6.2S9.8 12.3 8 14.2M8 1.8C6.2 3.7 5.4 5.8 5.4 8s.8 4.3 2.6 6.2');
+        p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'currentColor'); p.setAttribute('stroke-width', '1.4');
+        svg.appendChild(p);
+        b.appendChild(svg);
+        fileiraDe(fala.el).appendChild(b);
+      }
+      ctx.aoParar(jogo.observarFalas(function (fala) {
+        botaoTraduzir(fala);
+        if (ctx.secao().traduzirAuto && fala && !fala.historica && fala.autor && !souEu(fala.autor)) traduzirFala(fala, false);
+      }));
+      ctx.escutar(window, 'click', function (ev) {
+        const b = ev.target && ev.target.closest ? ev.target.closest('.vl-traduzir-fala') : null;
+        if (!b) return;
+        ev.preventDefault(); ev.stopPropagation();
+        const balao = jogo.balaoDe(b);
+        traduzirFala(balao && jogo.lerFala(balao), true);
+      }, true);
+      // O que eu escrevo sai traduzido para o idioma escolhido (comandos e respostas seguem normais).
+      ctx.escutar(window, 'keydown', function (ev) {
+        const para = ctx.secao().idiomaEscrita;
+        if (!TR || !para || !ev.isTrusted || ev.key !== 'Enter' || ev.shiftKey || ev.isComposing || resposta || !jogo.ehEntradaChat(ev.target)) return;
+        const campo = ev.target, valor = String(campo.value || '').trim();
+        if (!valor || /^[:/]/.test(valor)) return;
+        ev.preventDefault(); ev.stopImmediatePropagation();
+        jogo.definirValor(campo, '');
+        TR.traduzir(valor, para).then(function (r) { jogo.enviarFala(r ? r.texto : valor); }, function (e) {
+          camada.aviso(e.message + ' A mensagem foi enviada sem traduzir.', { tipo: 'erro' });
+          jogo.enviarFala(valor);
+        });
+      }, true);
+      ctx.comando({
+        nome: 'traduzir',
+        uso: 'traduzir <idioma> <texto>',
+        descricao: 'Fala no chat o texto traduzido (idiomas: ' + Object.keys((TR && TR.IDIOMAS) || {}).join(', ') + '). Ex.: traduzir en bom dia',
+        executar(pedido) {
+          const para = String(pedido.args[0] || '').toLowerCase(), texto = pedido.args.slice(1).join(' ');
+          if (!TR || !TR.IDIOMAS[para] || !texto) { camada.aviso('Use: traduzir <idioma> <texto>. Idiomas: ' + Object.keys((TR && TR.IDIOMAS) || {}).join(', ') + '.', { tipo: 'erro' }); return; }
+          TR.traduzir(texto, para).then(function (r) { jogo.enviarFala(r ? r.texto : texto); }, function (e) { camada.aviso(e.message, { tipo: 'erro' }); });
+        },
+      });
+
       // Copiar mensagens do console (bate-papo com amigos e grupos; pedido do usuário em 2026-11-20).
       // Cada mensagem é uma linha .text-break dentro do .message-bubble; o botão aparece ao passar
       // o mouse na linha, dentro do balão (o lado de fora é cortado pela rolagem do console).
@@ -248,9 +320,10 @@
       ctx.aoParar(camada.estiloPagina('chat-copiar', ''
         + ' .vl-acoes-fala { position: absolute; top: 50%; left: 100%; margin-left: 4px; transform: translateY(-50%); display: flex; gap: 3px; pointer-events: auto; opacity: 0; transition: opacity .12s; }'
         + ' .bubble-container:hover .vl-acoes-fala { opacity: 1; }'
-        + ' .vl-copiar-fala, .vl-responder-fala { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 5px;'
+        + ' .vl-traducao { display: block; margin-top: 2px; padding-top: 2px; border-top: 1px dashed currentColor; font-size: .92em; font-style: italic; opacity: .82; white-space: normal; }'
+        + ' .vl-copiar-fala, .vl-responder-fala, .vl-traduzir-fala { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 5px;'
         + ' background: #1b2230; border: 1px solid #36435c; color: #d6f24a; cursor: pointer; }'
-        + ' .vl-copiar-fala:hover, .vl-responder-fala:hover { border-color: #d6f24a; background: #263042; }'
+        + ' .vl-copiar-fala:hover, .vl-responder-fala:hover, .vl-traduzir-fala:hover { border-color: #d6f24a; background: #263042; }'
         // Citação como uma aba que sai do alto do balão, à direita, como parte dele (desenho do
         // usuário em 2026-11-20). A aba copia o visual do próprio balão (cor, borda, cantos) na hora,
         // sem a borda de baixo, e cobre a borda de cima do balão: as duas formas viram uma só.

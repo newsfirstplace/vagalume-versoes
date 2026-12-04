@@ -317,12 +317,19 @@ chrome.runtime.onMessage.addListener(function (mensagem, remetente, responder) {
     if(!propria){responder({ok:false,erro:'Acesso negado'});return;}
     Promise.resolve().then(()=>{if(mensagem.acao==='estado')return A.estadoLogin();if(mensagem.acao==='salvar')return A.salvarLogin(mensagem);if(mensagem.acao==='apagar')return A.apagarLogin();throw Error('Ação inválida');}).then(async estado=>{if(mensagem.acao==='salvar'||mensagem.acao==='apagar')await chrome.storage.session.remove('vl.loginTentativas');responder({ok:true,estado});},e=>responder({ok:false,erro:e.message}));return true;
   }
+  if(mensagem.tipo==='login:estado'){
+    // Só diz se está ligado; o apelido e a senha nunca saem daqui para a página.
+    if(!remetente.tab||remetente.frameId!==0||!self.VL.arquivoPessoal.paginaLogin(remetente.url)){responder({ok:false});return;}
+    self.VL.arquivoPessoal.estadoLogin().then(e=>responder({ok:true,configurado:e.configurado,ativado:e.ativado}),()=>responder({ok:false}));return true;
+  }
   if(mensagem.tipo==='login:executar'){
     if(!remetente.tab||remetente.frameId!==0||!self.VL.arquivoPessoal.paginaLogin(remetente.url)){responder({ok:false,erro:'pagina'});return;}
     (async()=>{const A=self.VL.arquivoPessoal,c=await A.lerLogin();if(!c)return {ok:false,erro:'desligado'};
       const r=await chrome.storage.session.get('vl.loginTentativas'),tentativas=r['vl.loginTentativas']||{},k=String(remetente.tab.id);
       if(Date.now()-(tentativas[k]||0)<30000)return {ok:false,erro:'aguarde'};tentativas[k]=Date.now();for(const id of Object.keys(tentativas))if(Date.now()-tentativas[id]>300000)delete tentativas[id];await chrome.storage.session.set({'vl.loginTentativas':tentativas});
-      const res=await chrome.scripting.executeScript({target:{tabId:remetente.tab.id,frameIds:[0]},func:self.VL.loginFormulario.preencherLogin,args:[c]});return res[0]?.result||{ok:false,erro:'formulario'};
+      const res=await chrome.scripting.executeScript({target:{tabId:remetente.tab.id,frameIds:[0]},func:self.VL.loginFormulario.preencherLogin,args:[c]});const fim=res[0]?.result||{ok:false,erro:'formulario'};
+      // Nada foi enviado (captcha ainda não confirmado): não conta como tentativa.
+      if(fim.erro==='verificacao'){delete tentativas[k];await chrome.storage.session.set({'vl.loginTentativas':tentativas});}return fim;
     })().then(responder,()=>responder({ok:false,erro:'arquivo-local'}));return true;
   }
   if(mensagem.tipo==='galeria:local'){

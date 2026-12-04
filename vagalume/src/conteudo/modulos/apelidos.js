@@ -84,6 +84,12 @@
         } catch (e) { camada.aviso('Não consegui salvar o apelido.', { tipo: 'erro' }); }
       }
 
+      // O jogo põe o menu em cima do avatar pela altura dele, mas só no quadro seguinte: sem isto o menu
+      // aparece um quadro mais baixo e pula para cima (vídeo do usuário em 2026-12-03).
+      function subirMenu(menu, item) {
+        const h = item.offsetHeight, topo = parseFloat(menu.style.top);
+        if (h > 0 && Number.isFinite(topo) && menu.classList.contains('visible')) menu.style.top = Math.max(10, topo - h) + 'px';
+      }
       function restaurar(no) {
         if (!no.hasAttribute(MARCA)) return;
         no.removeAttribute(MARCA);
@@ -109,6 +115,7 @@
           botao.addEventListener('click', abrir);
           botao.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') abrir(ev); });
           item.before(botao);
+          subirMenu(menu, botao);
         }
         for (const marcado of document.querySelectorAll('.vl-editar-apelido')) if (!marcado.closest(MENU)) marcado.remove();
         for (const no of document.querySelectorAll(NOMES)) {
@@ -122,7 +129,8 @@
           no.setAttribute(MARCA, exibido);
         }
       }
-      function agendar() { if (!parado && !relogio) relogio = setTimeout(aplicar, 60); }
+      // Microtarefa: o botão entra antes de o navegador pintar o menu (sem o atraso de antes).
+      function agendar() { if (!parado && !relogio) { relogio = 1; queueMicrotask(() => { if (!parado) aplicar(); else relogio = 0; }); } }
       function mudou(mudancas, origem) {
         if (origem === 'local' && mudancas[chave(conta)]) atualizarDados(mudancas[chave(conta)].newValue);
       }
@@ -133,7 +141,7 @@
       const vigia = setInterval(() => { if (conta !== meuId() || document.querySelector(MENU)) agendar(); }, 750);
       ctx.aoParar(() => {
         parado = true;
-        clearTimeout(relogio); clearInterval(vigia); observar.disconnect();
+        clearInterval(vigia); observar.disconnect();
         chrome.storage.onChanged.removeListener(mudou);
         document.querySelectorAll('.vl-editar-apelido').forEach((no) => no.remove());
         document.querySelectorAll('[' + MARCA + ']').forEach(restaurar);

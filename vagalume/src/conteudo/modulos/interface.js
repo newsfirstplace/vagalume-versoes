@@ -114,7 +114,7 @@
     H + '.nitro-room-chatinput-component .chatstyles-selector { background-color: var(--vl-f2) !important; }',
     H + '.nitro-room-chatinput-component .text-black { color: var(--vl-texto) !important; }',
     H + '.nitro-infostand .btn-white, ' + H + '.nitro-infostand .btn-light { background-color: var(--vl-f3) !important; color: var(--vl-texto) !important; border-color: var(--vl-borda) !important; }',
-    H + '.nitro-notification-bubble { background-color: var(--vl-f1) !important; color: var(--vl-texto) !important; }',
+    H + '.nitro-notification-bubble:not(:has(.radio-item)) { background-color: var(--vl-f1) !important; color: var(--vl-texto) !important; }',
     // Ferramenta de construção do jogo (classes lidas no código do cliente em 2026-11-15): títulos de seção
     // em limão, chaves no jeito das do painel (no lugar das vermelhas), campos e botões escuros.
     H + '.nitro-room-construction-tool .content { background-color: var(--vl-f1) !important; color: var(--vl-texto) !important; }',
@@ -261,14 +261,13 @@
     H + '.vl-chat-botoes button:not(.ativo):not(.gravando) { color: var(--vl-acento); } ' + H + '.vl-chat-botoes button:not(.ativo):not(.gravando):hover { background: color-mix(in srgb, var(--vl-acento) 16%, transparent); }',
     H + '.nitro-room-chatinput-component .chatstyles-selector { border-radius: 6px !important; border-color: color-mix(in srgb, var(--vl-acento) 35%, transparent) !important; }',
     H + '.nitro-room-chatinput-component .chatinput-container:focus-within { border-color: var(--vl-acento) !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--vl-acento) 25%, transparent), 0 4px 16px rgba(0, 0, 0, .45) !important; }',
-    H + '.nitro-purse-container, ' + H + '.nitro-purse { background-color: var(--vl-f1) !important; border: 1px solid color-mix(in srgb, var(--vl-acento) 28%, transparent) !important; border-radius: 10px !important; }',
     H + '.nitro-infostand { background-color: var(--vl-f1) !important; border: 1px solid color-mix(in srgb, var(--vl-acento) 28%, transparent) !important; border-left: 3px solid var(--vl-acento) !important; border-radius: 10px !important; }',
     H + '[class*=nitro-infostand] .btn-dark { background-color: var(--vl-f2) !important; color: var(--vl-texto) !important; border: 1px solid color-mix(in srgb, var(--vl-acento) 35%, transparent) !important; border-radius: 6px !important; }',
     H + '[class*=nitro-infostand] .btn-dark:hover { background-color: var(--vl-acento) !important; color: var(--vl-acento-txt) !important; }',
     H + '.nitro-context-menu { background-color: color-mix(in srgb,var(--vl-f1) 96%,transparent) !important; border: 1px solid color-mix(in srgb, var(--vl-acento) 35%, transparent) !important; border-radius: 10px !important; }',
     H + '.nitro-context-menu .menu-header { background-color: transparent !important; color: var(--vl-acento) !important; border-bottom: 1px solid color-mix(in srgb, var(--vl-acento) 35%, transparent) !important; }',
     H + '.nitro-context-menu > div:hover { color: var(--vl-acento) !important; }',
-    H + '.nitro-notification-bubble { border: 1px solid color-mix(in srgb, var(--vl-acento) 25%, transparent) !important; border-radius: 10px !important; }',
+    H + '.nitro-notification-bubble:not(:has(.radio-item)) { border: 1px solid color-mix(in srgb, var(--vl-acento) 25%, transparent) !important; border-radius: 10px !important; }',
     P + ', ' + P + ' * { scrollbar-color: var(--vl-borda) var(--vl-f0) !important; }',
     H + '.nitro-infostand .motto-container { background-color: color-mix(in srgb, var(--vl-acento) 8%, transparent) !important; border: 1px solid color-mix(in srgb, var(--vl-acento) 40%, transparent) !important; border-radius: 8px !important; }',
     H + '.nitro-infostand .motto-container .motto-content, ' + H + '.nitro-infostand .motto-container .motto-content * { color: #eef7c4 !important; }',
@@ -330,36 +329,23 @@
   // Vem depois do tema e vence as cores sólidas dele (inclusive as caixas marcadas pela varredura).
   const RS = 'html body .nitro-right-side ';
   const VIDRO = [
-    RS + '.nitro-purse-container { background: transparent !important; border: 0 !important; box-shadow: none !important; }',
-    RS + '.nitro-purse, ' + RS + '.nitro-purse-seasonal-currency, ' + RS + '.nitro-notification-bubble {'
+    RS + '.nitro-notification-bubble:not(:has(.radio-item)) {'
       + ' background: color-mix(in srgb,var(--vl-f1) 85%,transparent) !important;'
       + ' -webkit-backdrop-filter: blur(9px) saturate(1.35); backdrop-filter: blur(9px) saturate(1.35);'
       + ' border: 1px solid color-mix(in srgb, var(--vl-acento) 26%, transparent) !important; border-radius: 12px !important;'
       + ' color:var(--vl-texto) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 6px 18px rgba(0, 0, 0, .32) !important; }',
-    RS + '.nitro-purse { margin-top: 4px !important; }',
     RS + '.purse-collapse { background: color-mix(in srgb,var(--vl-f1) 85%,transparent) !important; -webkit-backdrop-filter: blur(9px) saturate(1.35); backdrop-filter: blur(9px) saturate(1.35); }',
-    RS + '.nitro-purse-seasonal-currency { height: auto !important; min-height: 30px; padding: 3px 4px 3px 0 !important; }',
-    RS + '.nitro-purse-seasonal-currency .currency-icon { border-radius: 9px !important; border-color: color-mix(in srgb, var(--vl-acento) 35%, transparent) !important; top: 0 !important; height: 26px !important; }',
-    RS + '.nitro-purse-seasonal-currency .text-white:not(.currency-amount) { color: var(--vl-acento) !important; }',
-    RS + '.nitro-purse .nitro-purse-button:hover, ' + RS + '.nitro-purse .nitro-purse-subscription { background-color: color-mix(in srgb, var(--vl-acento) 10%, transparent) !important; }',
-    RS + '.nitro-purse .nitro-purse-button { border-radius: 8px !important; }',
     RS + '.vl-fundo-claro, ' + RS + '.purse-collapse .w-100.justify-content-center { background-color: rgba(255, 255, 255, .07) !important; border: 1px solid color-mix(in srgb, var(--vl-acento) 30%, transparent) !important; border-radius: 9px !important; }',
     RS + '.vl-fundo-claro:hover, ' + RS + '.purse-collapse .w-100.justify-content-center:hover { background-color: color-mix(in srgb, var(--vl-acento) 16%, transparent) !important; }',
-    RS + 'input[type=range] { accent-color: var(--vl-acento); }',
+    RS + '.nitro-notification-bubble:not(:has(.radio-item)) input[type=range] { accent-color: var(--vl-acento); }',
   ].join(' ');
   const TEMAS = {
     nenhum: '',
     vagalume: VAGALUME.join('\n'),
   };
 
-  const PALETAS = {
-    allblack: '--vl-f0:#020202;--vl-f1:#090909;--vl-f2:#171717;--vl-f3:#292929;--vl-borda:#535353;--vl-acento:#eeeeee',
-    azul: '--vl-f0:#091522;--vl-f1:#102138;--vl-f2:#192f48;--vl-f3:#284360;--vl-borda:#425d79;--vl-acento:#82caff',
-    verde: '--vl-f0:#0b1711;--vl-f1:#12271c;--vl-f2:#1b3425;--vl-f3:#284535;--vl-borda:#41634e;--vl-acento:#96e9ac',
-    roxo: '--vl-f0:#160e20;--vl-f1:#22172f;--vl-f2:#30213f;--vl-f3:#453054;--vl-borda:#634875;--vl-acento:#ddaaff',
-    rosa: '--vl-f0:#1d0d16;--vl-f1:#301724;--vl-f2:#432033;--vl-f3:#573249;--vl-borda:#765167;--vl-acento:#ffaacb',
-  };
-  for (const [nome, cores] of Object.entries(PALETAS)) TEMAS[nome] = TEMAS.vagalume + '\n:root {' + cores + '}';
+  // Os outros temas usam as mesmas regras do Vagalume; as cores vêm de core/temas.js (aplicadas em montarRegras).
+  for (const nome of Object.keys((VL.temas && VL.temas.PALETAS) || {})) if (nome !== 'nenhum' && nome !== 'vagalume') TEMAS[nome] = TEMAS.vagalume;
   function montarRegras(opcoes) {
     const regras = [];
     if (opcoes.ocultarCarteira) regras.push(jogo.seletor('carteira') + ' { display: none !important; }');
@@ -453,6 +439,7 @@
         for (const el of area.querySelectorAll('*')) {
           if(el.closest('.nitro-avatar-editor')&&el.style.backgroundColor){const r=el.getBoundingClientRect();if(r.width<=64&&r.height<=64){const cor=el.style.backgroundColor;if(el.style.getPropertyValue('--vl-cor-roupa')!==cor)el.style.setProperty('--vl-cor-roupa',cor);el.setAttribute('data-vl-cor-roupa','');}continue;}
           if(el.closest('.nitro-avatar-editor .color-palette,.nitro-avatar-editor .color-picker,.nitro-avatar-editor .color-container'))continue;
+          if (el.closest('.nitro-purse-container, .nitro-purse, .nitro-purse-seasonal-currency, .radio-item') || el.closest('.nitro-notification-bubble')?.querySelector('.radio-item')) { el.classList.remove('vl-fundo-claro', 'vl-texto-escuro'); continue; }
           if (el.classList.contains('vl-fundo-claro')) continue;
           const r = el.getBoundingClientRect();
           if (r.width < 6 || r.height < 6) continue;
@@ -670,6 +657,9 @@
       const lista = [];
       if (!souEu) {
         if (comandos.achar('copiarvisual')) lista.push({ rotulo: 'Copiar Visual', dica: 'Vestir o visual desta pessoa (pelo Vagalume)', fazer() { rodar('copiarvisual', [nome]); } });
+        // Bots: só copiar o visual (pedido de 2026-12-03).
+        const tipoAlvo = VL.pessoas && VL.pessoas.tipoDe ? VL.pessoas.tipoDe(nome) : null;
+        if (tipoAlvo === 3 || tipoAlvo === 4) return lista;
         // "Acompanhar" liga e desliga (pedido do usuário em 2026-11-16).
         if (comandos.achar('acompanhar')) {
           const seguindo = VL.pessoas && VL.pessoas.acompanhando && String(VL.pessoas.acompanhando() || '').toLowerCase() === nome.toLowerCase();
@@ -839,7 +829,8 @@
           continue;
         }
         const tipo = nome && VL.pessoas && VL.pessoas.tipoDe ? VL.pessoas.tipoDe(nome) : null;
-        const pode = !!nome && (tipo == null || tipo === 1) && paginaInicial(menu) && botoes(nome).length > 0;
+        // Só no menu de pessoas (1) e bots (3, 4): mobis, portas de grupo e afins ficam sem o item.
+        const pode = !!nome && (tipo === 1 || tipo === 3 || tipo === 4) && paginaInicial(menu) && botoes(nome).length > 0;
         if (!pode) { if (existente) existente.remove(); continue; }
         if (existente && existente.dataset.pessoa === nome) continue;
         if (existente) existente.remove();
@@ -847,6 +838,9 @@
         item.dataset.pessoa = nome;
         item.title = 'Funções do Vagalume para ' + nome;
         menu.insertBefore(item, lugarNoMenu(menu));
+        // O jogo só reposiciona o menu pela altura nova no quadro seguinte: sobe já, sem o pulo.
+        const h = item.offsetHeight, topo = parseFloat(menu.style.top);
+        if (h > 0 && Number.isFinite(topo) && menu.classList.contains('visible')) menu.style.top = Math.max(10, topo - h) + 'px';
       }
     }
     ctx.aoParar(camada.estiloPagina('menu-vagalume', '.vl-menu-oculto { display: none !important; }'));
@@ -1040,7 +1034,10 @@
       if (ctx.secao().botaoLateral && document.body) recolherLateral(ctx);
       if (ctx.secao().chatArrastavel && document.body) chatArrastavel(ctx);
       const regras = montarRegras(ctx.secao());
-      if (!regras.length) return undefined;
+      // × do miniperfil (quadro de informações) com hover, em qualquer tema (pedido de 2026-12-03).
+      regras.push('.nitro-infostand .fa-icon.cursor-pointer { transition: transform .12s ease, color .12s ease, filter .12s ease; border-radius: 4px; }',
+        '.nitro-infostand .fa-icon.cursor-pointer:hover { color: var(--vl-acento, #d6f24a) !important; transform: scale(1.25); filter: drop-shadow(0 0 3px var(--vl-acento, #d6f24a)); }',
+        '.nitro-infostand .fa-icon.cursor-pointer:active { transform: scale(1.05); }');
       return camada.estiloPagina('interface', regras.join('\n'));
     },
   });

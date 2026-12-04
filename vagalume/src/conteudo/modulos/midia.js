@@ -91,10 +91,13 @@
     + '.vl-voz-acoes button.sair { background: #e5484d; border-color: #e5484d; color: #fff; }'
     + '.vl-voz-vazio { padding: 10px; color: #8d99ad; }'
     + '.vl-gifs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-height: 340px; overflow: auto; margin: 8px 0; }'
-    + '.vl-gifs button { padding: 0; border: 1px solid #2a3446; border-radius: 6px; overflow: hidden; background: #12161f; cursor: pointer; aspect-ratio: 1; }'
-    + '.vl-gifs button:hover { border-color: #d6f24a; }'
+    + '.vl-gifs button { padding: 0; border: 1px solid var(--borda); border-radius: 6px; overflow: hidden; background: var(--fundo); cursor: pointer; aspect-ratio: 1; transition: border-color .12s, transform .12s; }'
+    + '.vl-gifs button:hover { border-color: var(--brilho); transform: translateY(-1px); }'
+    + '.vl-midia-palco { display: grid; place-items: center; padding: 10px; background: var(--fundo); border: 1px solid var(--borda); border-radius: 5px; }'
+    + '.vl-midia-palco .vl-midia-grande { margin: 0; max-height: 52vh; }'
+    + '.vl-midia-acoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }'
     + '.vl-gifs img { width: 100%; height: 100%; object-fit: cover; display: block; }'
-    + '.vl-gif-corpo{display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:12px}.vl-gif-previa{display:grid;place-items:center;align-content:center;padding:8px;border:1px solid var(--borda);border-radius:5px;background:var(--fundo)}.vl-gif-previa img{max-width:100%;max-height:250px;object-fit:contain}.vl-gifs button[aria-pressed=true]{outline:2px solid var(--brilho);outline-offset:-3px}.vl-gifs img{object-fit:contain!important}.vl-gif-busca .vl-gifs{max-height:330px;min-height:160px}@media(max-width:600px){.vl-gif-corpo{grid-template-columns:1fr}.vl-gif-previa{max-height:130px}.vl-gif-previa img{max-height:110px}}'
+    + '.vl-gif-corpo{display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:12px}.vl-gif-previa{display:grid;place-items:center;align-content:center;padding:10px;border:1px solid var(--borda);border-radius:5px;background:var(--fundo)}.vl-gif-previa img{max-width:100%;max-height:250px;object-fit:contain}.vl-gifs button[aria-pressed=true]{outline:2px solid var(--brilho);outline-offset:-3px}.vl-gifs img{object-fit:contain!important}.vl-gif-busca .vl-gifs{max-height:330px;min-height:160px}@media(max-width:600px){.vl-gif-corpo{grid-template-columns:1fr}.vl-gif-previa{max-height:130px}.vl-gif-previa img{max-height:110px}}'
     + '.vl-gifs-mais { width: 100%; }'
     + '.vl-midia-grande { display: block; max-width: min(70vw, 720px); max-height: 60vh; margin: 6px auto; border-radius: 8px; }'
     + '.vl-fonte-gif { font-size: 10px; color: #8d99ad; text-align: right; }'
@@ -281,8 +284,9 @@
           titulo: 'Enviar esta imagem?',
           texto: privada ? 'Se o seu amigo usa o Vagalume, ele vê a imagem na conversa; se não usa, vê só um emoji. Fica guardada por 7 dias.'
             : 'Quem usa o Vagalume no quarto vê a imagem; quem não usa vê só um emoji. Fica guardada por 7 dias.',
-          conteudo: el('img', { class: 'vl-midia-grande', src: url, alt: '' }),
-          botoes: [{ rotulo: 'Cancelar', valor: false }, { rotulo: 'Enviar', valor: true, destaque: true, foco: true }],
+          conteudo: el('div', { class: 'vl-midia-palco' }, [el('img', { class: 'vl-midia-grande', src: url, alt: '' })]),
+          fecharNoTopo: true,
+          botoes: [{ rotulo: 'Cancelar', valor: false }, { rotulo: 'Enviar imagem', valor: true, destaque: true, foco: true }],
         });
         URL.revokeObjectURL(url);
         if (ok) mandarArquivo(arquivo, onde);
@@ -381,8 +385,8 @@
         const previa=el('div',{class:'vl-gif-previa'},[el('span',{class:'vl-nota',texto:'Escolha um GIF para conferir antes de enviar.'})]);
         const enviar=el('button',{type:'button',class:'vl-botao primario',texto:'Enviar GIF',disabled:true,onclick(){if(escolhido&&fecharDialogo){confirmado=true;fecharDialogo();}}});
         const cancelar=el('button',{type:'button',class:'vl-botao',texto:'Cancelar',onclick(){escolhido=null;if(fecharDialogo)fecharDialogo();}});
-        const conteudo = el('div', {class:'vl-gif-busca'}, [el('p',{class:'vl-nota',texto:'Pesquise, confira a prévia e confirme o envio.'}),campo, nota,el('div',{class:'vl-gif-corpo'},[grade,previa]),mais,fonte,el('div',{class:'vl-linha'},[enviar,cancelar])]);
-        const aberto = camada.dialogo({ titulo: 'GIFs', conteudo, largo: true, botoes: [{ rotulo: 'Fechar', valor: null }] });
+        const conteudo = el('div', {class:'vl-gif-busca'}, [el('p',{class:'vl-nota',texto:'Pesquise, confira a prévia e confirme o envio.'}),campo, nota,el('div',{class:'vl-gif-corpo'},[grade,previa]),mais,fonte,el('div',{class:'vl-midia-acoes'},[cancelar,enviar])]);
+        const aberto = camada.dialogo({ titulo: 'Enviar GIF', conteudo, largo: true, fecharNoTopo: true });
         // Confirmar e cancelar usam o fechamento da camada; só a confirmação envia.
         fecharDialogo = function () { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); };
         setTimeout(function () { campo.focus(); }, 50);

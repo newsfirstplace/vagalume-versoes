@@ -59,15 +59,8 @@
       const pronta=recortes.get(chave);
       const img=el('img',{src:pronta?.url||src,alt,referrerpolicy:'no-referrer'});
       if(personalizada){
-        img.dataset.fotoPersonalizada='1';
-        img.onload=()=>{
-          const diametro=Math.max(1,(img.parentElement?.clientWidth||134)-4);
-          // Inscreve a imagem inteira no círculo. Não lê pixels nem converte GIF em PNG.
-          const fator=diametro/Math.hypot(img.naturalWidth,img.naturalHeight);
-          if(!Number.isFinite(fator))return;
-          img.style.width=Math.max(1,Math.floor(img.naturalWidth*fator*dpr))/dpr+'px';
-          img.style.height=Math.max(1,Math.floor(img.naturalHeight*fator*dpr))/dpr+'px';
-        };
+        // Como o perfil do jogo: largura toda, presa no alto à esquerda; altura toda só quando o dono pediu "ajustar".
+        img.dataset.fotoPersonalizada=p.retratoAjustado?'ajustada':'1';
       }
       function aplicar(nitido){
         img.style.width=nitido.largura+'px';img.style.height=nitido.altura+'px';

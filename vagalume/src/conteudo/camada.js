@@ -262,6 +262,13 @@
 .vl-acao { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 9px 10px; text-align: left; font: inherit; color: var(--texto);
   background: var(--superficie-2); border: 1px solid var(--borda); border-radius: 10px; cursor: pointer; min-width: 0; }
 .vl-acao:hover, .vl-acao:focus-visible { border-color: var(--brilho); outline: none; background: #26301f; }
+.vl-acao:has(> .vl-acao-ilus) { flex-direction: row; align-items: center; gap: 10px; }
+.vl-acao-ilus { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 8px; background: var(--superficie); border: 1px solid var(--borda); }
+.vl-acao-ilus img.pixel { image-rendering: pixelated; }
+.vl-acao-ilus img { max-width: 32px; max-height: 32px; }
+.vl-acao-ilus.falhou { visibility: hidden; }
+.vl-acao-texto { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.vl-acao:hover .vl-acao-ilus { border-color: var(--brilho); }
 .vl-acao-topo { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; }
 .vl-acao-topo strong { font-size: 13px; }
 .vl-acao-desc { font-size: 11.5px; color: var(--suave); line-height: 1.3; }
@@ -756,6 +763,14 @@
 .vl-casa-ola strong { font-size: 16px; color: var(--brilho); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vl-casa-ola span { color: var(--suave); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vl-casa-ola .vl-casa-selo { justify-self: start; padding: 2px 8px; border-radius: 999px; background: rgba(214, 242, 74, .12); border: 1px solid rgba(214, 242, 74, .35); color: var(--brilho); font-size: 11px; font-weight: 700; }
+.vl-casa-ola .vl-casa-quarto { display: flex; align-items: center; gap: 8px; justify-self: start; max-width: 100%; min-width: 0; margin-top: 2px; padding: 5px 10px 5px 6px; font: inherit; text-align: left; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--brilho) 55%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--brilho) 12%, var(--superficie)); color: var(--texto); box-shadow: 0 0 10px color-mix(in srgb, var(--brilho) 18%, transparent); }
+.vl-casa-ola .vl-casa-quarto:hover, .vl-casa-ola .vl-casa-quarto:focus-visible { border-color: var(--brilho); outline: none; background: color-mix(in srgb, var(--brilho) 20%, var(--superficie)); }
+.vl-casa-quarto-ilus { flex: none; width: 26px; height: 26px; display: grid; place-items: center; }
+.vl-casa-quarto-ilus img.pixel { image-rendering: pixelated; }
+.vl-casa-quarto-texto { display: grid; min-width: 0; line-height: 1.2; }
+.vl-casa-quarto-texto small { font-size: 10px; color: var(--suave); text-transform: uppercase; letter-spacing: .05em; }
+.vl-casa-quarto-texto b { font-size: 13px; color: var(--brilho); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vl-casa-titulo { margin: 14px 2px 8px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--suave); }
 .vl-casa-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .vl-casa-cartao { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 104px; padding: 12px 6px 10px; border: 1px solid var(--borda); border-radius: 11px;
@@ -875,6 +890,16 @@
 .vl-janela .vl-casa-foto {width:120px;height:128px;}
 .vl-janela .vl-casa-foto:not(.sem-foto)::before {width:112px;height:48px;left:4px;bottom:0;}
 .vl-janela .vl-casa-foto img {height:104px;width:auto;max-height:104px;max-width:108px;bottom:24px;filter:none;image-rendering:pixelated;}
+/* Piso isométrico nas cores do tema (2026-12-03): substitui a placa cinza do ::before. */
+.vl-janela .vl-casa-foto::before {display:none !important;}
+.vl-janela .vl-casa-piso {position:absolute; left:4px; bottom:0; width:112px; height:64px; overflow:visible;}
+.vl-janela .vl-casa-foto.sem-foto .vl-casa-piso {display:none;}
+.vl-casa-piso .ladrilho.a {fill:color-mix(in srgb, var(--superficie-2) 62%, var(--borda));} .vl-casa-piso .ladrilho.b {fill:color-mix(in srgb, var(--superficie-2) 30%, var(--borda));}
+.vl-casa-piso .ladrilho {stroke:color-mix(in srgb, var(--fundo) 70%, transparent); stroke-width:1;}
+.vl-casa-piso .lado-e {fill:color-mix(in srgb, var(--fundo) 80%, #000);} .vl-casa-piso .lado-d {fill:color-mix(in srgb, var(--fundo) 55%, #000);}
+.vl-casa-piso .contorno {fill:none; stroke:color-mix(in srgb, var(--brilho) 55%, transparent); stroke-width:1;}
+.vl-casa-piso .sombra {fill:rgba(0,0,0,.35);}
+.vl-janela .vl-casa-foto img {bottom:30px;}
 .vl-historico-abas {display:flex;gap:16px;border-bottom:1px solid var(--borda);padding:0 0 1px;}
 .vl-historico-abas .vl-botao {padding:7px 1px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--suave);}
 .vl-historico-abas .vl-botao[aria-selected=true] {border-bottom-color:var(--brilho);color:var(--texto);}

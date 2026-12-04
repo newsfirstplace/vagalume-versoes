@@ -46,7 +46,7 @@
     historico: { limite: 500 },
     mencoes: { apelido: '', soComArroba: true, termos: [], som: true, volume: 60, destacar: true, corNoBalao: true, sugerirApelidos: true, console: true },
     digitando: { estilo: 'vagalume', animado: true, verDosOutros: true, paraTodos: false },
-    chat: { arrastarBaloes: true, botaoCopiar: true, botaoResponder: true, linksClicaveis: true, responderComDireito: false, estiloOutros: -1 },
+    chat: { arrastarBaloes: true, botaoCopiar: true, botaoResponder: true, botaoTraduzir: true, traduzirAuto: false, idiomaTraducao: 'pt', idiomaEscrita: '', linksClicaveis: true, responderComDireito: false, estiloOutros: -1 },
     baloes: { estilo: 'jogo' },
     notificacoes: { ocultarCompras: false, ocultarConquistas: false },
     silenciar: { apelidos: [], termos: [], modo: 'esconder', minimoPontos: 0, ocultarPessoas: false, ocultarBots: false, ocultarPets: false, excetoMeus: true, excetoAmigos: true },
@@ -128,11 +128,16 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
-    'Temas de fala: mensagens novas têm prioridade e retransmissões também usam o canal rápido, em lotes que respeitam o limite do servidor.',
-    'Desenhos dos balões preparados antes da primeira fala temática, mantendo o estilo original das mensagens antigas e dos wireds.',
+    'Tradução: botão de traduzir em cada fala, tradução automática opcional e o que você escreve saindo no idioma escolhido (tradutor do próprio Chrome; também /traduzir).',
+    'Temas: aba Temas com cartões, temas novos (Grafite, Oceano, Vinho, Pôr do sol, Dourado) e "Meu tema" para montar as suas cores.',
+    'Barra do hotel: os ícones do Vagalume e dos Jogos seguem a cor do tema.',
+    'Menu do avatar: o item Vagalume aparece só em pessoas e bots (nos bots, Copiar Visual); o Apelido aparece na hora.',
+    'Aba Quarto com ícones; janelas de GIF e de fotos no mesmo padrão; × do miniperfil com destaque ao passar o mouse.',
+    'Navegador de quartos mostra de novo os amigos; balões de outros Vagalumes já aparecem com o tema; Novos mobis por dia.',
+    'Login automático num botão na página inicial do hotel, esperando o captcha; regulador de tamanho nos jogos.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.51' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.53' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -148,7 +148,7 @@
   .vl-ms-assistindo .vl-jg-botao { padding: 4px 12px; font-size: 12px; }
   `;
   const CSS = `
-  .vl-jg.vl-ms { width: min(calc(900px + var(--jg-chat, 0px)), calc(100vw - 24px)); }
+  .vl-jg.vl-ms { width: min(calc(900px + var(--jg-chat, 0px)), calc((100vw - 24px) / var(--jg-z, 1))); }
   .vl-ms .vl-jg-corpo { padding: 14px 16px 16px; }
   .vl-ms-arte { position: absolute; inset: 0; pointer-events: none; }
   .vl-jg-cartao .vl-jg-mini.corrida, .vl-jg-cartao .vl-jg-mini.pistas, .vl-jg-cartao .vl-jg-mini.ludo, .vl-jg-cartao .vl-jg-mini.sinuca, .vl-jg-cartao .vl-jg-mini.cartas,
@@ -217,7 +217,7 @@
   .vl-ms-comecar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
   .vl-ms-comecar .vl-jg-botao.grande { margin-top: 0; min-width: 220px; }
   .vl-ms-comecar .vl-jg-nota { margin: 0; }
-  .vl-ms-convite { pointer-events: auto; position: fixed; z-index: 40; left: 50%; top: 40%; transform: translate(-50%, -50%); width: min(340px, calc(100vw - 24px)); background: linear-gradient(180deg, #1a1f2b, #10131b); border: 1px solid rgba(214,242,74,.6); border-radius: 18px; padding: 18px; color: #e8eef7; text-align: center; box-shadow: 0 0 30px rgba(214,242,74,.22), 0 20px 50px rgba(0,0,0,.6); font: 13px/1.4 system-ui, sans-serif; }
+  .vl-ms-convite { pointer-events: auto; position: fixed; z-index: 40; left: 50%; top: 40%; transform: translate(-50%, -50%); width: min(340px, calc((100vw - 24px) / var(--jg-z, 1))); background: linear-gradient(180deg, #1a1f2b, #10131b); border: 1px solid rgba(214,242,74,.6); border-radius: 18px; padding: 18px; color: #e8eef7; text-align: center; box-shadow: 0 0 30px rgba(214,242,74,.22), 0 20px 50px rgba(0,0,0,.6); font: 13px/1.4 system-ui, sans-serif; }
   .vl-ms-convite b { display: block; font-size: 15px; }
   .vl-ms-convite p { color: #aab5c7; margin: 6px 0 0; font-size: 12px; }
   .vl-ms-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; justify-content: center; }
@@ -352,7 +352,7 @@
     const op = opcoesMesa || {};
     const estilo = el('style', { texto: CSS + CSS_CHAT });
     camada.area().appendChild(estilo);
-    let janela = null, corpo = null, titulo = null, icone = null, voltarBotao = null, fase = null, minimizada = false, compacta = false, chat = null, chatDaMesa = null;
+    let janela = null, corpo = null, titulo = null, icone = null, voltarBotao = null, fase = null, minimizada = false, chat = null, chatDaMesa = null;
     function alternarMinimizada() {
       if (!janela) return;
       minimizada = !minimizada;
@@ -361,16 +361,6 @@
       b.textContent = minimizada ? '□' : '−';
       b.title = minimizada ? 'Restaurar' : 'Minimizar';
       mostrarFase();
-    }
-    function alternarTamanho() {
-      if (!janela) return;
-      const r = janela.getBoundingClientRect();
-      compacta = !compacta;
-      janela.classList.toggle('compacta', compacta);
-      if (janela.style.transform === 'none') { const z = janela.getBoundingClientRect().width / (janela.offsetWidth || 1) || 1; janela.style.left = r.left / z + 'px'; janela.style.top = r.top / z + 'px'; }
-      const b = janela.querySelector('.vl-jg-tam');
-      b.textContent = compacta ? '⤢' : '⤡';
-      b.title = compacta ? 'Tamanho normal' : 'Diminuir a janela';
     }
     // Fase da partida no título da janela minimizada: a tela do jogo diz (resumo) ou vem da vez da visão.
     function faseDaMesa() {
@@ -559,12 +549,12 @@
       fase = el('span', { class: 'vl-jg-fase', role: 'status', title: 'Abrir', onclick: alternarMinimizada });
       chat = criarChat({ mandar: falar });
       const cab = el('div', { class: 'vl-jg-cab' }, [voltarBotao, icone, titulo, fase, el('span', { class: 'vl-jg-esp' }),
-        el('button', { type: 'button', class: 'vl-jg-tam', title: 'Diminuir a janela', 'aria-label': 'Diminuir a janela', texto: '⤡', onclick: alternarTamanho }),
         el('button', { type: 'button', class: 'vl-jg-min', title: 'Minimizar', 'aria-label': 'Minimizar', texto: '−', onclick: alternarMinimizada }),
         el('button', { type: 'button', title: 'Fechar', 'aria-label': 'Fechar', texto: '×', onclick: sair })]);
       cab.addEventListener('dblclick', function (ev) { if (!ev.target.closest('button')) alternarMinimizada(); });
       corpo = el('div', { class: 'vl-jg-corpo vl-ms-corpo' });
       janela = el('div', { class: 'vl-jg vl-ms', role: 'dialog', 'aria-label': 'Mesa de jogos', tabindex: '0' }, [cab, el('div', { class: 'vl-jg-meio' }, [corpo, chat.painel])]);
+      regulador(janela);
       janela.addEventListener('keydown', function (ev) { ev.stopPropagation(); if (ev.key === 'Escape' && !(mesa && mesa.fase === 'jogo')) sair(); });
       cab.addEventListener('pointerdown', function (ev) {
         if (ev.button !== 0 || ev.target.closest('button')) return;
@@ -954,5 +944,45 @@
     return { abrir, receber, assistir, sair, mesa: () => mesa };
   }
 
-  VL.mesa = { registrar, iniciar, arte, JOGOS, criarChat, limparFala, vitoria, figuraDe, visualDoBot };
+  // Regulador de tamanho no canto, como o do perfil: arrastar aumenta ou diminui a janela inteira (zoom),
+  // então o jogo continua funcionando igual em qualquer tamanho. Duplo clique volta a 100%. Vale para as duas janelas de jogos.
+  function regulador(janela) {
+    const CHAVE = 'vl.jogos.tamanho', MIN = 0.6, MAX = 1.35;
+    const limitar = (z) => Math.min(MAX, Math.max(MIN, z));
+    function aplicar(z) {
+      const r = janela.getBoundingClientRect();
+      janela.style.zoom = String(z); janela.style.setProperty('--jg-z', String(z)); // larguras com vw/vh descontam o zoom
+      // Com a janela já arrastada, o canto de cima fica no mesmo lugar da tela (o zoom também muda left/top).
+      if (janela.style.transform === 'none') { janela.style.left = r.left / z + 'px'; janela.style.top = r.top / z + 'px'; }
+      try { localStorage.setItem(CHAVE, String(z)); } catch (e) { /* sem armazenamento: vale só agora */ }
+    }
+    let salvo = 1; try { salvo = limitar(Number(localStorage.getItem(CHAVE)) || 1); } catch (e) { /* padrão */ }
+    if (salvo !== 1) { janela.style.zoom = String(salvo); janela.style.setProperty('--jg-z', String(salvo)); }
+    const alca = el('div', { class: 'vl-jg-grip', title: 'Arraste para mudar o tamanho (duplo clique: tamanho normal)' });
+    alca.addEventListener('dblclick', function (ev) { ev.stopPropagation(); aplicar(1); });
+    alca.addEventListener('pointerdown', function (ev) {
+      if (ev.button !== 0) return;
+      ev.preventDefault(); ev.stopPropagation();
+      const r = janela.getBoundingClientRect(), z0 = Number(janela.style.zoom) || 1, x0 = ev.clientX, y0 = ev.clientY;
+      // Prende o canto de cima à esquerda onde está, para a janela crescer para a direita e para baixo.
+      if (janela.style.transform !== 'none') { janela.style.transform = 'none'; janela.style.left = r.left / z0 + 'px'; janela.style.top = r.top / z0 + 'px'; }
+      const teto = Math.min(MAX, z0 * (innerWidth - r.left - 4) / r.width, z0 * (innerHeight - r.top - 4) / r.height);
+      alca.setPointerCapture(ev.pointerId);
+      const mover = (e) => {
+        const fator = Math.max((r.width + e.clientX - x0) / r.width, (r.height + e.clientY - y0) / r.height);
+        aplicar(Math.max(MIN, Math.min(teto, z0 * fator)));
+      };
+      const fim = () => { alca.removeEventListener('pointermove', mover); alca.removeEventListener('pointerup', fim); alca.removeEventListener('pointercancel', fim); };
+      alca.addEventListener('pointermove', mover); alca.addEventListener('pointerup', fim); alca.addEventListener('pointercancel', fim);
+    });
+    janela.appendChild(alca);
+    // Janela arrastada que cresceu (outro jogo, chat aberto, tamanho maior): volta para dentro da tela.
+    if (typeof ResizeObserver === 'function') new ResizeObserver(function () {
+      if (janela.style.transform !== 'none' || !janela.isConnected) return;
+      const r = janela.getBoundingClientRect(), z = Number(janela.style.zoom) || 1;
+      const l = Math.max(4, Math.min(r.left, innerWidth - 4 - r.width)), t = Math.max(4, Math.min(r.top, innerHeight - 4 - r.height));
+      if (Math.abs(l - r.left) > 1 || Math.abs(t - r.top) > 1) { janela.style.left = l / z + 'px'; janela.style.top = t / z + 'px'; }
+    }).observe(janela);
+  }
+  VL.mesa = { regulador, registrar, iniciar, arte, JOGOS, criarChat, limparFala, vitoria, figuraDe, visualDoBot };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

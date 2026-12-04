@@ -23,7 +23,6 @@
     wired: 'M4 5h6v6H4z M14 13h6v6h-6z M10 8h4a3 3 0 0 1 3 3v2 M7 11v5h7',
     jogos: 'M12 3a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5 M9.5 8h5l-1 6h-3z M8 14h8l1 4H7z M5 21h14',
     temas: 'M12 3a9 9 0 1 0 0 18h2a2 2 0 0 0 0-4h-1a2 2 0 0 1 0-4h3a5 5 0 0 0 0-10z M7 9h1 M10 6h1 M15 6h1 M6 13h1',
-    'inicio-hotel': 'M3 11l9-8 9 8 M5 10v11h14V10 M10 21v-7h4v7',
     'novidades-mobis': 'M3 5h18v15H3z M7 9h4v4H7z M14 9h4 M14 13h4 M7 17h11',
   };
   const caminhosAssuntos = {
@@ -287,10 +286,12 @@
         if (botao) botao.hidden = naBarra;
         return naBarra;
       }
-      tirarEstiloBarra = camada.estiloPagina('painel-barra', (VL.marca && VL.marca.icone
+      // Ícone da barra na cor de destaque do tema escolhido (pedido de 2026-12-03).
+      const estiloBarra = () => camada.estiloPagina('painel-barra', (VL.marca && VL.marca.icone
         ? '.nitro-toolbar .vl-icone-barra { width: 32px; height: 32px; flex: none; align-self: center; cursor: pointer; '
-          + 'background: url("' + VL.marca.dataUrl(VL.marca.icone()) + '") center / 32px 32px no-repeat; image-rendering: pixelated; }'
+          + 'background: url("' + VL.marca.dataUrl(VL.temas ? VL.temas.recolorir(VL.marca.icone(), ctx.config().interface || {}) : VL.marca.icone()) + '") center / 32px 32px no-repeat; image-rendering: pixelated; }'
         : ''));
+      tirarEstiloBarra = estiloBarra();
       let barraPendente = false;
       const observarBarra = new MutationObserver(function () {
         if (barraPendente) return;
@@ -1291,6 +1292,7 @@
 
       ctx.aoConfig(function (secao) {
         if (secao === 'painel') atualizarBotao();
+        if (secao === 'interface') estiloBarra();
       });
 
       ctx.ouvir('painel:alternar', function () { alternar(); });
@@ -1433,7 +1435,7 @@
             imagem.style.width = nitido.largura + 'px'; imagem.style.height = nitido.altura + 'px';
             const quadro = foto.getBoundingClientRect();
             imagem.style.left = (Math.round((quadro.left + ((foto.clientWidth || 120) - nitido.largura) / 2) * nitido.dpr) / nitido.dpr - quadro.left) + 'px';
-            imagem.style.bottom = (quadro.bottom - Math.round((quadro.bottom - 24) * nitido.dpr) / nitido.dpr) + 'px';
+            imagem.style.bottom = (quadro.bottom - Math.round((quadro.bottom - 30) * nitido.dpr) / nitido.dpr) + 'px';
             imagem.style.transform = 'none'; imagem.style.filter = 'none';
             imagem.src = ultimoRecorte;
             imagem.dataset.retrato = 'recortado';
@@ -1460,6 +1462,21 @@
         return ()=>{clearTimeout(espera);document.removeEventListener('vl:avatar:imagem',aoMotor);window.removeEventListener('resize',conferirDensidade);imagem.onload=null;imagem.onerror=null;};
       }
 
+      // Piso isométrico 2 × 2 embaixo do avatar do Início, nas cores do tema (ladrilhos alternados, espessura e sombra).
+      function pisoDoInicio() {
+        const NS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(NS, 'svg');
+        svg.setAttribute('viewBox', '0 0 112 64'); svg.setAttribute('class', 'vl-casa-piso'); svg.setAttribute('shape-rendering', 'crispEdges');
+        const g = (r, k) => (56 + (k - r) * 27) + ',' + (2 + (k + r) * 13.5);
+        const poli = (pontos, classe) => { const e = document.createElementNS(NS, 'polygon'); e.setAttribute('points', pontos); e.setAttribute('class', classe); svg.appendChild(e); };
+        poli('2,29 56,56 56,63 2,36', 'lado-e'); poli('56,56 110,29 110,36 56,63', 'lado-d');
+        for (let r = 0; r < 2; r++) for (let k = 0; k < 2; k++) poli([g(r, k), g(r, k + 1), g(r + 1, k + 1), g(r + 1, k)].join(' '), (r + k) % 2 ? 'ladrilho b' : 'ladrilho a');
+        poli([g(0, 0), g(0, 2), g(2, 2), g(2, 0)].join(' '), 'contorno');
+        const sombra = document.createElementNS(NS, 'ellipse');
+        sombra.setAttribute('cx', '56'); sombra.setAttribute('cy', '29'); sombra.setAttribute('rx', '17'); sombra.setAttribute('ry', '7'); sombra.setAttribute('class', 'sombra');
+        svg.appendChild(sombra);
+        return svg;
+      }
       function montarCasa(alvo) {
         const abas = abasParaPainel().filter((a) => a.id !== 'casa');
         const porId = new Map(abas.map((a) => [a.id, a]));
@@ -1469,7 +1486,7 @@
         const visual = pessoa && typeof pessoa === 'object' ? pessoa.visual : '';
         const quarto = P && P.quartoNome ? P.quartoNome() : '';
         const ligados = Object.entries(ctx.config().modulos || {}).filter(([, v]) => v === true).length;
-        const foto = el('div', { class: 'vl-casa-foto', 'aria-hidden': 'true' });
+        const foto = el('div', { class: 'vl-casa-foto', 'aria-hidden': 'true' }, [pisoDoInicio()]);
         let pararRetrato = null;
         if (visual && /^[a-z]{2}-\d+(-\d+)*(\.[a-z]{2}-\d+(-\d+)*)*$/.test(visual)) {
           pararRetrato = retratoInicio(foto, visual, pessoa.genero);
@@ -1481,7 +1498,11 @@
           el('div', { class: 'vl-casa-ola' }, [
             el('small',{class:'vl-casa-saudacao',texto:'Seu espaço no hotel'}),
             el('strong', { texto: nome ? 'Olá, ' + nome + '!' : 'Olá!' }),
-            el('span', { texto: quarto ? 'Você está em ' + quarto : 'Entre num quarto para usar tudo',title:quarto }),
+            // Quarto atual em destaque (pedido de 2026-12-03): cartão com ícone; clicar abre a aba Quarto.
+            quarto ? el('button', { type: 'button', class: 'vl-casa-quarto', title: 'Abrir os atalhos do quarto', onclick() { selecionar('quarto'); } }, [
+              VL.ilustracoes ? VL.ilustracoes.elemento('aba:quarto', 'vl-casa-quarto-ilus', 22) : null,
+              el('span', { class: 'vl-casa-quarto-texto' }, [el('small', { texto: 'Você está em' }), el('b', { texto: quarto })]),
+            ]) : el('span', { texto: 'Entre num quarto para usar tudo' }),
             nome?el('small',{class:'vl-casa-conectado',texto:'● Conta conectada'}):null,
           ]),
         ]);

@@ -9,7 +9,8 @@
     if(action.origin!==location.origin||action.protocol!=='https:'||String(form.method).toLowerCase()!=='post')return {ok:false,erro:'formulario'};
     const apelido=form.querySelector('input[name="username"],input[name="login"],input[name="user"],input[name="email"],input[type="text"]');
     if(!apelido||!credenciais?.usuario||typeof credenciais.senha!=='string')return {ok:false,erro:'formulario'};
-    if(form.querySelector('[name="g-recaptcha-response"],[name="h-captcha-response"]')?.value==='')return {ok:false,erro:'verificacao'};
+    const captchas=[...document.querySelectorAll('[name="g-recaptcha-response"],[name="h-captcha-response"],[name="cf-turnstile-response"]')];
+    if(captchas.length&&!captchas.some(c=>String(c.value||'').trim()))return {ok:false,erro:'verificacao'};
     const definir=(campo,v)=>{const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set;if(setter)setter.call(campo,v);else campo.value=v;campo.dispatchEvent(new Event('input',{bubbles:true}));campo.dispatchEvent(new Event('change',{bubbles:true}));};
     definir(apelido,credenciais.usuario);definir(senha,credenciais.senha);
     form.requestSubmit();return {ok:true};

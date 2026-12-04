@@ -44,8 +44,8 @@
   const VS = '︎'; // mostra o símbolo como texto, não como emoji
 
   const CSS = `
-  .vl-jg { pointer-events: auto; position: fixed; z-index: 30; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(calc(820px + var(--jg-chat, 0px)), calc(100vw - 24px));
-    max-height: calc(100vh - 24px); display: flex; flex-direction: column; color: #e9eef7; font: 13px/1.4 system-ui, 'Segoe UI', sans-serif;
+  .vl-jg { pointer-events: auto; position: fixed; z-index: 30; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(calc(820px + var(--jg-chat, 0px)), calc((100vw - 24px) / var(--jg-z, 1)));
+    max-height: calc((100vh - 24px) / var(--jg-z, 1)); display: flex; flex-direction: column; color: #e9eef7; font: 13px/1.4 system-ui, 'Segoe UI', sans-serif;
     background: linear-gradient(180deg, #1a1f2b, #10131b); border: 1px solid rgba(214,242,74,.35);
     border-radius: 16px; box-shadow: 0 18px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.06); overflow: hidden; outline: none; }
   .vl-jg-cab { display: flex; align-items: center; gap: 10px; padding: 10px 14px; cursor: grab; user-select: none;
@@ -87,14 +87,17 @@
   .vl-hub-live .quem { display: flex; flex-direction: column; }
   .vl-hub-live small { opacity: .75; }
   .vl-hub-live .ao-vivo { color: #ff8b8f; font-weight: 800; font-size: 12px; margin-left: 6px; white-space: nowrap; }
-  .vl-jg.minimizada { width: max-content !important; min-width: 300px; max-width: calc(100vw - 24px); }
+  .vl-jg.minimizada { width: max-content !important; min-width: 300px; max-width: calc((100vw - 24px) / var(--jg-z, 1)); }
   .vl-jg.minimizada .vl-jg-cab b { white-space: nowrap; }
   .vl-jg-cab .vl-jg-fase { display: none; min-width: 0; max-width: 380px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 12px; border-radius: 999px; background: rgba(0,0,0,.38);
     font: 600 12.5px/1.25 system-ui, 'Segoe UI', sans-serif; color: #fff; cursor: pointer; }
   .vl-jg.minimizada .vl-jg-cab .vl-jg-fase:not(:empty) { display: inline-block; }
   .vl-jg.minimizada .vl-jg-cab .vl-jg-fase.minha { background: var(--n-acento, #ffcc00); color: var(--n-acento-texto, #2b1d00); box-shadow: 0 0 12px var(--n-acento, #ffcc00); animation: vl-jg-fase .9s ease-in-out infinite alternate; }
   @keyframes vl-jg-fase { to { filter: brightness(1.25); } }
-  .vl-jg.compacta { zoom: .78; }
+  .vl-jg-grip { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; z-index: 5; cursor: nwse-resize; touch-action: none;
+    background: linear-gradient(135deg, transparent 50%, currentColor 50%, currentColor 57%, transparent 57%, transparent 70%, currentColor 70%, currentColor 77%, transparent 77%); color: rgba(255,255,255,.55); }
+  .vl-jg-grip:hover { color: #fff; }
+  .vl-jg.minimizada .vl-jg-grip { display: none; }
   @media (prefers-reduced-motion: reduce) { .vl-jg.minimizada .vl-jg-cab .vl-jg-fase.minha { animation: none; } }
   .vl-jg-corpo { padding: 16px; overflow: auto; }
   .vl-jg h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: .6px; text-transform: uppercase; color: #b7c3d6; }
@@ -216,7 +219,7 @@
   .vl-pp-saque { width: 10px; height: 10px; border-radius: 50%; flex: none; }
   .vl-pp-saque.ativo { background: radial-gradient(circle at 35% 35%, #fff, #ff9b3d); box-shadow: 0 0 8px rgba(255,155,61,.8); }
   .vl-pp-meio { color: #9aa6b8; font-size: 12px; text-transform: uppercase; letter-spacing: .6px; }
-  .vl-pp-mesa { width: min(100%, calc((100vh - 330px) * 1.6)); margin: 0 auto; border-radius: 14px; background: radial-gradient(ellipse at 50% 40%, #232a3a, #121620 70%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+  .vl-pp-mesa { width: min(100%, calc((100vh - 330px) / var(--jg-z, 1) * 1.6)); margin: 0 auto; border-radius: 14px; background: radial-gradient(ellipse at 50% 40%, #232a3a, #121620 70%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
   .vl-pp-canvas { display: block; width: 100%; aspect-ratio: 16 / 10; cursor: none; touch-action: none; }
   .vl-pp-estado { padding: 9px 12px; border-radius: 12px; background: rgba(0,0,0,.25); font-weight: 600; color: #f2ffc0; text-align: center; min-height: 18px; }
   .vl-pp-dica { margin: 0; color: #8a96a8; font-size: 12px; text-align: center; }
@@ -296,7 +299,7 @@
     --n-acento: #d6f24a; --n-acento-texto: #1a2108; --n-acento-sombra: #7d8f1f; --n-cartao: rgba(255,255,255,.05); --n-cartao-borda: rgba(255,255,255,.1);
     --n-titulo-fonte: 800 15px/1 system-ui, 'Segoe UI', sans-serif; --n-titulo-cor: #fff; --n-logo-fonte: 900 40px/1 system-ui, 'Segoe UI', sans-serif; --n-logo-cor: #fff; --n-logo-sombra: 0 4px 0 rgba(0,0,0,.35);
     --n-capa: linear-gradient(135deg, #1d2333, #10131b); --n-ultimo: rgba(255,214,90,.45);
-    width: min(calc(960px + var(--jg-chat, 0px)), calc(100vw - 24px)); background: var(--n-fundo); color: var(--n-texto); border: 1px solid var(--n-borda); border-radius: 20px; box-shadow: 0 30px 90px rgba(0,0,0,.7), 0 0 0 1px rgba(0,0,0,.6); }
+    width: min(calc(960px + var(--jg-chat, 0px)), calc((100vw - 24px) / var(--jg-z, 1))); background: var(--n-fundo); color: var(--n-texto); border: 1px solid var(--n-borda); border-radius: 20px; box-shadow: 0 30px 90px rgba(0,0,0,.7), 0 0 0 1px rgba(0,0,0,.6); }
   .vl-jg.vl-nativo .vl-jg-cab { background: var(--n-barra); border-bottom: 1px solid var(--n-borda); padding: 9px 14px; }
   .vl-jg.vl-nativo .vl-jg-cab b { font: var(--n-titulo-fonte); letter-spacing: 1.5px; text-transform: uppercase; color: var(--n-titulo-cor); }
   .vl-jg.vl-nativo .vl-jg-cab .vl-jg-ic { width: auto; background: none; box-shadow: none; color: var(--n-titulo-cor); font-size: 20px; }
@@ -449,7 +452,7 @@
   .vl-jg.vl-nativo.tema-corrida .vl-jg-botao.forte { border: 2px solid #000; box-shadow: inset 0 -4px 0 rgba(0,0,0,.18), 0 3px 0 #000; text-transform: none; }
   .vl-jg.vl-nativo.tema-corrida .vl-jg-heroi h2 { letter-spacing: 2px; }
   /* sala de espera mais compacta: capa baixa, logo menor e menos espaço entre os blocos */
-  .vl-jg.vl-nativo.tema-corrida { width: min(calc(860px + var(--jg-chat, 0px)), calc(100vw - 24px)); }
+  .vl-jg.vl-nativo.tema-corrida { width: min(calc(860px + var(--jg-chat, 0px)), calc((100vw - 24px) / var(--jg-z, 1))); }
   .vl-jg.vl-nativo.tema-corrida .vl-jg-sala { gap: 10px; }
   .vl-jg.vl-nativo.tema-corrida .vl-jg-heroi { min-height: 0; padding: 12px 18px; gap: 14px; }
   .vl-jg.vl-nativo.tema-corrida .vl-jg-heroi h2 { font-size: 28px; margin: 0 0 6px; }
@@ -463,7 +466,7 @@
     --n-titulo-fonte: 700 18px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-titulo-cor: #fff;
     --n-logo-fonte: 700 46px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-logo-cor: #ffcc00; --n-logo-sombra: 3px 0 #000, -3px 0 #000, 0 3px #000, 0 -3px #000, 3px 3px #000, -3px -3px #000, 3px -3px #000, -3px 3px #000, 0 7px 0 rgba(0,0,0,.4);
     --n-capa: radial-gradient(ellipse at 78% 55%, rgba(47,147,91,.55), transparent 55%), linear-gradient(135deg, #2b4a63, #172530);
-    width: min(calc(944px + var(--jg-chat, 0px)), calc(100vw - 24px)); border: 2px solid #000; border-radius: 10px; box-shadow: 0 0 0 2px #4a6a86, 0 30px 90px rgba(0,0,0,.7); }
+    width: min(calc(944px + var(--jg-chat, 0px)), calc((100vw - 24px) / var(--jg-z, 1))); border: 2px solid #000; border-radius: 10px; box-shadow: 0 0 0 2px #4a6a86, 0 30px 90px rgba(0,0,0,.7); }
   .vl-jg.vl-nativo.tema-cartas .vl-jg-cab { border-bottom: 2px solid #000; }
   .vl-jg.vl-nativo.tema-cartas .vl-jg-cab b { letter-spacing: .5px; text-transform: none; text-shadow: 0 2px 0 rgba(0,0,0,.45); }
   .vl-jg.vl-nativo.tema-cartas .vl-jg-corpo { position: relative; }
@@ -476,7 +479,7 @@
     --n-titulo-fonte: 700 18px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-titulo-cor: #fff;
     --n-logo-fonte: 700 40px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-logo-cor: #ffcc00; --n-logo-sombra: 3px 0 #000, -3px 0 #000, 0 3px #000, 0 -3px #000, 3px 3px #000, -3px -3px #000, 3px -3px #000, -3px 3px #000, 0 7px 0 rgba(0,0,0,.4);
     --n-capa: linear-gradient(90deg, rgba(34,18,6,.72), rgba(34,18,6,.2) 70%), repeating-linear-gradient(0deg, rgba(0,0,0,.12) 0 1px, transparent 1px 14px), repeating-linear-gradient(90deg, #8c5a30 0 46px, #7d4f2a 46px 48px, #96633a 48px 94px, #7d4f2a 94px 96px);
-    width: min(calc(980px + var(--jg-chat, 0px)), calc(100vw - 24px)); border: 2px solid #000; border-radius: 10px; box-shadow: 0 0 0 2px #8c5a30, 0 30px 90px rgba(0,0,0,.7); }
+    width: min(calc(980px + var(--jg-chat, 0px)), calc((100vw - 24px) / var(--jg-z, 1))); border: 2px solid #000; border-radius: 10px; box-shadow: 0 0 0 2px #8c5a30, 0 30px 90px rgba(0,0,0,.7); }
   .vl-jg.vl-nativo.tema-pistas .vl-jg-cab { border-bottom: 2px solid #000; }
   .vl-jg.vl-nativo.tema-pistas .vl-jg-cab b { letter-spacing: .5px; text-transform: none; text-shadow: 0 2px 0 rgba(0,0,0,.45); }
   .vl-jg.vl-nativo.tema-pistas .vl-jg-botao { font-family: Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; font-size: 16px; border-radius: 6px; }
@@ -734,19 +737,6 @@
         sairDoCanal();
         if (janela) janela.style.display = 'none';
       }
-      // Janela menor (o mesmo jogo, em 78%).
-      let compacta = false;
-      function alternarTamanho() {
-        const r = janela.getBoundingClientRect();
-        compacta = !compacta;
-        janela.classList.toggle('compacta', compacta);
-        // Janela arrastada: o canto fica no mesmo lugar da tela (o zoom também muda left/top).
-        if (janela.style.transform === 'none') { const z = janela.getBoundingClientRect().width / (janela.offsetWidth || 1) || 1; janela.style.left = r.left / z + 'px'; janela.style.top = r.top / z + 'px'; }
-        const b = janela.querySelector('.vl-jg-tam');
-        b.textContent = compacta ? '⤢' : '⤡';
-        b.title = compacta ? 'Tamanho normal' : 'Diminuir a janela';
-        b.setAttribute('aria-label', b.title);
-      }
       // Fase da partida para o título da janela minimizada: de quem é a vez, o relógio ou o placar.
       const mmss = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
       function faseDaPartida() {
@@ -784,12 +774,12 @@
           el('button', { type: 'button', class: 'vl-jg-voltar', title: 'Todos os jogos', 'aria-label': 'Todos os jogos', texto: '‹', onclick: voltarAosJogos }),
           el('span', { class: 'vl-jg-ic', 'aria-hidden': 'true', texto: '♞' + VS }),
           el('b', { class: 'vl-jg-titulo', texto: 'Jogos' }), el('span', { class: 'vl-jg-fase', role: 'status', title: 'Abrir', onclick: alternarMinimizada }), el('span', { class: 'vl-jg-esp' }),
-          el('button', { type: 'button', class: 'vl-jg-tam', title: 'Diminuir a janela', 'aria-label': 'Diminuir a janela', texto: '⤡', onclick: alternarTamanho }),
           el('button', { type: 'button', class: 'vl-jg-min', title: 'Minimizar', 'aria-label': 'Minimizar', texto: '−', onclick: alternarMinimizada }),
           el('button', { type: 'button', title: 'Fechar', 'aria-label': 'Fechar', texto: '×', onclick: fechar }),
         ]);
         corpo = el('div', { class: 'vl-jg-corpo' });
         janela = el('div', { class: 'vl-jg', role: 'dialog', 'aria-label': 'Jogos do Vagalume', tabindex: '0' }, [cab, el('div', { class: 'vl-jg-meio' }, [corpo, chat1 ? chat1.painel : null])]);
+        VL.mesa.regulador(janela);
         janela.addEventListener('keydown', function (ev) {
           if ((ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') && partida && partida.jogo !== 'pingpong' && !/^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) {
             ev.preventDefault(); ev.stopPropagation();
@@ -1369,7 +1359,7 @@
         const revendo = p.ver != null;
         const e = revendo ? (p.ver < p.estados.length ? p.estados[p.ver] : p.estado) : p.mostrado || p.estado; // durante a animação, a posição do lance que está na tela
         const ultimoLance = revendo ? (p.ver ? p.historico[p.ver - 1].ultimo || [] : []) : p.ultimo;
-        const lado = 'min(448px, calc(100vh - 170px), calc(100vw - 80px))';
+        const lado = 'min(448px, calc((100vh - 170px) / var(--jg-z, 1)), calc((100vw - 80px) / var(--jg-z, 1)))';
         const todos = minhaVez() && !revendo ? regras.lances(e) : [];
         // Casas marcadas: destinos da peça escolhida (xadrez) ou próximos pousos (damas).
         const alvos = new Map();
@@ -2289,9 +2279,15 @@
       // Um controle em pixel art logo depois do ponto verde do Vagalume (ou da câmera, sem o ponto). Abre a lista de jogos.
       // Controle em pixel art 32×32 (gerado por ferramentas/gerar-icone-jogos.js): corpo limão com brilho e sombra, cruz, botões coloridos e a luzinha do Vagalume.
       const CONTROLE = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'><rect x='27' y='3' width='1' height='1' fill='#e8ff7a'/><rect x='27' y='4' width='1' height='1' fill='#ffffff'/><rect x='25' y='5' width='1' height='1' fill='#e8ff7a'/><rect x='26' y='5' width='3' height='1' fill='#ffffff'/><rect x='29' y='5' width='1' height='1' fill='#e8ff7a'/><rect x='5' y='6' width='1' height='1' fill='#e8ff7a'/><rect x='27' y='6' width='1' height='1' fill='#ffffff'/><rect x='4' y='7' width='1' height='1' fill='#e8ff7a'/><rect x='5' y='7' width='1' height='1' fill='#ffffff'/><rect x='6' y='7' width='1' height='1' fill='#e8ff7a'/><rect x='27' y='7' width='1' height='1' fill='#e8ff7a'/><rect x='5' y='8' width='1' height='1' fill='#e8ff7a'/><rect x='6' y='9' width='20' height='1' fill='#141a24'/><rect x='5' y='10' width='1' height='1' fill='#141a24'/><rect x='6' y='10' width='20' height='1' fill='#f2ffb6'/><rect x='26' y='10' width='1' height='1' fill='#141a24'/><rect x='4' y='11' width='1' height='1' fill='#141a24'/><rect x='5' y='11' width='1' height='1' fill='#f2ffb6'/><rect x='6' y='11' width='20' height='1' fill='#e1f77a'/><rect x='26' y='11' width='1' height='1' fill='#f2ffb6'/><rect x='27' y='11' width='1' height='1' fill='#141a24'/><rect x='3' y='12' width='1' height='1' fill='#141a24'/><rect x='4' y='12' width='1' height='1' fill='#f2ffb6'/><rect x='5' y='12' width='1' height='1' fill='#e1f77a'/><rect x='6' y='12' width='2' height='1' fill='#c6e43a'/><rect x='8' y='12' width='1' height='1' fill='#3e4a63'/><rect x='9' y='12' width='1' height='1' fill='#1f2737'/><rect x='10' y='12' width='5' height='1' fill='#c6e43a'/><rect x='15' y='12' width='2' height='1' fill='#e8ff7a'/><rect x='17' y='12' width='4' height='1' fill='#c6e43a'/><rect x='21' y='12' width='1' height='1' fill='#ffc6df'/><rect x='22' y='12' width='1' height='1' fill='#ff5aa0'/><rect x='23' y='12' width='3' height='1' fill='#c6e43a'/><rect x='26' y='12' width='1' height='1' fill='#e1f77a'/><rect x='27' y='12' width='1' height='1' fill='#f2ffb6'/><rect x='28' y='12' width='1' height='1' fill='#141a24'/><rect x='3' y='13' width='1' height='1' fill='#141a24'/><rect x='4' y='13' width='1' height='1' fill='#e1f77a'/><rect x='5' y='13' width='3' height='1' fill='#c6e43a'/><rect x='8' y='13' width='2' height='1' fill='#1f2737'/><rect x='10' y='13' width='5' height='1' fill='#c6e43a'/><rect x='15' y='13' width='2' height='1' fill='#ffffff'/><rect x='17' y='13' width='4' height='1' fill='#c6e43a'/><rect x='21' y='13' width='2' height='1' fill='#ff5aa0'/><rect x='23' y='13' width='4' height='1' fill='#c6e43a'/><rect x='27' y='13' width='1' height='1' fill='#e1f77a'/><rect x='28' y='13' width='1' height='1' fill='#141a24'/><rect x='3' y='14' width='1' height='1' fill='#141a24'/><rect x='4' y='14' width='1' height='1' fill='#e1f77a'/><rect x='5' y='14' width='1' height='1' fill='#c6e43a'/><rect x='6' y='14' width='1' height='1' fill='#3e4a63'/><rect x='7' y='14' width='1' height='1' fill='#1f2737'/><rect x='8' y='14' width='1' height='1' fill='#3e4a63'/><rect x='9' y='14' width='3' height='1' fill='#1f2737'/><rect x='12' y='14' width='3' height='1' fill='#c6e43a'/><rect x='15' y='14' width='2' height='1' fill='#e8ff7a'/><rect x='17' y='14' width='1' height='1' fill='#c6e43a'/><rect x='18' y='14' width='1' height='1' fill='#bff6d3'/><rect x='19' y='14' width='1' height='1' fill='#34c46b'/><rect x='20' y='14' width='4' height='1' fill='#c6e43a'/><rect x='24' y='14' width='1' height='1' fill='#c4e0ff'/><rect x='25' y='14' width='1' height='1' fill='#3d8ef2'/><rect x='26' y='14' width='1' height='1' fill='#c6e43a'/><rect x='27' y='14' width='1' height='1' fill='#93b21b'/><rect x='28' y='14' width='1' height='1' fill='#141a24'/><rect x='3' y='15' width='1' height='1' fill='#141a24'/><rect x='4' y='15' width='1' height='1' fill='#e1f77a'/><rect x='5' y='15' width='1' height='1' fill='#c6e43a'/><rect x='6' y='15' width='6' height='1' fill='#1f2737'/><rect x='12' y='15' width='6' height='1' fill='#c6e43a'/><rect x='18' y='15' width='2' height='1' fill='#34c46b'/><rect x='20' y='15' width='4' height='1' fill='#c6e43a'/><rect x='24' y='15' width='2' height='1' fill='#3d8ef2'/><rect x='26' y='15' width='1' height='1' fill='#c6e43a'/><rect x='27' y='15' width='1' height='1' fill='#93b21b'/><rect x='28' y='15' width='1' height='1' fill='#141a24'/><rect x='3' y='16' width='1' height='1' fill='#141a24'/><rect x='4' y='16' width='1' height='1' fill='#e1f77a'/><rect x='5' y='16' width='3' height='1' fill='#c6e43a'/><rect x='8' y='16' width='2' height='1' fill='#1f2737'/><rect x='10' y='16' width='11' height='1' fill='#c6e43a'/><rect x='21' y='16' width='1' height='1' fill='#fff4b8'/><rect x='22' y='16' width='1' height='1' fill='#ffd43b'/><rect x='23' y='16' width='4' height='1' fill='#c6e43a'/><rect x='27' y='16' width='1' height='1' fill='#93b21b'/><rect x='28' y='16' width='1' height='1' fill='#141a24'/><rect x='3' y='17' width='1' height='1' fill='#141a24'/><rect x='4' y='17' width='1' height='1' fill='#e1f77a'/><rect x='5' y='17' width='3' height='1' fill='#c6e43a'/><rect x='8' y='17' width='2' height='1' fill='#1f2737'/><rect x='10' y='17' width='3' height='1' fill='#c6e43a'/><rect x='13' y='17' width='2' height='1' fill='#1f2737'/><rect x='15' y='17' width='1' height='1' fill='#c6e43a'/><rect x='16' y='17' width='2' height='1' fill='#1f2737'/><rect x='18' y='17' width='3' height='1' fill='#c6e43a'/><rect x='21' y='17' width='2' height='1' fill='#ffd43b'/><rect x='23' y='17' width='4' height='1' fill='#c6e43a'/><rect x='27' y='17' width='1' height='1' fill='#93b21b'/><rect x='28' y='17' width='1' height='1' fill='#141a24'/><rect x='3' y='18' width='1' height='1' fill='#141a24'/><rect x='4' y='18' width='23' height='1' fill='#c6e43a'/><rect x='27' y='18' width='1' height='1' fill='#93b21b'/><rect x='28' y='18' width='1' height='1' fill='#141a24'/><rect x='3' y='19' width='1' height='1' fill='#141a24'/><rect x='4' y='19' width='9' height='1' fill='#c6e43a'/><rect x='13' y='19' width='6' height='1' fill='#93b21b'/><rect x='19' y='19' width='8' height='1' fill='#c6e43a'/><rect x='27' y='19' width='1' height='1' fill='#93b21b'/><rect x='28' y='19' width='1' height='1' fill='#141a24'/><rect x='3' y='20' width='1' height='1' fill='#141a24'/><rect x='4' y='20' width='9' height='1' fill='#c6e43a'/><rect x='13' y='20' width='6' height='1' fill='#647a10'/><rect x='19' y='20' width='8' height='1' fill='#c6e43a'/><rect x='27' y='20' width='1' height='1' fill='#93b21b'/><rect x='28' y='20' width='1' height='1' fill='#141a24'/><rect x='3' y='21' width='1' height='1' fill='#141a24'/><rect x='4' y='21' width='8' height='1' fill='#c6e43a'/><rect x='12' y='21' width='1' height='1' fill='#93b21b'/><rect x='13' y='21' width='6' height='1' fill='#141a24'/><rect x='19' y='21' width='1' height='1' fill='#93b21b'/><rect x='20' y='21' width='7' height='1' fill='#c6e43a'/><rect x='27' y='21' width='1' height='1' fill='#93b21b'/><rect x='28' y='21' width='1' height='1' fill='#141a24'/><rect x='3' y='22' width='1' height='1' fill='#141a24'/><rect x='4' y='22' width='1' height='1' fill='#93b21b'/><rect x='5' y='22' width='6' height='1' fill='#c6e43a'/><rect x='11' y='22' width='1' height='1' fill='#93b21b'/><rect x='12' y='22' width='1' height='1' fill='#647a10'/><rect x='13' y='22' width='1' height='1' fill='#141a24'/><rect x='14' y='22' width='4' height='1' fill='rgba(0,0,0,.28)'/><rect x='18' y='22' width='1' height='1' fill='#141a24'/><rect x='19' y='22' width='1' height='1' fill='#647a10'/><rect x='20' y='22' width='1' height='1' fill='#93b21b'/><rect x='21' y='22' width='6' height='1' fill='#c6e43a'/><rect x='27' y='22' width='1' height='1' fill='#93b21b'/><rect x='28' y='22' width='1' height='1' fill='#141a24'/><rect x='3' y='23' width='1' height='1' fill='#141a24'/><rect x='4' y='23' width='1' height='1' fill='#647a10'/><rect x='5' y='23' width='1' height='1' fill='#93b21b'/><rect x='6' y='23' width='4' height='1' fill='#c6e43a'/><rect x='10' y='23' width='1' height='1' fill='#93b21b'/><rect x='11' y='23' width='1' height='1' fill='#647a10'/><rect x='12' y='23' width='1' height='1' fill='#141a24'/><rect x='19' y='23' width='1' height='1' fill='#141a24'/><rect x='20' y='23' width='1' height='1' fill='#647a10'/><rect x='21' y='23' width='1' height='1' fill='#93b21b'/><rect x='22' y='23' width='4' height='1' fill='#c6e43a'/><rect x='26' y='23' width='1' height='1' fill='#93b21b'/><rect x='27' y='23' width='1' height='1' fill='#647a10'/><rect x='28' y='23' width='1' height='1' fill='#141a24'/><rect x='4' y='24' width='1' height='1' fill='#141a24'/><rect x='5' y='24' width='1' height='1' fill='#647a10'/><rect x='6' y='24' width='4' height='1' fill='#93b21b'/><rect x='10' y='24' width='1' height='1' fill='#647a10'/><rect x='11' y='24' width='1' height='1' fill='#141a24'/><rect x='12' y='24' width='1' height='1' fill='rgba(0,0,0,.28)'/><rect x='19' y='24' width='1' height='1' fill='rgba(0,0,0,.28)'/><rect x='20' y='24' width='1' height='1' fill='#141a24'/><rect x='21' y='24' width='1' height='1' fill='#647a10'/><rect x='22' y='24' width='4' height='1' fill='#93b21b'/><rect x='26' y='24' width='1' height='1' fill='#647a10'/><rect x='27' y='24' width='1' height='1' fill='#141a24'/><rect x='4' y='25' width='1' height='1' fill='rgba(0,0,0,.28)'/><rect x='5' y='25' width='1' height='1' fill='#141a24'/><rect x='6' y='25' width='4' height='1' fill='#647a10'/><rect x='10' y='25' width='1' height='1' fill='#141a24'/><rect x='11' y='25' width='1' height='1' fill='rgba(0,0,0,.28)'/><rect x='20' y='25' width='1' height='1' fill='rgba(0,0,0,.28)'/><rect x='21' y='25' width='1' height='1' fill='#141a24'/><rect x='22' y='25' width='4' height='1' fill='#647a10'/><rect x='26' y='25' width='1' height='1' fill='#141a24'/><rect x='27' y='25' width='1' height='1' fill='rgba(0,0,0,.28)'/><rect x='5' y='26' width='1' height='1' fill='rgba(0,0,0,.28)'/><rect x='6' y='26' width='4' height='1' fill='#141a24'/><rect x='10' y='26' width='1' height='1' fill='rgba(0,0,0,.28)'/><rect x='21' y='26' width='1' height='1' fill='rgba(0,0,0,.28)'/><rect x='22' y='26' width='4' height='1' fill='#141a24'/><rect x='26' y='26' width='1' height='1' fill='rgba(0,0,0,.28)'/><rect x='6' y='27' width='4' height='1' fill='rgba(0,0,0,.28)'/><rect x='22' y='27' width='4' height='1' fill='rgba(0,0,0,.28)'/></svg>";
-      ctx.aoParar(camada.estiloPagina('jogos-barra', '.nitro-toolbar .vl-icone-jogos { width: 32px; height: 32px; flex: none; align-self: center; cursor: pointer; '
-        + 'background: url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(CONTROLE) + '") center / 32px 32px no-repeat; image-rendering: pixelated; }'
-        + ' .nitro-toolbar .vl-icone-jogos:hover { filter: drop-shadow(0 0 4px #d6f24a); }'));
+      // Controle na cor de destaque do tema escolhido (pedido de 2026-12-03).
+      const estiloControle = () => {
+        const cfg = ctx.config().interface || {}, acento = VL.temas && cfg.tema !== 'nenhum' && cfg.tema !== 'vagalume' ? VL.temas.paleta(cfg).acento : '#d6f24a';
+        return camada.estiloPagina('jogos-barra', '.nitro-toolbar .vl-icone-jogos { width: 32px; height: 32px; flex: none; align-self: center; cursor: pointer; '
+          + 'background: url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(VL.temas ? VL.temas.recolorir(CONTROLE, cfg) : CONTROLE) + '") center / 32px 32px no-repeat; image-rendering: pixelated; }'
+          + ' .nitro-toolbar .vl-icone-jogos:hover { filter: drop-shadow(0 0 4px ' + acento + '); }');
+      };
+      ctx.aoParar(estiloControle());
+      ctx.aoConfig(function (secao) { if (secao === 'interface') estiloControle(); });
       let iconeJogos = null;
       function cuidarDaBarra() {
         const vizinho = document.querySelector('.nitro-toolbar .vl-icone-barra') || document.querySelector('.nitro-toolbar .navigation-item.icon-camera') || document.querySelector('.nitro-toolbar .navigation-item.item-avatar');

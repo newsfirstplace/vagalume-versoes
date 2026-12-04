@@ -41,7 +41,11 @@ html body .nitro-chat-style-selector-container .bg-transparent > .vl-dig-painel[
       const marcados = new Set();
       const vistos = new Set(); // evita que retransmissões vistam uma segunda fala igual
       const fila = [];
-      let quartoAnterior = '';
+      // Estilo atual de cada Vagalume do quarto (apelido -> tema, '' = sem tema). Com ele o balão de outra
+      // pessoa já nasce com o tema dela, sem esperar o aviso daquela fala chegar pela rede (pedido de 2026-12-03).
+      const estiloDe = new Map();
+      let quartoAnterior = '', anunciadoEm = 0, respostaPendente = 0;
+      const tempos = [];
       let transmissao = 0;
       let sequencia = 0;
       const meuEstilo = () => valor(ctx.secao().estilo);
@@ -50,6 +54,11 @@ html body .nitro-chat-style-selector-container .bg-transparent > .vl-dig-painel[
 
       function limparPendentes() {
         const limite = Date.now() - 12000;
+        // Tema provisório sem o aviso da fala em 6 s (fala de wired com o nome da pessoa, por exemplo): volta ao do jogo.
+        for (let i = aguardando.length - 1; i >= 0; i--) {
+          const a = aguardando[i];
+          if (a.provisorio && a.quando < Date.now() - 6000) { if (a.balao.getAttribute('data-vl-bolha') === a.provisorio) a.balao.removeAttribute('data-vl-bolha'); aguardando.splice(i, 1); }
+        }
         for (const lista of [enviados, aguardando, sinais]) {
           for (let i = lista.length - 1; i >= 0; i--) {
             if (lista[i].quando < limite || (lista === aguardando && !lista[i].balao.isConnected)) lista.splice(i, 1);
@@ -76,7 +85,7 @@ html body .nitro-chat-style-selector-container .bg-transparent > .vl-dig-painel[
         if (!VL.comunidade || !VL.comunidade.acao) { transmissao=setTimeout(enviarLote,1800);return; }
         // Mensagens novas não ficam atrás das retransmissões de uma conversa rápida.
         const lote = [...fila.filter(item=>item.tentativas===0),...fila.filter(item=>item.tentativas>0)].slice(0,12);
-        const empacotar = (itens) => ({ t: 'chat:fala', q: atual, a: itens.map((item) => [item.token, item.assinaturas.length === 1 ? item.assinaturas[0] : item.assinaturas, item.estilo]) });
+        const empacotar = (itens) => ({ t: 'chat:fala', q: atual, e: B.valido(meuEstilo()) ? meuEstilo() : '', a: itens.map((item) => [item.token, item.assinaturas.length === 1 ? item.assinaturas[0] : item.assinaturas, item.estilo]) });
         const mandar=partes=>{const pacote=empacotar(partes);VL.comunidade.fala?.(pacote);VL.comunidade.acao(pacote);};
         let partes=[];
         for(const item of lote){const proximo=[...partes,item];if(partes.length&&JSON.stringify({t:'vl:direto',d:empacotar(proximo)}).length>600){mandar(partes);partes=[item];}else partes=proximo;}
@@ -85,6 +94,14 @@ html body .nitro-chat-style-selector-container .bg-transparent > .vl-dig-painel[
         for (let i = fila.length - 1; i >= 0; i--) if (fila[i].tentativas >= 4) fila.splice(i, 1);
         agendarEnvio();
       }
+      // Pacote sem falas, só com o tema atual, pelo canal rápido (sem o limite de 1,5 s do servidor).
+      function anunciarEstilo() {
+        const atual = quarto();
+        if (!atual || !VL.comunidade || !VL.comunidade.fala) return;
+        anunciadoEm = Date.now();
+        VL.comunidade.fala({ t: 'chat:fala', q: atual, e: B.valido(meuEstilo()) ? meuEstilo() : '', a: [] });
+      }
+      function anunciarDepois(...ms) { for (const m of ms) tempos.push(setTimeout(anunciarEstilo, m)); }
       function anunciarFala(assinaturas, estilo) {
         const atual = quarto();
         if (!atual) return;
@@ -131,7 +148,14 @@ html body .nitro-chat-style-selector-container .bg-transparent > .vl-dig-painel[
         }
         const i = sinais.findIndex((item) => item.autor === autor && item.assinaturas.includes(assinatura));
         if (i >= 0) { marcar(balao, sinais.splice(i, 1)[0].estilo); return; }
-        aguardando.push({ balao, autor, assinatura, quando: Date.now() });
+        const conhecido = estiloDe.get(autor);
+        // Só fala (type-0) e grito (type-2) recebem o tema antes do aviso: sussurros, respeitos, avisos de
+        // beijo/abraço e de item ficam como o jogo desenha, a não ser que o aviso daquela fala chegue (2026-12-03).
+        const tipo = /(?:^|\s)type-(\d+)/.exec(String(balao.className || ''));
+        const falaComum = !tipo || tipo[1] === '0' || tipo[1] === '2';
+        const provisorio = falaComum && !/^\s*\*.*\*\s*$/.test(fala.texto) && B.valido(conhecido) ? conhecido : '';
+        if (provisorio) { balao.setAttribute('data-vl-bolha', provisorio); marcados.add(balao); }
+        aguardando.push({ balao, autor, assinatura, provisorio, quando: Date.now() });
         if (aguardando.length > 60) aguardando.shift();
       }
       ctx.aoParar(jogo.observarFalas(aoFala));
@@ -151,6 +175,10 @@ html body .nitro-chat-style-selector-container .bg-transparent > .vl-dig-painel[
         limparPendentes();
         const autor = chave(m.nome);
         if (!autor || autor === meuNome()) return;
+        const novo = !estiloDe.has(autor);
+        if ('e' in d) estiloDe.set(autor, B.valido(d.e) ? d.e : '');
+        // Alguém novo no quarto: responde com o seu tema (uma vez; vários que chegam juntos levam uma resposta só).
+        if (novo && !respostaPendente && Date.now() - anunciadoEm > 1000) respostaPendente = setTimeout(function () { respostaPendente = 0; anunciarEstilo(); }, 300);
         for (const item of d.a.slice(0, 12)) {
           if (!Array.isArray(item) || item.length !== 3) continue;
           const [token, assinatura, estilo] = item;
@@ -160,6 +188,7 @@ html body .nitro-chat-style-selector-container .bg-transparent > .vl-dig-painel[
           if (vistos.has(unico)) continue;
           vistos.add(unico);
           const i = aguardando.findIndex((fala) => fala.autor === autor && assinaturas.includes(fala.assinatura));
+          if (!('e' in d)) estiloDe.set(autor, estilo); // versões antigas não mandam o tema atual
           if (i >= 0) marcar(aguardando.splice(i, 1)[0].balao, estilo);
           else sinais.push({ autor, assinaturas, estilo, quando: Date.now() });
         }
@@ -176,14 +205,16 @@ html body .nitro-chat-style-selector-container .bg-transparent > .vl-dig-painel[
         ctx.aoParar(function () { clearInterval(espera); });
       }
       const relogio = setInterval(function () {
+        limparPendentes();
         const atual = quarto();
-        if (quartoAnterior === '') { quartoAnterior = atual; return; }
         if (atual === quartoAnterior) return;
         quartoAnterior = atual;
-        enviados.length = 0; aguardando.length = 0; sinais.length = 0; fila.length = 0; vistos.clear();
+        enviados.length = 0; aguardando.length = 0; sinais.length = 0; fila.length = 0; vistos.clear(); estiloDe.clear();
+        // A presença no servidor leva um instante para entrar no quarto novo.
+        if (atual) anunciarDepois(1500, 5000);
       }, 1800);
       ctx.aoParar(function () {
-        clearInterval(relogio); clearTimeout(transmissao);
+        clearInterval(relogio); clearTimeout(transmissao); clearTimeout(respostaPendente); tempos.forEach(clearTimeout);
         for (const balao of marcados) if (balao.isConnected) balao.removeAttribute('data-vl-bolha');
         marcados.clear();
       });
@@ -296,6 +327,7 @@ html body .nitro-chat-style-selector-container .bg-transparent > .vl-dig-painel[
       ctx.aoConfig(function (secao) {
         if (secao === 'digitando' || secao === 'modulos') for (const item of seletores) item.atualizar();
         if (secao !== 'baloes') return;
+        anunciarEstilo();
         document.querySelectorAll('.vl-bolha-picker').forEach((b) => b.classList.toggle('ativa', b.getAttribute('data-vl-estilo') === meuEstilo()));
       });
     },

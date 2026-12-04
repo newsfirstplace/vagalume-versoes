@@ -28,6 +28,11 @@
     'aba:inventario': { jogo: 'inventory' },
     'aba:wired': { mobi: 'wf_trg_player_clicked' },
     'aba:jogos': { mobi: 'ngh_chessboard' },
+    'aba:temas': { mobi: 'wonderland_c25_paintbrush' },
+    'aba:novidades-mobis': { mobi: 'nft_h25_xmasgiftbox' },
+    'modulo:personalizacao': { mobi: 'wonderland_c25_paintbrush' },
+    'modulo:perfil': { jogo: 'me-profile' },
+    'modulo:baloes': { jogo: 'message' },
     // assuntos de Ajustes
     'assunto:conversa': { jogo: 'message' },
     'assunto:pessoas': { jogo: 'friendall' },
@@ -69,6 +74,20 @@
     'modulo:loja': { jogo: 'catalog' },
     'modulo:visual': { jogo: 'me-clothing' },
     'modulo:wired': { mobi: 'wf_trg_player_clicked' },
+    // cartões da aba Quarto (um por comando)
+    'quarto:reentrar': { jogo: 'rooms' },
+    'quarto:quartos': { jogo: 'navigator-info' },
+    'quarto:zoom': { jogo: 'zoom-more' },
+    'quarto:soamigos': { jogo: 'friendall' },
+    'quarto:lotado': { jogo: 'group-favorite' },
+    'quarto:amigos': { jogo: 'friend-chat' },
+    'quarto:silenciados': { jogo: 'sign-red' },
+    'quarto:mobis': { jogo: 'inventory' },
+    'quarto:wireds': { mobi: 'wf_trg_player_clicked' },
+    'quarto:area': { mobi: 'caixa_ferramentas_80s_sky' },
+    'quarto:limparrepetidos': { jogo: 'group-decorate' },
+    'quarto:copiarquarto': { jogo: 'camera' },
+    'quarto:notificacoes': { jogo: 'tickets' },
     // atalhos da página de Início
     'atalho:youtube': { mobi: 'pixel_tv_rylai' },
   };
