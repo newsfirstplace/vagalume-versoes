@@ -120,6 +120,8 @@
     COMPRA_ERRO: 1404,    // CATALOG_PURCHASE_ERROR
     COMPRA_NEGADA: 3770,  // CATALOG_PURCHASE_NOT_ALLOWED
     INVENTARIO: 994,      // USER_FURNITURE (fragmentos)
+    EMBLEMAS: 717,        // USER_BADGES: i n, (i id, s código)×n, i m, (i lugar, s código)×m (lido no cliente)
+    EMBLEMA_NOVO: 2493,   // USER_BADGES_ADD: i id, s código (lido no cliente)
     INVENTARIO_ADD: 104,  // USER_FURNITURE_ADD (um item)
     INVENTARIO_REMOVE: 159, // USER_FURNITURE_REMOVE: i id
     MUTE_RESTANTE: 826,   // REMAINING_MUTE: i segundos (lido no cliente)

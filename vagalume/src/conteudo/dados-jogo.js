@@ -115,5 +115,5 @@
   function efeitos() { return listaVisual('efeitos', /^fx_(\d+)$/, 'Efeito'); }
   function itensDeMao() { return listaVisual('itens', /^handitem(\d+)$/, 'Item'); }
 
-  VL.dadosJogo = { biblioteca, efeitos, itensDeMao, mobis, figuras, iconeDe, ENDERECO_TEXTOS, ENDERECO_MOBIS, ENDERECO_FIGURAS };
+  VL.dadosJogo = { textos, biblioteca, efeitos, itensDeMao, mobis, figuras, iconeDe, ENDERECO_TEXTOS, ENDERECO_MOBIS, ENDERECO_FIGURAS };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

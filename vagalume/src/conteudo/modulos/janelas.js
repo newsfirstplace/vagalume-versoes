@@ -90,6 +90,14 @@
     { id: 'wired', rotulo: 'Wired' }, { id: 'ltd', rotulo: 'LTD' },
     { id: 'parede', rotulo: 'Parede' }, { id: 'chao', rotulo: 'Chão' },
   ];
+  // Filtros da aba Emblemas (pedido do usuário em 2026-12-04, como os de outro hotel): Recentes (os ganhos
+  // por último, pelo número que o servidor dá a cada emblema), Conquistas (ACH_), Ocultos (sem nome nos
+  // textos do jogo: emblemas secretos, de equipe ou de evento) e Outros (o resto).
+  const FILTROS_EMBLEMAS = [
+    { id: 'recentes', rotulo: 'Recentes' }, { id: 'conquistas', rotulo: 'Conquistas' },
+    { id: 'ocultos', rotulo: 'Ocultos' }, { id: 'outros', rotulo: 'Outros' },
+  ];
+  const RECENTES = 24;
   const CSS_BUSCA = '.vl-busca-inv { display:flex; align-items:center; gap:4px; margin:4px 0 6px; width:100%; box-sizing:border-box; white-space:nowrap; } '
     + '.vl-busca-inv > button { flex:none; font-family:inherit; font-size:10px; font-weight:600; line-height:1.2; padding:3px 6px; border-radius:10px; border:1px solid rgba(127,127,127,.5); background:transparent; color:inherit; cursor:pointer; } '
     + '.vl-busca-inv > button:hover, .vl-busca-inv > button.ativo { border-color:#d6f24a; color:#d6f24a; } '
@@ -103,6 +111,44 @@
     ctx.aoParar(camada.estiloPagina('janelas-busca', CSS_BUSCA));
     let filtroAtivo = '';
     let categorias = null;
+    // Emblemas: número de cada código (maior = ganho por último) e nomes dos textos do jogo.
+    const idEmblema = new Map();
+    let nomesEmblemas = null;
+    if (VL.conexao && VL.codigos && VL.conexao.ouvir) {
+      const E = VL.codigos.ENTRADA;
+      ctx.aoParar(VL.conexao.ouvir('entrada', E.EMBLEMAS, function (l) {
+        try {
+          idEmblema.clear();
+          const n = l.inteiro();
+          for (let i = 0; i < n && i < 20000; i++) { const id = l.inteiro(); idEmblema.set(l.texto(), id); }
+          filtrarCartoes();
+        } catch (e) { /* formato inesperado: os filtros de emblema usam a ordem da tela */ }
+      }));
+      ctx.aoParar(VL.conexao.ouvir('entrada', E.EMBLEMA_NOVO, function (l) {
+        try { const id = l.inteiro(); idEmblema.set(l.texto(), id); filtrarCartoes(); } catch (e) { /* ignora */ }
+      }));
+    }
+    function abaAtiva(inventario) {
+      for (const nome of ['Mobis', 'Mascotes', 'Emblemas', 'Bots']) {
+        const aba = [...inventario.querySelectorAll('div')].find((e) => !e.children.length && e.textContent.trim() === nome);
+        if (aba && aba.parentElement && aba.parentElement.classList.contains('active')) return nome;
+      }
+      return '';
+    }
+    function codigoEmblema(cartao) {
+      const img = cartao.querySelector('.badge-image') || cartao;
+      const url = /url\(["']?([^"')]+)/.exec(img.style.backgroundImage || '');
+      const m = url && /\/([^/?#]+?)\.(?:gif|png)(?:[?#]|$)/i.exec(url[1]);
+      try { return m ? decodeURIComponent(m[1]) : ''; } catch (e) { return m[1]; }
+    }
+    function grupoEmblema(codigo, recentes) {
+      return {
+        recentes: recentes.has(codigo),
+        conquistas: /^ACH_/i.test(codigo),
+        ocultos: !!nomesEmblemas && !/^ACH_/i.test(codigo) && !nomesEmblemas['badge_name_' + codigo],
+        outros: !/^ACH_/i.test(codigo) && !(nomesEmblemas && !nomesEmblemas['badge_name_' + codigo]),
+      };
+    }
     async function carregarCategorias() {
       if (categorias) return categorias;
       if (!VL.dadosJogo) throw new Error('Dados dos mobis indisponíveis');
@@ -123,11 +169,26 @@
     function filtrarCartoes() {
       const inventario = document.querySelector('.nitro-inventory');
       if (!inventario) return;
-      const abaMobis = [...inventario.querySelectorAll('div')].find((e) => !e.children.length && e.textContent.trim() === 'Mobis');
-      const emMobis = !!abaMobis?.parentElement?.classList.contains('active');
-      for (const cartao of inventario.querySelectorAll('.layout-grid-item')) {
+      const aba = abaAtiva(inventario);
+      const barra = inventario.querySelector('.vl-busca-inv');
+      if (barra) {
+        // Cada aba mostra só os seus filtros; ao trocar de aba o filtro da outra é solto.
+        barra.dataset.aba = aba;
+        barra.querySelectorAll('button[data-aba]').forEach((b) => { b.hidden = b.dataset.aba !== aba; });
+        if (filtroAtivo && !barra.querySelector('button[data-filtro="' + filtroAtivo + '"][data-aba="' + aba + '"]')) { filtroAtivo = ''; marcarBotoes(); }
+      }
+      const cartoes = [...inventario.querySelectorAll('.layout-grid-item')];
+      if (aba === 'Emblemas') {
+        const codigos = cartoes.map(codigoEmblema);
+        const comId = codigos.filter((c) => idEmblema.has(c));
+        // Sem os números do servidor, "recentes" são os primeiros da lista do jogo.
+        const recentes = new Set(comId.length ? comId.sort((a, b) => idEmblema.get(b) - idEmblema.get(a)).slice(0, RECENTES) : codigos.slice(0, RECENTES));
+        cartoes.forEach((cartao, i) => cartao.classList.toggle('vl-inv-filtro-oculto', !!filtroAtivo && !(codigos[i] && grupoEmblema(codigos[i], recentes)[filtroAtivo])));
+        return;
+      }
+      for (const cartao of cartoes) {
         const url = /url\(["']?([^"')]+)/.exec(cartao.style.backgroundImage || '');
-        cartao.classList.toggle('vl-inv-filtro-oculto', !!filtroAtivo && emMobis && (!url || !categorias?.[filtroAtivo]?.has(url[1])));
+        cartao.classList.toggle('vl-inv-filtro-oculto', !!filtroAtivo && aba === 'Mobis' && (!url || !categorias?.[filtroAtivo]?.has(url[1])));
       }
     }
     function escrever(campo, termo) { jogo.definirValor(campo, termo); campo.focus(); marcar(); }
@@ -136,14 +197,17 @@
       const barra = document.querySelector('.vl-busca-inv');
       if (!campo || !barra) return;
       const v = String(campo.value || '').trim().toLowerCase();
-      barra.querySelectorAll('button[data-filtro]').forEach((b) => {
+      marcarBotoes();
+      const limpar = barra.querySelector('.vl-limpar');
+      if (limpar) limpar.hidden = !v && !filtroAtivo;
+      filtrarCartoes();
+    }
+    function marcarBotoes() {
+      document.querySelectorAll('.vl-busca-inv button[data-filtro]').forEach((b) => {
         const ativo = b.dataset.filtro === filtroAtivo;
         b.classList.toggle('ativo', ativo);
         b.setAttribute('aria-pressed', String(ativo));
       });
-      const limpar = barra.querySelector('.vl-limpar');
-      if (limpar) limpar.hidden = !v && !filtroAtivo;
-      filtrarCartoes();
     }
     function cuidar() {
       filtrarCartoes();
@@ -159,6 +223,7 @@
         b.type = 'button';
         b.textContent = a.rotulo;
         b.dataset.filtro = a.id;
+        b.dataset.aba = 'Mobis';
         b.setAttribute('aria-pressed', 'false');
         b.title = 'Mostrar ' + (a.id === 'chao' ? 'mobis de chão' : a.id === 'parede' ? 'mobis de parede' : a.rotulo) + ' no inventário — Vagalume';
         b.addEventListener('click', async function (ev) {
@@ -166,6 +231,31 @@
           if (filtroAtivo === a.id) { filtroAtivo = ''; marcar(); return; }
           try { await carregarCategorias(); filtroAtivo = a.id; marcar(); }
           catch (erro) { camada.aviso('Não consegui carregar os tipos de mobis para filtrar.', { tipo: 'erro' }); }
+        });
+        barra.appendChild(b);
+      }
+      for (const a of FILTROS_EMBLEMAS) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = a.rotulo;
+        b.dataset.filtro = a.id;
+        b.dataset.aba = 'Emblemas';
+        b.hidden = true;
+        b.setAttribute('aria-pressed', 'false');
+        b.title = {
+          recentes: 'Os ' + RECENTES + ' emblemas ganhos por último',
+          conquistas: 'Emblemas de conquistas',
+          ocultos: 'Emblemas sem nome no jogo (secretos, de equipe ou de evento)',
+          outros: 'Os outros emblemas',
+        }[a.id] + ' — Vagalume';
+        b.addEventListener('click', async function (ev) {
+          ev.stopPropagation();
+          if (filtroAtivo === a.id) { filtroAtivo = ''; marcar(); return; }
+          if ((a.id === 'ocultos' || a.id === 'outros') && !nomesEmblemas && VL.dadosJogo?.textos) {
+            try { nomesEmblemas = await VL.dadosJogo.textos(); }
+            catch (erro) { camada.aviso('Não consegui ler os nomes dos emblemas do jogo.', { tipo: 'erro' }); return; }
+          }
+          filtroAtivo = a.id; marcar();
         });
         barra.appendChild(b);
       }
