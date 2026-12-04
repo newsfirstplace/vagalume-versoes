@@ -90,6 +90,14 @@
           if(recortes.size>=128)recortes.delete(recortes.keys().next().value);
           recortes.set(chave,registro);aplicar(registro);img.src=url;
         }catch{
+          // Sem os pixels (imager sem CORS): pede a mesma figura ao fundo da extensão, que devolve em data:,
+          // e o onload mede de novo, enquadrando igual ao retrato vindo do motor do jogo.
+          if(formato==='retrato'&&!img.dataset.pediuCorpo&&figura(p.visual)&&typeof chrome!=='undefined'&&chrome.runtime?.sendMessage){
+            img.dataset.pediuCorpo='1';
+            chrome.runtime.sendMessage({tipo:'avatar:miniatura',figura:p.visual,corpo:true}).then(r=>{
+              if(r&&r.ok&&/^data:image\/png;base64,/.test(r.url||'')&&img.isConnected){img.style.cssText='';delete img.dataset.reservaBusto;img.src=r.url;}
+            }).catch(()=>{});
+          }
           // O imager pode impedir leitura de pixels. Mantém o busto aproximado também
           // nessa reserva, sem baixar outra imagem nem deixar o corpo inteiro pequeno.
           if(formato==='retrato'){

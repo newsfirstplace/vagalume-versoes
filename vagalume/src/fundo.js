@@ -292,6 +292,27 @@ async function miniaturaCabeca(figura) {
   catch (erro) { if (cacheCabecas.get(figura) === pedido) cacheCabecas.delete(figura); throw erro; }
 }
 
+// Corpo inteiro do imager público para o retrato do perfil. A página do hotel não consegue ler os pixels
+// dessa imagem (sem CORS), e sem os pixels o retrato caía num enquadramento aproximado. Aqui volta em data:,
+// e o perfil mede e enquadra igual ao do motor do jogo.
+const cacheCorpos = new Map();
+function corpoInteiro(figura) {
+  if (!self.VL.avatarMiniatura.figuraValida(figura)) return Promise.reject(new Error('figura inválida'));
+  if (cacheCorpos.has(figura)) return cacheCorpos.get(figura);
+  const pedido = (async function () {
+    const urlAvatar = 'https://imaging.habblet.city/avatarimage?figure=' + encodeURIComponent(figura) + '&direction=2&head_direction=2&gesture=sml';
+    const r = await fetch(urlAvatar, { credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(12000) });
+    if (!r.ok || !/^image\/png\b/i.test(r.headers.get('Content-Type') || '')) throw new Error('imagem indisponível');
+    const buf = await r.arrayBuffer();
+    if (buf.byteLength < 8 || buf.byteLength > 2000000) throw new Error('imagem inválida');
+    return 'data:image/png;base64,' + bytesParaBase64(buf);
+  })();
+  cacheCorpos.set(figura, pedido);
+  while (cacheCorpos.size > 60) cacheCorpos.delete(cacheCorpos.keys().next().value);
+  pedido.catch(() => { if (cacheCorpos.get(figura) === pedido) cacheCorpos.delete(figura); });
+  return pedido;
+}
+
 // Cabeça sem redução (só recortada), no desenho do servidor que fica mais perto de 22 px na tela.
 // O conteúdo mostra cada pixel do desenho como um pixel físico: nada de ampliação borrada.
 const cacheNitidas = new Map();
@@ -362,6 +383,10 @@ chrome.runtime.onMessage.addListener(function (mensagem, remetente, responder) {
   }
   if (mensagem.tipo === 'avatar:miniatura') {
     if (!remetente.tab || !/^https?:\/\/(?:[a-z\d-]+\.)*habblet\.city\/hotel(?:[/?#]|$)/i.test(remetente.url || '')) return undefined;
+    if (mensagem.corpo === true) {
+      corpoInteiro(mensagem.figura).then((url) => responder({ ok: true, url }), () => responder({ ok: false }));
+      return true;
+    }
     if (mensagem.dpr != null) {
       cabecaNitida(mensagem.figura, Number(mensagem.dpr)).then(
         (r) => responder({ ok: true, url: r.url, largura: r.largura, altura: r.altura }),
