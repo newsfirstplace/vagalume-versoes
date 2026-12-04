@@ -52,6 +52,7 @@
           if (c && typeof c.getActiveRoomInstanceRenderingCanvas === 'function' && typeof c.getRoomObjects === 'function') {
             motor = c;
             desfazerSonda();
+            if (querFoto) instalarFoto();
             document.documentElement.setAttribute('data-vl-motor-construcao', 'pronto');
             break;
           }
@@ -69,6 +70,51 @@
   }
 
   function cena() { return motor && motor.getActiveRoomInstanceRenderingCanvas(); }
+
+  // Foto com o zoom da câmera do Vagalume (pedido do usuário em 2026-12-04). O jogo tira a foto com
+  // createTextureFromRoom(quarto, 1, retângulo do visor na tela): desenha o "master" do quarto nesse
+  // retângulo e manda o PNG ao servidor. O zoom do Vagalume é só CSS no canvas (translate + scale com
+  // origem 0 0), então a foto saía sem zoom. Durante a chamada o master recebe a mesma transformação
+  // da tela e volta ao que era logo em seguida (nada aparece na tela; só a foto muda).
+  let querFoto = false;
+  let tentativasFoto = 0;
+  function zoomNaTela() {
+    const tela = document.querySelector('.overflow-hidden canvas') || document.querySelector('canvas');
+    const t = tela && tela.style.transform;
+    if (!t || typeof DOMMatrix !== 'function') return null;
+    let m;
+    try { m = new DOMMatrix(t); } catch (e) { return null; }
+    return m.a > 1.001 && Math.abs(m.b) < 1e-6 && Math.abs(m.c) < 1e-6 && Math.abs(m.a - m.d) < 1e-6 ? m : null;
+  }
+  function instalarFoto() {
+    if (!motor || motor.__vlFotoZoom || typeof motor.createTextureFromRoom !== 'function') return;
+    const original = motor.createTextureFromRoom;
+    const comZoom = function (quartoId, id, regiao) {
+      const z = regiao ? zoomNaTela() : null;
+      let c = null;
+      try { c = z && (id > -1 ? this.getRoomInstanceRenderingCanvas(this.activeRoomId, id) : this.getActiveRoomInstanceRenderingCanvas()); } catch (e) { c = null; }
+      const m = c && c.master;
+      if (!m || !m.position || !m.scale) return original.apply(this, arguments);
+      const px = m.position.x, py = m.position.y, sx = m.scale.x, sy = m.scale.y;
+      try {
+        m.position.set(z.e + z.a * px, z.f + z.a * py);
+        m.scale.set(sx * z.a, sy * z.a);
+        return original.apply(this, arguments);
+      } finally {
+        m.position.set(px, py);
+        m.scale.set(sx, sy);
+      }
+    };
+    Object.defineProperty(motor, '__vlFotoZoom', { value: true });
+    motor.createTextureFromRoom = comZoom;
+  }
+  function pedirFoto() {
+    querFoto = true;
+    if (motor) return instalarFoto();
+    preparar();
+    // A sonda do motor dura 2 s; tenta de novo por um tempo se o quarto ainda não estava pronto.
+    if (tentativasFoto++ < 40) setTimeout(() => { if (!motor) pedirFoto(); }, 3000);
+  }
   function projetar(c, x, y, z) {
     const p = c.geometry.getScreenPoint({ x, y, z });
     return p && { x: p.x * c.scale + c.width / 2 + c.screenOffsetX, y: p.y * c.scale + c.height / 2 + c.screenOffsetY };
@@ -374,6 +420,7 @@
           ok = alturaForcada == null || remendarPilha();
           break;
         case 'ocultar': if (!motor) preparar(); ok = !!motor && ocultar(d.ids); break;
+        case 'fotoZoom': pedirFoto(); break;
         case 'cabecas': if (!motor) preparar(); extra = motor ? cabecas(d.ids) : null; ok = !!extra; break;
         case 'cancelar': pararSelecao(); pararPrevia(); break;
         case 'desativar':

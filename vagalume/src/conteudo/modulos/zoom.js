@@ -33,6 +33,7 @@
     // instante (a imagem fica igual) e depois desce aos poucos até 1×. Ao aproximar, sobe até 2× e
     // volta ao zoom normal do jogo com a câmera em 1×. Enquanto "longe", a câmera fica entre 1× e 2×.
     let longe = false;
+    let fotoPedida = false; // a foto da câmera do jogo sai com este zoom (ponte da construção)
 
     function canvas() {
       const c = document.querySelector('.overflow-hidden canvas') || document.querySelector('canvas');
@@ -64,6 +65,7 @@
       const o = origem(c);
       if (s <= 1.001) limparCanvas(c);
       else {
+        if (!fotoPedida) { fotoPedida = true; document.dispatchEvent(new CustomEvent('vl:construcao:extensao', { detail: JSON.stringify({ acao: 'fotoZoom' }) })); }
         c.style.transformOrigin = '0 0';
         c.style.transform = 'translate(' + t.x.toFixed(1) + 'px, ' + t.y.toFixed(1) + 'px) scale(' + s.toFixed(4) + ')';
         c.style.imageRendering = longe ? 'auto' : 'pixelated'; // na transição do zoom longe, suave
