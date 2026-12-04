@@ -1038,6 +1038,27 @@
       regras.push('.nitro-infostand .fa-icon.cursor-pointer { transition: transform .12s ease, color .12s ease, filter .12s ease; border-radius: 4px; }',
         '.nitro-infostand .fa-icon.cursor-pointer:hover { color: var(--vl-acento, #d6f24a) !important; transform: scale(1.25); filter: drop-shadow(0 0 3px var(--vl-acento, #d6f24a)); }',
         '.nitro-infostand .fa-icon.cursor-pointer:active { transform: scale(1.05); }');
+      // Toner de fundo mais bonito (pedido de 2026-12-03): seletor de cor do jogo (react-color "chrome") com
+      // cantos arredondados, faixa de matiz mais grossa, amostra maior, campo HEX no tema e botões lado a lado.
+      const TN = '.nitro-room-widget-toner';
+      regras.push(TN + ' .chrome-picker { background: transparent !important; box-shadow: none !important; width: 100% !important; font-family: inherit !important; }',
+        TN + ' .chrome-picker > div:first-child { border-radius: 8px !important; overflow: hidden; border: 1px solid var(--vl-borda, #36435c); padding-bottom: 60% !important; }',
+        TN + ' .chrome-picker > div:nth-child(2) { padding: 12px 2px 2px !important; }',
+        TN + ' .chrome-picker > div:nth-child(2) > .flexbox-fix:first-child { align-items: center; }',
+        TN + ' .chrome-picker > div:nth-child(2) > .flexbox-fix:first-child > div:first-child { width: 38px !important; }',
+        TN + ' .chrome-picker > div:nth-child(2) > .flexbox-fix:first-child > div:first-child > div { width: 26px !important; height: 26px !important; border-radius: 50% !important; overflow: hidden; box-shadow: 0 0 0 2px var(--vl-borda, #36435c), 0 0 0 3px rgba(0,0,0,.4) !important; }',
+        TN + ' .chrome-picker > div:nth-child(2) > .flexbox-fix:first-child > div:last-child > div { height: 12px !important; }',
+        TN + ' .chrome-picker .hue-horizontal { border-radius: 6px !important; }',
+        TN + ' .chrome-picker .hue-horizontal > div > div { width: 14px !important; height: 14px !important; border-radius: 50% !important; transform: translate(-7px, -1px) !important; background: #fff !important; box-shadow: 0 0 0 2px rgba(0,0,0,.45), 0 1px 4px rgba(0,0,0,.5) !important; }',
+        TN + ' .chrome-picker > div:nth-child(2) > .flexbox-fix:last-child { padding-top: 12px !important; }',
+        TN + ' .chrome-picker > div:nth-child(2) > .flexbox-fix:last-child > div:last-child { display: none !important; }',
+        TN + ' .chrome-picker input { height: 32px !important; border-radius: 7px !important; background: var(--vl-f1, #12161f) !important; border: 1px solid var(--vl-borda, #36435c) !important; box-shadow: none !important; color: var(--vl-texto, #e6eaf1) !important; font: 600 13px ui-monospace, Consolas, monospace !important; letter-spacing: .08em; padding-right: 30px !important; }',
+        TN + ' .chrome-picker input:focus { border-color: var(--vl-acento, #d6f24a) !important; outline: none !important; }',
+        TN + ' .chrome-picker input + span { display: none !important; }',
+        TN + ' div:has(> .btn + .btn) { flex-direction: row !important; gap: 8px !important; }',
+        TN + ' div:has(> .btn + .btn) > .btn { flex: 1 1 0; border-radius: 7px !important; }',
+        TN + ' div:has(> .btn + .btn) > .btn:first-child { background: transparent !important; background-image: none !important; color: var(--vl-acento, #d6f24a) !important; border: 1px solid var(--vl-acento, #d6f24a) !important; box-shadow: none !important; }',
+        TN + ' div:has(> .btn + .btn) > .btn:first-child:hover { background: color-mix(in srgb, var(--vl-acento, #d6f24a) 15%, transparent) !important; }');
       return camada.estiloPagina('interface', regras.join('\n'));
     },
   });
