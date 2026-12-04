@@ -141,6 +141,39 @@
     }
   }
 
-  VL.avatarMiniatura = { figuraValida, recorte, enquadrar, planoNitido, desenharNitido, medirFigura, desenharFigura, criar, LARGURA, ALTURA };
+  // Só tira a transparência em volta, sem reduzir: cada pixel do desenho continua sendo um pixel.
+  // Quem mostra escolhe o tamanho na tela pela densidade (devicePixelRatio), então nada é esticado.
+  async function recortar(blob) {
+    if (!blob || !Number.isFinite(blob.size) || blob.size <= 0 || blob.size > MAX_BYTES) throw new Error('Imagem de avatar fora do limite permitido.');
+    let bitmap = null;
+    try {
+      bitmap = await raiz.createImageBitmap(blob);
+      if (!dimensoesValidas(bitmap.width, bitmap.height)) throw new Error('Dimensões de avatar fora do limite permitido.');
+      const fonte = new raiz.OffscreenCanvas(bitmap.width, bitmap.height);
+      const leitura = fonte.getContext('2d', { willReadFrequently: true });
+      if (!leitura) throw new Error('Não foi possível ler o avatar.');
+      leitura.drawImage(bitmap, 0, 0);
+      const caixa = recorte(leitura.getImageData(0, 0, bitmap.width, bitmap.height).data, bitmap.width, bitmap.height);
+      if (!caixa) throw new Error('A imagem do avatar está vazia.');
+      const saida = new raiz.OffscreenCanvas(caixa.largura, caixa.altura);
+      const desenho = saida.getContext('2d');
+      if (!desenho) throw new Error('Não foi possível desenhar o avatar.');
+      desenho.drawImage(fonte, caixa.x, caixa.y, caixa.largura, caixa.altura, 0, 0, caixa.largura, caixa.altura);
+      const bytes = new Uint8Array(await (await saida.convertToBlob({ type: 'image/png' })).arrayBuffer());
+      let binario = '';
+      for (let i = 0; i < bytes.length; i += 8192) binario += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      return { url: 'data:image/png;base64,' + raiz.btoa(binario), largura: caixa.largura, altura: caixa.altura };
+    } finally {
+      if (bitmap) bitmap.close();
+    }
+  }
+
+  // Entre o desenho pequeno (size=s) e o normal, o que fica mais perto da altura pedida na tela.
+  function melhorTamanho(alturaNormal, dpr, alvo) {
+    const d = Math.max(1, Math.min(4, Number(dpr) || 1));
+    return Math.abs(alturaNormal / 2 / d - alvo) < Math.abs(alturaNormal / d - alvo) ? 's' : 'n';
+  }
+
+  VL.avatarMiniatura = { figuraValida, recorte, enquadrar, planoNitido, desenharNitido, medirFigura, desenharFigura, criar, recortar, melhorTamanho, LARGURA, ALTURA };
   if (typeof module !== 'undefined' && module.exports) module.exports = VL.avatarMiniatura;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

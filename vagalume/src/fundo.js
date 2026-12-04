@@ -292,6 +292,29 @@ async function miniaturaCabeca(figura) {
   catch (erro) { if (cacheCabecas.get(figura) === pedido) cacheCabecas.delete(figura); throw erro; }
 }
 
+// Cabeça sem redução (só recortada), no desenho do servidor que fica mais perto de 22 px na tela.
+// O conteúdo mostra cada pixel do desenho como um pixel físico: nada de ampliação borrada.
+const cacheNitidas = new Map();
+function cabecaNitida(figura, dpr) {
+  if (!self.VL.avatarMiniatura.figuraValida(figura) || !Number.isFinite(dpr) || dpr <= 0 || dpr > 8) return Promise.reject(new Error('pedido inválido'));
+  const chave = figura + '|' + Math.round(dpr * 100);
+  if (cacheNitidas.has(chave)) return cacheNitidas.get(chave);
+  const baixar = async (tamanho) => {
+    const urlAvatar = 'https://imaging.habblet.city/avatarimage?figure=' + encodeURIComponent(figura) + '&headonly=1&direction=2&head_direction=3' + (tamanho === 's' ? '&size=s' : '');
+    const r = await fetch(urlAvatar, { credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(12000) });
+    if (!r.ok || !/^image\/png\b/i.test(r.headers.get('Content-Type') || '')) throw new Error('imagem indisponível');
+    return self.VL.avatarMiniatura.recortar(await r.blob());
+  };
+  const pedido = (async function () {
+    const normal = await baixar('n');
+    return self.VL.avatarMiniatura.melhorTamanho(normal.altura, dpr, 22) === 's' ? baixar('s') : normal;
+  })();
+  cacheNitidas.set(chave, pedido);
+  while (cacheNitidas.size > 120) cacheNitidas.delete(cacheNitidas.keys().next().value);
+  pedido.catch(() => { if (cacheNitidas.get(chave) === pedido) cacheNitidas.delete(chave); });
+  return pedido;
+}
+
 // A API pública da Radio Habblet devolve GIFs com transparência. Se a política de imagens
 // do hotel bloquear o endereço externo, a aba pede a mesma imagem ao fundo da extensão.
 async function previaVisual(categoria, id, acao) {
@@ -339,6 +362,13 @@ chrome.runtime.onMessage.addListener(function (mensagem, remetente, responder) {
   }
   if (mensagem.tipo === 'avatar:miniatura') {
     if (!remetente.tab || !/^https?:\/\/(?:[a-z\d-]+\.)*habblet\.city\/hotel(?:[/?#]|$)/i.test(remetente.url || '')) return undefined;
+    if (mensagem.dpr != null) {
+      cabecaNitida(mensagem.figura, Number(mensagem.dpr)).then(
+        (r) => responder({ ok: true, url: r.url, largura: r.largura, altura: r.altura }),
+        () => responder({ ok: false })
+      );
+      return true;
+    }
     miniaturaCabeca(mensagem.figura).then(
       (url) => responder({ ok: true, url }),
       () => responder({ ok: false })

@@ -212,12 +212,14 @@
             reserva.src = 'https://imaging.habblet.city/avatarimage?figure=' + encodeURIComponent(a.visual) + '&headonly=1&direction=2&head_direction=3';
           }
           function carregarCabeca(tentativa) {
-            chrome.runtime.sendMessage({ tipo: 'avatar:miniatura', figura: a.visual }).then(function (r) {
+            const dpr = window.devicePixelRatio || 1;
+            chrome.runtime.sendMessage({ tipo: 'avatar:miniatura', figura: a.visual, dpr }).then(function (r) {
               if (!r || !r.ok || !/^data:image\/png;base64,/.test(r.url || '')) throw new Error('miniatura indisponível');
               const img = document.createElement('img');
               img.alt = '';
-              img.width = 22;
-              img.height = 24;
+              img.className = 'vl-nav-nitida';
+              img.style.setProperty('width', (r.largura / dpr) + 'px', 'important');
+              img.style.setProperty('height', (r.altura / dpr) + 'px', 'important');
               img.onload = function () { normalizada = true; f.replaceChildren(img); };
               img.src = r.url;
             }).catch(function () {
@@ -279,6 +281,7 @@
         + '.vl-nav-foto { position: relative; display: grid; place-items: center; flex: 0 0 22px; width: 22px; height: 24px; font-size: 11px; overflow: visible; }'
         + '.nitro-navigator .vl-nav-foto > img { display: block !important; position: static !important; width: 22px !important; height: 24px !important; min-width: 0 !important; max-width: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; object-fit: contain; transform: none !important; }'
         + '.nitro-navigator .vl-nav-foto > img.vl-nav-foto-reserva { position: absolute !important; left: -13px !important; top: -17px !important; width: 48px !important; height: 69px !important; }'
+        + '.nitro-navigator .vl-nav-foto > img.vl-nav-nitida { object-fit: fill; image-rendering: pixelated; }'
         + '.vl-nav-nomes { margin-left: 0; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; opacity: .85; }';
       let tirarCssNav = null;
       let observadorNav = null;
