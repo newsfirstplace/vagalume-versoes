@@ -188,6 +188,7 @@
         "src/conteudo/catalogo-visual.js",
         "src/conteudo/dados-jogo.js",
         "src/conteudo/camada.js",
+        "src/conteudo/camera-natal.js",
         "src/conteudo/imagens.js",
         "src/conteudo/perfil-estilo.js",
         "src/conteudo/perfil-tela.js",
