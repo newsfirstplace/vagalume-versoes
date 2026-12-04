@@ -1,0 +1,46 @@
+# A cada envio para a main, a página de Releases fica com a versão atual do Vagalume:
+# - versão nova (o número do manifest.json mudou): cria a Release vX.Y.Z com o zip e as novidades, marcada como a mais nova;
+# - mesma versão: troca o zip da Release pelo mais novo e atualiza as notas.
+# Roda no próprio GitHub (não precisa de nada instalado no computador de quem publica).
+name: Versão nas Releases
+
+on:
+  push:
+    branches: [main]
+    paths: ['vagalume/**', '.github/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: versao
+  cancel-in-progress: false
+
+jobs:
+  versao:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Monta o zip e as notas
+        id: dados
+        run: |
+          versao=$(node -p "require('./vagalume/manifest.json').version")
+          echo "versao=$versao" >> "$GITHUB_OUTPUT"
+          zip -qr "vagalume-$versao-github.zip" vagalume
+          node .github/notas.js "$versao" > notas.md
+
+      - name: Cria ou atualiza a Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          VERSAO: ${{ steps.dados.outputs.versao }}
+        run: |
+          arquivo="vagalume-$VERSAO-github.zip"
+          if gh release view "v$VERSAO" > /dev/null 2>&1; then
+            gh release upload "v$VERSAO" "$arquivo" --clobber
+            gh release edit "v$VERSAO" --notes-file notas.md
+          else
+            gh release create "v$VERSAO" "$arquivo" --target "$GITHUB_SHA" --title "Vagalume $VERSAO" --notes-file notas.md --latest
+          fi
