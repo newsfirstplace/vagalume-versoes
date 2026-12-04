@@ -1915,7 +1915,7 @@
         const m = /^\s*:up(?:\s+(-?\d+(?:[.,]\d+)?))?\s*$/i.exec(String(l.texto()));
         if (!m) return;
         const n = m[1] == null ? null : Number(m[1].replace(',', '.'));
-        if (ferramenta && ferramenta.alturaForcada) ferramenta.alturaForcada(n != null && n < 0 ? n : alturaColocar);
+        if (ferramenta && ferramenta.alturaForcada) ferramenta.alturaForcada(n != null && n < 0 ? n : null);
       }));
       ctx.aoParar(function () { if (ferramenta && ferramenta.alturaForcada) ferramenta.alturaForcada(null); });
       // Teleporte do jogo (:tele): com direitos no quarto, clicar num piso leva o avatar direto para lá.
@@ -2253,63 +2253,6 @@
           ferramenta.previaColocacao(tipo, 0, comAltura(plano.colocar.concat(plano.pendentes || []), 'pilha').map((m) => ({ x: m.x, y: m.y, z: m.altura })));
         });
       }
-      // Altura ao colocar (pedido do usuário em 2026-11-26): escolhe a altura antes de pôr o mobi, sem :up (que
-      // dá mute por flood). Liga a "Altura fixa" da ferramenta do jogo (pacote 397, a mesma do pincel) e a prévia
-      // de colocar e mover passa a mostrar o mobi nessa altura. Vale até desligar ou trocar de quarto.
-      let alturaColocar = null;
-      let alturaEscolhida = 1;
-      async function definirAlturaColocar(h) {
-        const ajustes = ajustesFerramenta.slice();
-        ajustes[0] = h != null;
-        if (h != null) ajustes[1] = Math.round(h * 100);
-        if (!conexao.disponivel() || !(await mandar(SAIDA.FERRAMENTA_CONSTRUCAO, tiposFerramenta.map((tipo, i) => [tipo, ajustes[i]])))) return false;
-        alturaColocar = h;
-        ajustesFerramenta = ajustes;
-        if (ferramenta && ferramenta.alturaForcada) ferramenta.alturaForcada(h);
-        document.querySelectorAll('.vl-altura-colocar').forEach(pintarAlturaColocar);
-        return true;
-      }
-      cancelar.push(conexao.ouvir('entrada', ENTRADA.QUARTO_PRONTO, function () {
-        if (alturaColocar == null) return;
-        alturaColocar = null;
-        if (ferramenta && ferramenta.alturaForcada) ferramenta.alturaForcada(null);
-        document.querySelectorAll('.vl-altura-colocar').forEach(pintarAlturaColocar);
-      }));
-      ctx.aoParar(function () { if (alturaColocar != null) definirAlturaColocar(null); });
-      function pintarAlturaColocar(barra) {
-        const ligada = alturaColocar != null;
-        barra.classList.toggle('ligada', ligada);
-        barra.querySelector('.vl-ac-valor').value = String(ligada ? alturaColocar : alturaEscolhida).replace('.', ',');
-        const chave = barra.querySelector('.vl-ac-ligar');
-        chave.textContent = ligada ? 'Fixada' : 'Fixar';
-        chave.setAttribute('aria-pressed', String(ligada));
-      }
-      function barraAlturaColocar() {
-        const barra = document.createElement('div');
-        barra.className = 'vl-altura-colocar';
-        barra.title = 'O mobi vai para esta altura ao colocar ou mover (a prévia mostra onde ele fica). Sem :up, sem mute.';
-        const rotulo = document.createElement('span');
-        rotulo.textContent = 'Altura';
-        const botao = (texto, titulo, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = texto; b.title = titulo; b.addEventListener('click', function (ev) { ev.stopPropagation(); fn(); }); return b; };
-        const valor = document.createElement('input');
-        valor.className = 'vl-ac-valor';
-        valor.inputMode = 'decimal';
-        valor.setAttribute('aria-label', 'Altura ao colocar');
-        const mudar = (h) => {
-          h = Math.round(Math.max(0, Math.min(63, h)) * 100) / 100;
-          alturaEscolhida = h;
-          if (alturaColocar != null) definirAlturaColocar(h); else pintarAlturaColocar(barra);
-        };
-        valor.addEventListener('keydown', function (ev) { ev.stopPropagation(); if (ev.key === 'Enter') valor.blur(); });
-        valor.addEventListener('change', function () { const h = Number(valor.value.replace(',', '.')); if (Number.isFinite(h)) mudar(h); else pintarAlturaColocar(barra); });
-        const ligar = botao('Fixar', 'Ligar ou desligar a altura ao colocar', function () {
-          definirAlturaColocar(alturaColocar != null ? null : alturaEscolhida).then(function (ok) { if (!ok) camada.aviso('Entre num quarto com a Conexão ligada para fixar a altura.', { tipo: 'erro' }); });
-        });
-        ligar.className = 'vl-ac-ligar';
-        barra.append(rotulo, botao('−', 'Descer 0,5', () => mudar(alturaEscolhida - 0.5)), valor, botao('+', 'Subir 0,5', () => mudar(alturaEscolhida + 0.5)), ligar);
-        pintarAlturaColocar(barra);
-        return barra;
-      }
       let vigiaInventario = 0;
       function botaoColocarVarios() {
         vigiaInventario = 0;
@@ -2326,22 +2269,16 @@
         // Um embaixo do outro, cada um com a largura toda (só um atributo no pai: o React continua dono dos nós).
         if (nativo.parentElement) nativo.parentElement.setAttribute('data-vl-pilha-botoes', '');
         nativo.after(b);
-        b.after(barraAlturaColocar());
       }
       if (camada.estiloPagina) ctx.aoParar(camada.estiloPagina('colocar-varios',
         '[data-vl-pilha-botoes] { flex-wrap: wrap !important; row-gap: 6px !important; }'
         + ' [data-vl-pilha-botoes] > .btn-success, [data-vl-pilha-botoes] > .vl-colocar-varios { flex: 1 0 100% !important; width: 100% !important; max-width: none !important; margin-left: 0 !important; margin-right: 0 !important; white-space: nowrap; }'
-        + ' .vl-altura-colocar { flex: 1 0 100%; display: flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: 6px; background: rgba(0,0,0,.12); font-size: 12px; font-weight: 600; }'
-        + ' .vl-altura-colocar > span { margin-right: auto; }'
-        + ' .vl-altura-colocar button { min-width: 24px; height: 24px; padding: 0 6px; border: 1px solid rgba(0,0,0,.35); border-radius: 5px; background: #fff; color: #222; font-weight: 700; cursor: pointer; }'
-        + ' .vl-altura-colocar .vl-ac-valor { width: 46px; height: 24px; text-align: center; border: 1px solid rgba(0,0,0,.35); border-radius: 5px; font-weight: 700; }'
-        + ' .vl-altura-colocar.ligada { background: #d6f24a; color: #1c260a; box-shadow: 0 0 0 1px #7fa312; }'
-        + ' .vl-altura-colocar.ligada .vl-ac-ligar { background: #1c260a; color: #d6f24a; border-color: #1c260a; }'));
+));
       ctx.aoParar(function () { document.querySelectorAll('[data-vl-pilha-botoes]').forEach((e) => e.removeAttribute('data-vl-pilha-botoes')); });
       if (typeof MutationObserver === 'function' && document.body) {
         const observaInventario = new MutationObserver(function () { if (!vigiaInventario) vigiaInventario = requestAnimationFrame(botaoColocarVarios); });
         observaInventario.observe(document.body, { childList: true, subtree: true });
-        ctx.aoParar(function () { observaInventario.disconnect(); cancelAnimationFrame(vigiaInventario); document.querySelectorAll('.vl-colocar-varios, .vl-altura-colocar').forEach((e) => e.remove()); });
+        ctx.aoParar(function () { observaInventario.disconnect(); cancelAnimationFrame(vigiaInventario); document.querySelectorAll('.vl-colocar-varios').forEach((e) => e.remove()); });
       }
 
       ctx.comando({
