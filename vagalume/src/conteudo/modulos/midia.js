@@ -90,17 +90,35 @@
     + '.vl-voz-acoes button.mudo { background: #3a2226; border-color: #e5484d; color: #ff8a8d; }'
     + '.vl-voz-acoes button.sair { background: #e5484d; border-color: #e5484d; color: #fff; }'
     + '.vl-voz-vazio { padding: 10px; color: #8d99ad; }'
-    + '.vl-gifs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-height: 340px; overflow: auto; margin: 8px 0; }'
-    + '.vl-gifs button { padding: 0; border: 1px solid var(--borda); border-radius: 6px; overflow: hidden; background: var(--fundo); cursor: pointer; aspect-ratio: 1; transition: border-color .12s, transform .12s; }'
-    + '.vl-gifs button:hover { border-color: var(--brilho); transform: translateY(-1px); }'
     + '.vl-midia-palco { display: grid; place-items: center; padding: 10px; background: var(--fundo); border: 1px solid var(--borda); border-radius: 5px; }'
     + '.vl-midia-palco .vl-midia-grande { margin: 0; max-height: 52vh; }'
     + '.vl-midia-acoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }'
-    + '.vl-gifs img { width: 100%; height: 100%; object-fit: cover; display: block; }'
-    + '.vl-gif-corpo{display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:12px}.vl-gif-previa{display:grid;place-items:center;align-content:center;padding:10px;border:1px solid var(--borda);border-radius:5px;background:var(--fundo)}.vl-gif-previa img{max-width:100%;max-height:250px;object-fit:contain}.vl-gifs button[aria-pressed=true]{outline:2px solid var(--brilho);outline-offset:-3px}.vl-gifs img{object-fit:contain!important}.vl-gif-busca .vl-gifs{max-height:330px;min-height:160px}@media(max-width:600px){.vl-gif-corpo{grid-template-columns:1fr}.vl-gif-previa{max-height:130px}.vl-gif-previa img{max-height:110px}}'
-    + '.vl-gifs-mais { width: 100%; }'
+    // Janela de GIFs (2026-12-04, pedido do usuário: remodelar).
+    + '.vl-gf-dialogo{width:min(760px,100%)!important}.vl-gf{display:flex;flex-direction:column;gap:10px;min-width:0}'
+    + '.vl-gf-busca{position:relative;display:flex;align-items:center}.vl-gf-busca>svg{position:absolute;left:13px;color:var(--suave);pointer-events:none}'
+    + '.vl-gf-busca input{width:100%;height:40px;box-sizing:border-box;padding:0 40px 0 38px;border-radius:999px;border:1px solid var(--borda);background:var(--fundo);color:var(--texto);font:inherit;font-size:13px;outline:none!important;transition:border-color .15s,box-shadow .15s}'
+    + '.vl-gf-busca input::placeholder{color:var(--suave)}.vl-gf-busca input:focus{border-color:var(--brilho);box-shadow:0 0 0 3px color-mix(in srgb,var(--brilho) 22%,transparent)}.vl-gf-busca input::-webkit-search-cancel-button{display:none}'
+    + '.vl-gf-limpar{position:absolute;right:6px;width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--suave);cursor:pointer}.vl-gf-limpar:hover,.vl-gf-limpar:focus-visible{background:color-mix(in srgb,var(--texto) 10%,transparent);color:var(--texto);outline:none}'
+    + '.vl-gf-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:1px 0 2px}.vl-gf-chips::-webkit-scrollbar{display:none}'
+    + '.vl-gf-chip{flex:none;height:28px;padding:0 12px;border-radius:999px;border:1px solid var(--borda);background:transparent;color:var(--texto);font:600 12px/1 inherit;cursor:pointer;transition:border-color .12s,background .12s,color .12s}'
+    + '.vl-gf-chip:hover,.vl-gf-chip:focus-visible{border-color:var(--brilho);color:var(--brilho);outline:none}.vl-gf-chip[aria-pressed=true]{background:var(--brilho);border-color:var(--brilho);color:var(--fundo)}'
+    + '.vl-gf-corpo{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:12px;height:min(56vh,430px)}'
+    + '.vl-gf-rolo{overflow-y:auto;overflow-x:hidden;padding-right:4px;scrollbar-width:thin;border-radius:10px;min-height:0}.vl-gf-grade{columns:3 130px;column-gap:6px}'
+    + '.vl-gf-item{position:relative;display:block;width:100%;margin:0 0 6px;padding:0;border:0;border-radius:8px;overflow:hidden;background:color-mix(in srgb,var(--texto) 7%,transparent);cursor:pointer;break-inside:avoid;outline:none}'
+    + '.vl-gf-item img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .2s}.vl-gf-item:hover img{transform:scale(1.04)}'
+    + '.vl-gf-item::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px transparent;transition:box-shadow .12s}'
+    + '.vl-gf-item:hover::after,.vl-gf-item:focus-visible::after{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--brilho) 65%,transparent)}.vl-gf-item[aria-pressed=true]::after{box-shadow:inset 0 0 0 3px var(--brilho)}'
+    + '.vl-gf-item[aria-pressed=true]::before{content:"\\2713";position:absolute;top:6px;right:6px;z-index:1;width:20px;height:20px;border-radius:50%;background:var(--brilho);color:var(--fundo);display:grid;place-items:center;font:900 12px/1 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.4)}'
+    + '.vl-gf-esq{break-inside:avoid;margin:0 0 6px;border-radius:8px;background:color-mix(in srgb,var(--texto) 8%,transparent);animation:vl-gf-pisca 1.1s ease-in-out infinite}@keyframes vl-gf-pisca{50%{opacity:.4}}'
+    + '.vl-gf-estado{column-span:all;padding:40px 12px;text-align:center;color:var(--suave);font-size:12.5px;line-height:1.5}'
+    + '.vl-gf-lado{display:flex;flex-direction:column;gap:10px;min-height:0}'
+    + '.vl-gf-previa{flex:1;min-height:0;display:grid;place-items:center;padding:10px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--borda);background-color:var(--fundo);background-image:linear-gradient(45deg,rgba(255,255,255,.03) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.03) 75%),linear-gradient(45deg,rgba(255,255,255,.03) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.03) 75%);background-size:20px 20px;background-position:0 0,10px 10px}'
+    + '.vl-gf-previa img{max-width:100%;max-height:100%;border-radius:6px;object-fit:contain;box-shadow:0 6px 20px rgba(0,0,0,.45)}'
+    + '.vl-gf-vazio{display:grid;justify-items:center;gap:8px;text-align:center;color:var(--suave);font-size:12px;line-height:1.45}.vl-gf-vazio svg{color:color-mix(in srgb,var(--brilho) 70%,transparent)}'
+    + '.vl-gf-enviar{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:40px;border:0;border-radius:10px;background:var(--brilho);color:var(--fundo);font:800 13px/1 inherit;cursor:pointer;transition:filter .12s,opacity .12s}.vl-gf-enviar:hover:not(:disabled){filter:brightness(1.08)}.vl-gf-enviar:disabled{opacity:.3;cursor:default}'
+    + '.vl-gf-dica{margin:0;text-align:center;color:var(--suave);font-size:10.5px}.vl-gf-rodape{display:flex;justify-content:flex-end;color:var(--suave);font-size:10.5px;letter-spacing:.02em}'
+    + '@media(max-width:620px){.vl-gf-corpo{grid-template-columns:1fr;height:auto}.vl-gf-rolo{height:42vh}.vl-gf-lado{flex-direction:row;align-items:stretch}.vl-gf-previa{height:96px}.vl-gf-enviar{height:auto;padding:0 16px}.vl-gf-dica{display:none}}'
     + '.vl-midia-grande { display: block; max-width: min(70vw, 720px); max-height: 60vh; margin: 6px auto; border-radius: 8px; }'
-    + '.vl-fonte-gif { font-size: 10px; color: #8d99ad; text-align: right; }'
     + '.vl-ligacao { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 244px; padding: 24px 18px 18px; border-radius: 16px; background: #10141c; border: 1px solid rgba(214, 242, 74, .3); box-shadow: 0 24px 60px rgba(0, 0, 0, .65); text-align: center; pointer-events: auto; z-index: 6; color: #e8edf5; font-family: system-ui, "Segoe UI", sans-serif; animation: vl-lig-entra .22s ease-out; }'
     + '@keyframes vl-lig-entra { from { opacity: 0; transform: translate(-50%, -46%) scale(.96); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }'
     + '.vl-ligacao-anel { position: relative; width: 100px; height: 100px; margin: 0 auto 14px; }'
@@ -351,48 +369,67 @@
 
       // ---------- GIFs ----------
       async function buscarGifs(onde) {
-        const campo = el('input', { type: 'search', class: 'vl-campo', placeholder: 'Procurar GIF… (vazio: os do momento)', 'aria-label': 'Procurar GIF' });
-        const grade = el('div', { class: 'vl-gifs',role:'list','aria-label':'Resultados de GIFs' });
-        const nota = el('p', { class: 'vl-nota', texto: 'Carregando…' });
-        const fonte = el('p', { class: 'vl-fonte-gif' });
-        const mais = el('button', { type: 'button', class: 'vl-botao vl-gifs-mais', texto: 'Mais GIFs', hidden: true });
-        let escolhido = null,confirmado=false;
-        let fecharDialogo = null;
-        let proximo = '';
-        let busca = '';
-        let pedido = 0;
-        async function carregar(q, continuar) {
-          const meu = ++pedido;
-          if (!continuar) { busca = q; proximo = ''; escolhido=null;enviar.disabled=true;previa.replaceChildren(el('span',{class:'vl-nota',texto:'Escolha um GIF para conferir antes de enviar.'}));grade.replaceChildren(); }
-          nota.textContent = 'Carregando…';
-          mais.hidden = true;
+        const NS = 'http://www.w3.org/2000/svg';
+        function icone(d, t) { const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('width', t || 15); svg.setAttribute('height', t || 15); svg.setAttribute('aria-hidden', 'true'); const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'currentColor'); p.setAttribute('stroke-width', '1.7'); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round'); svg.appendChild(p); return svg; }
+        const CATEGORIAS = [['Em alta', ''], ['Risada', 'risada'], ['Amor', 'amor'], ['Triste', 'triste'], ['Bravo', 'bravo'], ['Dança', 'dança'], ['Sim', 'sim'], ['Não', 'não'], ['Oi', 'oi'], ['Tchau', 'tchau'], ['Uau', 'uau'], ['Obrigado', 'obrigado']];
+        const campo = el('input', { type: 'search', placeholder: 'Procurar GIFs', 'aria-label': 'Procurar GIF', autocomplete: 'off' });
+        const limpar = el('button', { type: 'button', class: 'vl-gf-limpar', title: 'Limpar', 'aria-label': 'Limpar a busca', hidden: true, onclick() { campo.value = ''; buscar('', true); campo.focus(); } }, [icone('M4 4l8 8M12 4l-8 8', 13)]);
+        const chips = el('div', { class: 'vl-gf-chips', role: 'toolbar', 'aria-label': 'Categorias' }, CATEGORIAS.map(function (c) { return el('button', { type: 'button', class: 'vl-gf-chip', 'aria-pressed': c[1] ? 'false' : 'true', 'data-q': c[1], texto: c[0], onclick() { campo.value = c[1]; buscar(c[1], true); } }); }));
+        const grade = el('div', { class: 'vl-gf-grade', role: 'list', 'aria-label': 'Resultados de GIFs', 'aria-busy': 'true' }), rolo = el('div', { class: 'vl-gf-rolo' }, [grade]);
+        const vazio = function () { return el('div', { class: 'vl-gf-vazio' }, [icone('M2.5 3.5h11v9h-11zM2.5 10l3-3 2.5 2.5 2-2 3.5 3.5', 30), el('span', { texto: 'Escolha um GIF para ver aqui antes de enviar.' })]); };
+        const previa = el('div', { class: 'vl-gf-previa', 'aria-live': 'polite' }, [vazio()]);
+        const enviar = el('button', { type: 'button', class: 'vl-gf-enviar', disabled: true, onclick() { if (escolhido && fecharDialogo) { confirmado = true; fecharDialogo(); } } }, [icone('M2.5 8h10M9 4.5 12.5 8 9 11.5'), el('span', { texto: 'Enviar GIF' })]);
+        const fonte = el('span');
+        let escolhido = null, confirmado = false, fecharDialogo = null, proximo = '', busca = '', pedido = 0, carregando = false, espera = null;
+        function esqueletos(n) { const alturas = [90, 130, 110, 150, 100, 120]; return Array.from({ length: n }, function (_, i) { return el('div', { class: 'vl-gf-esq', style: 'height:' + alturas[i % alturas.length] + 'px' }); }); }
+        function escolher(g, botao) {
+          escolhido = g.id;
+          for (const b of grade.querySelectorAll('.vl-gf-item')) b.setAttribute('aria-pressed', 'false');
+          botao.setAttribute('aria-pressed', 'true');
+          previa.replaceChildren(el('img', { src: g.previa, alt: 'GIF escolhido' }));
+          enviar.disabled = false;
+        }
+        function semEscolha() { escolhido = null; enviar.disabled = true; previa.replaceChildren(vazio()); }
+        async function carregar(continuar) {
+          const meu = ++pedido; carregando = true; grade.setAttribute('aria-busy', 'true');
+          const esq = esqueletos(continuar ? 6 : 12);
+          if (!continuar) { proximo = ''; semEscolha(); rolo.scrollTop = 0; grade.replaceChildren(...esq); } else grade.append(...esq);
           try {
             const r = await sala('gifs:buscar', { q: busca, pos: continuar ? proximo : '' });
             if (meu !== pedido) return;
+            esq.forEach(function (x) { x.remove(); });
             grade.append(...r.lista.map(function (g) {
-              return el('button', { type: 'button', title: 'Selecionar este GIF','aria-label':'Selecionar GIF', onclick() { escolhido = g.id;for(const b of grade.querySelectorAll('button'))b.setAttribute('aria-pressed','false');this.setAttribute('aria-pressed','true');previa.replaceChildren(el('img',{src:g.previa,alt:'GIF selecionado'}));enviar.disabled=false; } }, [el('img', { src: g.previa, alt: '',loading:'lazy' })]);
+              const proporcao = g.w > 0 && g.h > 0 ? 'aspect-ratio:' + g.w + '/' + g.h : 'aspect-ratio:1';
+              const b = el('button', { type: 'button', class: 'vl-gf-item', role: 'listitem', style: proporcao, title: 'Clique para escolher; dois cliques para enviar', 'aria-label': 'Escolher GIF', 'aria-pressed': 'false', onclick() { escolher(g, b); }, ondblclick() { escolher(g, b); enviar.click(); } }, [el('img', { src: g.previa, alt: '', loading: 'lazy' })]);
+              return b;
             }));
             proximo = r.proximo || '';
-            mais.hidden = !proximo;
             fonte.textContent = r.fonte ? 'Via ' + r.fonte : '';
-            nota.textContent = grade.childElementCount ? '' : 'Nada encontrado.';
-          } catch (e) { if (meu === pedido) nota.textContent = mensagemDeErro(e); }
+            if (!grade.querySelector('.vl-gf-item')) grade.replaceChildren(el('div', { class: 'vl-gf-estado', texto: busca ? 'Nenhum GIF para "' + busca + '". Tente outra palavra.' : 'Nenhum GIF agora.' }));
+          } catch (e) { if (meu === pedido) { esq.forEach(function (x) { x.remove(); }); grade.append(el('div', { class: 'vl-gf-estado', texto: mensagemDeErro(e) })); proximo = ''; } }
+          finally { if (meu === pedido) { carregando = false; grade.setAttribute('aria-busy', 'false'); if (proximo && rolo.scrollHeight <= rolo.clientHeight + 40) carregar(true); } }
         }
-        mais.addEventListener('click', function () { carregar(busca, true); });
-        let espera = null;
-        campo.addEventListener('input', function () { clearTimeout(espera);pedido++;escolhido=null;enviar.disabled=true;grade.replaceChildren();previa.replaceChildren(el('span',{class:'vl-nota',texto:'Escolha um GIF para conferir antes de enviar.'}));nota.textContent='Carregando…';mais.hidden=true;espera = setTimeout(function () { carregar(campo.value.trim(), false); }, 400); });
-        campo.addEventListener('keydown', function (ev) { ev.stopPropagation(); });
-        const previa=el('div',{class:'vl-gif-previa'},[el('span',{class:'vl-nota',texto:'Escolha um GIF para conferir antes de enviar.'})]);
-        const enviar=el('button',{type:'button',class:'vl-botao primario',texto:'Enviar GIF',disabled:true,onclick(){if(escolhido&&fecharDialogo){confirmado=true;fecharDialogo();}}});
-        const cancelar=el('button',{type:'button',class:'vl-botao',texto:'Cancelar',onclick(){escolhido=null;if(fecharDialogo)fecharDialogo();}});
-        const conteudo = el('div', {class:'vl-gif-busca'}, [el('p',{class:'vl-nota',texto:'Pesquise, confira a prévia e confirme o envio.'}),campo, nota,el('div',{class:'vl-gif-corpo'},[grade,previa]),mais,fonte,el('div',{class:'vl-midia-acoes'},[cancelar,enviar])]);
-        const aberto = camada.dialogo({ titulo: 'Enviar GIF', conteudo, largo: true, fecharNoTopo: true });
-        // Confirmar e cancelar usam o fechamento da camada; só a confirmação envia.
+        function buscar(q, agora) {
+          clearTimeout(espera); pedido++; busca = q; limpar.hidden = !campo.value;
+          for (const c of chips.children) c.setAttribute('aria-pressed', String(c.dataset.q === q.toLowerCase()));
+          if (agora) carregar(false); else { semEscolha(); grade.replaceChildren(...esqueletos(12)); espera = setTimeout(function () { carregar(false); }, 400); }
+        }
+        rolo.addEventListener('scroll', function () { if (!carregando && proximo && rolo.scrollTop + rolo.clientHeight > rolo.scrollHeight - 240) carregar(true); });
+        campo.addEventListener('input', function () { buscar(campo.value.trim(), false); });
+        campo.addEventListener('keydown', function (ev) { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); buscar(campo.value.trim(), true); } });
+        const conteudo = el('div', { class: 'vl-gf' }, [
+          el('div', { class: 'vl-gf-busca' }, [icone('M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10zM14 14l-3.5-3.5'), campo, limpar]),
+          chips,
+          el('div', { class: 'vl-gf-corpo' }, [rolo, el('div', { class: 'vl-gf-lado' }, [previa, enviar, el('p', { class: 'vl-gf-dica', texto: 'Dica: dois cliques num GIF enviam direto.' })])]),
+          el('div', { class: 'vl-gf-rodape' }, [fonte])
+        ]);
+        const aberto = camada.dialogo({ titulo: 'GIFs', classe: 'vl-gf-dialogo', conteudo, largo: true, fecharNoTopo: true });
+        // Confirmar e fechar usam o fechamento da camada; só a confirmação envia.
         fecharDialogo = function () { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); };
         setTimeout(function () { campo.focus(); }, 50);
-        carregar('', false);
+        carregar(false);
         await aberto;
-        clearTimeout(espera);pedido++;if (!escolhido||!confirmado) return;
+        clearTimeout(espera); pedido++; if (!escolhido || !confirmado) return;
         try {
           camada.aviso('Enviando GIF…', { duracaoMs: 2000 });
           const r = await sala('gifs:salvar', { id: escolhido, autor: meuId() });
