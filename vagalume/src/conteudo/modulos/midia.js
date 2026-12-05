@@ -38,6 +38,8 @@
     + '.vl-pm-botoes button { width: 22px !important; height: 22px !important; }'
     + '.vl-pm-botoes svg { width: 15px !important; height: 15px !important; }'
     + 'input.vl-pm-campo { padding-right: 74px !important; }'
+    // Na conversa em grupo os botões entram na fila do rodapé (campo, botões, Fale), não por cima do campo.
+    + '.vl-grupos-compor .vl-pm-botoes { position: static !important; flex: none; }'
     + '.vl-audio { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px 3px 3px; border-radius: 999px; background: #1b2330; border: 1px solid #3b4a2a; pointer-events: auto; }'
     + '.vl-audio button { all: unset; width: 22px; height: 22px; border-radius: 50%; background: #d6f24a; color: #12161f; display: grid; place-items: center; cursor: pointer; font: 700 10px/1 system-ui, sans-serif; }'
     + '.vl-audio input[type=range] { width: 90px; height: 14px; margin: 0; accent-color: #d6f24a; cursor: pointer; }'
