@@ -24,15 +24,29 @@
   const descVolume = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'volume');
   const descMudo = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'muted');
 
+  // O que o site pediu para cada mídia (volume e mudo). O som que sai é o pedido do site vezes o nível do
+  // visor; mudo é mudo do site OU visor no zero. Antes o visor trocava o pedido do site pelo dele, e os
+  // vídeos que o site deixa mudos até a pessoa clicar começavam com som (pedido do usuário em 2026-12-06).
+  const pedidos = new WeakMap();
+  function pedidoDe(m) {
+    let p = pedidos.get(m);
+    if (!p) {
+      try { p = { volume: descVolume.get.call(m), mudo: descMudo.get.call(m) }; } catch (erro) { p = { volume: 1, mudo: false }; }
+      pedidos.set(m, p);
+    }
+    return p;
+  }
   function aplicarMidia(m) {
+    const p = pedidoDe(m);
     aplicando = true;
-    try { descVolume.set.call(m, volume); descMudo.set.call(m, volume === 0); } catch (erro) { /* mídia sem controle */ }
+    try { descVolume.set.call(m, p.volume * volume); descMudo.set.call(m, p.mudo || volume === 0); } catch (erro) { /* mídia sem controle */ }
     aplicando = false;
   }
   function registrar(m) {
     if (!(m instanceof HTMLMediaElement)) return;
     if (!conhecidas.has(m)) {
       conhecidas.add(m);
+      pedidoDe(m); // guarda o estado inicial (ex.: <video muted autoplay>) antes de mexer
       lista.push(typeof WeakRef === 'function' ? new WeakRef(m) : { deref: () => m });
     }
     aplicarMidia(m);
@@ -46,17 +60,23 @@
     ganhos.forEach(function (g) { try { g.gain.value = volume; } catch (erro) { /* contexto fechado */ } });
   }
 
-  // O volume é segurado na fonte: o que o site pedir de volume ou de mudo vira o volume do visor.
-  // (Antes, só se corrigia depois, pelo evento volumechange, que não sai de elementos fora da página.)
+  // O volume é segurado na fonte: o site continua mandando no volume e no mudo dele (e lê de volta o
+  // que pediu), mas o que sai é sempre limitado pelo nível do visor.
   Object.defineProperty(HTMLMediaElement.prototype, 'volume', {
     configurable: true, enumerable: descVolume.enumerable,
-    get() { return descVolume.get.call(this); },
-    set(v) { if (aplicando) { descVolume.set.call(this, v); return; } registrar(this); },
+    get() { return conhecidas.has(this) ? pedidoDe(this).volume : descVolume.get.call(this); },
+    set(v) {
+      if (aplicando) { descVolume.set.call(this, v); return; }
+      const n = Number(v);
+      if (!(n >= 0 && n <= 1)) { descVolume.set.call(this, v); return; } // deixa o navegador recusar
+      pedidoDe(this).volume = n;
+      registrar(this);
+    },
   });
   Object.defineProperty(HTMLMediaElement.prototype, 'muted', {
     configurable: true, enumerable: descMudo.enumerable,
-    get() { return descMudo.get.call(this); },
-    set(v) { if (aplicando) { descMudo.set.call(this, v); return; } registrar(this); },
+    get() { return conhecidas.has(this) ? pedidoDe(this).mudo : descMudo.get.call(this); },
+    set(v) { if (aplicando) { descMudo.set.call(this, v); return; } pedidoDe(this).mudo = !!v; registrar(this); },
   });
   // Mídias criadas por código: new Audio() e document.createElement('audio' / 'video').
   if (typeof window.Audio === 'function') {
@@ -82,7 +102,8 @@
   document.addEventListener('volumechange', function (ev) {
     const m = ev.target;
     if (aplicando || !(m instanceof HTMLMediaElement)) return;
-    if (Math.abs(descVolume.get.call(m) - volume) > 0.001 || descMudo.get.call(m) !== (volume === 0)) registrar(m);
+    const p = pedidoDe(m);
+    if (Math.abs(descVolume.get.call(m) - p.volume * volume) > 0.001 || descMudo.get.call(m) !== (p.mudo || volume === 0)) registrar(m);
   }, true);
   // Mídia que começa a tocar sozinha (autoplay) ou dentro de shadow DOM: o evento "play" passa pela captura.
   document.addEventListener('play', function (ev) { if (ev.target instanceof HTMLMediaElement) registrar(ev.target); }, true);

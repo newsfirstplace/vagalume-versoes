@@ -178,34 +178,59 @@
       }
       ctx.aoParar(jogo.observarFalas(botaoCopiar));
 
-      // ---------- tradução (pedido de 2026-12-03) ----------
-      // Tradutor embutido do Chrome (core/tradutor.js): o texto não sai do navegador.
+      // ---------- tradução (pedido de 2026-12-03; refeita em 2026-12-06) ----------
+      // Tradutor embutido do Chrome (core/tradutor.js), com gírias e abreviações (core/girias.js): o texto
+      // não sai do navegador. A fala traduzida aparece no lugar do texto do balão; o ícone ao lado mostra
+      // o original e volta para a tradução. O texto do jogo (.message) não é mexido: só fica escondido.
       const TR = VL.tradutor;
       const meuIdioma = () => ctx.secao().idiomaTraducao || 'pt';
       const souEu = (autor) => { const eu = VL.pessoas && VL.pessoas.eu ? String(VL.pessoas.eu() || '') : ''; return !!eu && eu.toLowerCase() === String(autor || '').toLowerCase(); };
-      function mostrarTraducao(fala, r) {
-        const conteudo = fala.el.querySelector('.chat-content') || fala.el;
-        if (!r || conteudo.querySelector(':scope > .vl-traducao')) return;
-        const s = document.createElement('span');
-        s.className = 'vl-traducao';
-        s.title = 'Traduzido do ' + (TR.IDIOMAS[r.de] || r.de) + ' pelo tradutor do Chrome';
-        s.textContent = r.texto;
-        conteudo.appendChild(s);
+      const nomeIdioma = (c) => (TR && TR.IDIOMAS[c]) || c;
+      function tituloTraduzir(el) {
+        if (!el.classList.contains('vl-traduzida')) return 'Traduzir para ' + nomeIdioma(meuIdioma());
+        return el.classList.contains('vl-ver-original') ? 'Ver a tradução' : 'Ver o original (' + nomeIdioma(el.getAttribute('data-vl-traduzido-de')) + ')';
       }
-      async function traduzirFala(fala, avisar) {
+      function aplicarTraducao(fala, r) {
+        const el = fala.el;
+        const msg = el.querySelector('.message');
+        if (!msg || el.querySelector('.vl-traducao-texto')) return;
+        const caixa = (el.closest && el.closest('.bubble-container')) || el;
+        const antes = caixa.offsetHeight;
+        const s = document.createElement('span');
+        s.className = 'vl-traducao-texto';
+        s.textContent = r.texto;
+        msg.after(s);
+        el.setAttribute('data-vl-traduzido-de', r.de);
+        el.classList.add('vl-traduzida');
+        botaoTraduzir(fala, true);
+        jogo.crescerParaCima(caixa, antes);
+      }
+      function alternarOriginal(el) {
+        const caixa = (el.closest && el.closest('.bubble-container')) || el;
+        const antes = caixa.offsetHeight;
+        el.classList.toggle('vl-ver-original');
+        const b = el.querySelector('.vl-traduzir-fala');
+        if (b) b.title = tituloTraduzir(el);
+        jogo.crescerParaCima(caixa, antes);
+      }
+      async function traduzirFala(fala, manual) {
         if (!TR || !fala || !fala.el || !fala.texto || (VL.servidor && VL.servidor.ler(fala.texto))) return;
+        if (fala.el.classList.contains('vl-traduzida')) { if (manual) alternarOriginal(fala.el); return; }
         try {
           const r = await TR.traduzir(fala.texto, meuIdioma());
-          if (r) mostrarTraducao(fala, r);
-          else if (avisar) camada.aviso('Essa fala já está em ' + TR.IDIOMAS[meuIdioma()] + '.');
-        } catch (e) { if (avisar) camada.aviso(e.message, { tipo: 'erro' }); }
+          if (r) aplicarTraducao(fala, r);
+          else if (manual) camada.aviso('Essa fala já está em ' + nomeIdioma(meuIdioma()) + '.');
+        } catch (e) { if (manual) camada.aviso(e.message, { tipo: 'erro' }); }
       }
-      function botaoTraduzir(fala) {
-        if (!TR || !ctx.secao().botaoTraduzir || !fala || !fala.el || typeof document.createElement !== 'function' || !fala.el.querySelector || fala.el.querySelector('.vl-traduzir-fala')) return;
+      // forcar: o balão traduzido sempre tem o ícone (mesmo com o botão de traduzir desligado).
+      function botaoTraduzir(fala, forcar) {
+        if (!TR || (!forcar && !ctx.secao().botaoTraduzir) || !fala || !fala.el || typeof document.createElement !== 'function' || !fala.el.querySelector) return;
+        const velho = fala.el.querySelector('.vl-traduzir-fala');
+        if (velho) { velho.title = tituloTraduzir(fala.el); return; }
         if (VL.servidor && VL.servidor.ler(fala.texto)) return;
         const b = document.createElement('span');
         b.className = 'vl-traduzir-fala';
-        b.title = 'Traduzir para ' + TR.IDIOMAS[meuIdioma()];
+        b.title = tituloTraduzir(fala.el);
         const svg = document.createElementNS(NS, 'svg');
         svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('width', '13'); svg.setAttribute('height', '13');
         const p = document.createElementNS(NS, 'path');
@@ -213,7 +238,7 @@
         p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'currentColor'); p.setAttribute('stroke-width', '1.4');
         svg.appendChild(p);
         b.appendChild(svg);
-        fileiraDe(fala.el).appendChild(b);
+        fileiraDe(fala.el).prepend(b); // primeiro da fileira: não muda de lugar quando os outros aparecem
       }
       ctx.aoParar(jogo.observarFalas(function (fala) {
         botaoTraduzir(fala);
@@ -226,7 +251,7 @@
         const balao = jogo.balaoDe(b);
         traduzirFala(balao && jogo.lerFala(balao), true);
       }, true);
-      // O que eu escrevo sai traduzido para o idioma escolhido (comandos e respostas seguem normais).
+      // O que eu escrevo sai traduzido (qualquer idioma, com gírias), menos comandos e respostas.
       ctx.escutar(window, 'keydown', function (ev) {
         const para = ctx.secao().idiomaEscrita;
         if (!TR || !para || !ev.isTrusted || ev.key !== 'Enter' || ev.shiftKey || ev.isComposing || resposta || !jogo.ehEntradaChat(ev.target)) return;
@@ -239,6 +264,10 @@
           jogo.enviarFala(valor);
         });
       }, true);
+      ctx.aoParar(function () {
+        document.querySelectorAll('.vl-traducao-texto').forEach((e) => e.remove());
+        document.querySelectorAll('.vl-traduzida').forEach((e) => e.classList.remove('vl-traduzida', 'vl-ver-original'));
+      });
       ctx.comando({
         nome: 'traduzir',
         uso: 'traduzir <idioma> <texto>',
@@ -320,7 +349,13 @@
       ctx.aoParar(camada.estiloPagina('chat-copiar', ''
         + ' .vl-acoes-fala { position: absolute; top: 50%; left: 100%; margin-left: 4px; transform: translateY(-50%); display: flex; gap: 3px; pointer-events: auto; opacity: 0; transition: opacity .12s; }'
         + ' .bubble-container:hover .vl-acoes-fala { opacity: 1; }'
-        + ' .vl-traducao { display: block; margin-top: 2px; padding-top: 2px; border-top: 1px dashed currentColor; font-size: .92em; font-style: italic; opacity: .82; white-space: normal; }'
+               // Fala traduzida no lugar do texto; o ícone de traduzir fica à mostra para ver o original.
+        + ' .vl-traduzida:not(.vl-ver-original) .message { display: none !important; }'
+        + ' .vl-traduzida.vl-ver-original .vl-traducao-texto { display: none !important; }'
+        + ' .vl-traduzida .vl-acoes-fala { opacity: 1; }'
+        + ' .vl-traduzida:not(:hover) .vl-acoes-fala > :not(.vl-traduzir-fala) { display: none; }'
+        + ' .vl-traduzida .vl-traduzir-fala { border-color: #d6f24a; }'
+        + ' .vl-traduzida.vl-ver-original .vl-traduzir-fala { background: #d6f24a; color: #1b2230; }'
         + ' .vl-copiar-fala, .vl-responder-fala, .vl-traduzir-fala { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 5px;'
         + ' background: #1b2230; border: 1px solid #36435c; color: #d6f24a; cursor: pointer; }'
         + ' .vl-copiar-fala:hover, .vl-responder-fala:hover, .vl-traduzir-fala:hover { border-color: #d6f24a; background: #263042; }'

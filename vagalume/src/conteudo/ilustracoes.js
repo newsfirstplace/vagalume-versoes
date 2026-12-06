@@ -17,6 +17,7 @@
     'aba:inicio': { jogo: 'me-settings' },
     'aba:efeitos-itens': { mobi: 'olympus_r25_lightninginabottle' },
     'aba:conexoes': { mobi: 'bonusrare26_1*3' },
+    'aba:traducao': { mobi: 'Habblet_AT_21' }, // globo terrestre
     'aba:quarto': { jogo: 'rooms' },
     'aba:historico': { jogo: 'chat-history' },
     'aba:mencoes': { jogo: 'sign-exclamation' },

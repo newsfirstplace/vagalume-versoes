@@ -488,7 +488,7 @@
     const titulo = criar('h4', 'rotulo', 'Suas macros');
     titulo.tabIndex = -1;
     const total = criar('span', 'suave');
-    const nova = criar('button', 'botao', 'Nova macro');
+    const nova = criar('button', 'botao', 'Novo macro');
     nova.type = 'button';
     cabeca.append(titulo, total, nova);
     const vazio = criar('p', 'nota', 'Nenhuma macro ainda.');

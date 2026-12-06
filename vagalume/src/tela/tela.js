@@ -16,6 +16,8 @@
   const NOME_DE = String(q.get('nome') || '').slice(0, 40);
   const $ = (id) => document.getElementById(id);
   const video = $('video');
+  const audio = $('audio');
+  const ativarSom = $('ativarSom');
   const aviso = $('aviso');
   const texto = $('texto');
   const detalhe = $('detalhe');
@@ -237,23 +239,39 @@
     mandar(DE, { t: 'pedir' });
     relogioPedido = setTimeout(pedir, 6000);
   }
+  // O som vai num <audio> à parte e o vídeo fica sempre mudo (2026-12-06: quem assistia não ouvia).
+  // Assim o vídeo nunca deixa de aparecer por causa do som, e, se o navegador barrar o som automático,
+  // aparece o botão "Clique para ouvir o som" (antes o vídeo era silenciado sem aviso).
+  let somDesligado = false;
+  function tocarSom() {
+    if (!audio.srcObject) return;
+    audio.volume = Number(volume.value) / 100;
+    audio.muted = somDesligado;
+    audio.play().then(function () { ativarSom.hidden = true; }, function () { ativarSom.hidden = somDesligado; });
+  }
+  function pararSom() { audio.srcObject = null; ativarSom.hidden = true; }
   function aoVideo(e) {
     const f = e.streams && e.streams[0];
     if (!f) return;
     if (video.srcObject !== f) video.srcObject = f;
     video.hidden = false;
-    video.muted = false;
-    video.volume = Number(volume.value) / 100;
-    video.play().catch(function () { video.muted = true; video.play().catch(function () {}); som.textContent = '🔇'; });
+    video.muted = true;
+    video.play().catch(function () {});
     esconderAviso();
     barra.hidden = false;
-    const temSom = f.getAudioTracks().length > 0;
-    som.hidden = !temSom;
-    volume.hidden = !temSom;
-    estadoEl.textContent = 'Tela de ' + (NOME_DE || 'quem está compartilhando');
+    function conferirSom() {
+      const temSom = f.getAudioTracks().length > 0;
+      som.hidden = !temSom;
+      volume.hidden = !temSom;
+      if (temSom && audio.srcObject !== f) audio.srcObject = f;
+      if (temSom) tocarSom();
+      estadoEl.textContent = 'Tela de ' + (NOME_DE || 'quem está compartilhando') + (temSom ? '' : ' · sem som');
+    }
+    conferirSom();
     estadoEl.classList.add('ao-vivo');
-    f.onaddtrack = function () { const s = f.getAudioTracks().length > 0; som.hidden = !s; volume.hidden = !s; };
+    f.onaddtrack = conferirSom;
   }
+  ativarSom.addEventListener('click', function () { somDesligado = false; som.textContent = '🔊'; tocarSom(); });
 
   // ---------- sinais vindos da sala ----------
   chrome.runtime.onMessage.addListener(function (m, remetente) {
@@ -261,7 +279,7 @@
     if (m.tipo === 'voz:estado' && !m.quarto) {
       // A chamada acabou: a tela acaba junto.
       if (MODO === 'enviar') terminar('A chamada acabou, e o compartilhamento também.');
-      else { for (const id of [...pares.keys()]) fecharPar(id); video.hidden = true; barra.hidden = true; mostrar('A chamada acabou.'); avisarPai('fim'); }
+      else { for (const id of [...pares.keys()]) fecharPar(id); pararSom(); video.hidden = true; barra.hidden = true; mostrar('A chamada acabou.'); avisarPai('fim'); }
       return;
     }
     if (m.tipo === 'voz:entrou' && MODO === 'enviar' && fluxo && m.id) { mandar(String(m.id), { t: 'inicio' }); return; }
@@ -269,7 +287,7 @@
       const id = String(m.id || '');
       fecharPar(id);
       if (MODO === 'enviar') contar();
-      else if (id === DE) { video.hidden = true; barra.hidden = true; mostrar((NOME_DE || 'A pessoa') + ' saiu da chamada.'); avisarPai('fim'); }
+      else if (id === DE) { pararSom(); video.hidden = true; barra.hidden = true; mostrar((NOME_DE || 'A pessoa') + ' saiu da chamada.'); avisarPai('fim'); }
       return;
     }
     if (m.tipo !== 'tela:sinal' || !m.dado) return;
@@ -288,6 +306,7 @@
     if (d.t === 'fim') {
       clearTimeout(relogioPedido);
       fecharPar(DE);
+      pararSom();
       video.srcObject = null;
       video.hidden = true;
       barra.hidden = true;
@@ -325,8 +344,8 @@
   });
   video.addEventListener('enterpictureinpicture', function () { pip.textContent = 'Voltar à janela'; avisarPai('pip', { ligado: true }); });
   video.addEventListener('leavepictureinpicture', function () { pip.textContent = 'Picture-in-picture'; avisarPai('pip', { ligado: false }); });
-  volume.addEventListener('input', function () { video.volume = Number(volume.value) / 100; if (video.muted && Number(volume.value) > 0) { video.muted = false; som.textContent = '🔊'; } });
-  som.addEventListener('click', function () { video.muted = !video.muted; som.textContent = video.muted ? '🔇' : '🔊'; });
+  volume.addEventListener('input', function () { if (somDesligado && Number(volume.value) > 0) { somDesligado = false; som.textContent = '🔊'; } tocarSom(); });
+  som.addEventListener('click', function () { somDesligado = !somDesligado; som.textContent = somDesligado ? '🔇' : '🔊'; tocarSom(); });
   parar.addEventListener('click', function () { terminar(); });
   escolher.addEventListener('click', comecar);
   // A janela de fora pede para parar (fechar a janela, sair da chamada).

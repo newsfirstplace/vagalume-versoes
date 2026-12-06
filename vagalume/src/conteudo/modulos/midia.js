@@ -600,20 +600,7 @@
         mostrarMidia(fala, marca, servidor.ler);
       }
       // Mostra a mídia no balão; acharTrecho(texto) devolve o trecho a esconder (emoji e marca).
-      // O jogo empilha os balões pela altura de quando apareceram; a mídia entra depois e o balão cresce.
-      // Sem isto ele cresceria para baixo, por cima do balão mais novo (print do usuário em 2026-12-03):
-      // o balão sobe o que cresceu e os mais antigos (acima dele) sobem junto, como num balão maior normal.
-      function crescerParaCima(caixaBalao, alturaAntes) {
-        if (!caixaBalao || !caixaBalao.isConnected) return;
-        const delta = caixaBalao.offsetHeight - alturaAntes;
-        if (delta <= 0) return;
-        const topo = caixaBalao.getBoundingClientRect().top;
-        const lista = caixaBalao.parentElement ? [...caixaBalao.parentElement.children] : [caixaBalao];
-        for (const b of lista) {
-          if (b !== caixaBalao && !(b.classList && b.classList.contains('bubble-container') && b.getBoundingClientRect().top < topo)) continue;
-          b.style.marginTop = ((parseFloat(b.style.marginTop) || 0) - delta) + 'px';
-        }
-      }
+      const crescerParaCima = jogo.crescerParaCima;
       function mostrarMidia(fala, marca, acharTrecho) {
         if (!servidor.configurado() || !podeVer(fala.autor) || fala.el.querySelector('.vl-midia')) return;
         // Esconde o emoji e a marca: quem usa o Vagalume vê só a mídia.

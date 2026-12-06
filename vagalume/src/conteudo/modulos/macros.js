@@ -204,7 +204,7 @@
           function desenhar() {
             const todas = lista();
             const nos = [el('div', { class: 'vl-linha' }, [
-              el('button', { type: 'button', class: 'vl-botao destaque', 'data-foco': 'nova', texto: '+ Nova macro', onclick() { editar(null); } }),
+              el('button', { type: 'button', class: 'vl-botao destaque', 'data-foco': 'nova', texto: '+ Novo macro', onclick() { editar(null); } }),
             ])];
             if (!todas.length) {
               nos.push(el('p', { class: 'vl-vazio', texto: 'Nenhuma macro ainda. Uma macro manda várias falas em sequência, com um clique, um atalho ou o comando macro.' }));

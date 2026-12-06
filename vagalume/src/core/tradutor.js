@@ -1,43 +1,80 @@
 // Tradução com o tradutor embutido do Chrome (Translator e LanguageDetector, Chrome 138 ou mais novo
 // no computador). Roda no próprio navegador: o texto não sai para nenhum servidor. Os modelos de
 // idioma são baixados pelo Chrome na primeira vez (precisa de um clique: o botão de traduzir serve).
+// Antes de traduzir, gírias, abreviações e risadas passam por core/girias.js.
 (function (raiz) {
   'use strict';
   const VL = raiz.VL = raiz.VL || {};
   const IDIOMAS = { pt: 'Português', en: 'Inglês', es: 'Espanhol', fr: 'Francês', it: 'Italiano', de: 'Alemão', nl: 'Holandês', tr: 'Turco', ru: 'Russo', ar: 'Árabe', ja: 'Japonês', ko: 'Coreano', zh: 'Chinês' };
+  const MAX_CACHE = 300;
 
-  function criar(api) {
+  function criar(api, girias) {
     const g = api || raiz;
+    const G = girias || VL.girias || null;
     const tradutores = new Map();
+    const cache = new Map();
     let detector = null;
-    function disponivel() { return typeof (g.Translator) === 'function' || typeof (g.Translator && g.Translator.create) === 'function'; }
-    async function detectar(texto) {
+    function disponivel() { return !!(g.Translator && typeof g.Translator.create === 'function'); }
+    async function detectarDetalhe(texto) {
       const D = g.LanguageDetector;
       if (!D || !D.create) return null;
-      if (!detector) detector = D.create();
+      if (!detector) { detector = D.create(); detector.catch(() => { detector = null; }); }
       const r = (await (await detector).detect(texto))[0];
-      return r && r.confidence >= 0.4 && r.detectedLanguage !== 'und' ? String(r.detectedLanguage).split('-')[0] : null;
+      return r && r.detectedLanguage !== 'und' ? { idioma: String(r.detectedLanguage).split('-')[0], confianca: r.confidence || 0 } : null;
     }
-    // Devolve { texto, de } ou null quando já está no idioma pedido.
-    async function traduzir(texto, para, de) {
+    async function detectar(texto) {
+      const r = await detectarDetalhe(texto);
+      return r && r.confianca >= 0.4 ? r.idioma : null;
+    }
+    // Cria (ou reaproveita) o tradutor de um par; na primeira vez o Chrome baixa o idioma.
+    function preparar(de, para) {
       const T = g.Translator;
-      if (!T || !T.create) throw new Error('Seu Chrome não tem o tradutor embutido (precisa do Chrome 138 ou mais novo, no computador).');
-      const limpo = String(texto || '').trim();
-      if (!limpo || !IDIOMAS[para]) return null;
-      const origem = de || await detectar(limpo);
-      if (!origem) throw new Error('Não consegui descobrir o idioma dessa frase.');
-      if (origem === para) return null;
-      const chave = origem + '>' + para;
+      if (!T || !T.create) return Promise.reject(new Error('Seu Chrome não tem o tradutor embutido (precisa do Chrome 138 ou mais novo, no computador).'));
+      const chave = de + '>' + para;
       if (!tradutores.has(chave)) {
-        const situacao = T.availability ? await T.availability({ sourceLanguage: origem, targetLanguage: para }) : 'available';
-        if (situacao === 'unavailable') throw new Error('O Chrome não traduz de ' + (IDIOMAS[origem] || origem) + ' para ' + IDIOMAS[para] + '.');
-        const pronto = T.create({ sourceLanguage: origem, targetLanguage: para });
+        const pronto = (async () => {
+          const situacao = T.availability ? await T.availability({ sourceLanguage: de, targetLanguage: para }) : 'available';
+          if (situacao === 'unavailable') throw new Error('O Chrome não traduz de ' + (IDIOMAS[de] || de) + ' para ' + (IDIOMAS[para] || para) + '.');
+          return T.create({ sourceLanguage: de, targetLanguage: para });
+        })();
         tradutores.set(chave, pronto);
         pronto.catch(() => tradutores.delete(chave));
       }
-      return { texto: await (await tradutores.get(chave)).translate(limpo), de: origem };
+      return tradutores.get(chave);
     }
-    return { traduzir, detectar, disponivel };
+    // Idioma da frase: as gírias dão um palpite e o detector do Chrome confirma (em frase curta e cheia
+    // de gíria o detector erra, então o palpite vale a não ser que ele esteja bem seguro).
+    async function origemDe(partes) {
+      const palpite = G ? G.adivinhar(partes.corpo, partes.riso) : null;
+      const base = G ? G.normalizar(partes.corpo, palpite) : partes.corpo;
+      const det = await detectarDetalhe(base).catch(() => null);
+      if (palpite && (!det || det.confianca < 0.85)) return palpite;
+      return det && det.confianca >= 0.4 ? det.idioma : null;
+    }
+    // Devolve { texto, de, entendido } ou null quando já está no idioma pedido (ou não há o que traduzir).
+    // entendido: a frase como o tradutor recebeu, sem gírias e abreviações.
+    function traduzir(texto, para, de) {
+      if (!disponivel()) return Promise.reject(new Error('Seu Chrome não tem o tradutor embutido (precisa do Chrome 138 ou mais novo, no computador).'));
+      const bruto = String(texto || '').trim();
+      if (!bruto || !IDIOMAS[para]) return Promise.resolve(null);
+      const chave = para + '|' + (de || '') + '|' + bruto;
+      if (cache.has(chave)) return cache.get(chave);
+      const feito = (async () => {
+        const partes = G ? G.separar(bruto) : { antes: '', corpo: bruto, links: [], riso: null };
+        if (!partes.corpo) return null;
+        const origem = de || await origemDe(partes);
+        if (!origem) throw new Error('Não consegui descobrir o idioma dessa frase.');
+        if (origem === para) return null;
+        const entendido = G ? G.normalizar(partes.corpo, origem) : partes.corpo;
+        const traduzido = await (await preparar(origem, para)).translate(entendido);
+        return { texto: G ? G.montar(partes, traduzido, para) : traduzido, de: origem, entendido };
+      })();
+      cache.set(chave, feito);
+      feito.catch(() => cache.delete(chave));
+      if (cache.size > MAX_CACHE) cache.delete(cache.keys().next().value);
+      return feito;
+    }
+    return { traduzir, detectar, disponivel, preparar };
   }
 
   VL.tradutor = Object.assign({ IDIOMAS, criar }, criar());

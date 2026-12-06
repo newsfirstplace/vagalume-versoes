@@ -128,16 +128,15 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
-    'Tradução: botão de traduzir em cada fala, tradução automática opcional e o que você escreve saindo no idioma escolhido (tradutor do próprio Chrome; também /traduzir).',
-    'Temas: aba Temas com cartões, temas novos (Grafite, Oceano, Vinho, Pôr do sol, Dourado) e "Meu tema" para montar as suas cores.',
-    'Barra do hotel: os ícones do Vagalume e dos Jogos seguem a cor do tema.',
-    'Menu do avatar: o item Vagalume aparece só em pessoas e bots (nos bots, Copiar Visual); o Apelido aparece na hora.',
-    'Aba Quarto com ícones; janelas de GIF e de fotos no mesmo padrão; × do miniperfil com destaque ao passar o mouse.',
-    'Navegador de quartos mostra de novo os amigos; balões de outros Vagalumes já aparecem com o tema; Novos mobis por dia.',
-    'Login automático num botão na página inicial do hotel, esperando o captcha; regulador de tamanho nos jogos.',
+    'Tradução: aba própria no painel (ícone do globo), com teste de frases e botão para baixar os idiomas.',
+    'Gírias e abreviações: a tradução entende "vc", "tbm", "pq", "idk", "tqm", letras esticadas e risadas (kkkk vira hahaha em inglês).',
+    'Tradução automática: as falas dos outros já chegam traduzidas; o globo ao lado do balão mostra o original.',
+    'Suas falas podem sair traduzidas ao apertar Enter, escrevendo em qualquer idioma.',
+    'Tela compartilhada: o som de quem compartilha toca para quem assiste; se o navegador barrar, aparece "Clique para ouvir o som".',
+    'Links da missão no pop-up: vídeos que o site deixa mudos continuam mudos até você tirar o mudo no próprio site.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.53' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.54' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
