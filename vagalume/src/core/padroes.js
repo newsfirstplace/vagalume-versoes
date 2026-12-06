@@ -87,7 +87,8 @@
     { id: 'apelidos', nome: 'Apelidos locais', grupo: 'chat', resumo: 'Personalize seu nome e o dos seus amigos só na sua tela.' },
     { id: 'digitando', nome: 'Balão de digitando', grupo: 'chat', resumo: 'O balãozinho de "digitando" em cima do seu avatar com as cores do Vagalume; outros Vagalumes também veem.' },
     { id: 'chat', nome: 'Atalhos nos balões', grupo: 'chat', resumo: 'Botões ao lado de cada fala (copiar, responder, traduzir), links clicáveis e balões que você pode arrastar.' },
-    { id: 'baloes', nome: 'Temas dos balões', grupo: 'chat', resumo: 'Temas de balão de fala do Vagalume no seletor de balões do Habblet; outros Vagalumes veem o seu.' },
+    // fixo: sempre ligado e fora das listas de ligar e desligar (pedido do usuário em 2026-12-06).
+    { id: 'baloes', nome: 'Temas dos balões', grupo: 'chat', fixo: true, resumo: 'Temas de balão de fala do Vagalume no seletor de balões do Habblet; outros Vagalumes veem o seu.' },
     { id: 'silenciar', nome: 'Silenciar no chat', grupo: 'chat', resumo: 'Esconde ou apaga as falas de quem você escolher, só na sua tela.' },
     { id: 'notificacoes', nome: 'Histórico de avisos', grupo: 'chat', resumo: 'Guarda os avisos do jogo para rever depois e pode esconder os de compra e de conquista.' },
     { id: 'agrupar', nome: 'Juntar falas repetidas', grupo: 'chat', resumo: 'Quando alguém repete a mesma fala em poucos segundos (respeitos, recados de wired), mostra uma só com ×2, ×3…' },

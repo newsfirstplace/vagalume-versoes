@@ -744,7 +744,7 @@
     const raiz = el('grupos');
     const nav = el('nav');
     for (const grupo of GRUPOS) {
-      const modulos = CATALOGO.filter((modulo) => modulo.grupo === grupo.id);
+      const modulos = CATALOGO.filter((modulo) => modulo.grupo === grupo.id && !modulo.fixo);
       if (!modulos.length) continue;
       const secao = criar('section', 'grupo');
       secao.id = 'grupo-' + grupo.id;

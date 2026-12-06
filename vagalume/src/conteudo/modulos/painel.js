@@ -1073,7 +1073,7 @@
       //      a aba dela (quando tem) e "Voltar ao padrão".
       // Quando uma mudança só vale depois de recarregar o hotel, uma faixa avisa com "Recarregar agora".
       const ASSUNTOS = [
-        { id: 'conversa', nome: 'Chat e conversa', desc: 'Balões, menções, silenciar, histórico e macros.', modulos: ['chat', 'baloes', 'mencoes', 'silenciar', 'historico', 'apelidos', 'macros', 'comandos', 'agrupar', 'notificacoes', 'digitando'] },
+        { id: 'conversa', nome: 'Chat e conversa', desc: 'Balões, menções, silenciar, histórico e macros.', modulos: ['chat', 'mencoes', 'silenciar', 'historico', 'apelidos', 'macros', 'comandos', 'agrupar', 'notificacoes', 'digitando'] },
         { id: 'pessoas', nome: 'Pessoas e amigos', desc: 'Amigos, imagens e áudios, chamadas de voz.', modulos: ['amigos', 'midia', 'comunidade'] },
         { id: 'quarto', nome: 'Quarto e avatar', desc: 'Andar com as setas, voltar ao quarto, visual, zoom e jogos.', modulos: ['conexao', 'visual', 'zoom', 'jogos'] },
         { id: 'construcao', nome: 'Construção e wired', desc: 'Mover, girar e copiar mobis; wired.', modulos: ['construcao', 'wired'] },
@@ -1119,7 +1119,7 @@
         const vista = el('div', { class: 'vl-vista' });
         const rodape = el('div', { class: 'vl-rodape-ajustes' });
         alvo.append(areaBusca, faixaRecarga, vista, rodape);
-        const catalogo = padroes.CATALOGO.filter(m => m.id !== 'digitando');
+        const catalogo = padroes.CATALOGO.filter(m => m.id !== 'digitando' && !m.fixo);
         const porId = new Map(catalogo.map((m) => [m.id, m]));
         const listados = new Set(ASSUNTOS.flatMap((a) => a.modulos).concat('musica'));
         const assuntos = ASSUNTOS.map((a) => Object.assign({}, a, { modulos: a.modulos.filter((id) => porId.has(id)) }));

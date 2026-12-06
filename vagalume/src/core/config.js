@@ -5,6 +5,8 @@
     require('./padroes.js'); require('./atalhos.js'); require('./texto.js');
   }
   const { PADROES, ESQUEMA } = raiz.VL.padroes;
+  // Funções que ficam sempre ligadas (fixo no catálogo): mesmo gravadas como desligadas, voltam ligadas.
+  const FIXOS = new Set((raiz.VL.padroes.CATALOGO || []).filter((m) => m.fixo).map((m) => m.id));
   const atalhos = raiz.VL.atalhos;
   const texto = raiz.VL.texto;
 
@@ -99,6 +101,7 @@
     for (const chave of Object.keys(base)) {
       const v = valor[chave];
       const caminho = secao + '.' + chave;
+      if (secao === 'modulos' && FIXOS.has(chave)) { saida[chave] = true; continue; }
       if (caminho === 'macros.lista') { saida.lista = limparMacros(v); continue; }
       if (caminho === 'mencoes.termos') { saida.termos = limparTermos(v); continue; }
       if (caminho === 'silenciar.apelidos') { saida.apelidos = limparTermos(v, MAX_SILENCIADOS); continue; }
