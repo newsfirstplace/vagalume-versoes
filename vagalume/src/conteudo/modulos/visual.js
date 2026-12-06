@@ -235,17 +235,19 @@
         const ler=()=>({...lerEstilo(),...(base!==null?{base}:{})});
         return { el: el('div', { class: 'vl-visual-estilo' }, [painelBase,el('span',{class:'vl-base-titulo',texto:'Estilo da combinação'}),escolha, quem]), ler };
       }
-      function mostrarGerado(lista, genero, catalogo, estilo) {
+      // Visuais já mostrados nesta rodada, para o botão Voltar (pedido do usuário em 2026-12-05).
+      let anteriores = [];
+      function mostrarGerado(lista, genero, catalogo, estilo, refeito) {
         estilo = estilo || {};
         const extra = opcoesDoEstilo(estilo, catalogo);
-        if (!extra) return;
+        if (!extra && !refeito) return;
         // Peças evitadas (pedido do usuário em 2026-11-20): { tipo: [ids] }, ficam em todos os gerados.
         const evitados = {};
         for (const [t, ids] of Object.entries(estilo.evitados || {})) if (ids && ids.length) evitados[t] = ids.slice();
         const coresEvitadas = {};
         for (const [t, ids] of Object.entries(estilo.coresEvitadas || {})) if (ids && ids.length) coresEvitadas[t] = ids.slice();
         const bases=Number.isInteger(estilo.base)&&lista[estilo.base]?[lista[estilo.base]]:lista;
-        const r = VL.geradorVisual.gerar(bases, Object.assign({ genero, catalogo, evitados, coresEvitadas }, extra));
+        const r = refeito || VL.geradorVisual.gerar(bases, Object.assign({ genero, catalogo, evitados, coresEvitadas }, extra));
         if (!r) { camada.aviso('Não deu para criar um visual diferente: salve mais visuais em "Meu guarda-roupa" para o Vagalume conhecer o seu estilo.', { tipo: 'erro', duracaoMs: 8000 }); return; }
         const n = lista.filter((v) => String(v.genero).toUpperCase() === r.genero).length;
         const controles = controlesDeEstilo(estilo,lista);
@@ -278,7 +280,7 @@
           escolhida = valor;
           window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); // fecha o diálogo
         } });
-        const acoes = el('div', { class: 'vl-gr-acoes' }, [acao('Gerar outro', 'outro'), acao('Vestir', 'vestir', true)]);
+        const acoes = el('div', { class: 'vl-gr-acoes' }, [anteriores.length ? acao('← Voltar', 'voltar') : null, acao('Gerar outro', 'outro'), acao('Vestir', 'vestir', true)].filter(Boolean));
         camada.dialogo({
           titulo: 'Visual novo', acimaDoHotel: true,fecharNoTopo:true,
           texto: 'Gere uma ideia nova a partir de todos os seus visuais ou selecione apenas um como base. Fixe peças e cores à direita para mantê-las nos próximos resultados.',
@@ -287,7 +289,9 @@
           minimizar: true, fecharFora: false, // pedido do usuário em 2026-11-29: clicar fora não fecha
         }).then(function (valor) {
           const escolha = escolhida || valor;
-          if (escolha === 'outro') mostrarGerado(lista, genero, catalogo, Object.assign(controles.ler(), { fixos, evitados, coresEvitadas }));
+          const seguir = Object.assign(controles.ler(), { fixos, evitados, coresEvitadas });
+          if (escolha === 'outro') { anteriores.push(r); if (anteriores.length > 30) anteriores.shift(); mostrarGerado(lista, genero, catalogo, seguir); }
+          else if (escolha === 'voltar') mostrarGerado(lista, genero, catalogo, seguir, anteriores.pop());
           else if (escolha === 'vestir') vestir(final(), r.genero, 'gerado');
         });
       }
@@ -746,6 +750,7 @@
           if (!lista || !lista.length) { camada.aviso('Nenhum visual salvo em "Meu guarda-roupa". Salve alguns visuais seus para o Vagalume conhecer o seu estilo.', { tipo: 'erro', duracaoMs: 8000 }); return; }
           const eu = VL.pessoas && VL.pessoas.eu ? VL.pessoas.eu() : null;
           const meu = eu ? acharVisual(eu) : null;
+          anteriores = [];
           mostrarGerado(lista, meu ? meu.genero : null, cat, estilo);
         });
       }
