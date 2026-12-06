@@ -480,7 +480,6 @@
 .vl-trad-estado { margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--borda); border-left: 3px solid var(--brilho); border-radius: 8px; background: var(--fundo); color: var(--texto); font-size: 12px; line-height: 1.4; }
 .vl-trad-estado.ruim { border-left-color: var(--erro); color: var(--erro); }
 .vl-trad-baixar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
-.vl-trad-dicas { margin: 0 0 10px; padding-left: 18px; color: var(--suave); font-size: 12px; line-height: 1.5; }
 .vl-conexoes-corpo .vl-campo { flex: 1; min-width: 0; }
 .vl-conexoes-campos { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; width: 100%; }
 .vl-conexoes-servico { padding:10px; border:1px solid var(--borda); border-radius:9px; background:var(--superficie-2); }

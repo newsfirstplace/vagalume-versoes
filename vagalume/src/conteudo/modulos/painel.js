@@ -696,7 +696,7 @@
           estado.classList.toggle('ruim', !ok || !chatLigado);
           estado.textContent = !ok ? 'Seu Chrome não tem o tradutor embutido (precisa do Chrome 138 ou mais novo, no computador). Sem ele nada é traduzido.'
             : !chatLigado ? 'O módulo Chat está desligado: ligue em Ajustes, Chat e conversa, para traduzir.'
-            : 'Tradutor do Chrome pronto. Tudo é traduzido no seu computador: nenhuma fala vai para servidores.';
+            : 'Por causa da tradução, suas mensagens podem levar um instante a mais para serem enviadas.';
           for (const c of campos) c.atualizar();
         }
         // O Chrome só baixa um idioma depois de um clique: este botão prepara os pares mais comuns.
@@ -720,11 +720,6 @@
           el('section', { class: 'vl-modulo vl-trad' }, [
             el('h3', { class: 'vl-acoes-titulo', texto: 'Tradução' }),
             estado,
-            el('ul', { class: 'vl-trad-dicas' }, [
-              el('li', { texto: 'Com a tradução automática, as falas de quem escreve em outro idioma já chegam traduzidas. Clique no globo ao lado do balão para ver o original.' }),
-              el('li', { texto: 'Entende gírias, abreviações e risadas: "vc", "tbm", "pq", "idk", "tqm", "kkkk", "simmmm"…' }),
-              el('li', { texto: 'Escolha um idioma em "Minhas falas saem traduzidas para" e escreva como quiser: a fala sai traduzida ao apertar Enter.' }),
-            ]),
             el('div', { class: 'vl-ajustes' }, campos.map((c) => c.no)),
             el('div', { class: 'vl-trad-baixar' }, [baixar, progresso]),
           ]));
