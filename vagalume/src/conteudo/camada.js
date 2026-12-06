@@ -965,6 +965,10 @@ button.vl-fx-item:hover, button.vl-fx-item:focus-visible { background: color-mix
 .vl-fx-ajustes.apagado { opacity: .55; }
 .vl-fx-rodape { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 4px; }
 .vl-fx-rodape > :only-child { margin-left: auto; }
+.vl-vista.vl-fx-frente { animation: vl-fx-frente .17s cubic-bezier(.2, .8, .3, 1); }
+.vl-vista.vl-fx-tras { animation: vl-fx-tras .17s cubic-bezier(.2, .8, .3, 1); }
+@keyframes vl-fx-frente { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: none; } }
+@keyframes vl-fx-tras { from { opacity: 0; transform: translateX(-22px); } to { opacity: 1; transform: none; } }
 
 `;
 

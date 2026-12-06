@@ -1302,8 +1302,19 @@
 
         // ---------- navegação ----------
         let rota = { tela: 'inicio' };
+        // Transição curta ao trocar de página (pedido do usuário em 2026-12-06): entra pela direita ao
+        // abrir um assunto ou uma função e pela esquerda ao voltar.
+        const PROFUNDIDADE = { inicio: 0, assunto: 1, funcao: 2 };
+        function animar(de, para) {
+          if (de === para) return;
+          vista.classList.remove('vl-fx-frente', 'vl-fx-tras');
+          void vista.offsetWidth; // recomeça a animação
+          vista.classList.add(para > de ? 'vl-fx-frente' : 'vl-fx-tras');
+        }
         function mostrar(r) {
+          const antes = PROFUNDIDADE[rota.tela] || 0;
           rota = r || { tela: 'inicio' };
+          animar(antes, PROFUNDIDADE[rota.tela] || 0);
           vivos = [];
           areaBusca.hidden = rota.tela !== 'inicio';
           rodape.hidden = rota.tela !== 'inicio';
