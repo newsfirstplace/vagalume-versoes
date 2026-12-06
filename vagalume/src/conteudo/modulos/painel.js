@@ -203,6 +203,7 @@
           'aria-selected': a.id === abaAtual ? 'true' : 'false',
           'aria-controls': 'vl-corpo',
           tabindex: a.id === abaAtual ? '0' : '-1',
+          title: a.titulo, // com o painel estreito, as abas mostram só o ícone
           onclick() { selecionar(a.id); },
         }, [iconeAba(a.id), el('span', { class: 'vl-aba-texto', texto: a.titulo })])));
         corpo.setAttribute('aria-labelledby', 'vl-aba-' + abaAtual);
@@ -234,6 +235,51 @@
         if (j < 0) return;
         ev.preventDefault();
         selecionar(abas[j].id);
+      }
+
+      // Regulador de tamanho no canto, como o do perfil (pedido do usuário em 2026-12-06): arrastar muda a
+      // largura e a altura do painel e o conteúdo se arruma (estreito, as abas ficam só com o ícone).
+      // Duplo clique volta ao tamanho normal. Fica guardado neste navegador (localStorage, vl.painel.tamanho).
+      const CHAVE_TAMANHO = 'vl.painel.tamanho';
+      const MIN_LARGURA = 420, MIN_ALTURA = 360;
+      function lerTamanho() {
+        try { const t = JSON.parse(localStorage.getItem(CHAVE_TAMANHO) || 'null'); return t && t.l > 0 && t.a > 0 ? t : null; } catch (erro) { return null; }
+      }
+      function aplicarTamanho(t) {
+        if (!janela) return;
+        if (!t) { janela.style.width = ''; janela.style.height = ''; return; }
+        const r = janela.getBoundingClientRect();
+        janela.style.width = Math.round(Math.max(MIN_LARGURA, Math.min(t.l, window.innerWidth - r.left - 8))) + 'px';
+        janela.style.height = Math.round(Math.max(MIN_ALTURA, Math.min(t.a, window.innerHeight - r.top - 8))) + 'px';
+      }
+      function regulador() {
+        const alca = el('div', { class: 'vl-redimensionar', title: 'Arraste para mudar o tamanho (duplo clique: tamanho normal)' });
+        alca.addEventListener('dblclick', function (ev) {
+          ev.stopPropagation();
+          try { localStorage.removeItem(CHAVE_TAMANHO); } catch (erro) { /* sem armazenamento */ }
+          aplicarTamanho(null);
+          posicionar();
+        });
+        alca.addEventListener('pointerdown', function (ev) {
+          if (ev.button !== 0 || !janela) return;
+          ev.preventDefault();
+          ev.stopPropagation();
+          const r = janela.getBoundingClientRect(), x0 = ev.clientX, y0 = ev.clientY;
+          try { alca.setPointerCapture(ev.pointerId); } catch (erro) { /* segue sem captura */ }
+          const mover = function (e) { aplicarTamanho({ l: r.width + e.clientX - x0, a: r.height + e.clientY - y0 }); };
+          const fim = function () {
+            alca.removeEventListener('pointermove', mover);
+            alca.removeEventListener('pointerup', fim);
+            alca.removeEventListener('pointercancel', fim);
+            if (!janela) return;
+            const f = janela.getBoundingClientRect();
+            try { localStorage.setItem(CHAVE_TAMANHO, JSON.stringify({ l: Math.round(f.width), a: Math.round(f.height) })); } catch (erro) { /* vale só agora */ }
+          };
+          alca.addEventListener('pointermove', mover);
+          alca.addEventListener('pointerup', fim);
+          alca.addEventListener('pointercancel', fim);
+        });
+        return alca;
       }
 
       function prepararArraste(cabecalho) {
@@ -355,8 +401,10 @@
           fechar();
         });
         prepararArraste(cabecalho);
+        janela.appendChild(regulador());
         camada.area().appendChild(janela);
         posicionar();
+        aplicarTamanho(lerTamanho());
         desenharAbas(true);
         montarAba();
         atualizarBotao();
@@ -1016,22 +1064,37 @@
         return function () { pararConfig(); pararEstado(); pararPerfil(); pararAtividade(); };
       }
 
-      // ---------- Ajustes (repaginado em 2026-11-15, pedido do usuário: "muito confuso, difícil de
-      // encontrar as coisas, as buscas não são muito assertivas") ----------
-      // Início: assuntos em blocos (cada um diz quantos módulos estão ligados). Um assunto: os módulos
-      // dele, com o resumo à vista e o aviso quando dependem da Conexão. Busca: resultados por
-      // pontuação (nome do módulo, rótulo do ajuste, sinônimos, comandos), com o próprio controle do
-      // ajuste ali mesmo.
+      // ---------- Ajustes ----------
+      // Repaginado em 2026-11-15 ("muito confuso, difícil de encontrar as coisas") e de novo em 2026-12-06
+      // (pedido do usuário: fácil de mexer até para quem nunca usou): busca com sugestões; atalhos rápidos
+      // com as funções mais usadas; assuntos que abrem no lugar, com as funções principais à mostra e as
+      // avançadas recolhidas; ajustes longos em grupos fechados; "Voltar ao padrão" em cada função; e uma
+      // faixa que lembra de recarregar o hotel quando a mudança só vale depois disso.
       const ASSUNTOS = [
-        { id: 'conversa', nome: 'Chat e conversa', desc: 'Menções, links nas falas, silenciar, histórico, comandos, macros e avisos.', modulos: ['chat', 'digitando', 'mencoes', 'silenciar', 'agrupar', 'historico', 'apelidos', 'comandos', 'macros', 'notificacoes'] },
-        { id: 'pessoas', nome: 'Pessoas e amigos', desc: 'Amigos, imagens, áudios, chamada de voz e a comunidade Vagalume.', modulos: ['amigos', 'midia', 'comunidade'] },
-        { id: 'quarto', nome: 'Quarto e avatar', desc: 'Conexão do jogo, andar com setas, voltar ao quarto, visual, efeitos e zoom.', modulos: ['conexao', 'visual', 'zoom', 'jogos'] },
-        { id: 'construcao', nome: 'Construção e wired', desc: 'Mover e girar mobis, áreas, copiar quarto e wired.', modulos: ['construcao', 'wired'] },
-        { id: 'loja', nome: 'Loja e inventário', desc: 'Comprar, repor, carrinho, Feira Livre e excluir em massa.', modulos: ['loja'] },
-        { id: 'aparencia', nome: 'Aparência', desc: 'Tema Vagalume, janelas, barra de baixo e CSS próprio.', modulos: ['interface', 'janelas', 'estilo'] },
-        { id: 'desempenho', nome: 'Desempenho', desc: 'Jogo fluido, FPS e ping no canto, limitar quadros e bloquear anúncios.', modulos: ['fluido', 'contador', 'fps', 'anuncios', 'medicao'] },
-        { id: 'sistema', nome: 'Painel e captura', desc: 'Este painel, atalho de teclado e captura de tela.', modulos: ['painel', 'captura'] },
+        { id: 'conversa', nome: 'Chat e conversa', desc: 'Balões, menções, silenciar, histórico e macros.', modulos: ['chat', 'baloes', 'mencoes', 'silenciar', 'historico', 'apelidos', 'macros', 'comandos', 'agrupar', 'notificacoes', 'digitando'] },
+        { id: 'pessoas', nome: 'Pessoas e amigos', desc: 'Amigos, imagens e áudios, chamadas de voz.', modulos: ['amigos', 'midia', 'comunidade'] },
+        { id: 'quarto', nome: 'Quarto e avatar', desc: 'Andar com as setas, voltar ao quarto, visual, zoom e jogos.', modulos: ['conexao', 'visual', 'zoom', 'jogos'] },
+        { id: 'construcao', nome: 'Construção e wired', desc: 'Mover, girar e copiar mobis; wired.', modulos: ['construcao', 'wired'] },
+        { id: 'loja', nome: 'Loja e inventário', desc: 'Compras, repor mobis e o inventário.', modulos: ['loja'] },
+        { id: 'aparencia', nome: 'Aparência', desc: 'Temas, perfil, janelas e o jeito da tela.', modulos: ['personalizacao', 'interface', 'janelas', 'perfil', 'estilo'] },
+        { id: 'desempenho', nome: 'Desempenho', desc: 'Jogo mais fluido, FPS e ping, anúncios.', modulos: ['fluido', 'contador', 'fps', 'anuncios', 'medicao'] },
+        { id: 'sistema', nome: 'Painel e captura', desc: 'Este painel e a captura de tela.', modulos: ['painel', 'captura'] },
       ];
+      // Funções que quase ninguém precisa mexer: ficam atrás de "Mostrar funções avançadas".
+      const AVANCADOS = new Set(['comandos', 'agrupar', 'notificacoes', 'estilo', 'fps', 'anuncios', 'medicao']);
+      // Atalhos rápidos: as funções mais usadas, com um clique (liga também a função, se estiver desligada).
+      const RAPIDOS = [
+        { nome: 'Tradução automática', desc: 'Falas em outros idiomas já chegam traduzidas', ilus: 'aba:traducao', modulo: 'chat', chave: 'traduzirAuto' },
+        { nome: 'Zoom com a roda', desc: 'A roda do mouse aproxima e afasta o quarto', ilus: 'modulo:zoom', modulo: 'zoom' },
+        { nome: 'Andar com as setas', desc: 'As setas do teclado movem o seu avatar', ilus: 'modulo:conexao', modulo: 'conexao', chave: 'setinhas' },
+        { nome: 'FPS e ping na tela', desc: 'Mostra a fluidez do jogo e o atraso da conexão', ilus: 'modulo:contador', modulo: 'contador' },
+        { nome: 'Som das menções', desc: 'Toca um som quando alguém fala @você', ilus: 'modulo:mencoes', modulo: 'mencoes', chave: 'som' },
+        { nome: 'Arrastar balões', desc: 'Segure e arraste as falas para outro lugar', ilus: 'modulo:chat', modulo: 'chat', chave: 'arrastarBaloes' },
+      ];
+      const SUGESTOES = ['tradução', 'zoom', 'amigos', 'FPS', 'silenciar', 'construção'];
+      // Funções que só valem depois de recarregar o hotel e foram trocadas nesta aba (fica enquanto a página
+      // estiver aberta, mesmo trocando de aba): id → { nome, inicial }.
+      const precisaRecarregar = new Map();
       const PRECISA_CONEXAO = new Set(['jogos', 'construcao', 'amigos', 'loja', 'visual', 'wired', 'comunidade', 'musica', 'midia']);
       // Palavras que as pessoas usam para procurar -> palavras que estão nos módulos.
       const SINONIMOS = {
@@ -1050,14 +1113,15 @@
       function montarAjustes(alvo) {
         const campos = [];
         const caixas = new Map();
-        const busca = el('input', { type: 'search', id: 'vl-busca-ajustes', class: 'vl-campo vl-busca', placeholder: 'Ex.: amigos, voz, tema, FPS…', 'aria-label': 'Buscar funções e ajustes' });
+        const busca = el('input', { type: 'search', id: 'vl-busca-ajustes', class: 'vl-campo vl-busca', placeholder: 'O que você procura? Ex.: zoom, amigos, FPS…', 'aria-label': 'Buscar funções e ajustes' });
+        const sugestoes = el('div', { class: 'vl-busca-sugestoes' }, [el('span', { texto: 'Experimente:' })].concat(SUGESTOES.map((t) => el('button', { type: 'button', class: 'vl-chip', texto: t, onclick() { busca.value = t; desenharBusca(); busca.focus(); } }))));
         const areaBusca = el('div', { class: 'vl-busca-area' }, [
-          el('div', { class: 'vl-busca-cab' }, [el('label', { class: 'vl-busca-rotulo', for: 'vl-busca-ajustes', texto: 'Buscar funções e ajustes' })]), busca,
+          el('div', { class: 'vl-busca-cab' }, [el('label', { class: 'vl-busca-rotulo', for: 'vl-busca-ajustes', texto: 'Buscar funções e ajustes' })]), busca, sugestoes,
         ]);
+        const faixaRecarga = el('div', { class: 'vl-recarregar', role: 'status', hidden: true });
         const vista = el('div', { class: 'vl-vista' });
         const rodape = el('div', { class: 'vl-rodape-ajustes' });
-        alvo.append(areaBusca, vista, rodape);
-        let assunto = null;
+        alvo.append(areaBusca, faixaRecarga, vista, rodape);
         let assuntoAberto = null;
         const catalogo = padroes.CATALOGO.filter(m => m.id !== 'digitando');
         const porId = new Map(catalogo.map((m) => [m.id, m]));
@@ -1068,30 +1132,83 @@
 
         function ligado(id) { return id === 'painel' || ctx.config().modulos[id] === true; }
 
-        // Um cartão de módulo: interruptor, nome, resumo, dependência e os ajustes (abertos ou não).
+        // Faixa "recarregue o hotel" com o botão que recarrega.
+        function desenharRecarga() {
+          const nomes = [...precisaRecarregar.values()].map((p) => p.nome);
+          faixaRecarga.hidden = !nomes.length;
+          if (!nomes.length) { faixaRecarga.replaceChildren(); return; }
+          faixaRecarga.replaceChildren(
+            el('span', { texto: 'Para valer, recarregue o hotel: ' + nomes.join(', ') + '.' }),
+            el('button', { type: 'button', class: 'vl-botao pequeno destaque', texto: 'Recarregar agora', onclick() { location.reload(); } }));
+        }
+        function lembrarRecarga(m, ligar) {
+          if (!m || !m.recarregar) return;
+          const p = precisaRecarregar.get(m.id);
+          if (!p) precisaRecarregar.set(m.id, { nome: m.nome, inicial: !ligar });
+          else if (p.inicial === ligar) precisaRecarregar.delete(m.id);
+          desenharRecarga();
+        }
+        function ligarModulo(id, ligar) {
+          return ctx.alterar('modulos', { [id]: ligar }).then(function () { lembrarRecarga(porId.get(id), ligar); });
+        }
+        desenharRecarga();
+
+        // Um cartão de função: interruptor, nome, resumo, dependência e os ajustes (abertos ou não).
         function cartaoDoModulo(m, abertoDeInicio, soCampos) {
           const defs = (CAMPOS[m.id] || []).filter(Boolean).filter((d) => !soCampos || soCampos.includes(d));
+          const temAjustes = defs.length > 0 || m.id === 'visual';
           const ajustes = el('div', { class: 'vl-ajustes', hidden: true });
           let montados = false;
           function montarCampos() {
             if (montados) return;
             montados = true;
+            const novo = function (def) { const c = campoDoPainel(m.id, def); if (!c) return null; campos.push(c); return c.no; };
+            // Ajustes longos vêm em grupos com título, todos fechados: a pessoa abre só o que quer. Na busca, sem grupos.
+            const grupos = [];
             for (const def of defs) {
-              const c = campoDoPainel(m.id, def);
-              if (!c) continue;
-              campos.push(c);
-              ajustes.appendChild(c.no);
+              const nome = !soCampos && def.grupo ? def.grupo : '';
+              let g = grupos.find((x) => x.nome === nome);
+              if (!g) grupos.push(g = { nome, defs: [] });
+              g.defs.push(def);
             }
-            if (!defs.length) ajustes.appendChild(el('p', { class: 'vl-nota', texto: m.id === 'visual' ? 'Efeitos, handitems e suas opções ficam na aba Efeitos e itens.' : 'Só liga e desliga; não tem outros ajustes.' }));
+            if (grupos.length <= 1) ajustes.append(...defs.map(novo).filter(Boolean));
+            else grupos.forEach(function (g) {
+              const lista = el('div', { class: 'vl-grupo-lista', hidden: true });
+              let feito = false;
+              const encher = function () { if (!feito) { feito = true; lista.append(...g.defs.map(novo).filter(Boolean)); } };
+              const seta = el('span', { class: 'vl-grupo-seta', 'aria-hidden': 'true', texto: '›' });
+              const cab = el('button', { type: 'button', class: 'vl-grupo-cab', 'aria-expanded': 'false' }, [
+                el('strong', { texto: g.nome || 'Outros' }), el('small', { texto: g.defs.length + (g.defs.length === 1 ? ' opção' : ' opções') }), seta]);
+              cab.addEventListener('click', function () {
+                const abrir = lista.hidden;
+                if (abrir) encher();
+                lista.hidden = !abrir;
+                cab.setAttribute('aria-expanded', String(abrir));
+                seta.textContent = abrir ? '⌄' : '›';
+              });
+              ajustes.appendChild(el('div', { class: 'vl-grupo-ajustes' }, [cab, lista]));
+            });
+            if (!defs.length) ajustes.appendChild(el('p', { class: 'vl-nota', texto: 'Efeitos, handitems e suas opções ficam na aba Efeitos e itens.' }));
+            // Voltar ao padrão: só os ajustes desta função (os outros ficam como estão).
+            const padrao = padroes.PADROES[m.id];
+            if (!soCampos && defs.length && padrao) {
+              ajustes.appendChild(el('div', { class: 'vl-ajustes-rodape' }, [
+                el('button', { type: 'button', class: 'vl-botao pequeno', texto: 'Voltar ao padrão', title: 'Volta os ajustes de ' + m.nome + ' ao que vem com o Vagalume', async onclick() {
+                  if (!(await camada.confirmar('Voltar os ajustes de ' + m.nome + ' ao padrão do Vagalume?', { titulo: 'Voltar ao padrão', sim: 'Voltar ao padrão' }))) return;
+                  const valores = {};
+                  for (const d of defs) if (Object.prototype.hasOwnProperty.call(padrao, d.chave)) valores[d.chave] = padrao[d.chave];
+                  ctx.alterar(m.id, valores).then(function () { camada.aviso(m.nome + ': ajustes de volta ao padrão.', { tipo: 'ok' }); },
+                    function () { camada.aviso('Não foi possível voltar ao padrão.', { tipo: 'erro' }); });
+                } }),
+              ]));
+            }
           }
           let interruptor = null;
           if (m.id !== 'painel') {
             interruptor = el('input', { type: 'checkbox', class: 'vl-interruptor', 'aria-label': 'Ligar ' + m.nome });
             interruptor.checked = ligado(m.id);
             interruptor.addEventListener('change', function () {
-              ctx.alterar('modulos', { [m.id]: interruptor.checked }).then(function () {
-                if (m.recarregar) camada.aviso(m.nome + ': vale depois de recarregar o hotel.');
-              }, function () {
+              ligarModulo(m.id, interruptor.checked).catch(function () {
                 interruptor.checked = ligado(m.id);
                 camada.aviso('Não foi possível salvar a mudança.', { tipo: 'erro' });
               });
@@ -1101,11 +1218,9 @@
           }
           const dependencia = el('div', { class: 'vl-dependencia', hidden: true }, [
             el('span', { texto: 'Precisa da Conexão do jogo, que está desligada.' }),
-            el('button', { type: 'button', class: 'vl-botao pequeno', texto: 'Ligar a Conexão', onclick() {
-              ctx.alterar('modulos', { conexao: true }).then(function () { camada.aviso('Conexão ligada. Recarregue o hotel para valer.'); });
-            } }),
+            el('button', { type: 'button', class: 'vl-botao pequeno', texto: 'Ligar a Conexão', onclick() { ligarModulo('conexao', true); } }),
           ]);
-          const expandir = el('button', { type: 'button', class: 'vl-expandir', 'aria-expanded': 'false' });
+          const expandir = temAjustes ? el('button', { type: 'button', class: 'vl-expandir', 'aria-expanded': 'false' }) : null;
           const cartao = el('div', { class: 'vl-modulo' + (m.id === 'painel' ? ' fixo' : '') }, [
             el('div', { class: 'vl-modulo-topo' }, [
               interruptor || el('span', { class: 'vl-sempre', title: 'O painel fica sempre ligado', texto: 'sempre' }),
@@ -1113,7 +1228,7 @@
               el('div', { class: 'vl-modulo-texto' }, [
                 el('div', { class: 'vl-modulo-nome' }, [
                   el('strong', { texto: m.nome }),
-                  m.recarregar ? el('span', { class: 'vl-selo', title: 'Ligar ou desligar vale depois de recarregar o hotel', texto: 'recarrega' }) : null,
+                  m.recarregar ? el('span', { class: 'vl-selo', title: 'Ligar ou desligar vale depois de recarregar o hotel', texto: 'vale ao recarregar' }) : null,
                 ]),
                 el('span', { class: 'vl-modulo-resumo', texto: m.resumo }),
               ]),
@@ -1123,13 +1238,14 @@
             ajustes,
           ]);
           function abrirFechar(abrir) {
+            if (!expandir) return;
             if (abrir) montarCampos();
             ajustes.hidden = !abrir;
             cartao.classList.toggle('aberto', abrir);
             expandir.setAttribute('aria-expanded', abrir ? 'true' : 'false');
-            expandir.textContent = abrir ? 'Fechar' : (defs.length ? 'Configurar' : 'Detalhes');
+            expandir.textContent = abrir ? 'Fechar' : 'Configurar';
           }
-          expandir.addEventListener('click', function () { abrirFechar(ajustes.hidden); });
+          if (expandir) expandir.addEventListener('click', function () { abrirFechar(ajustes.hidden); });
           function dep() { dependencia.hidden = !(PRECISA_CONEXAO.has(m.id) && ligado(m.id) && !ligado('conexao')); }
           dep();
           cartao.atualizarDependencia = dep;
@@ -1137,7 +1253,38 @@
           return cartao;
         }
 
-        // ---------- início: os assuntos ----------
+        // ---------- atalhos rápidos ----------
+        const blocosRapidos = [];
+        function ligadoRapido(r) { return ligado(r.modulo) && (!r.chave || (ctx.config()[r.modulo] || {})[r.chave] === true); }
+        function atalhoRapido(r) {
+          if (!porId.has(r.modulo)) return null;
+          const estado = el('span', { class: 'vl-rapido-estado' });
+          const b = el('button', { type: 'button', class: 'vl-rapido', 'aria-pressed': 'false', title: r.desc }, [
+            ilustrado(r.ilus, 'vl-rapido-ilus', 30, null),
+            el('span', { class: 'vl-rapido-texto' }, [el('strong', { texto: r.nome }), el('small', { texto: r.desc })]),
+            estado,
+          ]);
+          function pintar() {
+            const on = ligadoRapido(r);
+            b.setAttribute('aria-pressed', String(on));
+            b.classList.toggle('ligado', on);
+            estado.textContent = on ? 'Ligado' : 'Desligado';
+          }
+          b.addEventListener('click', function () {
+            const ligar = !ligadoRapido(r);
+            const passos = [];
+            if (r.chave) passos.push(ctx.alterar(r.modulo, { [r.chave]: ligar }));
+            if (ligar && !ligado(r.modulo)) passos.push(ligarModulo(r.modulo, true));
+            if (!ligar && !r.chave) passos.push(ligarModulo(r.modulo, false));
+            Promise.all(passos).then(pintar, function () { pintar(); camada.aviso('Não foi possível salvar a mudança.', { tipo: 'erro' }); });
+          });
+          b.pintar = pintar;
+          pintar();
+          blocosRapidos.push(b);
+          return b;
+        }
+
+        // ---------- início: atalhos rápidos e os assuntos ----------
         function contarAssunto(a) {
           const ligados = a.modulos.filter(ligado).length;
           return ligados + ' de ' + a.modulos.length + ' ligado' + (ligados === 1 ? '' : 's');
@@ -1152,8 +1299,10 @@
             secao.querySelector('.vl-assunto-seta').textContent = aberto ? '⌄' : '›';
           }
         }
+        function textoAvancadas(n, aberto) { return (aberto ? 'Esconder ' : 'Mostrar ') + n + (n === 1 ? ' função avançada' : ' funções avançadas'); }
         function desenharInicio() {
-          assunto = null;
+          blocosRapidos.length = 0;
+          const rapidos = RAPIDOS.map(atalhoRapido).filter(Boolean);
           const blocos = assuntos.map(function (a) {
             const aberto = assuntoAberto === a.id;
             const cabecalho = el('button', { type: 'button', class: 'vl-assunto-abertura', 'aria-expanded': String(aberto), 'aria-controls': 'vl-assunto-' + a.id, onclick() { alternarAssunto(a.id); } }, [
@@ -1161,28 +1310,31 @@
               el('span', { class: 'vl-assunto-info' }, [el('strong', { texto: a.nome }), el('small', { texto: a.desc })]),
               el('span', { class: 'vl-assunto-lado' }, [el('span', { class: 'vl-assunto-conta', texto: contarAssunto(a) }), el('span', { class: 'vl-assunto-seta', 'aria-hidden': 'true', texto: aberto ? '⌄' : '›' })]),
             ]);
-            const funcoes = el('div', { class: 'vl-assunto-funcoes', id: 'vl-assunto-' + a.id, hidden: !aberto }, [
-              el('p', { class: 'vl-nota', texto: 'Use o interruptor para ligar. Abra Configurar para mudar as opções.' }),
-              el('div', { class: 'vl-modulos' }, a.modulos.map((mid) => cartaoDoModulo(porId.get(mid), a.modulos.length === 1))),
-            ]);
+            const umSo = a.modulos.length === 1;
+            const principais = a.modulos.filter((id) => !AVANCADOS.has(id));
+            const avancados = a.modulos.filter((id) => AVANCADOS.has(id));
+            const filhos = [el('div', { class: 'vl-modulos' }, principais.map((mid) => cartaoDoModulo(porId.get(mid), umSo)))];
+            if (avancados.length) {
+              const caixa = el('div', { class: 'vl-modulos vl-avancados', hidden: true }, avancados.map((mid) => cartaoDoModulo(porId.get(mid), false)));
+              const mostrar = el('button', { type: 'button', class: 'vl-mostrar-avancados', 'aria-expanded': 'false', texto: textoAvancadas(avancados.length, false) });
+              mostrar.addEventListener('click', function () {
+                const abrir = caixa.hidden;
+                caixa.hidden = !abrir;
+                mostrar.setAttribute('aria-expanded', String(abrir));
+                mostrar.textContent = textoAvancadas(avancados.length, abrir);
+              });
+              filhos.push(mostrar, caixa);
+            }
+            const funcoes = el('div', { class: 'vl-assunto-funcoes', id: 'vl-assunto-' + a.id, hidden: !aberto }, filhos);
             return el('section', { class: 'vl-assunto-secao' + (aberto ? ' aberto' : ''), 'data-assunto': a.id }, [cabecalho, funcoes]);
           });
           vista.replaceChildren(
-            el('div', { class: 'vl-inicio-titulo' }, [el('strong', { texto: 'Explore as funções' }), el('span', { texto: 'Abra um assunto e ajuste tudo aqui mesmo.' })]),
+            el('div', { class: 'vl-inicio-titulo' }, [el('strong', { texto: 'Atalhos rápidos' }), el('span', { texto: 'As funções mais usadas: um clique liga ou desliga.' })]),
+            el('div', { class: 'vl-rapidos' }, rapidos),
+            el('div', { class: 'vl-inicio-titulo' }, [el('strong', { texto: 'Todas as funções' }), el('span', { texto: 'Abra um assunto para ligar, desligar ou ajustar. Tudo já vem pronto: mude só o que quiser.' })]),
             el('div', { class: 'vl-assuntos-lista' }, blocos),
           );
           rodape.hidden = false;
-        }
-
-        function abrirAssunto(id) {
-          const a = assuntos.find((x) => x.id === id);
-          if (!a) { desenharInicio(); return; }
-          assunto = id;
-          const voltar = el('button', { type: 'button', class: 'vl-voltar', texto: '← Voltar aos assuntos', title: 'Volta para a lista de assuntos', onclick: desenharInicio });
-          const cartoes = a.modulos.map((mid) => cartaoDoModulo(porId.get(mid), a.modulos.length === 1));
-          vista.replaceChildren(voltar, el('h3', { class: 'vl-titulo-assunto', texto: a.nome }), el('p', { class: 'vl-nota', texto: a.desc }), el('div', { class: 'vl-modulos' }, cartoes));
-          rodape.hidden = true;
-          vista.scrollIntoView && voltar.focus();
         }
 
         // ---------- busca ----------
@@ -1226,7 +1378,7 @@
         }
         function desenharBusca() {
           const texto = busca.value.trim();
-          if (!texto) { if (assunto) abrirAssunto(assunto); else desenharInicio(); return; }
+          if (!texto) { desenharInicio(); return; }
           rodape.hidden = true;
           const achados = procurar(texto);
           if (!achados.length) {
@@ -1294,8 +1446,8 @@
             camada.aviso('Configurações importadas. Alguns módulos só mudam depois de recarregar o hotel.', { tipo: 'ok' });
           } catch (erro) { camada.aviso('Não foi possível importar tudo.', { tipo: 'erro' }); }
         });
-        rodape.appendChild(el('section', { class: 'vl-secao vl-quadro' }, [
-          el('h3', { texto: 'Cópia de segurança' }),
+        rodape.appendChild(el('details', { class: 'vl-secao vl-quadro vl-detalhes vl-copia' }, [
+          el('summary', { texto: 'Cópia de segurança e voltar tudo ao padrão' }),
           el('p', { class: 'vl-nota', texto: 'Guarde as suas configurações num arquivo, traga de volta de um arquivo ou volte tudo ao padrão.' }),
           el('div', { class: 'vl-linha' }, [
             el('button', { type: 'button', class: 'vl-botao', texto: 'Exportar', onclick() {
@@ -1321,10 +1473,11 @@
             if (!campos[i].no.isConnected) { campos.splice(i, 1); continue; }
             try { campos[i].atualizar(); } catch (erro) { /* campo removido */ }
           }
+          blocosRapidos.forEach(function (b) { if (b.isConnected) b.pintar(); });
           vista.querySelectorAll('.vl-modulo').forEach(function (c) { if (c.atualizarDependencia) c.atualizarDependencia(); });
           vista.querySelectorAll('.vl-assunto-secao').forEach(function (secao) {
-              const a = assuntos.find((x) => x.id === secao.dataset.assunto);
-              if (a) secao.querySelector('.vl-assunto-conta').textContent = contarAssunto(a);
+            const a = assuntos.find((x) => x.id === secao.dataset.assunto);
+            if (a) secao.querySelector('.vl-assunto-conta').textContent = contarAssunto(a);
           });
         }
         const parar1 = nucleo.ouvir('config', sincronizar);
@@ -1343,7 +1496,7 @@
         alternar();
       }, true);
 
-      ctx.escutar(window, 'resize', function () { posicionar(); });
+      ctx.escutar(window, 'resize', function () { posicionar(); if (janela && janela.style.width) aplicarTamanho(lerTamanho()); });
 
       ctx.aoConfig(function (secao) {
         if (secao === 'painel') atualizarBotao();

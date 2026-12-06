@@ -910,6 +910,52 @@
 .vl-historico-abas .vl-botao {padding:7px 1px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--suave);}
 .vl-historico-abas .vl-botao[aria-selected=true] {border-bottom-color:var(--brilho);color:var(--texto);}
 .vl-historico-conteudo {display:flex;flex-direction:column;gap:12px;min-width:0;}
+/* Regulador de tamanho do painel, como o do perfil (2026-12-06). Estreito, as abas ficam só com o ícone. */
+.vl-redimensionar { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; z-index: 5; cursor: nwse-resize; touch-action: none;
+  background: linear-gradient(135deg, transparent 50%, currentColor 50%, currentColor 57%, transparent 57%, transparent 70%, currentColor 70%, currentColor 77%, transparent 77%); color: var(--suave); }
+.vl-redimensionar:hover { color: var(--brilho); }
+.vl-janela { container-type: inline-size; }
+@container (max-width: 560px) {
+  .vl-janela .vl-abas { width: 56px; padding: 9px 5px; }
+  .vl-janela .vl-aba { justify-content: center; padding: 5px 0; }
+  .vl-janela .vl-aba-texto { display: none; }
+}
+/* Ajustes mais fáceis (2026-12-06): sugestões de busca, faixa de recarregar, atalhos rápidos, avançadas
+   recolhidas, ajustes em grupos e "Voltar ao padrão". */
+.vl-busca-sugestoes { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.vl-busca-sugestoes > span { color: var(--suave); font-size: 11px; margin-right: 2px; }
+.vl-chip { font: inherit; font-size: 11.5px; color: var(--texto); background: var(--superficie-2); border: 1px solid var(--borda); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+.vl-chip:hover, .vl-chip:focus-visible { border-color: var(--brilho); color: var(--brilho); outline: none; }
+.vl-recarregar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid rgba(255, 196, 0, .45); background: rgba(255, 196, 0, .08); color: #ffd27a; font-size: 12px; }
+.vl-rapidos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 6px; }
+.vl-rapido { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; column-gap: 9px; row-gap: 7px; padding: 10px; text-align: left;
+  font: inherit; color: var(--texto); background: var(--superficie-2); border: 1px solid var(--borda); border-radius: 10px; cursor: pointer; transition: border-color .12s, background .12s; }
+.vl-rapido:hover, .vl-rapido:focus-visible { border-color: var(--brilho); outline: none; }
+.vl-rapido > .vl-ilus { grid-row: 1; grid-column: 1; width: 34px; height: 34px; display: grid; place-items: center; }
+.vl-rapido-texto { grid-row: 1; grid-column: 2; display: grid; gap: 2px; min-width: 0; }
+.vl-rapido-texto strong { font-size: 12.5px; line-height: 1.2; }
+.vl-rapido-texto small { color: var(--suave); font-size: 11px; line-height: 1.3; }
+.vl-rapido-estado { grid-row: 2; grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px 2px 7px; border-radius: 999px;
+  font: 700 10.5px system-ui, sans-serif; color: var(--suave); background: var(--fundo); border: 1px solid var(--borda); }
+.vl-rapido-estado::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #5b6578; }
+.vl-rapido.ligado { border-color: color-mix(in srgb, var(--brilho) 60%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--brilho) 10%, transparent), var(--superficie-2)); }
+.vl-rapido.ligado .vl-rapido-estado { color: var(--fundo); background: var(--brilho); border-color: var(--brilho); }
+.vl-rapido.ligado .vl-rapido-estado::before { background: var(--fundo); }
+.vl-assunto-info small { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.35; }
+.vl-mostrar-avancados { justify-self: start; font: inherit; font-size: 12px; color: var(--suave); background: transparent; border: 1px dashed var(--borda); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+.vl-mostrar-avancados:hover, .vl-mostrar-avancados[aria-expanded="true"] { color: var(--brilho); border-color: var(--brilho); }
+.vl-grupo-ajustes { border-bottom: 1px solid rgba(54, 67, 92, .5); }
+.vl-grupo-cab { display: grid; grid-template-columns: minmax(0, 1fr) auto 14px; align-items: center; gap: 8px; width: 100%; padding: 10px 2px;
+  font: inherit; color: var(--texto); background: transparent; border: 0; text-align: left; cursor: pointer; }
+.vl-grupo-cab strong { font-size: 12.5px; color: var(--brilho); }
+.vl-grupo-cab small { color: var(--suave); font-size: 11px; }
+.vl-grupo-cab:hover strong, .vl-grupo-cab:focus-visible strong { text-decoration: underline; }
+.vl-grupo-cab:focus-visible { outline: none; }
+.vl-grupo-seta { color: var(--brilho); font-size: 16px; line-height: 1; text-align: center; }
+.vl-grupo-lista { margin: 0 0 8px 2px; padding: 0 0 2px 10px; border-left: 2px solid color-mix(in srgb, var(--brilho) 35%, transparent); }
+.vl-ajustes-rodape { display: flex; justify-content: flex-end; padding-top: 10px; }
+.vl-copia > summary { color: var(--texto); }
 @media(max-width:520px){.vl-janela .vl-casa-foto {width:120px;}}
 
 `;

@@ -85,35 +85,35 @@
     { id: 'mencoes', nome: 'Menções', grupo: 'chat', resumo: 'Avisa quando falam seu apelido ou um termo que você escolheu.' },
     { id: 'historico', nome: 'Histórico do chat', grupo: 'chat', resumo: 'Guarda as falas neste navegador, com busca e exportação entre sessões.' },
     { id: 'apelidos', nome: 'Apelidos locais', grupo: 'chat', resumo: 'Personalize seu nome e o dos seus amigos só na sua tela.' },
-    { id: 'digitando', nome: 'Balão de digitando', grupo: 'chat', resumo: 'Troca o balãozinho de "digitando" em cima do seu avatar por um com as cores do Vagalume; as outros Vagalumes do quarto também veem.' },
-    { id: 'chat', nome: 'Atalhos nos balões', grupo: 'chat', resumo: 'Botão de copiar ao lado de cada fala; links das falas ficam azuis e abrem numa aba nova com um clique.' },
-    { id: 'baloes', nome: 'Temas dos balões', grupo: 'chat', resumo: 'Mostra nove temas no seletor de Bubble IDs do Habblet, compartilhados com outros Vagalumes.' },
+    { id: 'digitando', nome: 'Balão de digitando', grupo: 'chat', resumo: 'O balãozinho de "digitando" em cima do seu avatar com as cores do Vagalume; outros Vagalumes também veem.' },
+    { id: 'chat', nome: 'Atalhos nos balões', grupo: 'chat', resumo: 'Botões ao lado de cada fala (copiar, responder, traduzir), links clicáveis e balões que você pode arrastar.' },
+    { id: 'baloes', nome: 'Temas dos balões', grupo: 'chat', resumo: 'Temas de balão de fala do Vagalume no seletor de balões do Habblet; outros Vagalumes veem o seu.' },
     { id: 'silenciar', nome: 'Silenciar no chat', grupo: 'chat', resumo: 'Esconde ou apaga as falas de quem você escolher, só na sua tela.' },
-    { id: 'notificacoes', nome: 'Histórico de avisos', grupo: 'chat', resumo: 'Guarda os avisos do jogo no canto da tela para rever com o comando notificacoes (só na memória) e pode esconder os de compra e de conquista.' },
+    { id: 'notificacoes', nome: 'Histórico de avisos', grupo: 'chat', resumo: 'Guarda os avisos do jogo para rever depois e pode esconder os de compra e de conquista.' },
     { id: 'agrupar', nome: 'Juntar falas repetidas', grupo: 'chat', resumo: 'Quando alguém repete a mesma fala em poucos segundos (respeitos, recados de wired), mostra uma só com ×2, ×3…' },
     { id: 'comandos', nome: 'Comandos', grupo: 'automacao', resumo: 'Comandos locais digitados no chat, como /ajuda.' },
     { id: 'macros', nome: 'Macros', grupo: 'automacao', resumo: 'Sequências de falas disparadas por atalho ou comando.' },
-    { id: 'painel', nome: 'Painel no jogo', grupo: 'aparencia', resumo: 'Janela do Vagalume sobre o hotel, aberta por atalho.' },
-    { id: 'janelas', nome: 'Janelas do jogo', grupo: 'aparencia', resumo: 'Esc fecha a janela da frente; duplo clique na barra de título minimiza; animação ao abrir.' },
+    { id: 'painel', nome: 'Painel no jogo', grupo: 'aparencia', resumo: 'Este painel e o atalho de teclado que abre ele.' },
+    { id: 'janelas', nome: 'Janelas do jogo', grupo: 'aparencia', resumo: 'Esc fecha a janela da frente, duplo clique minimiza e o inventário ganha filtros e nomes inteiros.' },
     { id: 'personalizacao', nome: 'Temas e página inicial', grupo: 'aparencia', resumo: 'Temas, cores por elemento, login automático opcional e novidades dos mobis.' },
-    { id: 'interface', nome: 'Ajustes da tela', grupo: 'aparencia', resumo: 'Esconde a carteira, o ponteiro e ícones da barra; deixa o texto selecionável, a barra e os menus translúcidos, aplica um filtro de cor ao quarto e um tema escuro às janelas.' },
-    { id: 'estilo', nome: 'Estilo personalizado', grupo: 'aparencia', resumo: 'Aplica o CSS que você escrever à tela do hotel.' },
-    { id: 'zoom', nome: 'Zoom do quarto', grupo: 'aparencia', resumo: 'A roda do mouse sobre o quarto aproxima e afasta; o zoom pode ser ajustado ao entrar em cada quarto.' },
+    { id: 'interface', nome: 'Ajustes da tela', grupo: 'aparencia', resumo: 'Esconda botões da barra, a carteira ou a rádio, deixe partes translúcidas e mude a cor do quarto.' },
+    { id: 'estilo', nome: 'Estilo personalizado', grupo: 'aparencia', resumo: 'Para quem sabe CSS: muda o visual do hotel com o seu próprio código.' },
+    { id: 'zoom', nome: 'Zoom do quarto', grupo: 'aparencia', resumo: 'A roda do mouse aproxima e afasta o quarto, suave e rumo ao cursor.' },
     { id: 'captura', nome: 'Captura de tela', grupo: 'aparencia', resumo: 'Salva ou copia uma imagem da aba do hotel.' },
     { id: 'contador', nome: 'Contador de FPS e ping', grupo: 'desempenho', resumo: 'Mostra no canto da tela os quadros por segundo do hotel e o ping até o servidor. Cada um liga e desliga nos ajustes.' },
     { id: 'fluido', nome: 'Jogo fluido', grupo: 'desempenho', resumo: 'Tira a trava de 60 quadros por segundo do Habblet: o jogo desenha a cada quadro da tela (144 Hz, 180 Hz…). Para limitar, use o Limite de quadros.', recarregar: true },
     { id: 'fps', nome: 'Limite de quadros', grupo: 'desempenho', resumo: 'Reduz os quadros por segundo para poupar processador.', recarregar: true },
     { id: 'anuncios', nome: 'Bloquear anúncios', grupo: 'desempenho', resumo: 'Bloqueia dois domínios de anúncios quando abertos pelo Habblet.', recarregar: true },
-    { id: 'conexao', nome: 'Conexão do jogo', grupo: 'avancado', resumo: 'Lê e manda mensagens pela conexão do jogo, para as funções que dependem dela. Traz o registro de códigos.', recarregar: true },
-    { id: 'construcao', nome: 'Construção', grupo: 'avancado', resumo: 'Lista os mobis do chão; move, gira, usa e recolhe o mobi selecionado por comando ou com Ctrl+setas. Precisa da conexão do jogo.' },
+    { id: 'conexao', nome: 'Conexão do jogo', grupo: 'avancado', resumo: 'Deixe ligada: muitas funções precisam dela. Também traz andar com as setas, voltar ao quarto ao recarregar e avisos de campainha, mute e queda.', recarregar: true },
+    { id: 'construcao', nome: 'Construção', grupo: 'avancado', resumo: 'Mova, gire e mude a altura dos mobis com atalhos e com a aba Construção; copie e cole quartos.' },
     { id: 'musica', nome: 'Música (Last.fm)', grupo: 'chat', resumo: 'Mostra no quadro de quem usa o Vagalume a música que a pessoa está ouvindo agora (ou ouviu por último) pelo Last.fm, com capa, como um rich presence. Sem mexer na missão.' },
-    { id: 'midia', nome: 'Imagens, áudios e voz', grupo: 'chat', resumo: 'Mandar imagens, GIFs e áudios no chat e falar nas chamadas do quarto, do privado e de grupos salvos com até 12 amigos no Vagalume. Os arquivos ficam 7 dias no servidor do Vagalume. Precisa da conexão do jogo.' },
-    { id: 'comunidade', nome: 'Comunidade Vagalume', grupo: 'chat', resumo: 'Entra no grupo Vagalume do Habblet e o favorita (uma vez por conta) e mostra um ponto verde ao lado do apelido de quem também usa o Vagalume. Precisa da conexão do jogo.' },
-    { id: 'amigos', nome: 'Amigos e console', grupo: 'avancado', resumo: '@amigo no quarto vai também por mensagem privada; avisos de mensagens e de amigos online; silenciar convites; comandos amigos e msg. Precisa da conexão do jogo.' },
-    { id: 'loja', nome: 'Loja e inventário', grupo: 'avancado', resumo: 'Comprar wireds até ter N de cada, repor mobis que acabam, quantidade padrão, pular confirmação e excluir mobis em massa. Gasta moedas e apaga mobis só depois de confirmar. Precisa da conexão do jogo.' },
+    { id: 'midia', nome: 'Imagens, áudios e voz', grupo: 'chat', resumo: 'Mande imagens, GIFs e áudios no chat e entre em chamadas de voz com quem usa o Vagalume.' },
+    { id: 'comunidade', nome: 'Comunidade Vagalume', grupo: 'chat', resumo: 'Mostra um ponto verde ao lado de quem também usa o Vagalume (entra no grupo Vagalume uma vez).' },
+    { id: 'amigos', nome: 'Amigos e console', grupo: 'avancado', resumo: 'Avisos de mensagens e de amigos online, só amigos no quarto e amigos no navegador de quartos.' },
+    { id: 'loja', nome: 'Loja e inventário', grupo: 'avancado', resumo: 'Compra mais rápida, repor mobis que acabam, carrinho, Feira Livre e excluir mobis em massa (sempre com confirmação).' },
     { id: 'visual', nome: 'Visual e avatar', grupo: 'avancado', resumo: 'Tudo sobre o seu visual: gera visuais novos no seu estilo (com temas e combinando com alguém), veste o visual de quem está no quarto, copia códigos, lista os visuais salvos e escolhe efeitos e itens de mão pelo nome.' },
     { id: 'wired', nome: 'Wired', grupo: 'avancado', resumo: 'Copiar, colar, exportar e importar configurações de wired; Enter salva a janela de wired; opção de não andar ao clicar em mobis. Precisa da conexão do jogo.' },
-    { id: 'jogos', nome: 'Jogos', grupo: 'chat', resumo: 'Xadrez, damas e ping-pong pela aba Jogos do painel ou por /jogos (xadrez e damas também com dois cliques num tabuleiro do quarto): contra o bot (três níveis), contra quem usa o Vagalume no quarto ou chamando um amigo de outro quarto. Precisa da conexão do jogo.' },
+    { id: 'jogos', nome: 'Jogos', grupo: 'chat', resumo: 'Xadrez, damas, ping-pong e jogos em grupo pelo ícone de controle na barra do hotel ou por /jogos, contra o bot ou com amigos.' },
     { id: 'medicao', nome: 'Bloquear medição', grupo: 'desempenho', resumo: 'Bloqueia o script de estatísticas de terceiros da página.', recarregar: true },
   ];
 
@@ -128,14 +128,14 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
-    'Tradução entende o jeito de falar do Brasil: "tabom", "ata", "eae", "aham", "foi mal", "de boa", "concerteza", "pra mim fazer", "num sei"…',
-    'Frases curtas: na dúvida, o Vagalume entende que é português e só traduz quando há pista clara de outro idioma (falas em português não são mais "traduzidas").',
-    'Tradução automática: se o Chrome ainda precisa baixar um idioma, um aviso explica e as falas são traduzidas no seu próximo clique no jogo.',
-    'Tradução: aba própria no painel (ícone do globo), falas dos outros já traduzidas (o globo mostra o original) e suas falas traduzidas ao enviar.',
-    'Tela compartilhada com som para quem assiste; pop-up dos links respeita o mudo dos vídeos do site.',
+    'Painel com regulador de tamanho no canto, como o do perfil: arraste para aumentar ou diminuir (duplo clique volta ao normal). Estreito, as abas ficam só com o ícone.',
+    'Ajustes mais fáceis: atalhos rápidos com as funções mais usadas, sugestões de busca e funções avançadas recolhidas.',
+    'Ajustes longos agora vêm em grupos (Barra de baixo, Avisos, Andar e clicar…), e cada função tem "Voltar ao padrão".',
+    'Quando uma mudança só vale depois de recarregar o hotel, uma faixa avisa e tem o botão "Recarregar agora".',
+    'Tradução entende o jeito de falar do Brasil e prioriza o português em frases curtas.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.55' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.56' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
