@@ -1065,11 +1065,13 @@
       }
 
       // ---------- Ajustes ----------
-      // Repaginado em 2026-11-15 ("muito confuso, difícil de encontrar as coisas") e de novo em 2026-12-06
-      // (pedido do usuário: fácil de mexer até para quem nunca usou): busca com sugestões; atalhos rápidos
-      // com as funções mais usadas; assuntos que abrem no lugar, com as funções principais à mostra e as
-      // avançadas recolhidas; ajustes longos em grupos fechados; "Voltar ao padrão" em cada função; e uma
-      // faixa que lembra de recarregar o hotel quando a mudança só vale depois disso.
+      // Refeito em 2026-12-06 (pedido do usuário: "fácil, prático e compreensível, até para quem nunca
+      // usou"), no jeito dos ajustes do celular: uma página por vez.
+      //   1. Ajustes: a busca e a lista de assuntos (cada um diz quantas funções estão ligadas).
+      //   2. Um assunto: as funções dele, cada uma com o que faz e o interruptor; as avançadas no fim.
+      //   3. Uma função: o que ela faz, o interruptor grande, os ajustes com subtítulos, um atalho para
+      //      a aba dela (quando tem) e "Voltar ao padrão".
+      // Quando uma mudança só vale depois de recarregar o hotel, uma faixa avisa com "Recarregar agora".
       const ASSUNTOS = [
         { id: 'conversa', nome: 'Chat e conversa', desc: 'Balões, menções, silenciar, histórico e macros.', modulos: ['chat', 'baloes', 'mencoes', 'silenciar', 'historico', 'apelidos', 'macros', 'comandos', 'agrupar', 'notificacoes', 'digitando'] },
         { id: 'pessoas', nome: 'Pessoas e amigos', desc: 'Amigos, imagens e áudios, chamadas de voz.', modulos: ['amigos', 'midia', 'comunidade'] },
@@ -1080,19 +1082,15 @@
         { id: 'desempenho', nome: 'Desempenho', desc: 'Jogo mais fluido, FPS e ping, anúncios.', modulos: ['fluido', 'contador', 'fps', 'anuncios', 'medicao'] },
         { id: 'sistema', nome: 'Painel e captura', desc: 'Este painel e a captura de tela.', modulos: ['painel', 'captura'] },
       ];
-      // Funções que quase ninguém precisa mexer: ficam atrás de "Mostrar funções avançadas".
+      // Funções que quase ninguém precisa mexer: aparecem no fim do assunto, em "Avançado".
       const AVANCADOS = new Set(['comandos', 'agrupar', 'notificacoes', 'estilo', 'fps', 'anuncios', 'medicao']);
-      // Atalhos rápidos: as funções mais usadas, com um clique (liga também a função, se estiver desligada).
-      const RAPIDOS = [
-        { nome: 'Tradução automática', desc: 'Falas em outros idiomas já chegam traduzidas', ilus: 'aba:traducao', modulo: 'chat', chave: 'traduzirAuto' },
-        { nome: 'Zoom com a roda', desc: 'A roda do mouse aproxima e afasta o quarto', ilus: 'modulo:zoom', modulo: 'zoom' },
-        { nome: 'Andar com as setas', desc: 'As setas do teclado movem o seu avatar', ilus: 'modulo:conexao', modulo: 'conexao', chave: 'setinhas' },
-        { nome: 'FPS e ping na tela', desc: 'Mostra a fluidez do jogo e o atraso da conexão', ilus: 'modulo:contador', modulo: 'contador' },
-        { nome: 'Som das menções', desc: 'Toca um som quando alguém fala @você', ilus: 'modulo:mencoes', modulo: 'mencoes', chave: 'som' },
-        { nome: 'Arrastar balões', desc: 'Segure e arraste as falas para outro lugar', ilus: 'modulo:chat', modulo: 'chat', chave: 'arrastarBaloes' },
-      ];
-      const SUGESTOES = ['tradução', 'zoom', 'amigos', 'FPS', 'silenciar', 'construção'];
-      // Funções que só valem depois de recarregar o hotel e foram trocadas nesta aba (fica enquanto a página
+      // Função que tem uma aba própria no painel: a página dela mostra um atalho para lá.
+      const ABA_DA_FUNCAO = {
+        visual: ['efeitos-itens', 'Abrir Efeitos e itens'], personalizacao: ['temas', 'Abrir Temas'], construcao: ['construcao', 'Abrir a aba Construção'],
+        wired: ['wired', 'Abrir a aba Wired'], macros: ['macros', 'Abrir Macros'], historico: ['historico', 'Abrir o Histórico'], mencoes: ['mencoes', 'Ver as menções'],
+        captura: ['captura', 'Abrir Captura'], loja: ['inventario', 'Abrir o Inventário'], comandos: ['comandos', 'Ver os comandos'],
+      };
+      // Funções que só valem depois de recarregar o hotel e foram trocadas aqui (fica enquanto a página
       // estiver aberta, mesmo trocando de aba): id → { nome, inicial }.
       const precisaRecarregar = new Map();
       const PRECISA_CONEXAO = new Set(['jogos', 'construcao', 'amigos', 'loja', 'visual', 'wired', 'comunidade', 'musica', 'midia']);
@@ -1112,27 +1110,28 @@
 
       function montarAjustes(alvo) {
         const campos = [];
-        const caixas = new Map();
-        const busca = el('input', { type: 'search', id: 'vl-busca-ajustes', class: 'vl-campo vl-busca', placeholder: 'O que você procura? Ex.: zoom, amigos, FPS…', 'aria-label': 'Buscar funções e ajustes' });
-        const sugestoes = el('div', { class: 'vl-busca-sugestoes' }, [el('span', { texto: 'Experimente:' })].concat(SUGESTOES.map((t) => el('button', { type: 'button', class: 'vl-chip', texto: t, onclick() { busca.value = t; desenharBusca(); busca.focus(); } }))));
+        let vivos = []; // o que se atualiza quando a configuração muda, na página que está à mostra
+        const busca = el('input', { type: 'search', id: 'vl-busca-ajustes', class: 'vl-campo vl-busca', placeholder: 'Ex.: amigos, voz, tema, FPS…', 'aria-label': 'Buscar funções e ajustes' });
         const areaBusca = el('div', { class: 'vl-busca-area' }, [
-          el('div', { class: 'vl-busca-cab' }, [el('label', { class: 'vl-busca-rotulo', for: 'vl-busca-ajustes', texto: 'Buscar funções e ajustes' })]), busca, sugestoes,
+          el('div', { class: 'vl-busca-cab' }, [el('label', { class: 'vl-busca-rotulo', for: 'vl-busca-ajustes', texto: 'Buscar funções e ajustes' })]), busca,
         ]);
         const faixaRecarga = el('div', { class: 'vl-recarregar', role: 'status', hidden: true });
         const vista = el('div', { class: 'vl-vista' });
         const rodape = el('div', { class: 'vl-rodape-ajustes' });
         alvo.append(areaBusca, faixaRecarga, vista, rodape);
-        let assuntoAberto = null;
         const catalogo = padroes.CATALOGO.filter(m => m.id !== 'digitando');
         const porId = new Map(catalogo.map((m) => [m.id, m]));
         const listados = new Set(ASSUNTOS.flatMap((a) => a.modulos).concat('musica'));
         const assuntos = ASSUNTOS.map((a) => Object.assign({}, a, { modulos: a.modulos.filter((id) => porId.has(id)) }));
         const sobra = catalogo.filter((m) => !listados.has(m.id)).map((m) => m.id);
         if (sobra.length) assuntos[assuntos.length - 1].modulos.push(...sobra);
+        const assuntoDe = (id) => (assuntos.find((a) => a.modulos.includes(id)) || assuntos[assuntos.length - 1]).id;
 
         function ligado(id) { return id === 'painel' || ctx.config().modulos[id] === true; }
+        const temPagina = (m) => (CAMPOS[m.id] || []).filter(Boolean).length > 0 || !!ABA_DA_FUNCAO[m.id];
+        const faltaConexao = (id) => PRECISA_CONEXAO.has(id) && ligado(id) && !ligado('conexao');
 
-        // Faixa "recarregue o hotel" com o botão que recarrega.
+        // ---------- recarregar ----------
         function desenharRecarga() {
           const nomes = [...precisaRecarregar.values()].map((p) => p.nome);
           faixaRecarga.hidden = !nomes.length;
@@ -1153,188 +1152,169 @@
         }
         desenharRecarga();
 
-        // Um cartão de função: interruptor, nome, resumo, dependência e os ajustes (abertos ou não).
-        function cartaoDoModulo(m, abertoDeInicio, soCampos) {
-          const defs = (CAMPOS[m.id] || []).filter(Boolean).filter((d) => !soCampos || soCampos.includes(d));
-          const temAjustes = defs.length > 0 || m.id === 'visual';
-          const ajustes = el('div', { class: 'vl-ajustes', hidden: true });
-          let montados = false;
-          function montarCampos() {
-            if (montados) return;
-            montados = true;
-            const novo = function (def) { const c = campoDoPainel(m.id, def); if (!c) return null; campos.push(c); return c.no; };
-            // Ajustes longos vêm em grupos com título, todos fechados: a pessoa abre só o que quer. Na busca, sem grupos.
-            const grupos = [];
-            for (const def of defs) {
-              const nome = !soCampos && def.grupo ? def.grupo : '';
-              let g = grupos.find((x) => x.nome === nome);
-              if (!g) grupos.push(g = { nome, defs: [] });
-              g.defs.push(def);
-            }
-            if (grupos.length <= 1) ajustes.append(...defs.map(novo).filter(Boolean));
-            else grupos.forEach(function (g) {
-              const lista = el('div', { class: 'vl-grupo-lista', hidden: true });
-              let feito = false;
-              const encher = function () { if (!feito) { feito = true; lista.append(...g.defs.map(novo).filter(Boolean)); } };
-              const seta = el('span', { class: 'vl-grupo-seta', 'aria-hidden': 'true', texto: '›' });
-              const cab = el('button', { type: 'button', class: 'vl-grupo-cab', 'aria-expanded': 'false' }, [
-                el('strong', { texto: g.nome || 'Outros' }), el('small', { texto: g.defs.length + (g.defs.length === 1 ? ' opção' : ' opções') }), seta]);
-              cab.addEventListener('click', function () {
-                const abrir = lista.hidden;
-                if (abrir) encher();
-                lista.hidden = !abrir;
-                cab.setAttribute('aria-expanded', String(abrir));
-                seta.textContent = abrir ? '⌄' : '›';
-              });
-              ajustes.appendChild(el('div', { class: 'vl-grupo-ajustes' }, [cab, lista]));
+        // Interruptor de uma função (o painel fica sempre ligado).
+        function interruptorDe(m) {
+          if (m.id === 'painel') return el('span', { class: 'vl-sempre', title: 'O painel fica sempre ligado', texto: 'sempre' });
+          const caixa = el('input', { type: 'checkbox', class: 'vl-interruptor', 'aria-label': 'Ligar ' + m.nome });
+          caixa.checked = ligado(m.id);
+          caixa.addEventListener('change', function () {
+            ligarModulo(m.id, caixa.checked).catch(function () {
+              caixa.checked = ligado(m.id);
+              camada.aviso('Não foi possível salvar a mudança.', { tipo: 'erro' });
             });
-            if (!defs.length) ajustes.appendChild(el('p', { class: 'vl-nota', texto: 'Efeitos, handitems e suas opções ficam na aba Efeitos e itens.' }));
-            // Voltar ao padrão: só os ajustes desta função (os outros ficam como estão).
-            const padrao = padroes.PADROES[m.id];
-            if (!soCampos && defs.length && padrao) {
-              ajustes.appendChild(el('div', { class: 'vl-ajustes-rodape' }, [
-                el('button', { type: 'button', class: 'vl-botao pequeno', texto: 'Voltar ao padrão', title: 'Volta os ajustes de ' + m.nome + ' ao que vem com o Vagalume', async onclick() {
-                  if (!(await camada.confirmar('Voltar os ajustes de ' + m.nome + ' ao padrão do Vagalume?', { titulo: 'Voltar ao padrão', sim: 'Voltar ao padrão' }))) return;
-                  const valores = {};
-                  for (const d of defs) if (Object.prototype.hasOwnProperty.call(padrao, d.chave)) valores[d.chave] = padrao[d.chave];
-                  ctx.alterar(m.id, valores).then(function () { camada.aviso(m.nome + ': ajustes de volta ao padrão.', { tipo: 'ok' }); },
-                    function () { camada.aviso('Não foi possível voltar ao padrão.', { tipo: 'erro' }); });
-                } }),
-              ]));
-            }
-          }
-          let interruptor = null;
-          if (m.id !== 'painel') {
-            interruptor = el('input', { type: 'checkbox', class: 'vl-interruptor', 'aria-label': 'Ligar ' + m.nome });
-            interruptor.checked = ligado(m.id);
-            interruptor.addEventListener('change', function () {
-              ligarModulo(m.id, interruptor.checked).catch(function () {
-                interruptor.checked = ligado(m.id);
-                camada.aviso('Não foi possível salvar a mudança.', { tipo: 'erro' });
-              });
-            });
-            if (!caixas.has(m.id)) caixas.set(m.id, []);
-            caixas.get(m.id).push(interruptor);
-          }
-          const dependencia = el('div', { class: 'vl-dependencia', hidden: true }, [
-            el('span', { texto: 'Precisa da Conexão do jogo, que está desligada.' }),
-            el('button', { type: 'button', class: 'vl-botao pequeno', texto: 'Ligar a Conexão', onclick() { ligarModulo('conexao', true); } }),
-          ]);
-          const expandir = temAjustes ? el('button', { type: 'button', class: 'vl-expandir', 'aria-expanded': 'false' }) : null;
-          const cartao = el('div', { class: 'vl-modulo' + (m.id === 'painel' ? ' fixo' : '') }, [
-            el('div', { class: 'vl-modulo-topo' }, [
-              interruptor || el('span', { class: 'vl-sempre', title: 'O painel fica sempre ligado', texto: 'sempre' }),
-              ilustrado('modulo:' + m.id, 'vl-modulo-ilus', 28, null),
-              el('div', { class: 'vl-modulo-texto' }, [
-                el('div', { class: 'vl-modulo-nome' }, [
-                  el('strong', { texto: m.nome }),
-                  m.recarregar ? el('span', { class: 'vl-selo', title: 'Ligar ou desligar vale depois de recarregar o hotel', texto: 'vale ao recarregar' }) : null,
-                ]),
-                el('span', { class: 'vl-modulo-resumo', texto: m.resumo }),
-              ]),
-              expandir,
-            ]),
-            dependencia,
-            ajustes,
-          ]);
-          function abrirFechar(abrir) {
-            if (!expandir) return;
-            if (abrir) montarCampos();
-            ajustes.hidden = !abrir;
-            cartao.classList.toggle('aberto', abrir);
-            expandir.setAttribute('aria-expanded', abrir ? 'true' : 'false');
-            expandir.textContent = abrir ? 'Fechar' : 'Configurar';
-          }
-          if (expandir) expandir.addEventListener('click', function () { abrirFechar(ajustes.hidden); });
-          function dep() { dependencia.hidden = !(PRECISA_CONEXAO.has(m.id) && ligado(m.id) && !ligado('conexao')); }
-          dep();
-          cartao.atualizarDependencia = dep;
-          abrirFechar(!!abertoDeInicio);
-          return cartao;
-        }
-
-        // ---------- atalhos rápidos ----------
-        const blocosRapidos = [];
-        function ligadoRapido(r) { return ligado(r.modulo) && (!r.chave || (ctx.config()[r.modulo] || {})[r.chave] === true); }
-        function atalhoRapido(r) {
-          if (!porId.has(r.modulo)) return null;
-          const estado = el('span', { class: 'vl-rapido-estado' });
-          const b = el('button', { type: 'button', class: 'vl-rapido', 'aria-pressed': 'false', title: r.desc }, [
-            ilustrado(r.ilus, 'vl-rapido-ilus', 30, null),
-            el('span', { class: 'vl-rapido-texto' }, [el('strong', { texto: r.nome }), el('small', { texto: r.desc })]),
-            estado,
-          ]);
-          function pintar() {
-            const on = ligadoRapido(r);
-            b.setAttribute('aria-pressed', String(on));
-            b.classList.toggle('ligado', on);
-            estado.textContent = on ? 'Ligado' : 'Desligado';
-          }
-          b.addEventListener('click', function () {
-            const ligar = !ligadoRapido(r);
-            const passos = [];
-            if (r.chave) passos.push(ctx.alterar(r.modulo, { [r.chave]: ligar }));
-            if (ligar && !ligado(r.modulo)) passos.push(ligarModulo(r.modulo, true));
-            if (!ligar && !r.chave) passos.push(ligarModulo(r.modulo, false));
-            Promise.all(passos).then(pintar, function () { pintar(); camada.aviso('Não foi possível salvar a mudança.', { tipo: 'erro' }); });
           });
-          b.pintar = pintar;
-          pintar();
-          blocosRapidos.push(b);
-          return b;
+          vivos.push(function () { caixa.checked = ligado(m.id); });
+          return caixa;
         }
 
-        // ---------- início: atalhos rápidos e os assuntos ----------
-        function contarAssunto(a) {
-          const ligados = a.modulos.filter(ligado).length;
-          return ligados + ' de ' + a.modulos.length + ' ligado' + (ligados === 1 ? '' : 's');
-        }
-        function alternarAssunto(id) {
-          assuntoAberto = assuntoAberto === id ? null : id;
-          for (const secao of vista.querySelectorAll('.vl-assunto-secao')) {
-            const aberto = secao.dataset.assunto === assuntoAberto;
-            secao.classList.toggle('aberto', aberto);
-            secao.querySelector('.vl-assunto-funcoes').hidden = !aberto;
-            secao.querySelector('.vl-assunto-abertura').setAttribute('aria-expanded', String(aberto));
-            secao.querySelector('.vl-assunto-seta').textContent = aberto ? '⌄' : '›';
+        // Linha de uma função: ícone, nome e o que faz (abre a página dela) e o interruptor ao lado.
+        function linhaFuncao(m) {
+          const aviso = el('em', { class: 'vl-fx-falta', texto: 'Precisa da Conexão do jogo, que está desligada.', hidden: true });
+          const conteudo = [
+            ilustrado('modulo:' + m.id, 'vl-fx-ilus', 30, el('span', { class: 'vl-ilus vl-fx-ilus' })),
+            el('span', { class: 'vl-fx-texto' }, [el('strong', { texto: m.nome }), el('small', { texto: m.resumo }), aviso]),
+          ];
+          const pagina = temPagina(m);
+          const botaoAbrir = pagina
+            ? el('button', { type: 'button', class: 'vl-fx-item', title: 'Ver os ajustes de ' + m.nome, onclick() { busca.value = ''; mostrar({ tela: 'funcao', id: m.id, de: assuntoDe(m.id) }); } }, conteudo.concat(el('span', { class: 'vl-fx-seta', 'aria-hidden': 'true', texto: '›' })))
+            : el('div', { class: 'vl-fx-item sem-pagina' }, conteudo);
+          const linha = el('div', { class: 'vl-fx-funcao', 'data-funcao': m.id }, [botaoAbrir, el('div', { class: 'vl-fx-chave' }, [interruptorDe(m)])]);
+          function pintar() {
+            linha.classList.toggle('desligada', !ligado(m.id));
+            aviso.hidden = !faltaConexao(m.id);
           }
+          pintar();
+          vivos.push(pintar);
+          return linha;
         }
-        function textoAvancadas(n, aberto) { return (aberto ? 'Esconder ' : 'Mostrar ') + n + (n === 1 ? ' função avançada' : ' funções avançadas'); }
-        function desenharInicio() {
-          blocosRapidos.length = 0;
-          const rapidos = RAPIDOS.map(atalhoRapido).filter(Boolean);
-          const blocos = assuntos.map(function (a) {
-            const aberto = assuntoAberto === a.id;
-            const cabecalho = el('button', { type: 'button', class: 'vl-assunto-abertura', 'aria-expanded': String(aberto), 'aria-controls': 'vl-assunto-' + a.id, onclick() { alternarAssunto(a.id); } }, [
+
+        // Cabeçalho das páginas de dentro: voltar, ícone, título e o que é.
+        function cabecalho(voltarPara, rotuloVoltar, ilus, titulo, texto) {
+          return el('div', { class: 'vl-fx-topo' }, [
+            el('button', { type: 'button', class: 'vl-fx-voltar', texto: '‹ ' + rotuloVoltar, onclick() { mostrar(voltarPara); } }),
+            el('div', { class: 'vl-fx-heroi' }, [ilus, el('div', null, [el('strong', { texto: titulo }), el('p', { texto: texto })])]),
+          ]);
+        }
+
+        // ---------- 1. Ajustes: os assuntos ----------
+        function contarAssunto(a) {
+          const n = a.modulos.filter(ligado).length;
+          return n + ' de ' + a.modulos.length + (n === 1 ? ' ligada' : ' ligadas');
+        }
+        function telaInicio() {
+          const linhas = assuntos.map(function (a) {
+            const conta = el('span', { class: 'vl-fx-conta', texto: contarAssunto(a) });
+            vivos.push(function () { conta.textContent = contarAssunto(a); });
+            return el('button', { type: 'button', class: 'vl-fx-item', 'data-assunto': a.id, onclick() { mostrar({ tela: 'assunto', id: a.id }); } }, [
               iconeAssunto(a.id),
-              el('span', { class: 'vl-assunto-info' }, [el('strong', { texto: a.nome }), el('small', { texto: a.desc })]),
-              el('span', { class: 'vl-assunto-lado' }, [el('span', { class: 'vl-assunto-conta', texto: contarAssunto(a) }), el('span', { class: 'vl-assunto-seta', 'aria-hidden': 'true', texto: aberto ? '⌄' : '›' })]),
+              el('span', { class: 'vl-fx-texto' }, [el('strong', { texto: a.nome }), el('small', { texto: a.desc })]),
+              el('span', { class: 'vl-fx-lado' }, [conta, el('span', { class: 'vl-fx-seta', 'aria-hidden': 'true', texto: '›' })]),
             ]);
-            const umSo = a.modulos.length === 1;
-            const principais = a.modulos.filter((id) => !AVANCADOS.has(id));
-            const avancados = a.modulos.filter((id) => AVANCADOS.has(id));
-            const filhos = [el('div', { class: 'vl-modulos' }, principais.map((mid) => cartaoDoModulo(porId.get(mid), umSo)))];
-            if (avancados.length) {
-              const caixa = el('div', { class: 'vl-modulos vl-avancados', hidden: true }, avancados.map((mid) => cartaoDoModulo(porId.get(mid), false)));
-              const mostrar = el('button', { type: 'button', class: 'vl-mostrar-avancados', 'aria-expanded': 'false', texto: textoAvancadas(avancados.length, false) });
-              mostrar.addEventListener('click', function () {
-                const abrir = caixa.hidden;
-                caixa.hidden = !abrir;
-                mostrar.setAttribute('aria-expanded', String(abrir));
-                mostrar.textContent = textoAvancadas(avancados.length, abrir);
-              });
-              filhos.push(mostrar, caixa);
-            }
-            const funcoes = el('div', { class: 'vl-assunto-funcoes', id: 'vl-assunto-' + a.id, hidden: !aberto }, filhos);
-            return el('section', { class: 'vl-assunto-secao' + (aberto ? ' aberto' : ''), 'data-assunto': a.id }, [cabecalho, funcoes]);
           });
           vista.replaceChildren(
-            el('div', { class: 'vl-inicio-titulo' }, [el('strong', { texto: 'Atalhos rápidos' }), el('span', { texto: 'As funções mais usadas: um clique liga ou desliga.' })]),
-            el('div', { class: 'vl-rapidos' }, rapidos),
-            el('div', { class: 'vl-inicio-titulo' }, [el('strong', { texto: 'Todas as funções' }), el('span', { texto: 'Abra um assunto para ligar, desligar ou ajustar. Tudo já vem pronto: mude só o que quiser.' })]),
-            el('div', { class: 'vl-assuntos-lista' }, blocos),
+            el('div', { class: 'vl-fx-titulo' }, [el('strong', { texto: 'Funções do Vagalume' }), el('span', { texto: 'Escolha um assunto para ver, ligar ou ajustar as funções. Tudo já vem pronto: mude só o que quiser.' })]),
+            el('div', { class: 'vl-fx-lista' }, linhas),
           );
-          rodape.hidden = false;
+        }
+
+        // ---------- 2. Um assunto: as funções ----------
+        function telaAssunto(id) {
+          const a = assuntos.find((x) => x.id === id);
+          if (!a) { mostrar({ tela: 'inicio' }); return; }
+          const principais = a.modulos.filter((mid) => !AVANCADOS.has(mid)).map((mid) => linhaFuncao(porId.get(mid)));
+          const avancados = a.modulos.filter((mid) => AVANCADOS.has(mid)).map((mid) => linhaFuncao(porId.get(mid)));
+          vista.replaceChildren(
+            cabecalho({ tela: 'inicio', focar: a.id }, 'Ajustes', iconeAssunto(a.id), a.nome, a.desc),
+            el('p', { class: 'vl-fx-dica', texto: 'O botão à direita liga e desliga. Clique no nome para ver os ajustes.' }),
+            el('div', { class: 'vl-fx-lista' }, principais),
+            avancados.length ? el('h4', { class: 'vl-fx-sub', texto: 'Avançado' }) : null,
+            avancados.length ? el('div', { class: 'vl-fx-lista' }, avancados) : null,
+          );
+        }
+
+        // ---------- 3. Uma função: o interruptor e os ajustes ----------
+        function telaFuncao(id, deAssunto) {
+          const m = porId.get(id);
+          if (!m) { mostrar({ tela: 'inicio' }); return; }
+          const a = assuntos.find((x) => x.id === deAssunto) || assuntos.find((x) => x.modulos.includes(id));
+          const defs = (CAMPOS[id] || []).filter(Boolean);
+          const estado = el('small');
+          const caixaLigar = el('div', { class: 'vl-fx-ligar' }, [
+            el('div', null, [el('strong', { texto: m.id === 'painel' ? 'Sempre ligada' : 'Usar esta função' }), estado]),
+            interruptorDe(m),
+          ]);
+          const falta = el('div', { class: 'vl-dependencia', hidden: true }, [
+            el('span', { texto: 'Esta função precisa da Conexão do jogo, que está desligada.' }),
+            el('button', { type: 'button', class: 'vl-botao pequeno', texto: 'Ligar a Conexão', onclick() { ligarModulo('conexao', true); } }),
+          ]);
+          // Ajustes com subtítulos (os grupos de core/campos.js); sem grupo, uma lista só.
+          const blocos = [];
+          const grupos = [];
+          for (const def of defs) {
+            let g = grupos.find((x) => x.nome === (def.grupo || ''));
+            if (!g) grupos.push(g = { nome: def.grupo || '', defs: [] });
+            g.defs.push(def);
+          }
+          for (const g of grupos) {
+            const nos = [];
+            for (const def of g.defs) {
+              const c = campoDoPainel(id, def);
+              if (!c) continue;
+              campos.push(c);
+              nos.push(c.no);
+            }
+            if (!nos.length) continue;
+            if (g.nome) blocos.push(el('h4', { class: 'vl-fx-sub', texto: g.nome }));
+            blocos.push(el('div', { class: 'vl-fx-lista vl-fx-ajustes' }, nos));
+          }
+          const desligadaAviso = el('p', { class: 'vl-fx-dica', texto: 'A função está desligada: ligue acima para os ajustes valerem.', hidden: true });
+          const atalho = ABA_DA_FUNCAO[id];
+          const padrao = padroes.PADROES[id];
+          const rodapeFuncao = el('div', { class: 'vl-fx-rodape' }, [
+            atalho ? el('button', { type: 'button', class: 'vl-botao', texto: atalho[1] + ' ›', onclick() { abrir(atalho[0]); } }) : null,
+            defs.length && padrao ? el('button', { type: 'button', class: 'vl-botao', texto: 'Voltar ao padrão', title: 'Volta os ajustes de ' + m.nome + ' ao que vem com o Vagalume', async onclick() {
+              if (!(await camada.confirmar('Voltar os ajustes de ' + m.nome + ' ao padrão do Vagalume?', { titulo: 'Voltar ao padrão', sim: 'Voltar ao padrão' }))) return;
+              const valores = {};
+              for (const d of defs) if (Object.prototype.hasOwnProperty.call(padrao, d.chave)) valores[d.chave] = padrao[d.chave];
+              ctx.alterar(id, valores).then(function () { camada.aviso(m.nome + ': ajustes de volta ao padrão.', { tipo: 'ok' }); },
+                function () { camada.aviso('Não foi possível voltar ao padrão.', { tipo: 'erro' }); });
+            } }) : null,
+          ]);
+          vista.replaceChildren(
+            cabecalho(a ? { tela: 'assunto', id: a.id, focar: id } : { tela: 'inicio' }, a ? a.nome : 'Ajustes', ilustrado('modulo:' + id, 'vl-fx-ilus grande', 44, el('span', { class: 'vl-ilus vl-fx-ilus grande' })), m.nome, m.resumo),
+            caixaLigar,
+            falta,
+            defs.length ? desligadaAviso : el('p', { class: 'vl-fx-dica', texto: atalho ? 'Esta função não tem outros ajustes aqui; o que ela faz fica na aba dela.' : 'Esta função só liga e desliga.' }),
+            ...blocos,
+            rodapeFuncao,
+          );
+          function pintar() {
+            const on = ligado(id);
+            caixaLigar.classList.toggle('ligada', on);
+            estado.textContent = m.id === 'painel' ? 'O painel não pode ser desligado.' : (on ? 'Ligada' : 'Desligada') + (m.recarregar ? ' · vale depois de recarregar o hotel' : '');
+            falta.hidden = !faltaConexao(id);
+            desligadaAviso.hidden = on || !defs.length;
+            for (const b of blocos) b.classList.toggle('apagado', !on);
+          }
+          pintar();
+          vivos.push(pintar);
+        }
+
+        // ---------- navegação ----------
+        let rota = { tela: 'inicio' };
+        function mostrar(r) {
+          rota = r || { tela: 'inicio' };
+          vivos = [];
+          areaBusca.hidden = rota.tela !== 'inicio';
+          rodape.hidden = rota.tela !== 'inicio';
+          if (rota.tela === 'assunto') telaAssunto(rota.id);
+          else if (rota.tela === 'funcao') telaFuncao(rota.id, rota.de);
+          else if (busca.value.trim()) desenharBusca();
+          else telaInicio();
+          if (corpo) corpo.scrollTop = 0;
+          // Teclado: o foco vai para o voltar (ou para o item de onde a pessoa veio).
+          const alvoFoco = rota.focar ? vista.querySelector('[data-assunto="' + rota.focar + '"], [data-funcao="' + rota.focar + '"] .vl-fx-item') : vista.querySelector('.vl-fx-voltar');
+          if (alvoFoco) alvoFoco.focus();
         }
 
         // ---------- busca ----------
@@ -1378,14 +1358,15 @@
         }
         function desenharBusca() {
           const texto = busca.value.trim();
-          if (!texto) { desenharInicio(); return; }
+          if (!texto) { mostrar({ tela: 'inicio' }); return; }
+          vivos = [];
           rodape.hidden = true;
           const achados = procurar(texto);
           if (!achados.length) {
             vista.replaceChildren(el('p', { class: 'vl-vazio', texto: 'Nada encontrado para "' + texto + '". Tente outra palavra, como tema, música, amigos, loja ou FPS.' }));
             return;
           }
-          // Ajustes do mesmo módulo ficam juntos num cartão aberto só com eles.
+          // Cada função achada aparece como na lista do assunto, com os ajustes que combinaram logo abaixo.
           const nos = [];
           const vistos = new Set();
           for (const a of achados) {
@@ -1404,33 +1385,39 @@
               continue;
             }
             if (a.tipo === 'aba') {
-              nos.push(el('div', { class: 'vl-resultado' }, [
-                el('span', { class: 'vl-resultado-onde', texto: a.nome }),
-                el('button', { type: 'button', class: 'vl-botao', texto: 'Abrir ' + a.nome, onclick() { selecionar(a.id); } }),
-              ]));
+              nos.push(el('div', { class: 'vl-fx-lista' }, [el('button', { type: 'button', class: 'vl-fx-item', onclick() { selecionar(a.id); } }, [
+                ilustrado('aba:' + a.id, 'vl-fx-ilus', 30, el('span', { class: 'vl-ilus vl-fx-ilus' })),
+                el('span', { class: 'vl-fx-texto' }, [el('strong', { texto: a.nome }), el('small', { texto: 'Tem uma aba própria no painel.' })]),
+                el('span', { class: 'vl-fx-seta', 'aria-hidden': 'true', texto: '›' }),
+              ])]));
               continue;
             }
             if (vistos.has(a.m.id)) continue;
             vistos.add(a.m.id);
             if (a.m.id === 'musica') {
-              nos.push(el('div', { class: 'vl-resultado' }, [
-                el('span', { class: 'vl-resultado-onde', texto: 'Conexões' }),
-                el('button', { type: 'button', class: 'vl-botao', texto: 'Abrir Música (Last.fm)', onclick() { selecionar('conexoes'); } }),
-              ]));
+              nos.push(el('div', { class: 'vl-fx-lista' }, [el('button', { type: 'button', class: 'vl-fx-item', onclick() { selecionar('conexoes'); } }, [
+                ilustrado('modulo:musica', 'vl-fx-ilus', 30, el('span', { class: 'vl-ilus vl-fx-ilus' })),
+                el('span', { class: 'vl-fx-texto' }, [el('strong', { texto: 'Música (Last.fm)' }), el('small', { texto: 'Fica na aba Conexões.' })]),
+                el('span', { class: 'vl-fx-seta', 'aria-hidden': 'true', texto: '›' }),
+              ])]));
               continue;
             }
             const doModulo = achados.filter((x) => x.tipo === 'campo' && x.m.id === a.m.id).map((x) => x.def);
-            const so = a.tipo === 'campo' || (doModulo.length && doModulo.length < (CAMPOS[a.m.id] || []).length) ? doModulo : null;
-            // O primeiro módulo achado já vem aberto (com todos os ajustes, ou só os que combinaram).
-            const cartao = cartaoDoModulo(a.m, !!so || vistos.size === 1, so);
-            nos.push(el('div', { class: 'vl-resultado' }, [el('span', { class: 'vl-resultado-onde', texto: (assuntos.find((x) => x.modulos.includes(a.m.id)) || {}).nome || '' }), cartao]));
+            const lista = [linhaFuncao(a.m)];
+            for (const def of doModulo) {
+              const c = campoDoPainel(a.m.id, def);
+              if (!c) continue;
+              campos.push(c);
+              lista.push(c.no);
+            }
+            nos.push(el('div', { class: 'vl-fx-lista vl-fx-ajustes' }, lista));
           }
           vista.replaceChildren(el('p', { class: 'vl-nota', texto: nos.length + ' resultado' + (nos.length === 1 ? '' : 's') + ' para "' + texto + '"' }), ...nos);
         }
         let relogioBusca = 0;
         busca.addEventListener('input', function () { clearTimeout(relogioBusca); relogioBusca = setTimeout(desenharBusca, 120); });
         busca.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && busca.value) { ev.stopPropagation(); busca.value = ''; desenharBusca(); } });
-        desenharInicio();
+        mostrar({ tela: 'inicio' });
 
         // Cópia de segurança e redefinição, como na página de opções.
         const arquivo = el('input', { type: 'file', accept: 'application/json,.json', hidden: true });
@@ -1465,20 +1452,13 @@
           ]),
         ]));
 
-        // Mantém tudo em dia sem redesenhar (o foco do teclado não se perde).
+        // Mantém a página à mostra em dia sem redesenhar (o foco do teclado não se perde).
         function sincronizar() {
-          const modulos = ctx.config().modulos;
-          caixas.forEach(function (lista, id) { lista.forEach(function (caixa) { caixa.checked = modulos[id] === true; }); });
           for (let i = campos.length - 1; i >= 0; i--) {
             if (!campos[i].no.isConnected) { campos.splice(i, 1); continue; }
             try { campos[i].atualizar(); } catch (erro) { /* campo removido */ }
           }
-          blocosRapidos.forEach(function (b) { if (b.isConnected) b.pintar(); });
-          vista.querySelectorAll('.vl-modulo').forEach(function (c) { if (c.atualizarDependencia) c.atualizarDependencia(); });
-          vista.querySelectorAll('.vl-assunto-secao').forEach(function (secao) {
-            const a = assuntos.find((x) => x.id === secao.dataset.assunto);
-            if (a) secao.querySelector('.vl-assunto-conta').textContent = contarAssunto(a);
-          });
+          for (const fn of vivos) { try { fn(); } catch (erro) { /* página trocada */ } }
         }
         const parar1 = nucleo.ouvir('config', sincronizar);
         const parar2 = nucleo.ouvir('modulo', sincronizar);

@@ -128,14 +128,14 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
-    'Painel com regulador de tamanho no canto, como o do perfil: arraste para aumentar ou diminuir (duplo clique volta ao normal). Estreito, as abas ficam só com o ícone.',
-    'Ajustes mais fáceis: atalhos rápidos com as funções mais usadas, sugestões de busca e funções avançadas recolhidas.',
-    'Ajustes longos agora vêm em grupos (Barra de baixo, Avisos, Andar e clicar…), e cada função tem "Voltar ao padrão".',
+    'Ajustes refeitos em páginas, como os ajustes do celular: escolha um assunto, veja as funções com o que cada uma faz e o botão de ligar, e clique numa função para ver os ajustes dela.',
+    'Cada função tem a sua página: botão grande para ligar, ajustes com subtítulos, atalho para a aba dela (quando tem) e "Voltar ao padrão".',
+    'Rótulos dos ajustes mais curtos; a explicação fica no botão "i".',
+    'Painel com regulador de tamanho no canto, como o do perfil (duplo clique volta ao normal).',
     'Quando uma mudança só vale depois de recarregar o hotel, uma faixa avisa e tem o botão "Recarregar agora".',
-    'Tradução entende o jeito de falar do Brasil e prioriza o português em frases curtas.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.56' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.57' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
