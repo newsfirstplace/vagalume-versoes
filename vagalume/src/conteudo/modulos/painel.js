@@ -682,7 +682,7 @@
       }
 
       // Aba Tradução (pedido do usuário em 2026-12-06): tradução automática das falas, minhas falas
-      // traduzidas ao enviar, gírias e abreviações, teste e download dos idiomas. Quem traduz é o módulo
+      // traduzidas ao enviar, gírias e abreviações e download dos idiomas. Quem traduz é o módulo
       // Chat, com o tradutor embutido do Chrome (core/tradutor.js) e as gírias de core/girias.js.
       function montarTraducao(alvo) {
         const TR = VL.tradutor;
@@ -699,24 +699,6 @@
             : 'Tradutor do Chrome pronto. Tudo é traduzido no seu computador: nenhuma fala vai para servidores.';
           for (const c of campos) c.atualizar();
         }
-        // Teste: mostra como a frase foi entendida (sem gírias) e a tradução.
-        const entrada = el('input', { type: 'text', class: 'vl-campo', maxlength: 200, placeholder: 'Ex.: vc ta onde mano kkkk', 'aria-label': 'Frase para testar a tradução', autocomplete: 'off', spellcheck: 'false' });
-        const para = el('select', { class: 'vl-campo', 'aria-label': 'Traduzir para' }, Object.keys(IDI).map((c) => el('option', { value: c, texto: nome(c) })));
-        const saida = el('div', { class: 'vl-trad-saida', 'aria-live': 'polite' });
-        function testar() {
-          const texto = entrada.value.trim();
-          if (!texto) { entrada.focus(); return; }
-          saida.replaceChildren(el('span', { class: 'vl-nota', texto: 'Traduzindo… (na primeira vez o Chrome baixa o idioma)' }));
-          TR.traduzir(texto, para.value).then(function (r) {
-            if (!r) { saida.replaceChildren(el('span', { class: 'vl-nota', texto: 'Essa frase já está em ' + nome(para.value) + ' (ou não tem o que traduzir).' })); return; }
-            saida.replaceChildren(
-              el('div', { class: 'vl-trad-linha' }, [el('span', { texto: 'Entendido (' + nome(r.de) + ')' }), el('b', { texto: r.entendido })]),
-              el('div', { class: 'vl-trad-linha' }, [el('span', { texto: 'Tradução' }), el('b', { texto: r.texto })]));
-          }, function (e) { saida.replaceChildren(el('span', { class: 'vl-nota ruim', texto: e.message })); });
-        }
-        entrada.addEventListener('keydown', function (ev) { ev.stopPropagation(); if (ev.key === 'Enter') testar(); });
-        entrada.addEventListener('keyup', function (ev) { ev.stopPropagation(); });
-        entrada.addEventListener('keypress', function (ev) { ev.stopPropagation(); });
         // O Chrome só baixa um idioma depois de um clique: este botão prepara os pares mais comuns.
         const progresso = el('span', { class: 'vl-nota', 'aria-live': 'polite' });
         const baixar = el('button', { type: 'button', class: 'vl-botao', texto: 'Baixar idiomas', onclick() {
@@ -744,14 +726,8 @@
               el('li', { texto: 'Escolha um idioma em "Minhas falas saem traduzidas para" e escreva como quiser: a fala sai traduzida ao apertar Enter.' }),
             ]),
             el('div', { class: 'vl-ajustes' }, campos.map((c) => c.no)),
-          ]),
-          el('section', { class: 'vl-modulo vl-trad' }, [
-            el('h3', { class: 'vl-acoes-titulo', texto: 'Testar' }),
-            el('div', { class: 'vl-trad-teste' }, [entrada, para, el('button', { type: 'button', class: 'vl-botao primario', texto: 'Traduzir', onclick: testar })]),
-            saida,
-            el('div', { class: 'vl-trad-teste' }, [baixar, progresso]),
+            el('div', { class: 'vl-trad-baixar' }, [baixar, progresso]),
           ]));
-        para.value = (ctx.config().chat || {}).idiomaEscrita || ((ctx.config().chat || {}).idiomaTraducao === 'en' ? 'pt' : 'en');
         desenharEstado();
         return nucleo.ouvir('config', desenharEstado);
       }

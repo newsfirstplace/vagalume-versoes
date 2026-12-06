@@ -479,17 +479,8 @@
 .vl-trad > .vl-acoes-titulo { margin: 0 0 8px; }
 .vl-trad-estado { margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--borda); border-left: 3px solid var(--brilho); border-radius: 8px; background: var(--fundo); color: var(--texto); font-size: 12px; line-height: 1.4; }
 .vl-trad-estado.ruim { border-left-color: var(--erro); color: var(--erro); }
+.vl-trad-baixar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .vl-trad-dicas { margin: 0 0 10px; padding-left: 18px; color: var(--suave); font-size: 12px; line-height: 1.5; }
-.vl-trad-teste { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
-.vl-trad-teste > .vl-campo:first-child { flex: 1 1 200px; min-width: 0; }
-.vl-trad-teste > select.vl-campo { flex: 0 0 auto; }
-.vl-trad-saida { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
-.vl-trad-saida:empty { display: none; }
-.vl-trad-linha { display: flex; flex-direction: column; gap: 2px; padding: 7px 9px; border-radius: 7px; background: var(--fundo); }
-.vl-trad-linha > span { color: var(--suave); font-size: 11px; }
-.vl-trad-linha > b { color: var(--texto); font-size: 13px; font-weight: 600; word-break: break-word; }
-.vl-trad-linha:last-child > b { color: var(--brilho); }
-.vl-nota.ruim { color: var(--erro); }
 .vl-conexoes-corpo .vl-campo { flex: 1; min-width: 0; }
 .vl-conexoes-campos { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; width: 100%; }
 .vl-conexoes-servico { padding:10px; border:1px solid var(--borda); border-radius:9px; background:var(--superficie-2); }
