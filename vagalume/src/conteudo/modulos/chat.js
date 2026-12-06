@@ -213,6 +213,17 @@
         if (b) b.title = tituloTraduzir(el);
         jogo.crescerParaCima(caixa, antes);
       }
+      // Na primeira vez de cada idioma o Chrome só baixa o tradutor depois de um clique (NotAllowedError).
+      // Na tradução automática não há clique: as falas esperam e são traduzidas no próximo clique em
+      // qualquer lugar do hotel, e um aviso explica isso uma vez (antes falhava calada).
+      const esperandoClique = new Set();
+      let avisouDownload = false;
+      ctx.escutar(window, 'pointerdown', function () {
+        if (!esperandoClique.size) return;
+        const lista = [...esperandoClique];
+        esperandoClique.clear();
+        for (const f of lista) if (f.el.isConnected) traduzirFala(f, false);
+      }, true);
       async function traduzirFala(fala, manual) {
         if (!TR || !fala || !fala.el || !fala.texto || (VL.servidor && VL.servidor.ler(fala.texto))) return;
         if (fala.el.classList.contains('vl-traduzida')) { if (manual) alternarOriginal(fala.el); return; }
@@ -220,7 +231,14 @@
           const r = await TR.traduzir(fala.texto, meuIdioma());
           if (r) aplicarTraducao(fala, r);
           else if (manual) camada.aviso('Essa fala já está em ' + nomeIdioma(meuIdioma()) + '.');
-        } catch (e) { if (manual) camada.aviso(e.message, { tipo: 'erro' }); }
+        } catch (e) {
+          if (manual) { camada.aviso(e.message, { tipo: 'erro' }); return; }
+          if (!e || e.name !== 'NotAllowedError') return;
+          if (esperandoClique.size < 30) esperandoClique.add(fala);
+          if (avisouDownload) return;
+          avisouDownload = true;
+          camada.aviso('Tradução automática: o Chrome precisa baixar um idioma. Clique em qualquer lugar do jogo (ou em "Baixar idiomas", na aba Tradução) e as falas serão traduzidas.', { duracaoMs: 10000, aoClicar() { nucleo.emitir('painel:abrir', { aba: 'traducao' }); } });
+        }
       }
       // forcar: o balão traduzido sempre tem o ícone (mesmo com o botão de traduzir desligado).
       function botaoTraduzir(fala, forcar) {

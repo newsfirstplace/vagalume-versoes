@@ -42,14 +42,20 @@
       }
       return tradutores.get(chave);
     }
-    // Idioma da frase: as gírias dão um palpite e o detector do Chrome confirma (em frase curta e cheia
-    // de gíria o detector erra, então o palpite vale a não ser que ele esteja bem seguro).
+    // Idioma da frase. As gírias e as palavras comuns dão um palpite, com o português na frente (pedido do
+    // usuário em 2026-12-06: no hotel quase todo mundo fala português do Brasil). O detector do Chrome só
+    // vence o palpite quando está muito seguro e o palpite tem uma pista só; em frase curta ele se perde.
+    // Sem pista nenhuma e com o detector em dúvida, a frase é tratada como português.
     async function origemDe(partes) {
+      const pontos = G ? G.pontuar(partes.corpo, partes.riso) : null;
       const palpite = G ? G.adivinhar(partes.corpo, partes.riso) : null;
       const base = G ? G.normalizar(partes.corpo, palpite) : partes.corpo;
       const det = await detectarDetalhe(base).catch(() => null);
-      if (palpite && (!det || det.confianca < 0.85)) return palpite;
-      return det && det.confianca >= 0.4 ? det.idioma : null;
+      if (palpite) {
+        const seguro = palpite === 'pt' ? 0.97 : 0.9;
+        return det && det.idioma !== palpite && det.confianca >= seguro && pontos[palpite] <= 1 ? det.idioma : palpite;
+      }
+      return det && det.confianca >= 0.5 ? det.idioma : 'pt';
     }
     // Devolve { texto, de, entendido } ou null quando já está no idioma pedido (ou não há o que traduzir).
     // entendido: a frase como o tradutor recebeu, sem gírias e abreviações.
@@ -63,10 +69,12 @@
         const partes = G ? G.separar(bruto) : { antes: '', corpo: bruto, links: [], riso: null };
         if (!partes.corpo) return null;
         const origem = de || await origemDe(partes);
-        if (!origem) throw new Error('Não consegui descobrir o idioma dessa frase.');
         if (origem === para) return null;
         const entendido = G ? G.normalizar(partes.corpo, origem) : partes.corpo;
         const traduzido = await (await preparar(origem, para)).translate(entendido);
+        // O tradutor devolveu a mesma frase (nome, palavra que não muda): não há o que mostrar.
+        const igual = (a) => String(a || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+        if (!igual(traduzido) || igual(traduzido) === igual(entendido)) return null;
         return { texto: G ? G.montar(partes, traduzido, para) : traduzido, de: origem, entendido };
       })();
       cache.set(chave, feito);

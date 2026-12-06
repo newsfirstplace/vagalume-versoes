@@ -128,15 +128,14 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
-    'Tradução: aba própria no painel (ícone do globo), com teste de frases e botão para baixar os idiomas.',
-    'Gírias e abreviações: a tradução entende "vc", "tbm", "pq", "idk", "tqm", letras esticadas e risadas (kkkk vira hahaha em inglês).',
-    'Tradução automática: as falas dos outros já chegam traduzidas; o globo ao lado do balão mostra o original.',
-    'Suas falas podem sair traduzidas ao apertar Enter, escrevendo em qualquer idioma.',
-    'Tela compartilhada: o som de quem compartilha toca para quem assiste; se o navegador barrar, aparece "Clique para ouvir o som".',
-    'Links da missão no pop-up: vídeos que o site deixa mudos continuam mudos até você tirar o mudo no próprio site.',
+    'Tradução entende o jeito de falar do Brasil: "tabom", "ata", "eae", "aham", "foi mal", "de boa", "concerteza", "pra mim fazer", "num sei"…',
+    'Frases curtas: na dúvida, o Vagalume entende que é português e só traduz quando há pista clara de outro idioma (falas em português não são mais "traduzidas").',
+    'Tradução automática: se o Chrome ainda precisa baixar um idioma, um aviso explica e as falas são traduzidas no seu próximo clique no jogo.',
+    'Tradução: aba própria no painel (ícone do globo), falas dos outros já traduzidas (o globo mostra o original) e suas falas traduzidas ao enviar.',
+    'Tela compartilhada com som para quem assiste; pop-up dos links respeita o mudo dos vídeos do site.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.54' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.55' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

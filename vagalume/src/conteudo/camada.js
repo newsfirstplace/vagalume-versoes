@@ -1037,7 +1037,7 @@
       clearTimeout(relogio);
       no.remove();
     }
-    no.addEventListener('click', dispensar);
+    no.addEventListener('click', function () { if (typeof o.aoClicar === 'function') o.aoClicar(); dispensar(); });
     avisosEl.appendChild(no);
     while (avisosEl.children.length > MAX_AVISOS) avisosEl.firstElementChild.remove();
     if (duracao > 0) relogio = setTimeout(dispensar, duracao);

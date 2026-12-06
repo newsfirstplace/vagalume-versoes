@@ -2,34 +2,45 @@
 // abreviações e gírias"). O tradutor do Chrome erra em "vc tá onde mano kkkk"; antes de traduzir, cada
 // abreviação vira a palavra inteira ("você está onde"), letras esticadas encolhem ("simmmm" → "sim") e
 // as risadas saem do texto e voltam no jeito de rir do outro idioma (kkkk → hahaha → jajaja).
+// Também o jeito de escrever do dia a dia no Brasil ("tabom", "ata", "concerteza", "pra mim fazer").
 // Puro: roda no navegador e no Node (testes).
 (function (raiz) {
   'use strict';
   const VL = raiz.VL = raiz.VL || {};
 
   // Uma palavra por vez (o texto é cortado em palavras). Só gírias neutras: nada de palavrão.
+  // Fora de propósito: palavras que também são palavras normais ("fui", "falou", "valeu a pena").
   const PALAVRAS = {
     pt: {
       vc: 'você', vcs: 'vocês', voce: 'você', voces: 'vocês', ce: 'você', 'cê': 'você', oce: 'você',
-      tb: 'também', tbm: 'também', tmb: 'também', tambem: 'também',
-      q: 'que', oq: 'o que', pq: 'porque', pk: 'porque', p: 'para', pra: 'para', pro: 'para o', pros: 'para os', d: 'de',
-      n: 'não', nao: 'não', naum: 'não', 'ñ': 'não', s: 'sim', ss: 'sim', sim: 'sim',
-      mt: 'muito', mto: 'muito', mlt: 'muito', mta: 'muita', mts: 'muitos', mtas: 'muitas', dms: 'demais',
-      msm: 'mesmo', mermo: 'mesmo', mds: 'meu Deus', pfv: 'por favor', pf: 'por favor', pfvr: 'por favor', pls: 'por favor',
-      obg: 'obrigado', obgd: 'obrigado', obgda: 'obrigada', brigado: 'obrigado', brigada: 'obrigada', vlw: 'obrigado', valeu: 'obrigado',
-      flw: 'tchau', falou: 'tchau', fui: 'tchau', tmj: 'estamos juntos', blz: 'tudo bem', fmz: 'tudo certo', firmeza: 'tudo certo',
-      tlgd: 'sabe', tlg: 'sabe', sla: 'não sei', slk: 'nossa', nss: 'nossa', nssa: 'nossa', pdc: 'pode crer', sqn: 'só que não', pdp: 'pode ser',
+      tb: 'também', tbm: 'também', tmb: 'também', tambem: 'também', tbem: 'também',
+      q: 'que', oq: 'o que', oque: 'o que', pq: 'porque', porq: 'porque', pk: 'porque', p: 'para', pra: 'para', pro: 'para o', pros: 'para os', d: 'de',
+      n: 'não', nn: 'não', nao: 'não', naum: 'não', 'ñ': 'não', s: 'sim', ss: 'sim', sim: 'sim',
+      mt: 'muito', mto: 'muito', mlt: 'muito', mta: 'muita', mts: 'muitos', mtas: 'muitas', dms: 'demais', 'mó': 'muito',
+      msm: 'mesmo', mermo: 'mesmo', mds: 'meu Deus', mdss: 'meu Deus', pfv: 'por favor', pf: 'por favor', pfvr: 'por favor', pls: 'por favor',
+      obg: 'obrigado', obgd: 'obrigado', obgda: 'obrigada', brigado: 'obrigado', brigada: 'obrigada', brigadu: 'obrigado', obrigadu: 'obrigado', vlw: 'obrigado',
+      flw: 'tchau', tmj: 'estamos juntos', blz: 'tudo bem', fmz: 'tudo certo', firmeza: 'tudo certo', pprt: 'sério',
+      tlgd: 'sabe', tlg: 'sabe', sla: 'não sei', slk: 'nossa', nss: 'nossa', nssa: 'nossa', pdc: 'com certeza', sqn: 'só que não', pdp: 'pode ser',
+      ctz: 'certeza', ctza: 'certeza', concerteza: 'com certeza', derrepente: 'de repente', agente: 'a gente', porisso: 'por isso',
+      denovo: 'de novo', dnv: 'de novo', encima: 'em cima', apartir: 'a partir', seje: 'seja', esteje: 'esteja', menas: 'menos',
+      ancioso: 'ansioso', anciosa: 'ansiosa', poblema: 'problema', pobrema: 'problema', probrema: 'problema', mendingo: 'mendigo',
       hj: 'hoje', amn: 'amanhã', amnh: 'amanhã', dps: 'depois', agr: 'agora', aki: 'aqui', aq: 'aqui', cmg: 'comigo', ctg: 'contigo',
-      td: 'tudo', tds: 'todos', tdb: 'tudo bem', tdbm: 'tudo bem', bjs: 'beijos', bjos: 'beijos', bj: 'beijo', msg: 'mensagem',
-      vdd: 'verdade', qnd: 'quando', qdo: 'quando', qd: 'quando', qm: 'quem', ngm: 'ninguém', nd: 'nada', nda: 'nada',
+      td: 'tudo', tds: 'todos', tdb: 'tudo bem', tdbm: 'tudo bem', bjs: 'beijos', bjos: 'beijos', bjus: 'beijos', bj: 'beijo', bjo: 'beijo', bju: 'beijo',
+      msg: 'mensagem', vdd: 'verdade', qnd: 'quando', qdo: 'quando', qd: 'quando', qm: 'quem', ngm: 'ninguém', nd: 'nada', nda: 'nada',
       qlq: 'qualquer', qqr: 'qualquer', sdds: 'saudades', sdd: 'saudade', kd: 'onde está', cd: 'onde está', cade: 'onde está', 'cadê': 'onde está',
       neh: 'não é', 'né': 'não é', ne: 'não é', eh: 'é', axo: 'acho', fzr: 'fazer', fds: 'fim de semana', add: 'adicionar',
-      cel: 'celular', net: 'internet', gnt: 'gente', glr: 'galera', nois: 'nós', 'nóis': 'nós', tamo: 'estamos', to: 'estou', 'tô': 'estou',
-      ta: 'está', 'tá': 'está', tava: 'estava', tavam: 'estavam', tao: 'tão', entao: 'então', ent: 'então', entt: 'então',
-      eae: 'e aí', eai: 'e aí', iae: 'e aí', 'eaí': 'e aí', eaew: 'e aí', oie: 'oi', oii: 'oi', bora: 'vamos', partiu: 'vamos', vamo: 'vamos',
-      daora: 'legal', dahora: 'legal', zuera: 'brincadeira', zoeira: 'brincadeira', zoera: 'brincadeira', rlx: 'relaxa', mlk: 'garoto',
-      mina: 'garota', krl: 'caramba', crl: 'caramba', pqp: 'caramba', tendi: 'entendi', perai: 'espera', 'peraí': 'espera', pera: 'espera',
-      suave: 'tranquilo', pse: 'pois é', tlvz: 'talvez', tbem: 'também', dnv: 'de novo', vlr: 'valor', clr: 'claro', lgl: 'legal',
+      cel: 'celular', net: 'internet', zap: 'WhatsApp', zapzap: 'WhatsApp', insta: 'Instagram', gnt: 'gente', glr: 'galera',
+      nois: 'nós', 'nóis': 'nós', tamo: 'estamos', to: 'estou', 'tô': 'estou', ta: 'está', 'tá': 'está', tava: 'estava', tavam: 'estavam',
+      tao: 'tão', entao: 'então', ent: 'então', entt: 'então', tendi: 'entendi', tendeu: 'entendeu',
+      eae: 'oi', eai: 'oi', iae: 'oi', 'eaí': 'oi', eaew: 'oi', salve: 'oi', oie: 'oi', oii: 'oi',
+      bora: 'vamos', partiu: 'vamos', vamo: 'vamos', vamu: 'vamos', daora: 'legal', dahora: 'legal', lgl: 'legal',
+      zuera: 'brincadeira', zoeira: 'brincadeira', zoera: 'brincadeira', rlx: 'relaxa', mlk: 'garoto', mlq: 'garoto', muleke: 'garoto', moleque: 'garoto',
+      mina: 'garota', krl: 'caramba', crl: 'caramba', pqp: 'caramba', perai: 'espera', 'peraí': 'espera', pera: 'espera',
+      suave: 'tranquilo', pse: 'pois é', tlvz: 'talvez', vlr: 'valor', clr: 'claro',
+      oxe: 'nossa', oxi: 'nossa', oxente: 'nossa', vish: 'nossa', vixe: 'nossa', vixi: 'nossa', eita: 'nossa', 'pô': 'nossa', poxa: 'nossa', puxa: 'nossa',
+      ue: 'o quê', 'ué': 'o quê', uai: 'o quê', ahn: 'o quê', han: 'o quê', 'hã': 'o quê', hein: 'o quê', aff: 'que chato', affs: 'que chato',
+      mano: 'amigo', mana: 'amiga', vei: 'amigo', 'véi': 'amigo', vey: 'amigo', mn: 'amigo', parça: 'amigo', parca: 'amigo', migo: 'amigo', miga: 'amiga', amg: 'amigo',
+      bagulho: 'coisa', trampo: 'trabalho', 'rolê': 'passeio', lindu: 'lindo', fofu: 'fofo',
     },
     en: {
       u: 'you', ur: 'your', r: 'are', ya: 'you', yall: 'you all', idk: "I don't know", idc: "I don't care", ik: 'I know',
@@ -42,7 +53,7 @@
       gn: 'good night', gm: 'good morning', b4: 'before', l8r: 'later', cya: 'see you', sup: "what's up", wassup: "what's up", wsp: "what's up",
       ily: 'I love you', luv: 'love', bday: 'birthday', srsly: 'seriously', prolly: 'probably', tho: 'though', thru: 'through', ez: 'easy',
       afk: 'away', k: 'ok', im: "I'm", dont: "don't", cant: "can't", thats: "that's", whats: "what's", didnt: "didn't", doesnt: "doesn't",
-      isnt: "isn't", youre: "you're", ive: "I've", gud: 'good', pic: 'picture', pics: 'pictures', bruh: 'bro',
+      isnt: "isn't", youre: "you're", ive: "I've", gud: 'good', pic: 'picture', pics: 'pictures', bruh: 'bro', aight: 'alright', kinda: 'kind of', sorta: 'sort of',
     },
     es: {
       q: 'que', k: 'que', ke: 'que', xq: 'porque', xk: 'porque', pq: 'porque', porq: 'porque', tb: 'también', tmb: 'también', tmbn: 'también',
@@ -55,12 +66,58 @@
       pos: 'pues', sip: 'sí', nop: 'no', tmbien: 'también', xd: 'jaja',
     },
   };
+  // Expressões de mais de uma palavra (e as que dependem da palavra seguinte), antes das palavras soltas.
+  // As bordas valem para letras com acento (o \b do JavaScript só conhece letras sem acento).
+  const borda = (s) => new RegExp('(?<![\\p{L}\\p{N}])(?:' + s + ')(?![\\p{L}\\p{N}])', 'giu');
+  const FRASES = {
+    pt: [
+      [borda('t[aá]\\s*bo[mn]|tbom|t[aá]\\s*bem'), 'está bem'],
+      [borda('a+h*\\s*t[aá]+|a+t[aá]+'), 'ah, entendi'],
+      [borda('a+ha+m+|u+hu+m+|u+n+hu+m+'), 'sim'],
+      [borda('foi\\s+mal'), 'desculpa'],
+      [borda('de\\s*boas?(?!\\s+(?:qualidade|vontade|f[eé]|sorte|apar[eê]ncia))'), 'tranquilo'],
+      [borda('suave\\s+na\\s+nave'), 'tranquilo'],
+      [borda('sei\\s+l[aá]'), 'não sei'],
+      [borda('t[oô]\\s+nem\\s+a[ií]'), 'não me importo'],
+      [borda('fala\\s+s[eé]rio'), 'sério'],
+      [borda('pois\\s+[eé]'), 'é verdade'],
+      [borda('pode\\s+crer'), 'com certeza'],
+      [borda('pode\\s+p[aá]'), 'pode ser'],
+      [borda('t[aá]\\s+ligado'), 'sabe'],
+      [borda('nada\\s+(?:a\\s*ver|haver|aver)'), 'nada a ver'],
+      [borda('valeu(?!\\s+a\\s+pena)'), 'obrigado'],
+      [borda('t[aá]mo\\s+junto'), 'estamos juntos'],
+      [borda('num(?=\\s+(?:sei|quero|vou|tem|[eé]|gosto|posso|d[aá]|sabe|vi|faz|consigo|entendi|precisa)(?![\\p{L}\\p{N}]))'), 'não'],
+      [borda('(pra|para)\\s+mim(?=\\s+\\p{L}+r(?![\\p{L}\\p{N}]))'), '$1 eu'],
+      [/^e\s+a[ií](?![\p{L}\p{N}])/iu, 'oi'],
+    ],
+    en: [
+      [borda('ya\\s+know'), 'you know'],
+      [borda('what\\s+u'), 'what you'],
+    ],
+    es: [
+      [borda('q\\s+onda'), 'qué tal'],
+      [borda('k\\s+tal|q\\s+tal'), 'qué tal'],
+    ],
+  };
   // Palavras que existem em outros idiomas ("to", "pro", "we", "nose"): trocam normalmente, mas não
   // servem para adivinhar o idioma da frase.
   const NAO_ADIVINHA = {
-    pt: new Set(['to', 'pro', 'pros', 'add', 'net', 'ne', 'd', 'p', 'mina']),
+    pt: new Set(['to', 'pro', 'pros', 'add', 'net', 'ne', 'd', 'p', 'mina', 'salve', 'insta', 'han', 'k']),
     en: new Set(['k', 'im', 'dm', 'r']),
     es: new Set(['we', 'nose', 'ola', 'ps', 'x', 'd', 'pa', 'pos', 'aca']),
+  };
+  // Palavras comuns que só um dos três idiomas usa (sem acento: "nao", "voce"). Servem para reconhecer
+  // frases curtas, em que o detector do Chrome se perde.
+  const COMUNS = {
+    pt: new Set(('eu voce voces nao e sim oi ola tudo bom boa muito tambem ja isso ele ela meu minha onde quem obrigado obrigada legal nossa ' +
+      'entao ainda vai vou quero um uma do da na com sem mais estou sou tem foi era sei acho pode fazer falar olha agora hoje amanha ' +
+      'gosto coisa menina menino galera tchau beijo isso esse essa aquele dele dela voltar ficar esperar obrigada').split(' ')),
+    en: new Set(('the you i is are am was were what how where who why hi hello hey yes my your it this that and but not do dont can will ' +
+      'have love good thanks thank please bye very with for of in on at be they he she him her our us okay sorry nice cool guys really ' +
+      'know want go now here there today just like get got see think going doing would could should wait').split(' ')),
+    es: new Set(('el los las y es eres estas estoy hola si mi muy pero yo nosotros bien bueno buena tambien quiero tengo hay esto eso ' +
+      'ese esa una del al con sin mucho poco chica chico ahora hoy manana noche adios donde cuando puedo quieres tienes soy ella ya').split(' ')),
   };
   // Letras com acento que só aparecem num dos idiomas ajudam a adivinhar.
   const LETRAS = { pt: /[ãõç]/i, es: /[ñ¿¡]/i };
@@ -72,6 +129,8 @@
   const RISADA_DE = { pt: 'kkkkk', es: 'jajaja' };
   const PALAVRA = /[\p{L}\p{N}']+/gu;
   const LINK = /(?:https?:\/\/|www\.)\S+/gi;
+  const tem = (obj, k) => Object.prototype.hasOwnProperty.call(obj, k);
+  const semAcento = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
 
   function risadaDe(token) {
     for (const [idioma, re] of RISADAS) if (re.test(token)) return idioma;
@@ -104,28 +163,42 @@
     return { antes, corpo: temLetra ? corpo : '', resto: temLetra ? '' : corpo, links, riso: risoIdioma ? { idioma: risoIdioma, comeco: risoNoComeco && palavras.length > 1 } : null };
   }
 
-  // Idioma provável pelas gírias, risadas e letras (null quando não dá para saber ou empata).
-  function adivinhar(texto, riso) {
+  // Pontos de cada idioma: gírias, expressões, palavras comuns, letras com acento e o jeito de rir.
+  function pontuar(texto, riso) {
     const pontos = { pt: 0, en: 0, es: 0 };
-    for (const p of String(texto || '').toLowerCase().match(PALAVRA) || []) {
+    const s = String(texto || '');
+    for (const original of s.toLowerCase().match(PALAVRA) || []) {
       for (const idioma in PALAVRAS) {
-        if (NAO_ADIVINHA[idioma].has(p)) continue;
-        if (Object.prototype.hasOwnProperty.call(PALAVRAS[idioma], p) || Object.prototype.hasOwnProperty.call(PALAVRAS[idioma], encolher(p, idioma))) pontos[idioma]++;
+        const p = encolher(original, idioma);
+        if (!NAO_ADIVINHA[idioma].has(p) && tem(PALAVRAS[idioma], p)) pontos[idioma]++;
+        if (COMUNS[idioma].has(semAcento(p))) pontos[idioma]++;
       }
     }
-    for (const idioma in LETRAS) if (LETRAS[idioma].test(texto)) pontos[idioma] += 2;
+    const encolhido = s.replace(PALAVRA, (p) => encolher(p, null));
+    for (const idioma in FRASES) for (const [re] of FRASES[idioma]) { re.lastIndex = 0; if (re.test(encolhido)) pontos[idioma]++; }
+    for (const idioma in LETRAS) if (LETRAS[idioma].test(s)) pontos[idioma] += 2;
     if (riso && pontos[riso.idioma] !== undefined) pontos[riso.idioma]++;
-    const ordem = Object.entries(pontos).sort((a, b) => b[1] - a[1]);
-    return ordem[0][1] > 0 && ordem[0][1] > ordem[1][1] ? ordem[0][0] : null;
+    return pontos;
+  }
+  // Idioma provável, com o português na frente (pedido do usuário: "a maioria das vezes será o português
+  // do Brasil"): empate com o português fica português. null quando não há pista ou inglês e espanhol empatam.
+  function adivinhar(texto, riso) {
+    const pontos = pontuar(texto, riso);
+    const maior = Math.max(pontos.pt, pontos.en, pontos.es);
+    if (!maior) return null;
+    if (pontos.pt === maior) return 'pt';
+    const lideres = ['en', 'es'].filter((i) => pontos[i] === maior);
+    return lideres.length === 1 ? lideres[0] : null;
   }
 
-  // Troca as abreviações e gírias do idioma pelas palavras inteiras.
+  // Troca as abreviações, expressões e gírias do idioma pelas palavras inteiras.
   function normalizar(texto, idioma) {
     const lista = PALAVRAS[idioma] || {};
-    return String(texto || '').replace(PALAVRA, function (p) {
-      const curto = encolher(p, idioma);
-      const chave = curto.toLowerCase();
-      if (!Object.prototype.hasOwnProperty.call(lista, chave)) return curto;
+    let s = String(texto || '').replace(PALAVRA, (p) => encolher(p, idioma));
+    for (const [re, troca] of FRASES[idioma] || []) s = s.replace(re, troca);
+    return s.replace(PALAVRA, function (p) {
+      const chave = p.toLowerCase();
+      if (!tem(lista, chave)) return p;
       const troca = lista[chave];
       return /^\p{Lu}/u.test(p) && p.length > 1 ? troca.charAt(0).toUpperCase() + troca.slice(1) : troca;
     });
@@ -140,7 +213,7 @@
     return partes.antes + s.trim();
   }
 
-  const api = { PALAVRAS, separar, adivinhar, normalizar, montar, risada, risadaDe, encolher };
+  const api = { PALAVRAS, FRASES, COMUNS, separar, pontuar, adivinhar, normalizar, montar, risada, risadaDe, encolher };
   VL.girias = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
