@@ -46,7 +46,7 @@
     historico: { limite: 500 },
     mencoes: { apelido: '', soComArroba: true, termos: [], som: true, volume: 60, destacar: true, corNoBalao: true, sugerirApelidos: true, console: true },
     digitando: { estilo: 'vagalume', animado: true, verDosOutros: true, paraTodos: false },
-    chat: { arrastarBaloes: true, botaoCopiar: true, botaoResponder: true, botaoTraduzir: true, traduzirAuto: false, idiomaTraducao: 'pt', idiomaEscrita: '', linksClicaveis: true, responderComDireito: false, estiloOutros: -1 },
+    chat: { arrastarBaloes: true, botaoCopiar: true, botaoResponder: true, botaoTraduzir: false, traduzirAuto: false, idiomaTraducao: 'pt', idiomaEscrita: '', linksClicaveis: true, responderComDireito: false, estiloOutros: -1 },
     baloes: { estilo: 'jogo' },
     notificacoes: { ocultarCompras: false, ocultarConquistas: false },
     silenciar: { apelidos: [], termos: [], modo: 'esconder', minimoPontos: 0, ocultarPessoas: false, ocultarBots: false, ocultarPets: false, excetoMeus: true, excetoAmigos: true },
