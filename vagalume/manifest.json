@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Vagalume",
   "short_name": "Vagalume",
-  "version": "0.1.57",
+  "version": "0.1.58",
   "description": "Chat, comandos, construção, wired, loja, visual, amigos e ajustes de tela para o Habblet. Independente, sem vínculo com o Habblet.",
   "minimum_chrome_version": "116",
   "icons": {
@@ -22,9 +22,6 @@
   "host_permissions": [
     "*://*.habblet.city/*",
     "https://api.habblet.radiohabblet.com.br/*",
-    "https://ws.audioscrobbler.com/*",
-    "https://lastfm.freetls.fastly.net/*",
-    "https://lastfm-img.freetls.fastly.net/*",
     "https://www.youtube.com/*"
   ],
   "optional_host_permissions": [
@@ -43,6 +40,7 @@
         "icones/conexoes/lol.png",
         "icones/conexoes/letterboxd.svg",
         "icones/conexoes/lastfm.svg",
+        "icones/conexoes/listenbrainz.svg",
         "icones/baloes/v1-corpo.png",
         "icones/baloes/v1-ponta.png",
         "icones/baloes/v1-icone.png",
@@ -157,7 +155,7 @@
         "src/core/girias.js",
         "src/core/tradutor.js",
         "src/core/config.js",
-        "src/core/lastfm.js",
+        "src/core/listenbrainz.js",
         "src/core/marca.js",
         "src/core/noite.js",
         "src/core/servidor.js",

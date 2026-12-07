@@ -1,17 +1,19 @@
-// Vagalume — módulo "musica": o que a pessoa está ouvindo, pelo Last.fm, no quadro de informações.
-// Pedido do usuário em 2026-11-14: algo como o "rich presence" do Discord, sem usar a missão.
-// - Cada pessoa põe o próprio apelido do Last.fm em Conexões (e liga o Spotify ao Last.fm no site dele).
-// - Ao abrir o quadro de alguém com o ponto verde (usa o Vagalume), a seu Vagalume pergunta o apelido
+// Vagalume — módulo "musica": o que a pessoa está ouvindo, pelo ListenBrainz, no quadro de informações.
+// Pedido do usuário em 2026-11-14 (rich presence sem usar a missão); trocado do Last.fm para o
+// ListenBrainz em 2026-12-06 (a API do Last.fm passou a exigir Pro do dono da chave).
+// - Cada pessoa confirma a conta do ListenBrainz em Conexões (colando o token uma vez) e liga o Spotify
+//   ao ListenBrainz no site dele.
+// - Ao abrir o quadro de alguém com o ponto verde (usa o Vagalume), o seu Vagalume pergunta o usuário
 //   por um sussurro técnico; o Vagalume da pessoa responde do mesmo jeito. Esses sussurros, e a cópia
 //   que o servidor devolve a quem mandou, são segurados antes de chegar ao jogo: ninguém os vê. Os
 //   sussurros comuns são entregues ao jogo normalmente. Uma pergunta por pessoa a cada 10 minutos.
-// - Com o apelido, o fundo da extensão pergunta ao Last.fm (sem cookies) a cada 30 s enquanto o quadro
-//   estiver aberto. Só funciona com as duas pessoas no mesmo quarto (o quadro já exige isso).
+// - Com o usuário, o fundo da extensão pergunta ao ListenBrainz (sem cookies) a cada 30 s enquanto o
+//   quadro estiver aberto. Só funciona com as duas pessoas no mesmo quarto (o quadro já exige isso).
 (function (raiz) {
   'use strict';
   const VL = raiz.VL;
-  if (!VL || !VL.nucleo || !VL.camada || !VL.lastfm) return;
-  const { nucleo, camada, lastfm } = VL;
+  if (!VL || !VL.nucleo || !VL.camada || !VL.listenbrainz) return;
+  const { nucleo, camada, listenbrainz: lb } = VL;
   const CSS = '.vl-musica { display: flex; align-items: center; gap: 8px; margin: 2px 6px 4px; padding: 6px; border-radius: 8px; border: 1px solid color-mix(in srgb,var(--vl-acento,#9cd9ef) 35%,transparent); background:var(--vl-f1,#1b2330); cursor: pointer; min-width: 0; }'
     + '.vl-musica:hover { border-color: var(--vl-acento,#9cd9ef); }'
     + '.vl-musica-capa { flex: none; width: 38px; height: 38px; border-radius: 6px; background: var(--vl-f2,#1b2330) center / cover no-repeat; display: grid; place-items: center; color: var(--vl-acento,#9cd9ef); font: 700 16px/1 system-ui, sans-serif; }'
@@ -52,15 +54,12 @@
         return p;
       }
 
-      function meuUsuario() { return String(ctx.secao().usuario || '').trim(); }
-
-      // Confirmação de dono do Last.fm, guardada no storage.local (vl.lastfmConfirmado): { usuario, conta }.
-      // Só se compartilha o apelido confirmado, e só na conta do Habblet em que foi confirmado.
-      const CHAVE_CONFIRMADO = 'vl.lastfmConfirmado';
+      // Conta do ListenBrainz confirmada, no storage.local (vl.listenbrainzConfirmado): { usuario, conta }.
+      // Só vale (e só é compartilhada) na conta do Habblet em que foi confirmada.
+      const CHAVE_CONFIRMADO = 'vl.listenbrainzConfirmado';
       const area = raiz.chrome && chrome.storage && chrome.storage.local;
       let confirmado = null;
       let confirmacaoCarregada = !area;
-      let aConfirmar = null; // { usuario, codigo }
       if (area) area.get(CHAVE_CONFIRMADO).then(function (r) {
         confirmado = r[CHAVE_CONFIRMADO] || null;
         confirmacaoCarregada = true;
@@ -68,45 +67,36 @@
         cuidar();
       }).catch(function () { confirmacaoCarregada = true; cuidar(); });
       function minhaConta() { return VL.pessoas && VL.pessoas.meuId ? VL.pessoas.meuId() : null; }
-      function estaConfirmado() {
-        const u = meuUsuario();
-        return !!(confirmado && u && confirmado.usuario.toLowerCase() === u.toLowerCase() && (confirmado.conta == null || minhaConta() == null || confirmado.conta === minhaConta()));
+      function meuUsuario() {
+        const c = confirmado;
+        return c && lb.usuarioValido(c.usuario) && (c.conta == null || minhaConta() == null || c.conta === minhaConta()) ? c.usuario : '';
       }
+      function estaConfirmado() { return !!meuUsuario(); }
       function avisarPainel() { ctx.emitir('musica:estado', estado()); }
-      function estado() {
-        const u = meuUsuario();
-        return { erro:ultimaFalha,usuario: u, valido: lastfm.usuarioValido(u), confirmado: estaConfirmado(), codigo: aConfirmar && aConfirmar.usuario.toLowerCase() === u.toLowerCase() ? aConfirmar.codigo : '' };
-      }
-      function comecarConfirmacao() {
-        const u = meuUsuario();
-        if (!lastfm.usuarioValido(u)) return estado();
-        if (!aConfirmar || aConfirmar.usuario.toLowerCase() !== u.toLowerCase()) aConfirmar = { usuario: u, codigo: lastfm.codigoConfirmacao() };
+      function estado() { return { erro: ultimaFalha, usuario: meuUsuario(), confirmado: estaConfirmado() }; }
+      function gravarConfirmado(c) {
+        confirmado = c;
+        respostas.clear();
+        ultimaFalha = '';
         avisarPainel();
-        return estado();
+        cuidar();
+        return area ? (c ? area.set({ [CHAVE_CONFIRMADO]: c }) : area.remove(CHAVE_CONFIRMADO)).catch(function () {}) : Promise.resolve();
       }
-      function verificar() {
-        const u = meuUsuario();
-        if (!aConfirmar || aConfirmar.usuario.toLowerCase() !== u.toLowerCase()) return Promise.resolve({ ok: false, erro: 'sem-codigo' });
-        return chrome.runtime.sendMessage({ tipo: 'musica:verificar', usuario: u, codigo: aConfirmar.codigo }).then(function (r) {
-          if (r && r.ok && r.confere) {
-            confirmado = { usuario: r.nome || u, conta: minhaConta() };
-            aConfirmar = null;
-            if (area) area.set({ [CHAVE_CONFIRMADO]: confirmado }).catch(function () {});
-            respostas.clear();
-          }
-          ultimaFalha=r?.ok?'':r?.erro||'rede';avisarPainel();
-          cuidar();
-          return r;
+      function confirmar(token) {
+        return chrome.runtime.sendMessage({ tipo: 'musica:confirmar', token: String(token || '').trim() }).then(function (r) {
+          if (r && r.ok) gravarConfirmado({ usuario: r.usuario, conta: minhaConta() });
+          return r || { ok: false, erro: 'rede' };
         }, function () { return { ok: false, erro: 'rede' }; });
       }
+      function desconectar() { return gravarConfirmado(null); }
       ctx.aoConfig(secao=>{if(secao==='musica'){ultimaFalha='';respostas.clear();avisarPainel();cuidar();}});
-      VL.musica = { estado, comecarConfirmacao, verificar,atualizar:()=>lastfm.usuarioValido(meuUsuario())?consultar(meuUsuario()):Promise.resolve(null) };
+      VL.musica = { estado, confirmar, desconectar, atualizar: () => meuUsuario() ? consultar(meuUsuario()) : Promise.resolve(null) };
       ctx.aoParar(function () { delete VL.musica; });
       ctx.aoConfig(function (secao) { if (secao === 'musica') avisarPainel(); });
       function eu() { return VL.pessoas && VL.pessoas.eu ? String(VL.pessoas.eu() || '') : ''; }
 
-      // Apelidos do Last.fm dos outros, aprendidos pelos recados: apelido no Habblet -> { usuario, quando }.
-      const lastfmDe = new Map();
+      // Usuários do ListenBrainz dos outros, aprendidos pelos recados: apelido no Habblet -> { usuario, quando }.
+      const lbDe = new Map();
       const perguntouEm = new Map();
       const respondeuEm = new Map();
       const nomePorIndice = new Map();
@@ -122,18 +112,18 @@
         const agora = Date.now();
         if (agora - (perguntouEm.get(k(nome)) || 0) < 20000) return;
         perguntouEm.set(k(nome), agora);
-        conexao.enviar(codigos.SAIDA.SUSSURRAR, [['s', nome + ' ' + lastfm.PEDIDO], ['i', 0]]);
+        conexao.enviar(codigos.SAIDA.SUSSURRAR, [['s', nome + ' ' + lb.PEDIDO], ['i', 0]]);
         // Sem resposta em 6 s: guarda "não mostra" (a pessoa pode estar sem a opção ou sem apelido).
-        setTimeout(function () { if (!lastfmDe.has(k(nome)) || Date.now() - lastfmDe.get(k(nome)).quando > DEZ_MINUTOS) lastfmDe.set(k(nome), { usuario: '', quando: Date.now() }); }, 6000);
+        setTimeout(function () { if (!lbDe.has(k(nome)) || Date.now() - lbDe.get(k(nome)).quando > DEZ_MINUTOS) lbDe.set(k(nome), { usuario: '', quando: Date.now() }); }, 6000);
       }
 
-      // Quadro -> apelido do Last.fm: o seu, de Conexões; o dos outros, pelo recado.
+      // Quadro -> usuário do ListenBrainz: o seu, confirmado em Conexões; o dos outros, pelo recado.
       function usuarioDoQuadro(quadro) {
         const nomeEl = quadro.querySelector('.goldfish.fw-bold');
         const nome = nomeEl ? nomeEl.textContent.trim() : '';
         if (!nome) return '';
-        if (souEu(nome)) return lastfm.usuarioValido(meuUsuario()) ? meuUsuario() : '';
-        const g = lastfmDe.get(k(nome));
+        if (souEu(nome)) return meuUsuario();
+        const g = lbDe.get(k(nome));
         if (!g || Date.now() - g.quando > DEZ_MINUTOS) { perguntar(nome); return g ? g.usuario : ''; }
         return g.usuario;
       }
@@ -153,7 +143,7 @@
         barras.className = 'vl-musica-barras';
         barras.append(document.createElement('i'), document.createElement('i'), document.createElement('i'));
         const rotulo = document.createElement('span');
-        rotulo.textContent = 'Last.fm…';
+        rotulo.textContent = 'ListenBrainz…';
         estado.append(barras, rotulo);
         const nome = document.createElement('div');
         nome.className = 'vl-musica-nome';
@@ -163,26 +153,25 @@
         caixa.append(capa, texto);
         caixa.addEventListener('click', function (ev) {
           ev.stopPropagation();
-          const url = caixa.dataset.url || ('https://www.last.fm/user/' + encodeURIComponent(usuario));
+          const url = lb.perfil(usuario);
           window.open(url, '_blank', 'noopener,noreferrer');
         });
         caixa.mostrar = function (r) {
           const f = r && r.ok ? r.faixa : null;
           caixa.classList.toggle('agora', !!(f && f.agora));
           if (r && !r.ok) {
-            rotulo.textContent = r.erro==='pro'?'Last.fm: chave precisa de Pro':r.erro==='chave'?'Last.fm: chave inválida':r.erro==='limite'?'Last.fm: aguarde um instante':r.erro === 'sem-chave' ? 'Last.fm: falta a chave' : r.erro === 'nao-existe' ? 'Last.fm: usuário não existe' : 'Last.fm: sem conexão';
-            caixa.title=lastfm.mensagemErro(r.erro);
-            nome.textContent = r.erro==='pro'?'Regularize a chave em Conexões':r.erro === 'sem-chave' ? 'O Vagalume ainda não tem a chave da API' : usuario;
-            artista.textContent = '';
+            rotulo.textContent = 'ListenBrainz';
+            caixa.title = lb.mensagemErro(r.erro);
+            nome.textContent = r.erro === 'nao-existe' ? 'Usuário não encontrado' : 'Sem conexão agora';
+            artista.textContent = usuario;
             return;
           }
-          if (!f) { rotulo.textContent = 'Last.fm'; nome.textContent = 'Nada ouvido ainda'; artista.textContent = usuario; return; }
-          rotulo.textContent = r.desatualizada?'Última atualização salva':f.agora ? 'Ouvindo agora' : 'Ouviu por último · ' + lastfm.tempoAtras(f.quando);
+          if (!f) { rotulo.textContent = 'ListenBrainz'; nome.textContent = 'Nada ouvido ainda'; artista.textContent = usuario; return; }
+          rotulo.textContent = r.desatualizada?'Última atualização salva':f.agora ? 'Ouvindo agora' : 'Ouviu por último · ' + lb.tempoAtras(f.quando);
           nome.textContent = f.nome;
           nome.title = f.nome + (f.album ? ' — ' + f.album : '');
           artista.textContent = f.artista;
-          caixa.dataset.url = f.url || '';
-          caixa.title = (f.agora ? 'Ouvindo agora: ' : 'Ouviu por último: ') + f.nome + ' — ' + f.artista + ' (abrir no Last.fm)';
+          caixa.title = (f.agora ? 'Ouvindo agora: ' : 'Ouviu por último: ') + f.nome + ' — ' + f.artista + ' (abrir no ListenBrainz)';
           if (f.capa) { capa.style.backgroundImage = 'url("' + f.capa + '")'; capa.textContent = ''; }
           else { capa.style.backgroundImage = ''; capa.textContent = '♪'; }
         };
@@ -193,7 +182,7 @@
         const caixa = document.createElement('button');
         caixa.type = 'button';
         caixa.className = 'vl-musica vl-musica-conectar';
-        caixa.title = 'Abrir Conexões para configurar o Last.fm';
+        caixa.title = 'Abrir Conexões para conectar o ListenBrainz';
         const capa = document.createElement('span');
         capa.className = 'vl-musica-capa';
         capa.textContent = '♪';
@@ -204,7 +193,7 @@
         titulo.textContent = 'Música no perfil';
         const chamada = document.createElement('span');
         chamada.className = 'vl-musica-nome';
-        chamada.textContent = 'Conecte o Last.fm';
+        chamada.textContent = 'Conecte o ListenBrainz';
         const detalhe = document.createElement('span');
         detalhe.className = 'vl-musica-artista';
         detalhe.textContent = 'Mostre o que você está ouvindo';
@@ -268,17 +257,17 @@
           conexao.ouvir('entrada', E.SUSSURRO, function (l, bytes) {
             let recado = null;
             let fala = null;
-            try { fala = codigos.lerFala(l); recado = lastfm.lerRecado(fala.texto); } catch (erro) { recado = null; }
+            try { fala = codigos.lerFala(l); recado = lb.lerRecado(fala.texto); } catch (erro) { recado = null; }
             if (!recado) { conexao.injetar(E.SUSSURRO, [['r', Array.from(bytes)]]); return; } // sussurro comum
             const nome = nomePorIndice.get(fala.indice);
             if (!nome || souEu(nome)) return; // a cópia do seu próprio recado: some
             if (recado.tipo === 'pedido') {
-              if (!ctx.secao().compartilhar || !estaConfirmado()) return; // só o Last.fm confirmado como seu
+              if (!ctx.secao().compartilhar || !estaConfirmado()) return; // só o ListenBrainz confirmado como seu
               if (Date.now() - (respondeuEm.get(k(nome)) || 0) < 15000) return;
               respondeuEm.set(k(nome), Date.now());
-              conexao.enviar(codigos.SAIDA.SUSSURRAR, [['s', nome + ' ' + lastfm.resposta(meuUsuario())], ['i', 0]]);
+              conexao.enviar(codigos.SAIDA.SUSSURRAR, [['s', nome + ' ' + lb.resposta(meuUsuario())], ['i', 0]]);
             } else {
-              lastfmDe.set(k(nome), { usuario: recado.usuario, quando: Date.now() });
+              lbDe.set(k(nome), { usuario: recado.usuario, quando: Date.now() });
               cuidar();
             }
           }),
@@ -289,18 +278,15 @@
       ctx.comando({
         nome: 'musica',
         uso: 'musica',
-        descricao: 'Mostra o que você está ouvindo no Last.fm (configure a conta em Conexões).',
+        descricao: 'Mostra o que você está ouvindo no ListenBrainz (conecte a conta em Conexões).',
         executar() {
           const usuario = meuUsuario();
-          if (!lastfm.usuarioValido(usuario)) {
-            camada.aviso('Ponha o seu apelido do Last.fm em Conexões (ou: /opcao musica.usuario seu_apelido).', { tipo: 'erro' });
-            return;
-          }
+          if (!usuario) { camada.aviso('Conecte o seu ListenBrainz em Conexões, no painel.', { tipo: 'erro' }); return; }
           consultar(usuario).then(function (r) {
             const f = r && r.ok ? r.faixa : null;
-            if (!r || !r.ok) camada.aviso(r && r.erro === 'sem-chave' ? 'Falta a chave da API do Last.fm no Vagalume.' : 'Não deu para falar com o Last.fm agora.', { tipo: 'erro' });
-            else if (!f) camada.aviso('O Last.fm ainda não tem músicas de ' + usuario + '.');
-            else camada.aviso((f.agora ? 'Ouvindo agora: ' : 'Ouviu por último (' + lastfm.tempoAtras(f.quando) + '): ') + f.nome + ' — ' + f.artista);
+            if (!r || !r.ok) camada.aviso(lb.mensagemErro(r && r.erro), { tipo: 'erro' });
+            else if (!f) camada.aviso('O ListenBrainz ainda não tem músicas de ' + usuario + '.');
+            else camada.aviso((f.agora ? 'Ouvindo agora: ' : 'Ouviu por último (' + lb.tempoAtras(f.quando) + '): ') + f.nome + ' — ' + f.artista);
           });
         },
       });

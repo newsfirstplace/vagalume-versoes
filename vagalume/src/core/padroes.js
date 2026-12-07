@@ -55,7 +55,7 @@
     wired: { copiarAoSalvar: true, enterSalva: true, naoAndarAoClicar: false, avancadasAbertas: false },
     loja: { repor: false, reporLimite: 2, reporQuantidade: 10, reporSoWired: false, reporSemTeleporte: true, quantidadePadrao: 1, pularConfirmacao: true, confirmarOutraMoeda: true, marcarCustom: true },
     comunidade: { entrarNoGrupo: true, selo: true, aparecer: true },
-    musica: { mostrar: true, usuario: '', compartilhar: true, chave: '' },
+    musica: { mostrar: true, compartilhar: true },
     midia: { volume: 80, bloqueados: [] },
     visual: { manterEfeito: true, manterHanditem: false, sempreManterEfeito: false, sempreManterHanditem: false },
     amigos: { soAmigos: false, destacarLotado: true, lotado: 20, segundosLotado: 5, desconhecidos: 'fantasma', amigosNoNavegador: true, mencaoPorConsole: true, avisarMensagens: true, avisarOnline: false, silenciarConvites: false, missaoNaDica: true },
@@ -107,7 +107,7 @@
     { id: 'anuncios', nome: 'Bloquear anúncios', grupo: 'desempenho', resumo: 'Bloqueia dois domínios de anúncios quando abertos pelo Habblet.', recarregar: true },
     { id: 'conexao', nome: 'Conexão do jogo', grupo: 'avancado', resumo: 'Deixe ligada: muitas funções precisam dela. Também traz andar com as setas, voltar ao quarto ao recarregar e avisos de campainha, mute e queda.', recarregar: true },
     { id: 'construcao', nome: 'Construção', grupo: 'avancado', resumo: 'Mova, gire e mude a altura dos mobis com atalhos e com a aba Construção; copie e cole quartos.' },
-    { id: 'musica', nome: 'Música (Last.fm)', grupo: 'chat', resumo: 'Mostra no quadro de quem usa o Vagalume a música que a pessoa está ouvindo agora (ou ouviu por último) pelo Last.fm, com capa, como um rich presence. Sem mexer na missão.' },
+    { id: 'musica', nome: 'Música (ListenBrainz)', grupo: 'chat', resumo: 'Mostra no quadro de quem usa o Vagalume a música que a pessoa está ouvindo agora (ou ouviu por último) pelo ListenBrainz, com capa. Sem mexer na missão.' },
     { id: 'midia', nome: 'Imagens, áudios e voz', grupo: 'chat', resumo: 'Mande imagens, GIFs e áudios no chat e entre em chamadas de voz com quem usa o Vagalume.' },
     { id: 'comunidade', nome: 'Comunidade Vagalume', grupo: 'chat', resumo: 'Mostra um ponto verde ao lado de quem também usa o Vagalume (entra no grupo Vagalume uma vez).' },
     { id: 'amigos', nome: 'Amigos e console', grupo: 'avancado', resumo: 'Avisos de mensagens e de amigos online, só amigos no quarto e amigos no navegador de quartos.' },
@@ -129,14 +129,11 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
-    'Ajustes refeitos em páginas, como os ajustes do celular: escolha um assunto, veja as funções com o que cada uma faz e o botão de ligar, e clique numa função para ver os ajustes dela.',
-    'Cada função tem a sua página: botão grande para ligar, ajustes com subtítulos, atalho para a aba dela (quando tem) e "Voltar ao padrão".',
-    'Rótulos dos ajustes mais curtos; a explicação fica no botão "i".',
-    'Painel com regulador de tamanho no canto, como o do perfil (duplo clique volta ao normal).',
-    'Quando uma mudança só vale depois de recarregar o hotel, uma faixa avisa e tem o botão "Recarregar agora".',
+    'Música no miniperfil agora pelo ListenBrainz (grátis, sem chave): ligue o Spotify ao ListenBrainz e confirme a conta em Conexões colando o token uma vez.',
+    'Last.fm continua como conexão do miniperfil: o link do seu perfil, em Conexões.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.57' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.58' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
