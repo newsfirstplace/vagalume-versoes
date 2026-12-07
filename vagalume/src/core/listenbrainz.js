@@ -58,7 +58,7 @@
 
   function erroHttp(status) { return status === 404 ? 'nao-existe' : status === 429 ? 'limite' : status === 401 ? 'token' : 'resposta'; }
   function mensagemErro(erro) {
-    return ({ 'nao-existe': 'Usuário do ListenBrainz não encontrado.', token: 'O ListenBrainz não reconheceu esse token. Copie de novo em Configurações › Token do usuário.', limite: 'O ListenBrainz pediu uma pausa. Tente de novo em instantes.', rede: 'Não foi possível conectar ao ListenBrainz.', resposta: 'O ListenBrainz devolveu uma resposta inválida.' })[erro] || 'O ListenBrainz não respondeu agora. Tente de novo em instantes.';
+    return ({ fundo: 'O Vagalume foi atualizado e precisa ser recarregado: escreva /recarregarextensao no chat e tente de novo.', 'nao-existe': 'Usuário do ListenBrainz não encontrado.', token: 'O ListenBrainz não reconheceu esse token. Copie de novo em Configurações › Token do usuário.', limite: 'O ListenBrainz pediu uma pausa. Tente de novo em instantes.', rede: 'Não foi possível conectar ao ListenBrainz.', resposta: 'O ListenBrainz devolveu uma resposta inválida.' })[erro] || 'O ListenBrainz não respondeu agora. Tente de novo em instantes.';
   }
 
   const api = { API, PEDIDO, usuarioValido, tokenValido, resposta, lerRecado, enderecoAgora, enderecoUltima, ENDERECO_TOKEN, perfil, lerFaixa, tempoAtras, erroHttp, mensagemErro };

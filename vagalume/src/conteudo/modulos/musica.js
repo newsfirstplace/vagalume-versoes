@@ -85,8 +85,8 @@
       function confirmar(token) {
         return chrome.runtime.sendMessage({ tipo: 'musica:confirmar', token: String(token || '').trim() }).then(function (r) {
           if (r && r.ok) gravarConfirmado({ usuario: r.usuario, conta: minhaConta() });
-          return r || { ok: false, erro: 'rede' };
-        }, function () { return { ok: false, erro: 'rede' }; });
+          return r || { ok: false, erro: 'fundo' }; // sem resposta: o fundo ainda é o de uma versão antiga
+        }, function () { return { ok: false, erro: 'fundo' }; });
       }
       function desconectar() { return gravarConfirmado(null); }
       ctx.aoConfig(secao=>{if(secao==='musica'){ultimaFalha='';respostas.clear();avisarPainel();cuidar();}});
