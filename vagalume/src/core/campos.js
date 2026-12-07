@@ -105,9 +105,9 @@
       { tipo: 'chave', chave: 'reporSemTeleporte', grupo: 'Repor mobis sozinho', rotulo: 'Não repor mobis com "tele" no nome (teleportes)' },
     ],
     musica: [
-      { tipo: 'listenbrainz', chave: 'conta', rotulo: 'Sua conta no ListenBrainz', nota: 'Siga os 2 passos do guia. Os outros só veem a sua música depois que você confirmar que a conta é sua.' },
-      { tipo: 'chave', chave: 'compartilhar', rotulo: 'Deixar outros Vagalumes verem a minha música', nota: 'Responde, por um sussurro que ninguém vê, quando outro Vagalume do quarto pergunta o seu usuário do ListenBrainz.' },
-      { tipo: 'chave', chave: 'mostrar', rotulo: 'Mostrar a música no quadro de quem usa o Vagalume', nota: 'O Vagalume pergunta o usuário por um sussurro escondido e consulta o ListenBrainz (sem cookies) a cada 30 s com o quadro aberto. O ListenBrainz recebe o seu endereço de internet nessas consultas.' },
+      { tipo: 'lastfm', chave: 'usuario', rotulo: 'Seu apelido no Last.fm', nota: 'Siga os 3 passos do guia acima. Os outros só veem a sua música depois que você confirmar que o Last.fm é seu.' },
+      { tipo: 'chave', chave: 'compartilhar', rotulo: 'Deixar outros Vagalumes verem a minha música', nota: 'Responde, por um sussurro que ninguém vê, quando outro Vagalume do quarto pergunta o seu apelido do Last.fm.' },
+      { tipo: 'chave', chave: 'mostrar', rotulo: 'Mostrar a música no quadro de quem usa o Vagalume', nota: 'O Vagalume pergunta o apelido por um sussurro escondido e consulta o Last.fm (sem cookies) a cada 30 s com o quadro aberto. O Last.fm recebe o seu endereço de internet nessas consultas.' },
     ],
     midia: [
       { tipo: 'faixa', chave: 'volume', rotulo: 'Volume dos áudios', unidade: '%', passo: 5 },

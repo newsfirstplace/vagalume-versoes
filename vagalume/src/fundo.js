@@ -4,7 +4,7 @@
 // Credenciais cifradas, capturas e histórico permanecem apenas nos bancos locais da extensão.
 'use strict';
 
-importScripts('core/temas.js','core/arquivo-pessoal.js','core/login-formulario.js','core/padroes.js', 'core/atalhos.js', 'core/texto.js', 'core/config.js', 'core/listenbrainz.js', 'core/conexoes-perfil.js', 'core/youtube-busca.js', 'core/historico-local.js', 'core/avatar-miniatura.js', 'captura/recorte.js');
+importScripts('core/temas.js','core/arquivo-pessoal.js','core/login-formulario.js','core/padroes.js', 'core/atalhos.js', 'core/texto.js', 'core/config.js', 'core/lastfm.js', 'core/conexoes-perfil.js', 'core/youtube-busca.js', 'core/historico-local.js', 'core/avatar-miniatura.js', 'captura/recorte.js');
 
 const armazem = self.VL.config.criarArmazem(chrome.storage);
 const REGRAS = ['anuncios', 'medicao']; // ids dos conjuntos declarados no manifesto
@@ -121,11 +121,10 @@ async function abrirEditor(remetente, dataUrl) {
   return { ok: true };
 }
 
-// ---------- música pelo ListenBrainz ----------
-// Pergunta ao ListenBrainz o que um usuário está ouvindo (playing-now; sem nada tocando, a última música),
-// sem cookies, e traz a capa como data: (a página do Habblet não carrega imagens de outros sites). O
-// ListenBrainz e o Cover Art Archive respondem a qualquer origem, então não precisam de permissão de site.
-// Uma resposta por usuário a cada 25 s, guardada na memória do fundo.
+// ---------- música pelo Last.fm ----------
+// Pergunta ao Last.fm o que um usuário está ouvindo (user.getrecenttracks, sem cookies) e traz a capa
+// como data: (a página do Habblet não carrega imagens de outros sites). Uma resposta por usuário a cada
+// 25 s, guardada na memória do fundo.
 const musicaEmCurso=new Map();
 const musicaCache = new Map(); // usuário -> { quando, resposta }
 function bytesParaBase64(buffer) {
@@ -134,29 +133,30 @@ function bytesParaBase64(buffer) {
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   return btoa(s);
 }
-async function lerListenBrainz(endereco, headers) {
-  const r = await fetch(endereco, { credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(8000), headers });
-  if (!r.ok) return { erro: self.VL.listenbrainz.erroHttp(r.status) };
-  try { return { json: await r.json() }; } catch (erro) { return { erro: 'resposta' }; }
-}
 async function buscarMusicaAgora(usuario) {
-  const L = self.VL.listenbrainz;
+  const L = self.VL.lastfm;
   if (!L.usuarioValido(usuario)) return { ok: false, erro: 'usuario' };
   const chaveUsuario = String(usuario).toLowerCase();
   const guardado = musicaCache.get(chaveUsuario);
   if (guardado && Date.now() - guardado.quando < (guardado.resposta.ok?25000:5000)) return guardado.resposta;
-  let r = await lerListenBrainz(L.enderecoAgora(usuario));
-  let faixa = r.json ? L.lerFaixa(r.json, true) : null;
-  if (r.json && !faixa) { r = await lerListenBrainz(L.enderecoUltima(usuario)); faixa = r.json ? L.lerFaixa(r.json, false) : null; }
+  const cfg = await armazem.ler();
+  const chave = (cfg.musica && cfg.musica.chave) || L.CHAVE_PADRAO;
+  if (!chave) return { ok: false, erro: 'sem-chave' };
+  const r = await fetch(L.endereco(usuario, chave), { credentials: 'omit', cache: 'no-store', signal:AbortSignal.timeout(8000) });
+  let json = null;
+  try { json = await r.json(); } catch (erro) { json = null; }
+  if(!json||(!r.ok&&!json.error))return {ok:false,erro:'resposta'};
+  const faixa = L.lerFaixa(json);
   let resposta;
-  if (r.erro) resposta = { ok: false, erro: r.erro };
+  if (!faixa) resposta = { ok: true, faixa: null };
+  else if (faixa.erro) resposta = { ok: false, erro: L.erroApi(faixa.erro), detalhe: faixa.mensagem };
   else {
-    if (faixa && faixa.capa) {
+    if (faixa.capa) {
       try {
         const img = await fetch(faixa.capa, { credentials: 'omit',signal:AbortSignal.timeout(5000) });
         const tipo = img.headers.get('content-type') || 'image/jpeg';
         const buf = await img.arrayBuffer();
-        faixa.capa = img.ok && /^image\//.test(tipo) && buf.byteLength < 400000 ? 'data:' + tipo + ';base64,' + bytesParaBase64(buf) : '';
+        faixa.capa = /^image\//.test(tipo) && buf.byteLength < 400000 ? 'data:' + tipo + ';base64,' + bytesParaBase64(buf) : '';
       } catch (erro) { faixa.capa = ''; }
     }
     resposta = { ok: true, faixa };
@@ -166,15 +166,20 @@ async function buscarMusicaAgora(usuario) {
   return resposta;
 }
 function musicaAgora(usuario){const k=String(usuario).toLowerCase();if(musicaEmCurso.has(k))return musicaEmCurso.get(k);const p=buscarMusicaAgora(usuario).catch(()=>{const antigo=musicaCache.get(k);return antigo?.resposta.ok&&Date.now()-antigo.quando<300000?{...antigo.resposta,desatualizada:true}:{ok:false,erro:'rede'};}).finally(()=>musicaEmCurso.delete(k));musicaEmCurso.set(k,p);return p;}
+chrome.storage.onChanged.addListener(m=>{if(m['vl.musica'])musicaCache.clear();});
 
-// Confirma de quem é a conta: pergunta ao ListenBrainz de quem é o token. O token não é guardado.
-async function musicaConfirmar(token) {
-  const L = self.VL.listenbrainz;
-  if (!L.tokenValido(token)) return { ok: false, erro: 'token' };
-  const r = await lerListenBrainz(L.ENDERECO_TOKEN, { Authorization: 'Token ' + String(token).trim() });
-  if (r.erro) return { ok: false, erro: r.erro };
-  const nome = r.json && r.json.valid === true ? String(r.json.user_name || '') : '';
-  return L.usuarioValido(nome) ? { ok: true, usuario: nome } : { ok: false, erro: 'token' };
+// Confere se o código de confirmação está no "Nome de exibição" do Last.fm da pessoa.
+async function musicaVerificar(usuario, codigo) {
+  const L = self.VL.lastfm;
+  if (!L.usuarioValido(usuario) || !/^vagalume-\d{4}$/.test(String(codigo || ''))) return { ok: false, erro: 'dados' };
+  const cfg = await armazem.ler();
+  const chave = (cfg.musica && cfg.musica.chave) || L.CHAVE_PADRAO;
+  if (!chave) return { ok: false, erro: 'sem-chave' };
+  const r = await fetch(L.enderecoInfo(usuario, chave), { credentials: 'omit', cache: 'no-store' });
+  let json = null;
+  try { json = await r.json(); } catch (erro) { json = null; }
+  if (!json || json.error) return { ok: false, erro: L.erroApi(json?.error) };
+  return { ok: true, confere: L.confere(json, codigo), nome: String((json.user && json.user.name) || usuario) };
 }
 
 // Confirmação do perfil Steam (miniperfil): lê o XML público do perfil, sem cookies, e procura o
@@ -477,8 +482,8 @@ chrome.runtime.onMessage.addListener(function (mensagem, remetente, responder) {
     return true;
   }
 
-  if (mensagem.tipo === 'musica:confirmar') {
-    musicaConfirmar(String(mensagem.token || '')).then(responder, function (erro) {
+  if (mensagem.tipo === 'musica:verificar') {
+    musicaVerificar(String(mensagem.usuario || ''), String(mensagem.codigo || '')).then(responder, function (erro) {
       responder({ ok: false, erro: 'rede', detalhe: String((erro && erro.message) || erro) });
     });
     return true;

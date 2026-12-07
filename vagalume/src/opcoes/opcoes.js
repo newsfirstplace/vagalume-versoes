@@ -685,7 +685,7 @@
     termos: campoTermos,
     css: campoCss,
     captura: notaCaptura,
-    listenbrainz: () => Object.assign(criar('p', 'nota'), { textContent: 'Conecte a conta do ListenBrainz em Conexões, no painel do jogo (Alt+V).' }),
+    lastfm: campoTexto, // o guia e a confirmação ficam no painel do jogo (Alt+V)
     macros: campoMacros,
   };
 

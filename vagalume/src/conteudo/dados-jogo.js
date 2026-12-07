@@ -1,7 +1,7 @@
 // Vagalume — catálogo visual local, textos públicos do jogo, mobis e roupas do avatar.
 // Lê um único arquivo público do Habblet, o mesmo que o cliente do jogo baixa ao abrir o hotel
 // (fica no cache do navegador): gamedata/habblet_texts.json. Sem cookies, sem enviar nada.
-// Com o fundo (ListenBrainz), é o único lugar da extensão que faz pedido de rede; o teste de privacidade confere.
+// Com o fundo (Last.fm), é o único lugar da extensão que faz pedido de rede; o teste de privacidade confere.
 (function (raiz) {
   'use strict';
   const VL = raiz.VL;

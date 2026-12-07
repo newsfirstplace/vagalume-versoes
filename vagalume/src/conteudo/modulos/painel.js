@@ -561,55 +561,77 @@
             atualizar = function () { marcarOpcao(atual()); };
             break;
           }
-          case 'listenbrainz': {
-            // Guia curto e confirmação da conta do ListenBrainz pelo token (2026-12-06). O token vai só ao
-            // ListenBrainz, pelo fundo, e não fica guardado.
+          case 'lastfm': {
+            // Guia curto (pedido do usuário em 2026-11-15) e confirmação de que o Last.fm é seu.
             const abrirSite = function (url) { window.open(url, '_blank', 'noopener,noreferrer'); };
             const passo = function (n, titulo, filhos) {
               return el('li', { class: 'vl-passo' }, [el('span', { class: 'vl-passo-num', texto: String(n) }), el('div', { class: 'vl-passo-corpo' }, [el('strong', { texto: titulo })].concat(filhos))]);
             };
-            controle = el('input', { type: 'password', class: 'vl-campo', id, placeholder: 'token do ListenBrainz', maxlength: 64, autocomplete: 'off', spellcheck: 'false' });
+            controle = el('input', { type: 'text', class: 'vl-campo', id, placeholder: 'apelido no Last.fm', maxlength: 15, autocomplete: 'off', spellcheck: 'false' });
+            controle.value = String(atual() || '');
+            const gravarApelido = el('button', { type: 'button', class: 'vl-botao', texto: 'Gravar' });
+            gravarApelido.addEventListener('click', function () {
+              const v = controle.value.trim();
+              if (v && !(VL.lastfm && VL.lastfm.usuarioValido(v))) { marcar(marca, 'apelido inválido', true); return; }
+              gravarCampo(secao, def.chave, v, marca);
+            });
+            controle.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); gravarApelido.click(); } });
             const estado = el('p', { class: 'vl-confirmacao' });
-            const confirmar = el('button', { type: 'button', class: 'vl-botao destaque', texto: 'Confirmar' });
-            const desconectar = el('button', { type: 'button', class: 'vl-botao', texto: 'Desconectar', hidden: true });
+            const codigo = el('code', { class: 'vl-codigo-grande' });
+            const caixaCodigo = el('div', { class: 'vl-linha', hidden: true }, [
+              codigo,
+              el('button', { type: 'button', class: 'vl-botao pequeno', texto: 'Copiar', onclick() { camada.copiar(codigo.textContent).then(function (ok) { marcar(marca, ok ? 'código copiado' : 'não copiou', !ok); }); } }),
+              el('button', { type: 'button', class: 'vl-botao pequeno', texto: 'Abrir o perfil no Last.fm', onclick() { abrirSite('https://www.last.fm/settings'); } }),
+            ]);
+            const gerar = el('button', { type: 'button', class: 'vl-botao destaque', texto: 'Confirmar que é meu' });
+            const verificar = el('button', { type: 'button', class: 'vl-botao destaque', texto: 'Já pus o código: verificar', hidden: true });
             function desenharEstado() {
               const mus = VL.musica;
-              if (!mus) { estado.textContent = 'Ligue a função Música (o interruptor acima) para conectar.'; estado.className = 'vl-confirmacao'; confirmar.disabled = true; return; }
-              confirmar.disabled = false;
+              if (!mus) { estado.textContent = 'Ligue o módulo Música (o interruptor acima) para confirmar.'; estado.className = 'vl-confirmacao'; gerar.disabled = true; return; }
               const e = mus.estado();
-              desconectar.hidden = !e.confirmado;
-              if (e.erro && e.confirmado) { estado.textContent = VL.listenbrainz.mensagemErro(e.erro); estado.className = 'vl-confirmacao erro'; return; }
-              estado.textContent = e.confirmado ? '✓ Conectado como ' + e.usuario + '. Quem usa o Vagalume já vê a sua música.' : 'Ainda não conectado: por enquanto ninguém vê a sua música.';
-              estado.className = e.confirmado ? 'vl-confirmacao ok' : 'vl-confirmacao';
+              gerar.disabled = !e.valido;
+              if(e.erro){estado.textContent=VL.lastfm.mensagemErro(e.erro);estado.className='vl-confirmacao erro';caixaCodigo.hidden=true;verificar.hidden=true;gerar.hidden=false;return;}
+              if (e.confirmado) {
+                estado.textContent = '✓ Confirmado: ' + e.usuario + ' é seu. Quem usa o Vagalume já vê a sua música. Pode tirar o código do perfil do Last.fm.';
+                estado.className = 'vl-confirmacao ok';
+                caixaCodigo.hidden = true; verificar.hidden = true; gerar.hidden = true;
+                return;
+              }
+              estado.className = 'vl-confirmacao';
+              gerar.hidden = !!e.codigo;
+              if (!e.valido) estado.textContent = 'Primeiro escreva e grave o seu apelido (passo 2).';
+              else if (!e.codigo) estado.textContent = 'Ainda não confirmado: por enquanto ninguém vê a sua música.';
+              else estado.textContent = 'No Last.fm, ponha este código no campo "Nome de exibição" (Display name), salve, e volte aqui:';
+              codigo.textContent = e.codigo || '';
+              caixaCodigo.hidden = !e.codigo;
+              verificar.hidden = !e.codigo;
             }
-            confirmar.addEventListener('click', function () {
+            gerar.addEventListener('click', function () { if (VL.musica) { VL.musica.comecarConfirmacao(); desenharEstado(); } });
+            verificar.addEventListener('click', function () {
               if (!VL.musica) return;
-              if (!VL.listenbrainz.tokenValido(controle.value)) { estado.textContent = 'Cole o token inteiro, como aparece no ListenBrainz.'; estado.className = 'vl-confirmacao erro'; return; }
-              confirmar.disabled = true;
-              estado.textContent = 'Conferindo no ListenBrainz…';
-              VL.musica.confirmar(controle.value).then(function (r) {
-                controle.value = '';
+              verificar.disabled = true;
+              estado.textContent = 'Conferindo no Last.fm…';
+              VL.musica.verificar().then(function (r) {
+                verificar.disabled = false;
                 desenharEstado();
-                if (!r.ok) { estado.textContent = VL.listenbrainz.mensagemErro(r.erro); estado.className = 'vl-confirmacao erro'; }
+                if (r && r.ok && !r.confere) { estado.textContent = 'O código ainda não aparece no seu Nome de exibição. Confira se salvou o perfil no Last.fm e tente de novo.'; estado.className = 'vl-confirmacao erro'; }
+                else if (!r || !r.ok) { estado.textContent = VL.lastfm.mensagemErro(r?.erro); estado.className = 'vl-confirmacao erro'; }
               });
             });
-            controle.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); confirmar.click(); } });
-            desconectar.addEventListener('click', function () { if (VL.musica) VL.musica.desconectar().then(desenharEstado); });
             ctx.ouvir('musica:estado', function () { if (estado.isConnected) desenharEstado(); });
-            atualizar = desenharEstado;
+            atualizar = function () { if (camada.foco() !== controle) controle.value = String(atual() || ''); desenharEstado(); };
             desenharEstado();
             VL.musica?.atualizar?.();
             const no = el('div', { class: 'vl-ajuste empilhado vl-guia' }, [
               el('ol', { class: 'vl-passos' }, [
-                passo(1, 'Ligue o Spotify ao ListenBrainz', [
-                  el('span', { class: 'vl-nota', texto: 'Crie uma conta grátis no ListenBrainz. Em Configurações › Serviços de música, conecte o Spotify e marque para gravar o que você ouve.' }),
-                  el('div', { class: 'vl-linha' }, [el('button', { type: 'button', class: 'vl-botao pequeno', texto: 'Abrir o ListenBrainz', onclick() { abrirSite('https://listenbrainz.org/settings/music-services/details/'); } })]),
+                passo(1, 'Ligue o Spotify ao Last.fm', [
+                  el('span', { class: 'vl-nota', texto: 'Crie uma conta grátis no Last.fm. Em Configurações › Aplicativos, clique em "Conectar" no Spotify.' }),
+                  el('div', { class: 'vl-linha' }, [el('button', { type: 'button', class: 'vl-botao pequeno', texto: 'Abrir o Last.fm', onclick() { abrirSite('https://www.last.fm/settings/applications'); } })]),
                 ]),
-                passo(2, 'Cole o seu token', [
-                  el('span', { class: 'vl-nota', texto: 'Em Configurações, copie o "Token do usuário" e cole aqui. Ele só serve para confirmar que a conta é sua e não fica guardado.' }),
-                  el('div', { class: 'vl-linha' }, [controle, confirmar]),
-                  el('div', { class: 'vl-linha' }, [el('button', { type: 'button', class: 'vl-botao pequeno', texto: 'Abrir meu token', onclick() { abrirSite('https://listenbrainz.org/settings/'); } }), desconectar]),
-                  estado, marca,
+                passo(2, 'Escreva o seu apelido do Last.fm', [el('div', { class: 'vl-linha' }, [controle, gravarApelido]), marca]),
+                passo(3, 'Confirme que a conta é sua', [
+                  estado, caixaCodigo, el('div', { class: 'vl-linha' }, [gerar, verificar]),
+                  el('span', { class: 'vl-nota', texto: 'Isso impede que alguém mostre o Last.fm de outra pessoa. Só precisa fazer uma vez.' }),
                 ]),
               ]),
             ]);
@@ -754,7 +776,7 @@
       }
 
       function montarConexoes(alvo) {
-        const chave = el('input', { type: 'checkbox', class: 'vl-interruptor', 'aria-label': 'Ligar Música (ListenBrainz)' });
+        const chave = el('input', { type: 'checkbox', class: 'vl-interruptor', 'aria-label': 'Ligar Música (Last.fm)' });
         const marca = el('span', { class: 'vl-gravado', 'aria-live': 'polite' });
         const campos = (CAMPOS.musica || []).map((def) => campoDoPainel('musica', def)).filter(Boolean);
         const jogo = VL.conexao;
@@ -808,7 +830,7 @@
           el('div', { class: 'vl-modulo-topo' }, [
             chave,
             el('div', { class: 'vl-modulo-texto' }, [
-              el('strong', { texto: 'Música (ListenBrainz)' }),
+              el('strong', { texto: 'Música (Last.fm)' }),
               el('span', { class: 'vl-modulo-resumo', texto: 'Mostre no miniperfil o que você está ouvindo ou ouviu por último.' }),
             ]),
             marca,
@@ -816,12 +838,12 @@
           el('div', { class: 'vl-ajustes' }, campos.map((campo) => campo.no)),
         ]);
         const perfilCampos = {};
-        const rotulosPerfil = { discord: 'Discord', steam: 'Steam', valorant: 'Valorant', lol: 'League of Legends', letterboxd: 'Letterboxd', lastfm: 'Last.fm' };
+        const rotulosPerfil = { discord: 'Discord', steam: 'Steam', valorant: 'Valorant', lol: 'League of Legends', letterboxd: 'Letterboxd' };
         const descricoesPerfil = {
           discord: 'Mostre seu usuário ou convite.', steam: 'Compartilhe seu perfil de jogador.',
-          valorant: 'Mostre seu Riot ID.', lol: 'Mostre seu Riot ID.', letterboxd: 'Compartilhe seu diário de filmes.', lastfm: 'Mostre o link do seu perfil.',
+          valorant: 'Mostre seu Riot ID.', lol: 'Mostre seu Riot ID.', letterboxd: 'Compartilhe seu diário de filmes.',
         };
-        const exemplosPerfil = { discord: 'usuário ou convite', steam: 'nome ou link Steam', valorant: 'Nome#BR1', lol: 'Nome#BR1', letterboxd: 'usuário ou link', lastfm: 'usuário ou link' };
+        const exemplosPerfil = { discord: 'usuário ou convite', steam: 'nome ou link Steam', valorant: 'Nome#BR1', lol: 'Nome#BR1', letterboxd: 'usuário ou link' };
         const perfilLista = el('div', { class: 'vl-conexoes-campos' });
         const perfilEstado = el('p', { class: 'vl-nota', role: 'status' });
         let perfilAviso = '';
@@ -841,19 +863,19 @@
           botao.disabled = false;
           desenharPerfil();
         }
-        // Música (ListenBrainz) sem aba própria (pedido do usuário, 2026-11-19): os ajustes abrem dentro da linha.
+        // Last.fm sem aba própria (pedido do usuário, 2026-11-19): os ajustes abrem dentro da linha.
         const editorLastfm = el('div', { class: 'vl-conexoes-servico-editor vl-conexoes-lastfm', hidden: true }, [secaoMusica]);
         const botaoLastfm = el('button', { type: 'button', class: 'vl-botao pequeno', texto: 'Configurar', 'aria-expanded': 'false', onclick() {
           editorLastfm.hidden = !editorLastfm.hidden;
           botaoLastfm.textContent = editorLastfm.hidden ? 'Configurar' : 'Fechar';
           botaoLastfm.setAttribute('aria-expanded', editorLastfm.hidden ? 'false' : 'true');
         } });
-        perfilLista.appendChild(el('div', { class: 'vl-conexoes-servico', 'data-servico': 'listenbrainz' }, [el('div', { class: 'vl-conexoes-servico-linha' }, [
-          el('span', { class: 'vl-conexoes-servico-icone', 'data-servico': 'listenbrainz' }, [VL.conexoesPerfil.icone ? VL.conexoesPerfil.icone('listenbrainz') : null]),
-          el('span', { class: 'vl-conexoes-servico-info' }, [el('strong', { texto: 'ListenBrainz' }), el('small', { texto: 'Mostre a música que você ouve no miniperfil.' })]),
+        perfilLista.appendChild(el('div', { class: 'vl-conexoes-servico', 'data-servico': 'lastfm' }, [el('div', { class: 'vl-conexoes-servico-linha' }, [
+          el('span', { class: 'vl-conexoes-servico-icone', 'data-servico': 'lastfm' }, [VL.conexoesPerfil.icone ? VL.conexoesPerfil.icone('lastfm') : null]),
+          el('span', { class: 'vl-conexoes-servico-info' }, [el('strong', { texto: 'Last.fm' }), el('small', { texto: 'Mostre sua música no miniperfil.' })]),
           botaoLastfm,
         ]), editorLastfm]));
-        const ordemPerfil = ['lastfm', 'letterboxd', 'discord', 'valorant', 'lol', 'steam'];
+        const ordemPerfil = ['letterboxd', 'discord', 'valorant', 'lol', 'steam'];
         for (const id of ordemPerfil) {
           const s = VL.conexoesPerfil.SERVICOS.find((servico) => servico.id === id);
           const campo = el('input', { type: 'text', class: 'vl-campo', maxlength: 56, autocomplete: 'off', placeholder: exemplosPerfil[s.id], 'aria-label': rotulosPerfil[s.id] });
@@ -1013,7 +1035,7 @@
           el('div', { class: 'vl-modulo-topo' }, [el('div', { class: 'vl-modulo-texto' }, [el('strong', { texto: 'Seu miniperfil' }), el('span', { class: 'vl-modulo-resumo', texto: 'Adicione os serviços que quer mostrar para outros Vagalumes.' })])]),
           el('div', { class: 'vl-conexoes-corpo vl-conexoes-perfil-corpo' }, [
             perfilEstado,
-            el('p', { class: 'vl-nota', texto: 'ListenBrainz, Steam e Discord são confirmados (✓) e só aparecem no miniperfil depois disso. Os outros ficam como informados por você.' }),
+            el('p', { class: 'vl-nota', texto: 'Last.fm, Steam e Discord são confirmados (✓) e só aparecem no miniperfil depois disso. Os outros ficam como informados por você.' }),
             perfilLista,
           ]),
         ]);
@@ -1074,7 +1096,7 @@
       const PRECISA_CONEXAO = new Set(['jogos', 'construcao', 'amigos', 'loja', 'visual', 'wired', 'comunidade', 'musica', 'midia']);
       // Palavras que as pessoas usam para procurar -> palavras que estão nos módulos.
       const SINONIMOS = {
-        spotify: 'musica listenbrainz', listenbrainz: 'musica', lastfm: 'musica', 'last.fm': 'musica', som: 'musica volume', cancao: 'musica',
+        spotify: 'musica lastfm', lastfm: 'musica', 'last.fm': 'musica', som: 'musica volume', cancao: 'musica',
         fps: 'contador quadros', ping: 'contador latencia', lag: 'contador fps', travando: 'fps desempenho',
         escuro: 'tema', cor: 'tema estilo', cores: 'tema estilo', visual: 'tema visual', roupa: 'visual vestir', look: 'visual',
         mencao: 'mencoes', marcar: 'mencoes', arroba: 'mencoes', '@': 'mencoes',
@@ -1386,7 +1408,7 @@
             if (a.m.id === 'musica') {
               nos.push(el('div', { class: 'vl-fx-lista' }, [el('button', { type: 'button', class: 'vl-fx-item', onclick() { selecionar('conexoes'); } }, [
                 ilustrado('modulo:musica', 'vl-fx-ilus', 30, el('span', { class: 'vl-ilus vl-fx-ilus' })),
-                el('span', { class: 'vl-fx-texto' }, [el('strong', { texto: 'Música (ListenBrainz)' }), el('small', { texto: 'Fica na aba Conexões.' })]),
+                el('span', { class: 'vl-fx-texto' }, [el('strong', { texto: 'Música (Last.fm)' }), el('small', { texto: 'Fica na aba Conexões.' })]),
                 el('span', { class: 'vl-fx-seta', 'aria-hidden': 'true', texto: '›' }),
               ])]));
               continue;
@@ -1495,7 +1517,7 @@
       const RECURSOS = [
         ['Chat e conversa', 'Menções com @, histórico das falas, links clicáveis e silenciar quem você quiser.'],
         ['Pessoas e amigos', 'Veja onde seus amigos estão e mostre só amigos no quarto.'],
-        ['Conexões', 'Conecte o ListenBrainz para mostrar no miniperfil o que você está ouvindo.'],
+        ['Conexões', 'Conecte o Last.fm para mostrar no miniperfil o que você está ouvindo.'],
         ['Construção', 'Mova, gire e mude a altura dos mobis com um clique; copie e cole quartos inteiros.'],
         ['Loja e inventário', 'Compre sem confirmação extra, reponha mobis sozinho e veja o inventário com imagens.'],
         ['Zoom e câmera', 'Aproxime e afaste o quarto com a roda do mouse, suave e rumo ao cursor.'],

@@ -7,7 +7,6 @@
     { id: 'valorant', nome: 'Valorant', curto: 'v' },
     { id: 'lol', nome: 'League of Legends', curto: 'l' },
     { id: 'letterboxd', nome: 'Letterboxd', curto: 'b' },
-    { id: 'lastfm', nome: 'Last.fm', curto: 'f' },
   ];
   // Serviços que só entram no miniperfil depois de confirmados (2026-11-19): Steam, por um código
   // no resumo do perfil público; Discord, pelo login do próprio Discord. O Counter-Strike saiu: é o
@@ -69,10 +68,6 @@
       if (/^[A-Za-z0-9_-]{2,40}$/.test(v)) return 'https://letterboxd.com/' + encodeURIComponent(v) + '/';
       return urlConhecida(v, ['letterboxd.com', 'www.letterboxd.com']);
     }
-    if (servico === 'lastfm') {
-      if (/^[A-Za-z][A-Za-z0-9_-]{1,14}$/.test(v)) return 'https://www.last.fm/user/' + encodeURIComponent(v);
-      return urlConhecida(v, ['last.fm', 'www.last.fm']);
-    }
     return ''; // Riot IDs podem ser copiados, sem inventar URL de perfil.
   }
   // Steam: 'id/<nome>' ou 'profiles/<SteamID64>' a partir do que a pessoa escreveu.
@@ -121,7 +116,6 @@
     '.vl-app-icone[data-servico=letterboxd] { background:#14181c; }',
     '.vl-app-icone[data-servico=lastfm] { background:#D51007; }',
     '.vl-app-icone[data-servico=lastfm] .vl-app-logo { inset:14% !important; }',
-    '.vl-app-icone[data-servico=listenbrainz] { background:#353070; }',
   ].join('\n');
   const api = { SERVICOS, CONFIRMAVEIS, CSS_ICONE, normalizar, compactar, expandir, publicos, destino, alvoSteam, enderecoSteam, codigoValido, lerSteamXml, steamConfere, linkSteam };
   raiz.VL = raiz.VL || {};

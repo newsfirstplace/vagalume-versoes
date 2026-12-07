@@ -45,7 +45,7 @@
   // Ícone no formato do app de cada serviço (2026-11-19, pedido do usuário): quadrado arredondado com
   // o fundo da marca e o logo na cor do app. O logo é o SVG original (ver icones/conexoes/ORIGEM.md),
   // pintado por máscara; o Letterboxd usa o próprio desenho colorido.
-  const SERVICOS_ICONE = ['discord', 'steam', 'valorant', 'lol', 'letterboxd', 'lastfm', 'listenbrainz'];
+  const SERVICOS_ICONE = ['discord', 'steam', 'valorant', 'lol', 'letterboxd', 'lastfm'];
   function iconeServico(id) {
     if (!SERVICOS_ICONE.includes(id)) return null;
     // League of Legends: o emblema colorido do jogo (imagem), como o usuário pediu; os outros são SVG.
