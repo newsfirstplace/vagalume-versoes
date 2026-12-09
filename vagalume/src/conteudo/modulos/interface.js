@@ -227,13 +227,13 @@
   ];
   const VAGALUME = ESCURO.concat(VISTA_HOTEL, LOJA_E_OUTROS, [
     // Tela de carregamento do jogo (conferida ao vivo em 2026-11-14): fundo, barra e porcentagem no tema.
-    H + 'div:has(> .loading):has(.nitro-loading-bar) { background: radial-gradient(ellipse at 50% 38%, #1c2a12 0%, var(--vl-acento-txt) 55%, #0a0d13 100%) !important; }',
+    H + 'div:has(> .loading):has(.nitro-loading-bar) { background: radial-gradient(ellipse at 50% 38%, color-mix(in srgb, var(--vl-acento) 11%, #0a0d13) 0%, var(--vl-acento-txt) 55%, #0a0d13 100%) !important; }',
     // No lugar das fotos do centro, a logo do Vagalume (arte do usuário, em core/logo-imagem.js; pedido de 2026-11-15).
     // Estrutura lida no código do cliente: .nitro-loading > .loading > .photo + .overlay(-leet|-hidden).
     // Logo na tela de carregamento, com uma animação leve (pedido do usuário em 2026-11-16): flutua, o
     // brilho limão pulsa e um reflexo de luz passa pelas letras (a própria logo serve de máscara).
-    H + '.nitro-loading .loading { position: relative !important; width: 520px !important; height: 154px !important; max-width: 90vw; margin-bottom: 18px; filter: drop-shadow(0 0 18px color-mix(in srgb, var(--vl-acento) 18%, transparent)); animation: vl-logo-flutua 3.6s ease-in-out infinite; background: ' + LOGO_CARGA + ' center / contain no-repeat !important; }',
-    H + '.nitro-loading .loading::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 240, .75) 50%, transparent 62%) no-repeat; background-size: 260% 100%; -webkit-mask: ' + LOGO_CARGA + ' center / contain no-repeat; mask: ' + LOGO_CARGA + ' center / contain no-repeat; animation: vl-logo-reflexo 3.6s ease-in-out infinite; }',
+    H + '.nitro-loading .loading { position: relative !important; width: 520px !important; height: 154px !important; max-width: 90vw; margin-bottom: 18px; filter: drop-shadow(0 0 18px color-mix(in srgb, var(--vl-acento) 18%, transparent)); animation: vl-logo-flutua 3.6s ease-in-out infinite; background: var(--vl-logo-carga, ' + LOGO_CARGA + ') center / contain no-repeat !important; }',
+    H + '.nitro-loading .loading::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 240, .75) 50%, transparent 62%) no-repeat; background-size: 260% 100%; -webkit-mask: var(--vl-logo-carga, ' + LOGO_CARGA + ') center / contain no-repeat; mask: var(--vl-logo-carga, ' + LOGO_CARGA + ') center / contain no-repeat; animation: vl-logo-reflexo 3.6s ease-in-out infinite; }',
     '@keyframes vl-logo-flutua { 0%, 100% { transform: translateY(0); filter: drop-shadow(0 0 14px color-mix(in srgb, var(--vl-acento) 14%, transparent)); } 50% { transform: translateY(-6px); filter: drop-shadow(0 0 26px color-mix(in srgb, var(--vl-acento) 38%, transparent)); } }',
     '@keyframes vl-logo-reflexo { 0%, 45% { background-position: 130% 0; } 75%, 100% { background-position: -30% 0; } }',
     '@media (prefers-reduced-motion: reduce) { ' + H + '.nitro-loading .loading, ' + H + '.nitro-loading .loading::after { animation: none !important; } }',
@@ -1025,6 +1025,37 @@
     ctx.aoParar(function () { clearInterval(relogio); const b = barra(); if (b) b.style.translate = ''; });
   }
 
+  // Logo da tela de carregamento na cor do tema: a imagem limão é repintada num canvas com a mesma troca de
+  // tons dos ícones da barra (VL.temas.recolorirPixels) e guardada por destaque, para aparecer já pintada na
+  // próxima carga. Enquanto pinta pela primeira vez, a logo fica escondida (sem piscar o limão).
+  function logoNoTema(ctx) {
+    const raiz = document.documentElement, cfg = ctx.secao();
+    if (!VL.logoImagem || !VL.temas || !VL.temas.recolorirPixels || cfg.tema === 'vagalume') return;
+    let parado = false;
+    ctx.aoParar(function () { parado = true; raiz.style.removeProperty('--vl-logo-carga'); });
+    const acento = VL.temas.paleta(cfg).acento + ':' + VL.logoImagem.url.length; // muda se a logo mudar numa atualização
+    let guardado = null;
+    try { guardado = JSON.parse(localStorage.getItem('vl.logoCarga') || 'null'); } catch (e) { /* sem cópia */ }
+    if (guardado && guardado.a === acento && /^data:image\//.test(guardado.u || '')) { raiz.style.setProperty('--vl-logo-carga', 'url("' + guardado.u + '")'); return; }
+    raiz.style.setProperty('--vl-logo-carga', 'none');
+    const img = new Image();
+    img.onload = function () {
+      if (parado) return;
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth; c.height = img.naturalHeight;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height);
+      VL.temas.recolorirPixels(d.data, cfg);
+      g.putImageData(d, 0, 0);
+      const u = c.toDataURL('image/webp', 0.9);
+      raiz.style.setProperty('--vl-logo-carga', 'url("' + u + '")');
+      try { localStorage.setItem('vl.logoCarga', JSON.stringify({ a: acento, u: u })); } catch (e) { /* cheio: pinta de novo na próxima */ }
+    };
+    img.onerror = function () { if (!parado) raiz.style.removeProperty('--vl-logo-carga'); };
+    img.src = VL.logoImagem.url;
+  }
+
   nucleo.definirModulo({
     id: 'interface',
     // Sem aoConfig: o núcleo reinicia o módulo quando as opções dele mudam.
@@ -1033,7 +1064,7 @@
       if (ctx.secao().relacionamentosPrimeiro && document.body) relacionamentosPrimeiro(ctx);
       if (ctx.secao().missaoClicavel && document.body) missaoClicavel(ctx);
       if ((ctx.secao().pausarRadio || ctx.secao().ocultarRadio) && document.body) cuidarDaRadio(ctx, ctx.secao().ocultarRadio);
-      if (TEMAS[ctx.secao().tema] && document.body) { varrerClaros(ctx); vistaNoturna(ctx); }
+      if (TEMAS[ctx.secao().tema] && document.body) { varrerClaros(ctx); vistaNoturna(ctx); logoNoTema(ctx); }
       if (ctx.secao().botaoLateral && document.body) recolherLateral(ctx);
       if (ctx.secao().chatArrastavel && document.body) chatArrastavel(ctx);
       const regras = montarRegras(ctx.secao());

@@ -14,10 +14,19 @@
   // O Vagalume e o Original do hotel ficam com o limão da marca.
   const hsl=h=>{const n=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),M=Math.max(...n),m=Math.min(...n),l=(M+m)/2,d=M-m;let H=0,S=0;if(d){S=d/(1-Math.abs(2*l-1));H=M===n[0]?((n[1]-n[2])/d)%6:M===n[1]?(n[2]-n[0])/d+2:(n[0]-n[1])/d+4;H=(H*60+360)%360;}return [H,S,l];};
   const hex=(H,S,L)=>{const c=(1-Math.abs(2*L-1))*S,x=c*(1-Math.abs((H/60)%2-1)),m=L-c/2,[r,g,b]=H<60?[c,x,0]:H<120?[x,c,0]:H<180?[0,c,x]:H<240?[0,x,c]:H<300?[x,0,c]:[c,0,x];return '#'+[r,g,b].map(v=>Math.round((v+m)*255).toString(16).padStart(2,'0')).join('');};
-  function recolorir(svg,cfg={}){
-    if(!PALETAS[cfg.tema]||cfg.tema==='vagalume'||cfg.tema==='nenhum')return svg;
+  function trocador(cfg={}){
+    if(!PALETAS[cfg.tema]||cfg.tema==='vagalume'||cfg.tema==='nenhum')return null;
     const [aH,aS,aL]=hsl(paleta(cfg).acento),lim=x=>Math.min(1,Math.max(0,x));
-    return String(svg).replace(/#[0-9a-f]{6}/gi,c=>{const [H,S,L]=hsl(c);if(H<50||H>100||S<.25)return c;return hex(aH,lim(S*aS/.87),lim(L+(aL-.62)));});
+    return c=>{const [H,S,L]=hsl(c);if(H<50||H>100||S<.25)return c;return hex(aH,lim(S*aS/.87),lim(L+(aL-.62)));};
   }
-  VL.temas={CAMPOS,PALETAS,NOMES,limpar,paleta,css,aplicar,recolorir};if(typeof module!=='undefined'&&module.exports)module.exports=VL.temas;
+  function recolorir(svg,cfg={}){const t=trocador(cfg);return t?String(svg).replace(/#[0-9a-f]{6}/gi,t):svg;}
+  // Mesma troca, nos pixels RGBA de um canvas (logo da tela de carregamento). Devolve false sem nada a trocar.
+  function recolorirPixels(px,cfg={}){
+    const t=trocador(cfg);if(!t)return false;const memo=new Map();
+    for(let i=0;i<px.length;i+=4){if(!px[i+3])continue;const k=(px[i]<<16)|(px[i+1]<<8)|px[i+2];let n=memo.get(k);
+      if(n===undefined){n=parseInt(t('#'+k.toString(16).padStart(6,'0')).slice(1),16);memo.set(k,n);}
+      px[i]=n>>16;px[i+1]=(n>>8)&255;px[i+2]=n&255;}
+    return true;
+  }
+  VL.temas={CAMPOS,PALETAS,NOMES,limpar,paleta,css,aplicar,recolorir,recolorirPixels};if(typeof module!=='undefined'&&module.exports)module.exports=VL.temas;
 })(typeof globalThis!=='undefined'?globalThis:this);
