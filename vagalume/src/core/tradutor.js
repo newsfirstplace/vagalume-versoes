@@ -18,13 +18,30 @@
     async function detectarDetalhe(texto) {
       const D = g.LanguageDetector;
       if (!D || !D.create) return null;
-      if (!detector) { detector = D.create(); detector.catch(() => { detector = null; }); }
-      const r = (await (await detector).detect(texto))[0];
+      const usar = async () => {
+        if (!detector) { detector = D.create(); detector.catch(() => { detector = null; }); }
+        return (await (await detector).detect(texto))[0];
+      };
+      // Detector parado muito tempo pode ter sido liberado pelo Chrome: cria outro e tenta de novo uma vez.
+      const r = await usar().catch((e) => { if (e && e.name === 'NotAllowedError') throw e; descartar(detector); detector = null; return usar(); });
       return r && r.detectedLanguage !== 'und' ? { idioma: String(r.detectedLanguage).split('-')[0], confianca: r.confidence || 0 } : null;
     }
     async function detectar(texto) {
       const r = await detectarDetalhe(texto);
       return r && r.confianca >= 0.4 ? r.idioma : null;
+    }
+    function descartar(p) { if (p) p.then((x) => x && typeof x.destroy === 'function' && x.destroy()).catch(() => {}); }
+    // Usa o tradutor guardado do par. Depois de muito tempo parado (tradução desligada e ligada de novo, por
+    // exemplo), o Chrome libera o modelo e a instância guardada passa a falhar sempre com "Other generic
+    // failures occurred" (relato de 2026-12-09): nesse caso cria outra e tenta de novo uma vez.
+    async function traduzirCom(de, para, texto) {
+      try { return await (await preparar(de, para)).translate(texto); } catch (e) {
+        if (e && e.name === 'NotAllowedError') throw e; // precisa de um clique: quem chama espera por ele
+        const chave = de + '>' + para;
+        descartar(tradutores.get(chave));
+        tradutores.delete(chave);
+        return (await preparar(de, para)).translate(texto);
+      }
     }
     // Cria (ou reaproveita) o tradutor de um par; na primeira vez o Chrome baixa o idioma.
     function preparar(de, para) {
@@ -71,7 +88,7 @@
         const origem = de || await origemDe(partes);
         if (origem === para) return null;
         const entendido = G ? G.normalizar(partes.corpo, origem) : partes.corpo;
-        const traduzido = await (await preparar(origem, para)).translate(entendido);
+        const traduzido = await traduzirCom(origem, para, entendido);
         // O tradutor devolveu a mesma frase (nome, palavra que não muda): não há o que mostrar.
         const igual = (a) => String(a || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
         if (!igual(traduzido) || igual(traduzido) === igual(entendido)) return null;
