@@ -1,0 +1,284 @@
+// Vagalume — Impostor na mesa de jogos (regras em core/impostor.js, palco em conteudo/mesa-palco.js).
+// Um quarto escuro do hotel, com todos em roda em volta de uma mesinha com a carta secreta. A dica de cada um sai num
+// balão e fica numa plaquinha embaixo do nome; na votação, clica-se no avatar de quem parece o impostor. Sons de suspense.
+(function (raiz) {
+  'use strict';
+  const VL = raiz.VL;
+  if (!VL || !VL.mesa || !VL.impostor || !VL.camada || !VL.mesaPalco) return;
+  const IM = VL.impostor, PL = VL.mesaPalco, el = VL.camada.el;
+  const { FONTE, CONTORNO } = PL;
+
+  // ---------- desenhos em pixel ----------
+  // # contorno, c capuz, s sombra do capuz, p pele, o olho, m máscara, r brilho da máscara, i interrogação
+  const ENCAPUZADO = [
+    '....######....', '...#cccccc#...', '..#cccccccs#..', '.#ccc####cs#..', '.#cc#mmmm#cs#.', '.#cc#mommo#s#.', '.#cc#mmmm#cs#.', '.#ccc#pp#ccs#.',
+    '..#cccccccss#.', '.#cccccccccs#.', '#ccccc#cccccs#', '#ccccc#ccccss#', '#ccccccccccss#', '.############.',
+  ];
+  const MESINHA = [
+    '......############......', '.....#wwwwwwwwwwww#.....', '....#wwwwww##wwwwww#....', '...#wwwwww#ii#wwwwww#...', '..#wwwwwwwwwi#wwwwwww#..', '.#wwwwwwwww#i#wwwwwwww#.',
+    '#wwwwwwwwwww##wwwwwwwww#', '#wwwwwwwwwww##wwwwwwwww#', '.#wwwwwwwwwwwwwwwwwwww#.', '..#ttttttttttttttttt#...', '..#tTTTTTTTTTTTTTTTTt#..', '...####t######t####.....',
+    '......#t#....#t#........', '......#t#....#t#........', '.....##t##..##t##.......', '.....#####..#####.......',
+  ];
+  let IMGS = null;
+  const imgs = () => IMGS || (IMGS = {
+    impostor: PL.sprite(ENCAPUZADO, { '#': '#111', c: '#4b2a6b', s: '#2e1844', m: '#e0344c', o: '#fff', p: '#f3c9a0' }),
+    mesinha: PL.sprite(MESINHA, { '#': '#111', w: '#f4efe0', i: '#7a2cc4', t: '#7a4a22', T: '#9c6431' }),
+  });
+
+  const CSS = `
+  .vl-im { --pl-barra: linear-gradient(#7a3fb8, #4a1f7a); }
+  .vl-im .vl-pl { --pl-moldura: #4a2a6b; }
+  .vl-im-topo { display: flex; align-items: center; gap: 10px; }
+  .vl-im-topo .fase { flex: 1; text-align: center; font: 700 22px/1 ${FONTE}; color: #fff; text-shadow: ${CONTORNO}, 0 4px 0 rgba(0,0,0,.35); }
+  .vl-im-topo .pilula { padding: 5px 10px 6px; border-radius: 6px; border: 2px solid #000; background: linear-gradient(#7a3fb8, #4a1f7a); color: #fff; font: 700 15px/1 ${FONTE}; box-shadow: 0 2px 0 #000; }
+  .vl-im-centro img { display: block; width: 72px; height: 48px; image-rendering: pixelated; filter: drop-shadow(0 0 10px rgba(160,90,255,.55)); animation: vl-im-paira 2.2s ease-in-out infinite alternate; }
+  .vl-im-baixo { display: grid; grid-template-columns: 230px 1fr; gap: 10px; align-items: stretch; }
+  .vl-im-carta { position: relative; perspective: 600px; min-height: 150px; }
+  .vl-im-carta .lado { position: absolute; inset: 0; border-radius: 10px; border: 2px solid #000; box-shadow: 0 4px 0 rgba(0,0,0,.45); backface-visibility: hidden; transition: transform .6s cubic-bezier(.3,1.3,.5,1);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px; text-align: center; box-sizing: border-box; }
+  .vl-im-carta .verso { background: repeating-linear-gradient(45deg, #3b1d5c 0 10px, #4a2475 10px 20px); color: #e9d8ff; font: 700 40px/1 ${FONTE}; text-shadow: ${CONTORNO}; }
+  .vl-im-carta .frente { transform: rotateY(180deg); background: linear-gradient(#fffaf0, #ece2c6); color: #2a2418; }
+  .vl-im-carta.virada .verso { transform: rotateY(-180deg); } .vl-im-carta.virada .frente { transform: rotateY(0); }
+  .vl-im-carta .frente.impostor { background: linear-gradient(#3a1630, #1c0a17); color: #ffd6dc; }
+  .vl-im-carta small { font: 700 12px/1.2 system-ui, sans-serif; text-transform: uppercase; letter-spacing: 1px; opacity: .75; }
+  .vl-im-carta b { font: 700 25px/1.1 ${FONTE}; text-transform: uppercase; letter-spacing: 1px; overflow-wrap: anywhere; }
+  .vl-im-carta .impostor b { color: #ff5a6e; text-shadow: ${CONTORNO}; font-size: 22px; }
+  .vl-im-carta img { width: 42px; height: 42px; image-rendering: pixelated; }
+  .vl-im-carta em { font: 12px/1.3 system-ui, sans-serif; font-style: normal; opacity: .85; }
+  .vl-im-painel { display: flex; flex-direction: column; }
+  .vl-im-painel .vl-pl-corpo { flex: 1; display: flex; flex-direction: column; gap: 8px; justify-content: center; }
+  .vl-im-linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  .vl-im-linha .vl-pl-campo { flex: 1; min-width: 160px; font-size: 16px; }
+  .vl-im-grande { font: 700 19px/1.25 ${FONTE}; text-align: center; color: #1d1d1d; }
+  .vl-im-grande b { color: #7a2cc4; }
+  .vl-im-erro { color: #c0392b; font: 12px/1.3 system-ui, sans-serif; text-align: center; min-height: 15px; }
+  .vl-im-dicas { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; }
+  .vl-im-dicas span { padding: 2px 8px 3px; border-radius: 5px; border: 2px solid #000; background: #fff; font: 700 12px/1.2 system-ui, sans-serif; color: #222; }
+  .vl-im-dicas span i { font-style: normal; color: #7a2cc4; margin-right: 3px; }
+  .vl-im-res { display: grid; gap: 6px; text-align: center; }
+  .vl-im-res .titulo { font: 700 22px/1.15 ${FONTE}; }
+  .vl-im-res .titulo.bom { color: #1f8a3a; } .vl-im-res .titulo.mau { color: #b3233a; }
+  .vl-im-pontos { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; }
+  .vl-im-pontos span { padding: 2px 8px 3px; border-radius: 5px; border: 2px solid #000; background: #fff; font: 12px/1.2 system-ui, sans-serif; }
+  .vl-im-pontos span.mais { background: #fff07a; font-weight: 700; }
+  .vl-im-placar { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .vl-im-placar span { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 2px; border-radius: 6px; border: 2px solid #000; background: rgba(0,0,0,.35); color: #fff; font: 14px/1 ${FONTE}; }
+  .vl-im-placar span.eu { background: #ffcc00; color: #2b1d00; }
+  .vl-im-placar .vl-jg-cabeca { width: 22px; height: 22px; border-radius: 4px; font-size: 12px; }
+  .vl-im-placar .vl-jg-cabeca img { transform: translate(-51.8%, -41%) scale(.55); }
+  .vl-im-placar b { color: #ffe27a; } .vl-im-placar span.eu b { color: #6b4b00; }
+  @keyframes vl-im-paira { to { transform: translateY(-4px); } }
+  @media (max-width: 720px) { .vl-im-baixo { grid-template-columns: 1fr; } .vl-im-carta { min-height: 120px; } }
+  @media (prefers-reduced-motion: reduce) { .vl-im-carta .lado, .vl-im-centro img { transition: none; animation: none; } }
+  `;
+  const FASES = { revelar: 'Cada um olha a sua carta', dicas: 'Hora das dicas', votacao: 'Quem é o impostor?', chute: 'Última chance do impostor', resultado: 'Fim da rodada' };
+
+  function montar(api) {
+    const eu = api.eu;
+    const assistindo = () => !!(api.assistindo && api.assistindo());
+    const palco = PL.criar({
+      altura: 196, disposicao: 'roda', eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'spk'],
+      filtro: 'saturate(.72) brightness(.78) hue-rotate(-12deg)',
+      // luz baixa: o quarto escurece nas bordas e só a mesinha brilha
+      cenario(g, I, W, H) {
+        const [cx, cy] = I(1.5, 1.5, 0);
+        const luz = g.createRadialGradient(cx, cy - 20, 10, cx, cy - 20, W * 0.62);
+        luz.addColorStop(0, 'rgba(160,90,255,.10)'); luz.addColorStop(0.5, 'rgba(0,0,0,.25)'); luz.addColorStop(1, 'rgba(0,0,0,.72)');
+        g.fillStyle = luz; g.fillRect(0, 0, W, H);
+      },
+      aoClicar(nome) { if (v && v.fase === 'votacao' && v.joga && !assistindo()) { api.agir({ tipo: 'voto', alvo: nome }); api.som('imp-voto'); } },
+    });
+    palco.centro(el('div', { class: 'vl-im-centro' }, [el('img', { alt: '', src: imgs().mesinha })]));
+    const fase = el('span', { class: 'fase', role: 'status', 'aria-live': 'polite' });
+    const rodadaEl = el('span', { class: 'pilula' });
+    const relogio = PL.relogio(api, 'imp-tique');
+    const carta = el('div', { class: 'vl-im-carta' }, [el('div', { class: 'lado verso', texto: '?' }), el('div', { class: 'lado frente' })]);
+    const painelTitulo = el('span', { texto: 'Impostor' });
+    const painelCorpo = el('div', { class: 'vl-pl-corpo' });
+    const painel = el('div', { class: 'vl-pl-caixa vl-im-painel' }, [el('h4', null, [painelTitulo, el('span', { class: 'esp' }), relogio.el]), painelCorpo]);
+    const placar = el('div', { class: 'vl-im-placar', 'aria-label': 'Placar' });
+    const raizEl = el('div', { class: 'vl-pl-tela vl-im' }, [el('style', { texto: PL.CSS + CSS }), el('div', { class: 'vl-im-topo' }, [rodadaEl, fase]), palco.el,
+      el('div', { class: 'vl-im-baixo' }, [carta, painel]), placar]);
+
+    // campo da dica e do chute (o hotel não pega as teclas)
+    const campo = el('input', { type: 'text', class: 'vl-pl-campo', maxlength: '24', autocomplete: 'off' });
+    for (const t of ['keyup', 'keypress']) campo.addEventListener(t, (ev) => ev.stopPropagation());
+    campo.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Enter') enviar(); });
+    campo.addEventListener('input', conferirCampo);
+    const erro = el('div', { class: 'vl-im-erro', role: 'alert' });
+    const botao = el('button', { type: 'button', class: 'vl-pl-b ouro', onclick: () => enviar() });
+    function conferirCampo() {
+      const x = campo.value.trim();
+      const ruim = v && v.fase === 'dicas' && v.palavra && x && IM.contem(x, v.palavra);
+      erro.textContent = ruim ? 'Não vale dizer a palavra: dê uma dica.' : '';
+      campo.classList.toggle('ruim', !!ruim);
+      botao.disabled = !x || !!ruim;
+    }
+    function enviar() {
+      conferirCampo();
+      if (botao.disabled || !v) return;
+      if (v.fase === 'dicas') api.agir({ tipo: 'dica', texto: campo.value.trim() });
+      else if (v.fase === 'chute') api.agir({ tipo: 'chute', palavra: campo.value.trim() });
+      campo.value = ''; conferirCampo();
+    }
+
+    let v = null, visto = null, chavePainel = '', rodadaVista = 0, chaveCarta = '', eraMinha = false;
+    const nomeVisto = (n) => (n === eu ? 'Você' : n);
+    function desenharCarta() {
+      const chave = [v.rodada, v.souImpostor, v.tema, v.palavra, v.joga, v.fase === 'revelar'].join('|');
+      if (chave === chaveCarta) return;
+      const novaRodada = rodadaVista !== v.rodada;
+      chaveCarta = chave;
+      const frente = carta.querySelector('.frente');
+      frente.className = 'lado frente' + (v.souImpostor ? ' impostor' : '');
+      if (!v.joga) frente.replaceChildren(el('small', { texto: 'Assistindo' }), el('b', { texto: v.palavra || '???' }), el('em', { texto: v.tema ? 'Tema: ' + v.tema : 'Você não vê a palavra secreta.' }));
+      else if (v.souImpostor) frente.replaceChildren(el('img', { alt: '', src: imgs().impostor }), el('b', { texto: 'Você é o impostor!' }),
+        el('em', { texto: v.tema ? 'Tema: ' + v.tema + '. Dê uma dica que combine e não se entregue.' : 'Você não sabe nem o tema: preste atenção nas dicas.' }));
+      else frente.replaceChildren(el('small', { texto: 'Tema: ' + (v.tema || '') }), el('b', { texto: v.palavra || '' }), el('em', { texto: 'Dê dicas sem entregar a palavra ao impostor.' }));
+      if (novaRodada) {
+        rodadaVista = v.rodada;
+        carta.classList.remove('virada');
+        setTimeout(() => carta.classList.add('virada'), document.hidden ? 0 : 650);
+      } else carta.classList.add('virada');
+    }
+    function desenharPainel() {
+      const minhaVez = v.fase === 'dicas' && v.vez === eu && !assistindo();
+      const chave = [v.fase, v.rodada, v.vez, minhaVez, v.meuVoto, (v.votaram || []).length, v.fim ? 1 : 0, v.resultado ? v.resultado.tipo : '', v.dicas.length].join('|');
+      if (chave === chavePainel) return;
+      const tinhaFoco = raizEl.getRootNode && raizEl.getRootNode().activeElement === campo;
+      chavePainel = chave;
+      painelTitulo.textContent = FASES[v.fase] || 'Impostor';
+      const itens = [];
+      const dicasEl = () => el('div', { class: 'vl-im-dicas', 'aria-label': 'Dicas dadas' }, v.dicas.filter((d) => d.texto).map((d) => el('span', null, [el('i', { texto: nomeVisto(d.nome) + ':' }), d.texto])));
+      if (v.fase === 'revelar') itens.push(el('div', { class: 'vl-im-grande', texto: v.souImpostor ? 'Shhh… ninguém pode saber.' : 'Guarde a palavra e não conte a ninguém!' }));
+      else if (v.fase === 'dicas') {
+        if (minhaVez) {
+          campo.maxLength = 24; campo.placeholder = 'Sua dica (uma palavra)'; botao.textContent = 'Dar dica';
+          itens.push(el('div', { class: 'vl-im-grande' }, ['Sua vez! ', el('b', { texto: 'Dê uma dica.' })]), el('div', { class: 'vl-im-linha' }, [campo, botao]), erro);
+          conferirCampo();
+        } else itens.push(el('div', { class: 'vl-im-grande' }, v.vez ? ['Vez de ', el('b', { texto: nomeVisto(v.vez) }), ' dar a dica…'] : ['…']));
+        if (v.dicas.length) itens.push(dicasEl());
+      } else if (v.fase === 'votacao') {
+        const votei = v.meuVoto;
+        itens.push(el('div', { class: 'vl-im-grande' }, !v.joga ? ['Votação em andamento…'] : votei ? ['Seu voto: ', el('b', { texto: votei === 'pular' ? 'pular' : nomeVisto(votei) }), '. Dá para mudar.'] : ['Clique no avatar de quem você acha que é o impostor.']));
+        itens.push(el('div', { class: 'vl-pl-nota', texto: (v.votaram || []).length + ' de ' + v.ordem.length + ' votaram · conversem no chat' }));
+        if (v.joga && !assistindo()) itens.push(el('div', { class: 'vl-im-linha' }, [el('button', { type: 'button', class: 'vl-pl-b', 'aria-pressed': String(votei === 'pular'), texto: 'Pular voto', onclick() { api.agir({ tipo: 'voto', alvo: 'pular' }); api.som('imp-voto'); } })]));
+        itens.push(dicasEl());
+      } else if (v.fase === 'chute') {
+        if (v.souImpostor && !assistindo()) {
+          campo.maxLength = 40; campo.placeholder = 'Qual é a palavra secreta?'; botao.textContent = 'Chutar';
+          itens.push(el('div', { class: 'vl-im-grande' }, ['Pegaram você! ', el('b', { texto: 'Acerte a palavra para escapar.' })]), el('div', { class: 'vl-im-linha' }, [campo, botao]), erro, dicasEl());
+          conferirCampo();
+        } else itens.push(el('div', { class: 'vl-im-grande' }, [el('b', { texto: nomeVisto(v.impostor) }), ' é o impostor! Agora tenta adivinhar a palavra…']), dicasEl());
+      } else if (v.fase === 'resultado' && v.resultado) {
+        const r = v.resultado, impEu = r.impostor === eu;
+        const ganhouImpostor = r.tipo === 'errou' || r.tipo === 'empate' || r.tipo === 'chutou';
+        const titulo = r.tipo === 'saiu' ? 'O impostor saiu da mesa.' : ganhouImpostor ? (impEu ? 'Você escapou!' : 'O impostor escapou!') : (impEu ? 'Pegaram você!' : 'Pegaram o impostor!');
+        const bom = impEu ? ganhouImpostor : !ganhouImpostor;
+        const motivo = r.tipo === 'empate' ? 'A votação empatou (ou ninguém foi escolhido).' : r.tipo === 'errou' ? 'Votaram em ' + nomeVisto(r.escolhido) + ', que era inocente.'
+          : r.tipo === 'chutou' ? 'Foi pego, mas acertou a palavra: “' + r.chute + '”.' : r.tipo === 'pego' ? (r.chute ? 'Chutou “' + r.chute + '” e errou.' : 'Não acertou a palavra.') : '';
+        itens.push(el('div', { class: 'vl-im-res' }, [
+          el('div', { class: 'titulo ' + (bom ? 'bom' : 'mau'), texto: titulo }),
+          el('div', null, ['O impostor era ', el('b', { texto: nomeVisto(r.impostor) }), ' · a palavra era ', el('b', { texto: r.palavra.toUpperCase() }), ' (' + r.tema + ')']),
+          motivo ? el('div', { class: 'vl-pl-nota', style: 'color:#4a5563', texto: motivo }) : null,
+          el('div', { class: 'vl-im-pontos' }, Object.entries(r.pontos).map(([n, p]) => el('span', { class: p ? 'mais' : '', texto: nomeVisto(n) + ' +' + p }))),
+        ]));
+      }
+      painelCorpo.replaceChildren(...itens);
+      if ((tinhaFoco || minhaVez || (v.fase === 'chute' && v.souImpostor)) && campo.isConnected && !assistindo()) campo.focus();
+    }
+    function desenharPalco() {
+      palco.jogadores(v.ordem);
+      const votos = v.votos || {}, conta = {};
+      for (const alvo of Object.values(votos)) if (alvo !== 'pular') conta[alvo] = (conta[alvo] || 0) + 1;
+      const dicasDe = {};
+      for (const d of v.dicas) if (d.texto) (dicasDe[d.nome] = dicasDe[d.nome] || []).push(d.texto);
+      const votando = v.fase === 'votacao' && v.joga && !assistindo();
+      for (const n of v.ordem) {
+        const revelado = (v.fase === 'resultado' || v.fase === 'chute') && v.impostor === n;
+        palco.marcar(n, {
+          vez: v.fase === 'dicas' && v.vez === n,
+          pode: votando && n !== eu, escolhido: v.meuVoto === n,
+          extra: v.fase === 'votacao' && (v.votaram || []).includes(n) ? '✓' : '',
+          selo: dicasDe[n] ? '💬 ' + dicasDe[n].join(' · ') : '',
+          conta: conta[n] || 0,
+          gesto: revelado ? (v.resultado && (v.resultado.tipo === 'chutou') ? 'sml' : 'srp') : v.fase === 'votacao' && conta[n] >= 2 ? 'srp' : 'std',
+          aliado: revelado,
+        });
+      }
+    }
+    // Eventos novos: balões, caras e sons.
+    function tocarEventos(evs) {
+      for (const ev of evs) {
+        if (ev.t === 'rodada') { api.som('imp-papel'); palco.anunciar('RODADA ' + ev.rodada, '#e9d8ff'); }
+        else if (ev.t === 'dicas') api.som('imp-vez');
+        else if (ev.t === 'dica') {
+          if (ev.texto) { palco.falar(ev.nome, ev.texto, '', 4200); palco.gesto(ev.nome, 'spk', 1200); api.som('imp-dica'); }
+          else { palco.falar(ev.nome, '…', '', 2000); palco.gesto(ev.nome, 'sad', 1500); }
+        } else if (ev.t === 'votacao') { palco.anunciar('VOTAÇÃO!', '#ffcc00', 'Quem é o impostor?'); api.som('imp-vez'); }
+        else if (ev.t === 'voto') { palco.gesto(ev.nome, 'agr', 900); api.som('imp-voto'); }
+        else if (ev.t === 'pego') { palco.anunciar('IMPOSTOR!', '#ff5a6e', 'Pegaram ' + nomeVisto(ev.nome)); palco.gesto(ev.nome, 'srp', 3000); palco.pular(ev.nome); palco.faiscas(ev.nome, '#ff5a6e', 18); api.som('imp-pego'); }
+        else if (ev.t === 'resultado') {
+          const r = v.resultado;
+          if (!r) continue;
+          if (r.tipo === 'pego') { api.som('ponto'); for (const n of v.ordem) if (n !== r.impostor) palco.gesto(n, 'sml', 2500, 'wav'); palco.gesto(r.impostor, 'sad', 3000); }
+          else if (r.tipo !== 'saiu') { api.som('imp-escapou'); palco.gesto(r.impostor, 'sml', 3000, 'wav'); palco.falar(r.impostor, r.tipo === 'chutou' ? 'Era “' + r.chute + '”!' : 'Hehe!', 'forte', 3000); palco.faiscas(r.impostor, '#b07aff', 16); }
+        } else if (ev.t === 'saiu') palco.anunciar(nomeVisto(ev.nome) + ' saiu', '#ccc');
+      }
+    }
+    function atualizar(nova) {
+      if (!nova) return;
+      v = nova;
+      fase.textContent = v.fim ? 'Fim de jogo' : FASES[v.fase] || '';
+      rodadaEl.textContent = 'Rodada ' + v.rodada + '/' + v.rodadas;
+      relogio.definir(v.fim || v.fase === 'resultado' ? null : v.falta);
+      desenharPalco();
+      desenharCarta();
+      desenharPainel();
+      placar.replaceChildren(...v.ordem.slice().sort((a, b) => (v.placar[b] || 0) - (v.placar[a] || 0)).map((n) => el('span', { class: n === eu ? 'eu' : '' }, [api.cabeca(n), nomeVisto(n), el('b', { texto: String(v.placar[n] || 0) })])));
+      const novos = visto == null ? (v.ev || []).filter((e) => e.t === 'rodada' && e.rodada === 1 && v.fase === 'revelar') : (v.ev || []).filter((e) => e.n > visto);
+      visto = v.n;
+      if (!document.hidden) tocarEventos(novos);
+      const minha = v.fase === 'dicas' && v.vez === eu && !assistindo();
+      if (minha && !eraMinha) { palco.anunciar('SUA VEZ!', '#ffcc00', 'Dê uma dica'); }
+      eraMinha = minha;
+    }
+    return {
+      el: raizEl, atualizar,
+      fala(de, texto) { if (v && v.ordem.includes(de)) { palco.falar(de, texto, '', 4500); palco.gesto(de, 'spk', 1000); } },
+      resumo() {
+        if (!v) return null;
+        if (v.fase === 'dicas') return v.vez === eu ? { texto: 'Sua vez: dê uma dica', minha: true } : { texto: 'Dica de ' + v.vez, minha: false };
+        if (v.fase === 'votacao') return { texto: v.meuVoto ? 'Votação · ' + (v.votaram || []).length + '/' + v.ordem.length : 'Vote no impostor!', minha: !v.meuVoto && v.joga };
+        if (v.fase === 'chute') return { texto: v.souImpostor ? 'Chute a palavra!' : 'O impostor está chutando', minha: v.souImpostor };
+        return { texto: (FASES[v.fase] || 'Impostor') + ' · rodada ' + v.rodada, minha: false };
+      },
+    };
+  }
+
+  VL.mesa.registrar('impostor', {
+    nome: 'Impostor', glifo: '🕵', min: 3, minPessoas: 3, max: 10, bots: [],
+    texto: 'Todos recebem a mesma palavra secreta, menos o impostor, que só sabe o tema. Cada um dá uma dica; depois todos votam em quem é o impostor. Se for pego, ele ainda pode chutar a palavra!',
+    fatos: ['3 a 10 jogadores', 'Dicas e votação', 'Quem acerta pontua'],
+    opcoes: [
+      { id: 'rodadas', rotulo: 'Rodadas', valores: [['3', '3 rodadas'], ['5', '5 rodadas'], ['7', '7 rodadas']], padrao: '5' },
+      { id: 'dicas', rotulo: 'Dicas', valores: [['1', '1 dica cada'], ['2', '2 dicas cada']], padrao: '1' },
+      { id: 'tema', rotulo: 'O impostor', valores: [['sim', 'Sabe o tema'], ['nao', 'Não sabe nada']], padrao: 'sim' },
+    ],
+    nova: (jogadores, op) => IM.nova(jogadores, op),
+    aplicar: (e, nome, a) => IM.aplicar(e, nome, a),
+    tick: (e) => IM.tick(e),
+    sair: (e, nome) => IM.sair(e, nome),
+    visao: (e, nome) => IM.visao(e, nome),
+    chatProibido: (e, texto) => IM.chatProibido(e, texto),
+    fim: (e) => (e.fim ? {
+      ordem: e.fim.ordem, texto: 'Mais pontos depois de ' + e.rodadas + ' rodadas',
+      detalhe: Object.fromEntries(Object.entries(e.fim.placar).map(([n, p]) => [n, p + ' pts'])),
+    } : null),
+    arte: () => [el('img', { alt: '', src: imgs().impostor, draggable: 'false' })],
+    cssArte: `.vl-jg-cartao .vl-jg-mini.impostor, .vl-jg-arte.impostor, .vl-ms-convite-arte.impostor { background: radial-gradient(ellipse at 50% 35%, #7a3fb8, #3b1d5c 60%, #1d0d30); box-shadow: inset 0 0 0 2px #000, inset 0 3px 0 2px rgba(255,255,255,.18); }
+      .vl-ms-arte.impostor img { position: absolute; left: 18%; top: 14%; width: 64%; height: 72%; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 .03em 0 rgba(0,0,0,.5)); }`,
+    montar,
+  });
+  VL.impostorArte = { icone: () => imgs().impostor, mesinha: () => imgs().mesinha, ENCAPUZADO };
+})(typeof globalThis !== 'undefined' ? globalThis : this);

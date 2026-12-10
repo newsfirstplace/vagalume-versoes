@@ -265,7 +265,7 @@
   // Mesa com gente de outro quarto (pedido de 2026-11-27): uma sala de partida no servidor ("9" + 11 dígitos) e o
   // convite pelo console, com o código do jogo, da sala e da sessão.
   const novoCanal = () => '9' + Array.from(crypto.getRandomValues(new Uint32Array(3)), (n) => String(n % 10000).padStart(4, '0')).join('').slice(0, 11);
-  const LETRA_MESA = { corrida: 'r', cartas: 'c', pistas: 'p', ludo: 'l', sinuca: 's' };
+  const LETRA_MESA = { corrida: 'r', cartas: 'c', pistas: 'p', ludo: 'l', sinuca: 's', impostor: 'i', desenho: 'd', adedonha: 'a', cidade: 'n' };
   const JOGO_DA_LETRA = Object.fromEntries(Object.entries(LETRA_MESA).map(([j, l]) => [l, j]));
   const CODIGO_MESA = /vl-mesa-([a-z])(9\d{11})([a-f0-9]{16})/;
   const NOMES_BOT = ['Bot Faísca', 'Bot Lume', 'Bot Brilho', 'Bot Estrela', 'Bot Cometa', 'Bot Neon', 'Bot Pirilampo'];
@@ -279,6 +279,9 @@
     'hd-600-1.hr-515-61.ch-635-82.lg-716-62.sh-735-62', VISUAL_PADRAO,
   ];
   const visualDoBot = (nome) => VISUAIS_BOT[[...String(nome)].reduce((a, c) => a + c.charCodeAt(0), 0) % VISUAIS_BOT.length];
+  // Visual do hotel (hd-180-1.ch-210-66...): o que vem de outra pessoa só vale nesse formato.
+  const FIGURA = /^[a-z]{2}-\d{1,6}(?:-\d{1,6}){0,3}(?:\.[a-z]{2}-\d{1,6}(?:-\d{1,6}){0,3}){0,24}$/i;
+  const figuraValida = (f) => (typeof f === 'string' && f.length <= 400 && FIGURA.test(f) ? f : null);
   // Visual de alguém pelo apelido: bot, quem está no quarto ou amigo; senão, o boneco padrão.
   function figuraDe(nome) {
     if (/^Bot /.test(String(nome || ''))) return visualDoBot(nome);
@@ -336,8 +339,9 @@
     return bolhaCache;
   }
   function arte(id) {
-    if (!ARTE[id]) return document.createTextNode(JOGOS[id] ? JOGOS[id].glifo : '');
-    return el('span', { class: 'vl-ms-arte ' + id, 'aria-hidden': 'true' }, ARTE[id]());
+    const def = JOGOS[id], partes = ARTE[id] ? ARTE[id]() : def && def.arte ? def.arte() : null;
+    if (!partes) return document.createTextNode(def ? def.glifo : '');
+    return el('span', { class: 'vl-ms-arte ' + id, 'aria-hidden': 'true' }, partes);
   }
   // Opções do jogo (rodadas, modo…): só valores conhecidos; o que faltar fica no padrão.
   function opcoesValidas(def, op) {
@@ -350,7 +354,7 @@
 
   function iniciar(ctx, opcoesMesa) {
     const op = opcoesMesa || {};
-    const estilo = el('style', { texto: CSS + CSS_CHAT });
+    const estilo = el('style', { texto: CSS + CSS_CHAT + Object.values(JOGOS).map((d) => d.cssArte || '').join('\n') });
     camada.area().appendChild(estilo);
     let janela = null, corpo = null, titulo = null, icone = null, voltarBotao = null, fase = null, minimizada = false, chat = null, chatDaMesa = null;
     function alternarMinimizada() {
@@ -436,6 +440,42 @@
         else if (tipo === 'pegou') { tom(600, 0.18, 0.07, 'square', 300); tom(400, 0.3, 0.07, 'square', 160, 0.17); }
         else if (tipo === 'embaralhar') { for (let k = 0; k < 10; k++) ruido(0.03, 0.22, 2600 + k * 90, 1.4, k * 0.055); }
         else if (tipo === 'ponto') { tom(880, 0.09, 0.06, 'triangle'); tom(1320, 0.14, 0.06, 'triangle', null, 0.07); }
+        // Impostor: suspense (graves, sino, sirene)
+        else if (tipo === 'imp-papel') { tom(110, 1.1, 0.09, 'sine', 82); [330, 392, 466].forEach((fr, k) => tom(fr, 0.5, 0.045, 'triangle', null, 0.15 + k * 0.17)); tom(1568, 0.9, 0.03, 'sine', null, 0.66); }
+        else if (tipo === 'imp-vez') { ruido(0.05, 0.5, 420, 1.4); ruido(0.05, 0.42, 380, 1.4, 0.16); tom(660, 0.12, 0.035, 'sine', null, 0.3); }
+        else if (tipo === 'imp-dica') { tom(480, 0.09, 0.06, 'sine', 920); tom(920, 0.07, 0.03, 'triangle', null, 0.07); }
+        else if (tipo === 'imp-voto') { ruido(0.07, 0.55, 190, 0.9); tom(120, 0.12, 0.08, 'square', 70); }
+        else if (tipo === 'imp-pego') { for (let k = 0; k < 4; k++) tom(k % 2 ? 620 : 900, 0.2, 0.05, 'sawtooth', k % 2 ? 900 : 620, k * 0.2); }
+        else if (tipo === 'imp-escapou') { [700, 620, 540, 470, 390].forEach((fr, k) => tom(fr, 0.16, 0.05, 'triangle', fr * 0.92, k * 0.11)); tom(196, 0.5, 0.05, 'square', 147, 0.55); }
+        else if (tipo === 'imp-tique') ruido(0.02, 0.4, 5200, 3);
+        // Desenha e adivinha: brincalhão (xilofone, moedinhas, respingo)
+        else if (tipo === 'des-vez') [1047, 1319, 1568, 2093].forEach((fr, k) => tom(fr, 0.22, 0.05, 'sine', null, k * 0.09));
+        else if (tipo === 'des-acerto') { tom(988, 0.08, 0.05, 'square'); tom(1319, 0.2, 0.05, 'square', null, 0.08); }
+        else if (tipo === 'des-meu') [784, 988, 1175, 1568, 1976].forEach((fr, k) => tom(fr, 0.16, 0.05, 'triangle', null, k * 0.06));
+        else if (tipo === 'des-quase') { tom(440, 0.12, 0.05, 'triangle'); tom(415, 0.18, 0.05, 'triangle', null, 0.12); }
+        else if (tipo === 'des-dica') { tom(1568, 0.35, 0.04, 'sine'); tom(2349, 0.3, 0.02, 'sine', null, 0.05); }
+        else if (tipo === 'des-fim') tom(880, 0.45, 0.06, 'triangle', 330);
+        else if (tipo === 'des-palpite') tom(700 + Math.random() * 120, 0.05, 0.03, 'sine');
+        else if (tipo === 'des-balde') { ruido(0.22, 0.35, 700, 0.7); tom(300, 0.2, 0.04, 'sine', 160, 0.02); }
+        else if (tipo === 'des-tique') { ruido(0.03, 0.35, 1250, 4); tom(820, 0.04, 0.03, 'sine'); }
+        // Adedonha: roleta, apito de juiz, campainha e moedas
+        else if (tipo === 'ade-roleta') { let at = 0; for (let k = 0; k < 16; k++) { at += 0.04 + k * k * 0.0016; ruido(0.02, 0.32, 2600, 2.2, at); } }
+        else if (tipo === 'ade-letra') { [523, 659, 784].forEach((fr) => tom(fr, 0.6, 0.045, 'triangle')); tom(1047, 0.8, 0.04, 'sine', null, 0.05); }
+        else if (tipo === 'ade-stop') { for (let k = 0; k < 2; k++) for (let j = 0; j < 9; j++) tom(j % 2 ? 2350 : 2150, 0.03, 0.06, 'sine', null, k * 0.34 + j * 0.028); }
+        else if (tipo === 'ade-pronto') tom(1000, 0.08, 0.05, 'sine', 1300);
+        else if (tipo === 'ade-anula') tom(150, 0.26, 0.06, 'square', 120);
+        else if (tipo === 'ade-pontos') { for (let k = 0; k < 6; k++) tom(1200 + (k % 3) * 200, 0.07, 0.035, 'square', null, k * 0.07); }
+        else if (tipo === 'ade-tique') tom(1100, 0.04, 0.04, 'square');
+        // Cidade dorme: coruja, passarinhos, sino de anjo, martelo do juiz
+        else if (tipo === 'cid-papel') { ruido(0.07, 0.3, 2400, 0.7); [220, 262, 311].forEach((fr, k) => tom(fr, 0.8, 0.04, 'triangle', null, 0.1 + k * 0.05)); }
+        else if (tipo === 'cid-noite') { tom(520, 0.32, 0.06, 'sine', 470); tom(520, 0.5, 0.06, 'sine', 440, 0.42); tom(98, 1.4, 0.05, 'sine', 73); }
+        else if (tipo === 'cid-dia') { [2000, 2600, 2200, 3000].forEach((fr, k) => tom(fr, 0.07, 0.025, 'sine', fr * 1.25, k * 0.12)); [523, 659, 784, 1047].forEach((fr, k) => tom(fr, 0.25, 0.04, 'triangle', null, 0.5 + k * 0.09)); }
+        else if (tipo === 'cid-alvo') { tom(660, 0.06, 0.04, 'sine'); ruido(0.02, 0.2, 3000, 2); }
+        else if (tipo === 'cid-ataque') { tom(110, 0.6, 0.08, 'sawtooth', 55); ruido(0.3, 0.4, 300, 0.8); tom(880, 0.4, 0.04, 'square', 220, 0.05); }
+        else if (tipo === 'cid-salvo') [1319, 1568, 2093, 2637].forEach((fr, k) => tom(fr, 0.9, 0.03, 'sine', null, k * 0.1));
+        else if (tipo === 'cid-voto') { ruido(0.05, 0.6, 320, 1.1); tom(200, 0.09, 0.05, 'sine', 140); }
+        else if (tipo === 'cid-sai') tom(300, 0.8, 0.06, 'sawtooth', 110);
+        else if (tipo === 'cid-tique') ruido(0.025, 0.35, 900, 5);
       } catch (e) { /* sem som */ }
     }
 
@@ -493,16 +533,17 @@
     // ---------- chat ----------
     let falouEm = new Map(); // anfitrião: quando cada um falou (uma fala a cada 0,6 s por pessoa)
     // Palavra que o jogo não deixa ir para o chat (Duelo de Pistas: as da mesa), ou null.
-    function falaProibida(x) {
+    // Pode vir um texto (a palavra da mesa) ou { aviso } (o jogo explica por que não dá agora).
+    function falaProibida(x, nome) {
       const def = mesa && JOGOS[mesa.jogo];
       if (!def || !def.chatProibido || mesa.fase !== 'jogo') return null;
-      try { return def.chatProibido(mesa.souAnfitriao ? mesa.estado : mesa.visao, x); } catch (e) { return null; }
+      try { return def.chatProibido(mesa.souAnfitriao ? mesa.estado : mesa.visao, x, nome) || null; } catch (e) { return null; }
     }
     function falar(texto) {
       const x = limparFala(texto);
       if (!x || !mesa) return;
-      const proibida = falaProibida(x);
-      if (proibida) { camada.aviso('Não dá para falar “' + proibida.toUpperCase() + '” no chat: é uma palavra da mesa.', { tipo: 'erro' }); return false; }
+      const proibida = falaProibida(x, mesa.assistindo ? '' : eu());
+      if (proibida) { camada.aviso(proibida.aviso || 'Não dá para falar “' + String(proibida).toUpperCase() + '” no chat: é uma palavra da mesa.', { tipo: 'erro' }); return false; }
       if (mesa.souAnfitriao) { espalharFala(eu(), x); return; }
       mandar(mesa.anfitriao, { t: 'ms:chat', x });
       mostrarFala(eu(), x, !!mesa.assistindo);
@@ -606,7 +647,30 @@
       }
     }
     function apiTela() {
-      return { eu: eu(), agir, assistindo: () => !!(mesa && mesa.assistindo), anfitriao: () => mesa && mesa.souAnfitriao, nomeAnfitriao: () => mesa && mesa.anfitriao, deNovo() { if (mesa && mesa.souAnfitriao) deNovo(); }, sair, cabeca: rosto, som, opcoes: () => (mesa ? opcoesValidas(JOGOS[mesa.jogo], mesa.opcoes) : {}) };
+      return { eu: eu(), agir, assistindo: () => !!(mesa && mesa.assistindo), anfitriao: () => mesa && mesa.souAnfitriao, nomeAnfitriao: () => mesa && mesa.anfitriao, deNovo() { if (mesa && mesa.souAnfitriao) deNovo(); }, sair, cabeca: rosto, som, opcoes: () => (mesa ? opcoesValidas(JOGOS[mesa.jogo], mesa.opcoes) : {}),
+        figura: figuraNaMesa, fluxo };
+    }
+    // Visual de quem está na mesa: o que a própria pessoa mandou ao entrar, senão o que se sabe dela aqui.
+    const meuVisual = () => figuraValida(VL.pessoas && VL.pessoas.visualDe && (VL.pessoas.visualDe(eu()) || {}).visual);
+    function figuraNaMesa(nome) {
+      const p = mesa && mesa.jogadores.find((x) => mesmo(x.nome, nome));
+      return (p && figuraValida(p.fig)) || (mesmo(nome, eu()) && meuVisual()) || figuraDe(nome);
+    }
+    // Dados em tempo real de um jogo (traços do desenho): vão direto a cada jogador, sem passar por quem abriu a mesa;
+    // quem abriu guarda (def.fluxo) e repassa a quem assiste.
+    function fluxo(dado) {
+      if (!mesa || mesa.fase !== 'jogo' || mesa.assistindo) return;
+      if (JSON.stringify(dado).length > 6000) return;
+      for (const p of pessoas()) mandar(p.nome, { t: 'ms:fluxo', d: dado });
+      if (mesa.souAnfitriao) guardarFluxo(eu(), dado);
+    }
+    function guardarFluxo(autor, dado) {
+      const def = JOGOS[mesa.jogo];
+      if (!def.fluxo || !def.fluxo(mesa.estado, autor, dado)) return;
+      if (mesa.plateia) for (const x of mesa.plateia.values()) mandar(x.nome, { t: 'ms:fluxo', d: dado, de: autor });
+    }
+    function entregarFluxo(autor, dado) {
+      try { if (mesa && mesa.tela && mesa.tela.fluxo) mesa.tela.fluxo(autor, dado); } catch (e) { console.error('[Vagalume] mesa:', e); }
     }
     // Botões de escolha no jeito da sala do Xadrez.
     function seg(rotulo, opcoes, atual, escolher, desligado) {
@@ -731,7 +795,7 @@
       if (mesa && mesa.fase !== 'fim' && mesa.jogo !== jogo) { camada.aviso('Termine ou saia da mesa de ' + JOGOS[mesa.jogo].nome + ' primeiro.', { tipo: 'erro' }); mostrar(); return; }
       if (!mesa || mesa.jogo !== jogo || mesa.fase === 'fim') {
         naSala = new Map(); esperasNaSala = [];
-        const m = mesa = { jogo, sessao: sessaoNova(), canal: novoCanal(), anfitriao: eu(), souAnfitriao: true, jogadores: [{ nome: eu(), bot: null }], fase: 'sala', chamados: new Set(), opcoes: opcoesValidas(def, null), plateia: new Map() };
+        const m = mesa = { jogo, sessao: sessaoNova(), canal: novoCanal(), anfitriao: eu(), souAnfitriao: true, jogadores: [{ nome: eu(), bot: null, fig: meuVisual() }], fase: 'sala', chamados: new Set(), opcoes: opcoesValidas(def, null), plateia: new Map() };
         entrarNaSala(m.canal).then(function (ok) { if (mesa === m) { m.naSala = ok; desenhar(); } });
       }
       mostrar();
@@ -842,7 +906,7 @@
         const p = mesa.jogadores.find((x) => mesmo(x.nome, de));
         if (d.t === 'ms:entrar' && !p && mesa.fase === 'sala') {
           if (mesa.jogadores.length >= JOGOS[mesa.jogo].max) { mandar(de, { t: 'ms:fim', m: 'A mesa está cheia.' }); return; }
-          mesa.jogadores.push({ nome: de, bot: null }); mesa.chamados.delete(de.toLowerCase()); avisarSala(); camada.aviso(de + ' entrou na mesa.');
+          mesa.jogadores.push({ nome: de, bot: null, fig: figuraValida(d.fig) }); mesa.chamados.delete(de.toLowerCase()); avisarSala(); camada.aviso(de + ' entrou na mesa.');
         } else if (d.t === 'ms:recusar') { mesa.chamados.delete(de.toLowerCase()); desenhar(); camada.aviso(de + ' recusou o convite.'); }
         else if (d.t === 'ms:sair' && p) {
           mesa.jogadores = mesa.jogadores.filter((x) => x !== p);
@@ -861,12 +925,21 @@
         } else if (d.t === 'ms:chat' && (p || mesa.plateia.has(de.toLowerCase()))) {
           const x = limparFala(d.x), agora = Date.now();
           if (!x || agora - (falouEm.get(de.toLowerCase()) || 0) < 600) return;
-          if (falaProibida(x)) return; // o anfitrião confere também: palavra da mesa não passa
+          if (falaProibida(x, p ? p.nome : '')) return; // o anfitrião confere também: palavra da mesa não passa
           falouEm.set(de.toLowerCase(), agora);
           espalharFala(p ? p.nome : de, x, !p);
+        } else if (d.t === 'ms:fluxo' && p && mesa.fase === 'jogo' && d.d && typeof d.d === 'object') {
+          entregarFluxo(p.nome, d.d);
+          guardarFluxo(p.nome, d.d);
         } else if (d.t === 'ms:acao' && p && mesa.fase === 'jogo' && d.a && typeof d.a === 'object') {
           if (JOGOS[mesa.jogo].aplicar(mesa.estado, p.nome, d.a)) publicar();
         }
+        return;
+      }
+      if (d.t === 'ms:fluxo' && mesa.fase === 'jogo' && d.d && typeof d.d === 'object') {
+        // Direto de quem joga; quem assiste recebe por quem abriu a mesa (com o autor em d.de).
+        const autor = mesmo(de, mesa.anfitriao) && typeof d.de === 'string' ? d.de.slice(0, 40) : de;
+        if (mesa.jogadores.some((x) => !x.bot && mesmo(x.nome, autor))) entregarFluxo(autor, d.d);
         return;
       }
       if (!mesmo(de, mesa.anfitriao)) return;
@@ -911,7 +984,7 @@
       const def = JOGOS[d.j];
       const m = mesa = { jogo: d.j, sessao: d.s, canal, anfitriao: de, souAnfitriao: false, jogadores: [], fase: 'sala', versao: 0, opcoes: opcoesValidas(def, null) };
       mostrar();
-      if (!d.deId) { mandar(de, { t: 'ms:entrar' }); entrarNaSala(canal); return; } // mesmo quarto: pelo canal do quarto
+      if (!d.deId) { mandar(de, { t: 'ms:entrar', fig: meuVisual() }); entrarNaSala(canal); return; } // mesmo quarto: pelo canal do quarto
       // Pelo console: entra na sala da partida e espera quem chamou para pedir o lugar.
       entrarNaSala(canal).then((ok) => (ok ? esperarNaSala(de, 8000) : false)).then(function (chegou) {
         if (mesa !== m) return;
@@ -922,7 +995,7 @@
           sairDaSala();
           return;
         }
-        mandar(de, { t: 'ms:entrar' });
+        mandar(de, { t: 'ms:entrar', fig: meuVisual() });
       });
     }
     function fecharConvite() { if (!convite) return; clearTimeout(convite.relogio); convite.no.remove(); convite = null; }

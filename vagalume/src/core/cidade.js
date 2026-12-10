@@ -1,0 +1,180 @@
+// Vagalume — Cidade dorme (jogo de grupo da mesa, pedido do usuário em 2026-12-10).
+// Cada um recebe um papel em segredo: assassino, detetive, anjo ou cidadão. À noite a cidade dorme: os assassinos
+// escolhem alguém para tirar do jogo, o detetive investiga uma pessoa e o anjo protege uma. De dia todos conversam e
+// votam em quem sai. A cidade vence quando não sobra assassino; os assassinos vencem quando são tantos quanto o resto.
+// Regras puras (testadas em Node); a mesa (conteudo/mesa.js) guarda o estado em quem abriu a mesa.
+(function (raiz) {
+  'use strict';
+  const PAPEIS = ['assassino', 'detetive', 'anjo', 'cidadao'];
+  const PAPEIS_TEMPO = 9000, NOITE = 35000, AMANHECER = 8000, JULGAMENTO = 8500, FOLGA = 3500, MAX_EV = 18;
+
+  function embaralhar(a, r) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor((r || Math.random)() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function evento(e, x) { x.n = ++e.n; e.ev.push(x); if (e.ev.length > MAX_EV) e.ev.shift(); }
+  // Quantos assassinos: 1 até 6 jogadores, 2 de 7 a 9, 3 de 10 em diante. Detetive sempre; anjo a partir de 5.
+  function distribuicao(n) {
+    const assassinos = n >= 10 ? 3 : n >= 7 ? 2 : 1;
+    const lista = Array(assassinos).fill('assassino').concat(['detetive']);
+    if (n >= 5) lista.push('anjo');
+    while (lista.length < n) lista.push('cidadao');
+    return lista.slice(0, n);
+  }
+
+  // jogadores: [{ nome }]; opcoes: { revelar: 'sim' | 'nao' (mostra o papel de quem sai), dia: segundos de conversa e votação }.
+  function nova(jogadores, opcoes, aleatorio, agora) {
+    const t = agora == null ? Date.now() : agora, op = opcoes || {};
+    const ordem = embaralhar(jogadores.map((p) => p.nome), aleatorio);
+    const papeis = embaralhar(distribuicao(ordem.length), aleatorio);
+    const e = {
+      ordem, papel: Object.fromEntries(ordem.map((n, i) => [n, papeis[i]])), vivos: ordem.slice(), saidas: [],
+      revelar: op.revelar !== 'nao', dia: Math.max(30, Math.min(300, Number(op.dia) || 90)) * 1000,
+      rodada: 1, fase: 'papeis', ate: t + PAPEIS_TEMPO, acoes: {}, protegidoAntes: null, investigacoes: [],
+      votos: {}, todosVotaramEm: null, amanhecer: null, julgamento: null, n: 0, ev: [], fim: null,
+    };
+    evento(e, { t: 'papeis' });
+    return e;
+  }
+  const vivo = (e, n) => e.vivos.includes(n);
+  const de = (e, papel) => e.vivos.filter((n) => e.papel[n] === papel);
+  // Quem ainda age nesta noite: assassinos, detetive e anjo vivos.
+  const acordados = (e) => e.vivos.filter((n) => e.papel[n] !== 'cidadao');
+
+  function anoitecer(e, t) {
+    e.fase = 'noite'; e.ate = t + NOITE; e.acoes = {}; e.todosVotaramEm = null;
+    evento(e, { t: 'noite', rodada: e.rodada });
+  }
+  // Ações: { tipo: 'noite', alvo } (assassino, detetive e anjo) | { tipo: 'voto', alvo } (nome ou 'pular', de dia).
+  function aplicar(e, nome, a, agora) {
+    const t = agora == null ? Date.now() : agora;
+    if (e.fim || !a || !vivo(e, nome)) return false;
+    const papel = e.papel[nome], alvo = a.alvo === 'pular' ? 'pular' : String(a.alvo || '');
+    if (a.tipo === 'noite') {
+      if (e.fase !== 'noite' || papel === 'cidadao' || !vivo(e, alvo)) return false;
+      if (papel === 'assassino' && e.papel[alvo] === 'assassino') return false;
+      if (papel === 'detetive' && alvo === nome) return false;
+      if (papel === 'anjo' && alvo === e.protegidoAntes) return false; // não protege a mesma pessoa duas noites seguidas
+      if (e.acoes[nome] === alvo) return false;
+      e.acoes[nome] = alvo;
+      if (acordados(e).every((n) => n in e.acoes) && !e.todosVotaramEm) { e.todosVotaramEm = t; e.ate = Math.min(e.ate, t + FOLGA); }
+      return true;
+    }
+    if (a.tipo === 'voto') {
+      if (e.fase !== 'dia' || (alvo !== 'pular' && (!vivo(e, alvo) || alvo === nome)) || e.votos[nome] === alvo) return false;
+      const primeiro = !(nome in e.votos);
+      e.votos[nome] = alvo;
+      evento(e, { t: 'voto', nome, alvo, primeiro });
+      if (e.vivos.every((n) => n in e.votos) && !e.todosVotaramEm) { e.todosVotaramEm = t; e.ate = Math.min(e.ate, t + FOLGA); }
+      return true;
+    }
+    return false;
+  }
+  // Fim da noite: o alvo dos assassinos (o mais escolhido; empate, sorteio entre os mais escolhidos) sai, a menos que o anjo
+  // o tenha protegido. O detetive descobre se quem investigou é assassino.
+  function amanhecer(e, t, aleatorio) {
+    const conta = {};
+    for (const n of de(e, 'assassino')) { const x = e.acoes[n]; if (x) conta[x] = (conta[x] || 0) + 1; }
+    const max = Math.max(0, ...Object.values(conta));
+    const lideres = Object.keys(conta).filter((k) => conta[k] === max);
+    const alvo = max ? lideres[Math.floor((aleatorio || Math.random)() * lideres.length)] : null;
+    const anjo = de(e, 'anjo')[0];
+    const protegido = anjo ? e.acoes[anjo] || null : null;
+    e.protegidoAntes = protegido;
+    const salvo = !!alvo && alvo === protegido;
+    const saiu = alvo && !salvo ? alvo : null;
+    const det = de(e, 'detetive')[0];
+    if (det && e.acoes[det]) e.investigacoes.push({ rodada: e.rodada, por: det, alvo: e.acoes[det], assassino: e.papel[e.acoes[det]] === 'assassino' });
+    if (saiu) { e.vivos = e.vivos.filter((n) => n !== saiu); e.saidas.push({ nome: saiu, rodada: e.rodada, como: 'noite', papel: e.papel[saiu] }); }
+    e.amanhecer = { rodada: e.rodada, saiu, salvo, atacou: !!alvo };
+    e.fase = 'amanhecer'; e.ate = t + AMANHECER;
+    evento(e, { t: 'amanhecer', saiu, salvo });
+  }
+  // Fim do dia: sai quem teve mais votos, se for o único (empate ou "pular" na frente: ninguém sai).
+  function julgar(e, t) {
+    const conta = {};
+    for (const x of Object.values(e.votos)) conta[x] = (conta[x] || 0) + 1;
+    const max = Math.max(0, ...Object.values(conta));
+    const lideres = Object.keys(conta).filter((k) => conta[k] === max);
+    const saiu = max && lideres.length === 1 && lideres[0] !== 'pular' ? lideres[0] : null;
+    if (saiu) { e.vivos = e.vivos.filter((n) => n !== saiu); e.saidas.push({ nome: saiu, rodada: e.rodada, como: 'voto', papel: e.papel[saiu] }); }
+    e.julgamento = { rodada: e.rodada, saiu, papel: saiu && e.revelar ? e.papel[saiu] : null, votos: Object.assign({}, e.votos), conta };
+    e.fase = 'julgamento'; e.ate = t + JULGAMENTO;
+    evento(e, { t: 'julgamento', saiu });
+  }
+  // Quem venceu (ou null): sem assassino vivo, a cidade; assassinos tantos quanto o resto, os assassinos.
+  function vencedor(e) {
+    const a = de(e, 'assassino').length, outros = e.vivos.length - a;
+    if (!a) return 'cidade';
+    if (a >= outros) return 'assassinos';
+    return null;
+  }
+  function conferirFim(e) {
+    const v = vencedor(e);
+    if (!v) return false;
+    const time = (n) => (e.papel[n] === 'assassino') === (v === 'assassinos');
+    e.fim = { vencedor: v, vencedores: e.ordem.filter(time), papel: Object.assign({}, e.papel) };
+    e.fase = 'fim';
+    evento(e, { t: 'fim', vencedor: v });
+    return true;
+  }
+  function tick(e, agora, aleatorio) {
+    const t = agora == null ? Date.now() : agora;
+    if (e.fim || t < e.ate) return false;
+    if (e.fase === 'papeis') { anoitecer(e, t); return true; }
+    if (e.fase === 'noite') { amanhecer(e, t, aleatorio); return true; }
+    if (e.fase === 'amanhecer') {
+      if (conferirFim(e)) return true;
+      e.fase = 'dia'; e.ate = t + e.dia; e.votos = {}; e.todosVotaramEm = null;
+      evento(e, { t: 'dia', rodada: e.rodada });
+      return true;
+    }
+    if (e.fase === 'dia') { julgar(e, t); return true; }
+    if (e.fase === 'julgamento') { if (conferirFim(e)) return true; e.rodada++; anoitecer(e, t); return true; }
+    return false;
+  }
+  // Quem sai da mesa sai do jogo (como se tivesse sido votado, sem mostrar o papel).
+  function sair(e, nome, agora) {
+    const t = agora == null ? Date.now() : agora;
+    if (e.fim || !vivo(e, nome)) return;
+    e.vivos = e.vivos.filter((n) => n !== nome);
+    e.saidas.push({ nome, rodada: e.rodada, como: 'saiu', papel: e.papel[nome] });
+    delete e.votos[nome]; delete e.acoes[nome];
+    for (const k of Object.keys(e.votos)) if (e.votos[k] === nome) delete e.votos[k];
+    evento(e, { t: 'saiu', nome });
+    if (conferirFim(e)) return;
+    if (e.fase === 'noite' && acordados(e).every((n) => n in e.acoes)) e.ate = Math.min(e.ate, t + FOLGA);
+    if (e.fase === 'dia' && e.vivos.every((n) => n in e.votos)) e.ate = Math.min(e.ate, t + FOLGA);
+  }
+  // Cada um vê o próprio papel; assassinos se veem e veem os alvos uns dos outros; o detetive vê o que investigou;
+  // os papéis de quem saiu aparecem se a mesa escolheu revelar; no fim, todos.
+  function visao(e, nome, agora) {
+    const t = agora == null ? Date.now() : agora;
+    const meu = e.papel[nome] || null, fim = !!e.fim;
+    const papeisVistos = {};
+    for (const s of e.saidas) if (e.revelar && s.como !== 'saiu') papeisVistos[s.nome] = s.papel;
+    if (meu === 'assassino') for (const n of e.ordem) if (e.papel[n] === 'assassino') papeisVistos[n] = 'assassino';
+    if (meu) papeisVistos[nome] = meu;
+    if (fim) Object.assign(papeisVistos, e.papel);
+    const noiteAssassinos = meu === 'assassino' && e.fase === 'noite' ? Object.fromEntries(de(e, 'assassino').map((n) => [n, e.acoes[n] || null])) : null;
+    return {
+      fase: e.fase, rodada: e.rodada, ordem: e.ordem, vivos: e.vivos, saidas: e.saidas.map((s) => ({ nome: s.nome, rodada: s.rodada, como: s.como, papel: papeisVistos[s.nome] || null })),
+      falta: Math.max(0, e.ate - t), dia: e.dia, revelar: e.revelar, meuPapel: meu, papeis: papeisVistos,
+      minhaAcao: e.acoes[nome] || null, alvosAssassinos: noiteAssassinos, protegidoAntes: meu === 'anjo' ? e.protegidoAntes : null,
+      investigacoes: meu === 'detetive' || fim ? e.investigacoes : [], acordados: e.fase === 'noite' ? acordados(e).length : 0,
+      prontosNoite: e.fase === 'noite' ? Object.keys(e.acoes).length : 0,
+      votos: e.fase === 'dia' || e.fase === 'julgamento' ? e.votos : {}, amanhecer: e.amanhecer, julgamento: e.julgamento,
+      quantos: { assassinos: distribuicao(e.ordem.length).filter((p) => p === 'assassino').length, anjo: e.ordem.length >= 5 },
+      ev: e.ev, n: e.n, fim: e.fim,
+    };
+  }
+  // Chat: à noite a cidade dorme (ninguém fala); quem já saiu da partida não fala até o fim.
+  function chatProibido(e, texto, nome) {
+    if (!e || e.fim) return null;
+    if (nome && e.ordem.includes(nome) && !e.vivos.includes(nome)) return { aviso: 'Você saiu da partida: só pode assistir até o fim.' };
+    if (e.fase === 'noite' || e.fase === 'papeis') return { aviso: 'A cidade está dormindo. O chat volta de manhã.' };
+    return null;
+  }
+
+  const api = { PAPEIS, PAPEIS_TEMPO, NOITE, AMANHECER, JULGAMENTO, distribuicao, nova, aplicar, tick, sair, visao, vencedor, chatProibido };
+  raiz.VL = raiz.VL || {};
+  raiz.VL.cidade = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

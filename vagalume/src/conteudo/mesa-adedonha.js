@@ -1,0 +1,318 @@
+// Vagalume — Adedonha na mesa de jogos (regras em core/adedonha.js, palco em conteudo/mesa-palco.js).
+// Uma lousa verde com a letra sorteada numa roleta, os avatares em fila no quarto (com o STOP! e os pontos em balões),
+// o formulário das categorias e a correção numa tabela em que cada um marca o que não vale.
+(function (raiz) {
+  'use strict';
+  const VL = raiz.VL;
+  if (!VL || !VL.mesa || !VL.adedonha || !VL.camada || !VL.mesaPalco) return;
+  const AD = VL.adedonha, PL = VL.mesaPalco, el = VL.camada.el;
+  const { FONTE, CONTORNO } = PL;
+  const LOUSA = "'Comic Sans MS', 'Chalkboard SE', " + FONTE;
+
+  const CSS = `
+  .vl-ad { --pl-barra: linear-gradient(#2f8a4a, #1b5c2e); }
+  .vl-ad .vl-pl { --pl-moldura: #6b4428; }
+  .vl-ad-topo { display: flex; align-items: center; gap: 10px; }
+  .vl-ad-topo .fase { flex: 1; text-align: center; font: 700 22px/1 ${FONTE}; color: #fff; text-shadow: ${CONTORNO}, 0 4px 0 rgba(0,0,0,.35); }
+  .vl-ad-topo .pilula { padding: 5px 10px 6px; border-radius: 6px; border: 2px solid #000; background: linear-gradient(#2f8a4a, #1b5c2e); color: #fff; font: 700 15px/1 ${FONTE}; box-shadow: 0 2px 0 #000; }
+  .vl-ad-meio { display: grid; grid-template-columns: 190px 1fr; gap: 10px; align-items: start; }
+  .vl-ad-lousa { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 10px 14px; border-radius: 8px; border: 2px solid #000;
+    background: radial-gradient(ellipse at 40% 30%, #3a7a52, #24583a 70%); box-shadow: inset 0 0 0 6px #8c5a30, inset 0 0 0 8px #000, 0 4px 0 rgba(0,0,0,.45); color: #f4f7f0; text-align: center; }
+  .vl-ad-lousa::after { content: ''; position: absolute; left: 22%; right: 22%; bottom: 6px; height: 6px; border-radius: 3px; background: #d9d4c6; box-shadow: 0 2px 0 #000; }
+  .vl-ad-lousa small { font: 700 12px/1 ${FONTE}; letter-spacing: 1px; opacity: .85; margin-top: 6px; }
+  .vl-ad-letra { font: 700 104px/1 ${LOUSA}; color: #fffdf3; text-shadow: 0 0 2px rgba(255,255,255,.7), 3px 3px 0 rgba(0,0,0,.25); min-height: 104px; }
+  .vl-ad-letra.gira { opacity: .7; filter: blur(.4px); }
+  .vl-ad-letra.pousa { animation: vl-ad-pousa .5s cubic-bezier(.2,1.6,.4,1); }
+  .vl-ad-lousa .vl-pl-relogio { background: linear-gradient(#5a3a1d, #3d2511); }
+  .vl-ad-lousa .vl-pl-relogio.pouco { background: linear-gradient(#e2564f, #a3221c); }
+  .vl-ad-painel .vl-pl-corpo { display: flex; flex-direction: column; gap: 10px; }
+  .vl-ad-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+  .vl-ad-form label { display: flex; flex-direction: column; gap: 3px; font: 700 13px/1.1 ${FONTE}; color: #1d4d2c; }
+  .vl-ad-form .vl-pl-campo { font-size: 15px; padding: 7px 9px; }
+  .vl-ad-form .vl-pl-campo.ok { box-shadow: inset 0 3px 0 #d6d6d6, 0 0 0 2px #3fa82a; background: #f3fff0; }
+  .vl-ad-form .vl-pl-campo.ruim { box-shadow: inset 0 3px 0 #f0b8b4, 0 0 0 2px #e5484d; }
+  .vl-ad-form .vl-pl-campo:disabled { background: #e3e3dc; color: #555; }
+  .vl-ad-acoes { display: flex; align-items: center; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .vl-ad-stop { all: unset; cursor: pointer; display: grid; place-items: center; width: 92px; height: 92px; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+    background: #000; transition: transform .1s, filter .15s; }
+  .vl-ad-stop span { display: grid; place-items: center; width: 84px; height: 84px; clip-path: inherit; background: linear-gradient(#ff6a55, #d6291c); color: #fff; font: 700 24px/1 ${FONTE}; text-shadow: ${CONTORNO};
+    box-shadow: inset 0 4px 0 rgba(255,255,255,.35), inset 0 -6px 0 rgba(0,0,0,.25); }
+  .vl-ad-stop:hover:not([aria-disabled="true"]), .vl-ad-stop:focus-visible { transform: scale(1.06) rotate(-4deg); }
+  .vl-ad-stop[aria-disabled="true"] { cursor: default; filter: grayscale(.85) brightness(.85); }
+  .vl-ad-stop.pronto { animation: vl-ad-pulsa .6s ease-in-out infinite alternate; }
+  .vl-ad-dica { font: 12.5px/1.35 system-ui, sans-serif; color: #42514a; text-align: center; }
+  .vl-ad-tabela { overflow-x: auto; border-radius: 6px; border: 2px solid #000; background: #fff; }
+  .vl-ad-tabela table { border-collapse: collapse; width: 100%; font: 13px/1.25 system-ui, sans-serif; color: #1a1a1a; }
+  .vl-ad-tabela th, .vl-ad-tabela td { border: 1px solid #c9c9bd; padding: 4px 6px; text-align: left; vertical-align: middle; }
+  .vl-ad-tabela thead th { position: sticky; top: 0; background: #e4efe6; font: 700 13px/1.1 ${FONTE}; white-space: nowrap; }
+  .vl-ad-tabela thead th .vl-jg-cabeca { width: 22px; height: 22px; border-radius: 4px; font-size: 12px; vertical-align: middle; margin-right: 4px; }
+  .vl-ad-tabela thead th .vl-jg-cabeca img { transform: translate(-51.8%, -41%) scale(.55); }
+  .vl-ad-tabela th.cat { background: #f4f1e6; font: 700 12px/1.15 ${FONTE}; color: #1d4d2c; white-space: nowrap; }
+  .vl-ad-cel { position: relative; min-width: 96px; }
+  .vl-ad-cel.unica { background: #eaffe1; } .vl-ad-cel.repetida { background: #fff6cf; } .vl-ad-cel.vazia { background: #f2f2ee; color: #999; }
+  .vl-ad-cel.fora, .vl-ad-cel.anulada { background: #ffe4e1; color: #9b2a20; text-decoration: line-through; }
+  .vl-ad-cel button { all: unset; cursor: pointer; display: block; width: 100%; }
+  .vl-ad-cel button:focus-visible { outline: 2px solid #ffcc00; }
+  .vl-ad-cel .x { display: inline-block; float: right; margin-left: 6px; padding: 0 5px; border-radius: 8px; border: 1.5px solid #000; background: #fff; font: 700 11px/1.4 system-ui, sans-serif; text-decoration: none; color: #9b2a20; }
+  .vl-ad-cel .x.meu { background: #ff5a4a; color: #fff; }
+  .vl-ad-cel .pts { display: inline-block; float: right; margin-left: 6px; font: 700 13px/1 ${FONTE}; color: #1f8a3a; text-decoration: none; }
+  .vl-ad-cel .pts.zero { color: #b3233a; } .vl-ad-cel .pts.meio { color: #a87400; }
+  .vl-ad-tabela tr.total td { background: #e4efe6; font: 700 15px/1.1 ${FONTE}; }
+  .vl-ad-legenda { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; font: 12px/1.3 system-ui, sans-serif; color: #42514a; }
+  .vl-ad-legenda i { display: inline-block; width: 11px; height: 11px; margin-right: 4px; vertical-align: -1px; border: 1px solid #000; }
+  .vl-ad-parou { text-align: center; font: 700 44px/1 ${FONTE}; color: #ff5a4a; text-shadow: ${CONTORNO}; animation: vl-ad-pousa .4s cubic-bezier(.2,1.6,.4,1); }
+  .vl-ad-placar { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .vl-ad-placar span { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 2px; border-radius: 6px; border: 2px solid #000; background: rgba(0,0,0,.35); color: #fff; font: 14px/1 ${FONTE}; }
+  .vl-ad-placar span.eu { background: #ffcc00; color: #2b1d00; }
+  .vl-ad-placar .vl-jg-cabeca { width: 22px; height: 22px; border-radius: 4px; font-size: 12px; }
+  .vl-ad-placar .vl-jg-cabeca img { transform: translate(-51.8%, -41%) scale(.55); }
+  .vl-ad-placar b { color: #ffe27a; } .vl-ad-placar span.eu b { color: #6b4b00; }
+  @keyframes vl-ad-pousa { 0% { transform: scale(.3); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: none; } }
+  @keyframes vl-ad-pulsa { to { transform: scale(1.07); } }
+  @media (max-width: 720px) { .vl-ad-meio { grid-template-columns: 1fr; } .vl-ad-form { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { .vl-ad-letra.pousa, .vl-ad-stop.pronto, .vl-ad-parou { animation: none; } }
+  `;
+  const FASES = { sorteio: 'Sorteando a letra…', escrever: 'Escreva com a letra!', parou: 'STOP!', correcao: 'Correção', pontos: 'Pontos da rodada' };
+
+  function montar(api) {
+    const eu = api.eu;
+    const assistindo = () => !!(api.assistindo && api.assistindo());
+    let v = null;
+    const palco = PL.criar({ altura: 108, disposicao: 'fila', eu, figura: (n) => api.figura(n), filtro: 'sepia(.12) saturate(1.1)', caras: ['std', 'sml', 'sad', 'srp', 'agr', 'spk'] });
+    const fase = el('span', { class: 'fase', role: 'status', 'aria-live': 'polite' });
+    const rodadaEl = el('span', { class: 'pilula' });
+    const relogio = PL.relogio(api, 'ade-tique');
+    const letraEl = el('div', { class: 'vl-ad-letra', 'aria-live': 'polite' });
+    const lousa = el('div', { class: 'vl-ad-lousa', 'aria-label': 'Letra da rodada' }, [el('small', { texto: 'LETRA' }), letraEl, relogio.el]);
+    const painelTitulo = el('span', { texto: 'Adedonha' });
+    const painelCorpo = el('div', { class: 'vl-pl-corpo' });
+    const painel = el('div', { class: 'vl-pl-caixa vl-ad-painel' }, [el('h4', null, [painelTitulo]), painelCorpo]);
+    const placar = el('div', { class: 'vl-ad-placar', 'aria-label': 'Placar' });
+    const raizEl = el('div', { class: 'vl-pl-tela vl-ad' }, [el('style', { texto: PL.CSS + CSS }), el('div', { class: 'vl-ad-topo' }, [rodadaEl, fase]), palco.el,
+      el('div', { class: 'vl-ad-meio' }, [lousa, painel]), placar]);
+
+    // ---------- formulário (montado uma vez por rodada, para não perder o foco nem o que está digitando) ----------
+    let campos = [], rodadaForm = 0, minhas = [], envio = 0, enviadas = '';
+    const stop = el('button', { type: 'button', class: 'vl-ad-stop', 'aria-label': 'STOP!', 'aria-disabled': 'true', onclick: gritarStop }, [el('span', { texto: 'STOP!' })]);
+    const dicaForm = el('div', { class: 'vl-ad-dica' });
+    const valida = (x) => AD.comLetra(x, v && v.letra);
+    function pintarCampos() {
+      let todas = true;
+      campos.forEach((c, i) => {
+        const x = c.value.trim();
+        c.classList.toggle('ok', !!x && valida(x));
+        c.classList.toggle('ruim', !!x && !valida(x));
+        if (!x || !valida(x)) todas = false;
+        minhas[i] = c.value;
+      });
+      const pode = todas && v && v.fase === 'escrever' && !assistindo();
+      stop.setAttribute('aria-disabled', String(!pode));
+      stop.classList.toggle('pronto', pode);
+      dicaForm.textContent = pode ? 'Tudo certo! Grite STOP! para todo mundo parar.' : 'Cada resposta começa com a letra ' + (v ? v.letra : '') + '. Complete tudo para poder gritar STOP!';
+    }
+    function mandarRespostas(agora) {
+      clearTimeout(envio);
+      const r = campos.map((c) => c.value.trim().slice(0, 32));
+      const j = JSON.stringify(r);
+      if (j === enviadas) return;
+      const ir = () => { enviadas = j; api.agir({ tipo: 'respostas', r }); };
+      if (agora) ir(); else envio = setTimeout(ir, 380);
+    }
+    function gritarStop() {
+      if (stop.getAttribute('aria-disabled') === 'true') { api.som('erro'); return; }
+      clearTimeout(envio);
+      const r = campos.map((c) => c.value.trim().slice(0, 32));
+      enviadas = JSON.stringify(r);
+      api.agir({ tipo: 'stop', r });
+    }
+    function montarForm() {
+      rodadaForm = v.rodada;
+      minhas = (v.minhas || v.categorias.map(() => '')).slice();
+      enviadas = JSON.stringify(minhas.map((x) => String(x || '').trim()));
+      campos = v.categorias.map((cat, i) => {
+        const c = el('input', { type: 'text', class: 'vl-pl-campo', maxlength: '32', autocomplete: 'off', spellcheck: 'false', 'aria-label': cat, value: minhas[i] || '' });
+        for (const t of ['keyup', 'keypress']) c.addEventListener(t, (ev) => ev.stopPropagation());
+        c.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); const p = campos[i + 1]; if (p) p.focus(); } });
+        c.addEventListener('input', () => { pintarCampos(); mandarRespostas(false); });
+        return c;
+      });
+      return el('div', { class: 'vl-ad-form' }, v.categorias.map((cat, i) => el('label', null, [cat, campos[i]])));
+    }
+    let form = null;
+
+    // ---------- tabela da correção ----------
+    function tabela(comPontos) {
+      const resp = v.respostas || {}, anuladas = new Set(v.anuladas || []), cont = v.contestacoes || {};
+      const tab = comPontos && v.pontosRodada ? v.pontosRodada.tabela : null;
+      const nomes = v.ordem;
+      const linhas = v.categorias.map((cat, i) => {
+        const validas = nomes.filter((n) => AD.comLetra((resp[n] || [])[i], v.letra) && !anuladas.has(n + '|' + i));
+        const conta = {};
+        for (const n of validas) { const k = AD.normal(resp[n][i]); conta[k] = (conta[k] || 0) + 1; }
+        return el('tr', null, [el('th', { class: 'cat', scope: 'row', texto: cat }), ...nomes.map((n) => {
+          const x = (resp[n] || [])[i] || '';
+          const fora = !!x && !AD.comLetra(x, v.letra), anulada = anuladas.has(n + '|' + i);
+          const classe = !x ? 'vazia' : fora ? 'fora' : anulada ? 'anulada' : conta[AD.normal(x)] > 1 ? 'repetida' : 'unica';
+          const votos = cont[n + '|' + i] || [], meu = votos.includes(eu);
+          const pode = !comPontos && v.fase === 'correcao' && n !== eu && x && !fora && !assistindo() && v.ordem.includes(eu);
+          const pts = tab ? (tab[n] || [])[i] || 0 : null;
+          const conteudo = [x || '—', pts != null ? el('span', { class: 'pts' + (pts === 0 ? ' zero' : pts === 5 ? ' meio' : ''), texto: '+' + pts }) : null,
+            votos.length ? el('span', { class: 'x' + (meu ? ' meu' : ''), title: votos.join(', ') + ' marcou "não vale"', texto: '✗' + votos.length }) : null];
+          return el('td', { class: 'vl-ad-cel ' + classe }, pode ? [el('button', { type: 'button', title: meu ? 'Tirar a marca' : 'Marcar como "não vale"', 'aria-pressed': String(meu),
+            onclick() { api.agir({ tipo: 'contestar', alvo: n, cat: i }); } }, conteudo)] : conteudo);
+        })]);
+      });
+      const total = tab ? el('tr', { class: 'total' }, [el('td', { texto: 'Total' }), ...nomes.map((n) => el('td', { texto: '+' + ((v.pontosRodada.total || {})[n] || 0) }))]) : null;
+      return el('div', { class: 'vl-ad-tabela' }, [el('table', null, [
+        el('thead', null, [el('tr', null, [el('th', { texto: v.letra }), ...nomes.map((n) => el('th', null, [api.cabeca(n), n === eu ? 'Você' : n, v.prontos.includes(n) && !comPontos ? ' ✓' : '']))])]),
+        el('tbody', null, linhas.concat(total ? [total] : [])),
+      ])]);
+    }
+    const legenda = () => el('div', { class: 'vl-ad-legenda' }, [el('span', null, [el('i', { style: 'background:#eaffe1' }), 'só sua: 10']), el('span', null, [el('i', { style: 'background:#fff6cf' }), 'repetida: 5']),
+      el('span', null, [el('i', { style: 'background:#ffe4e1' }), 'não vale: 0'])]);
+
+    // ---------- roleta da letra ----------
+    let roleta = 0, letraMostrada = '';
+    function girar(ate, final) {
+      clearTimeout(roleta);
+      const letras = AD.LETRAS.split('');
+      let passo = 50;
+      const fim = Date.now() + ate;
+      const rodar = () => {
+        if (Date.now() >= fim || document.hidden) { pousar(final); return; }
+        letraEl.textContent = letras[Math.floor(Math.random() * letras.length)];
+        letraEl.className = 'vl-ad-letra gira';
+        passo = Math.min(240, passo * 1.12);
+        roleta = setTimeout(rodar, passo);
+      };
+      api.som('ade-roleta');
+      rodar();
+    }
+    function pousar(final) {
+      clearTimeout(roleta);
+      if (letraMostrada === final) return;
+      letraMostrada = final;
+      letraEl.textContent = final;
+      letraEl.className = 'vl-ad-letra';
+      void letraEl.offsetWidth;
+      letraEl.className = 'vl-ad-letra pousa';
+      if (!document.hidden) api.som('ade-letra');
+    }
+
+    let chavePainel = '', visto = null, faseAntes = null;
+    function desenharPainel() {
+      const chave = [v.fase, v.rodada, JSON.stringify(v.contestacoes), (v.prontos || []).join(), JSON.stringify(v.anuladas), v.pontosRodada ? 1 : 0].join('|');
+      if (v.fase === 'escrever' && form && rodadaForm === v.rodada && chavePainel.startsWith('escrever|' + v.rodada)) { pintarCampos(); return; }
+      if (chave === chavePainel) return;
+      chavePainel = chave;
+      painelTitulo.textContent = FASES[v.fase] || 'Adedonha';
+      const joga = v.ordem.includes(eu) && !assistindo();
+      const itens = [];
+      if (v.fase === 'sorteio') itens.push(el('div', { class: 'vl-ad-dica', style: 'font-size:15px', texto: 'Categorias desta partida: ' + v.categorias.join(', ') + '.' }));
+      else if (v.fase === 'escrever' || v.fase === 'parou') {
+        if (joga) {
+          if (!form || rodadaForm !== v.rodada) form = montarForm();
+          for (const c of campos) c.disabled = v.fase !== 'escrever';
+          itens.push(form, el('div', { class: 'vl-ad-acoes' }, [v.fase === 'parou' ? el('div', { class: 'vl-ad-parou', texto: 'STOP!' }) : stop, dicaForm]));
+          pintarCampos();
+        } else itens.push(el('div', { class: 'vl-ad-dica', style: 'font-size:15px', texto: 'Todos estão escrevendo com a letra ' + v.letra + '…' }));
+        if (v.fase === 'parou') itens.push(el('div', { class: 'vl-ad-dica', texto: v.parou ? (v.parou === eu ? 'Você' : v.parou) + ' gritou STOP! Todo mundo para.' : 'Acabou o tempo!' }));
+      } else if (v.fase === 'correcao') {
+        const pronto = v.prontos.includes(eu);
+        itens.push(el('div', { class: 'vl-ad-dica', texto: 'Clique numa resposta dos outros para marcar "não vale" (a maioria anula). Quando terminar, clique em Pronto.' }), tabela(false), legenda());
+        if (joga) itens.push(el('div', { class: 'vl-ad-acoes' }, [el('button', { type: 'button', class: 'vl-pl-b verde', disabled: pronto, texto: pronto ? 'Pronto! Esperando os outros…' : 'Pronto', onclick() { api.agir({ tipo: 'pronto' }); api.som('ade-pronto'); } }),
+          el('span', { class: 'vl-ad-dica', texto: v.prontos.length + ' de ' + v.ordem.length + ' prontos' })]));
+      } else if (v.fase === 'pontos') itens.push(tabela(true), legenda());
+      const foco = raizEl.getRootNode && raizEl.getRootNode().activeElement;
+      painelCorpo.replaceChildren(...itens);
+      if (foco && foco.isConnected && typeof foco.focus === 'function') foco.focus();
+      else if (v.fase === 'escrever' && joga && campos[0] && faseAntes !== 'escrever') campos[minhas.findIndex((x) => !String(x || '').trim()) >= 0 ? minhas.findIndex((x) => !String(x || '').trim()) : 0].focus();
+    }
+    function desenharPalco() {
+      palco.jogadores(v.ordem);
+      const tab = v.fase === 'pontos' && v.pontosRodada ? v.pontosRodada.total : null;
+      for (const n of v.ordem) {
+        palco.marcar(n, {
+          extra: v.fase === 'escrever' ? (v.progresso[n] || 0) + '/' + v.categorias.length : v.fase === 'correcao' && v.prontos.includes(n) ? '✓' : '',
+          vez: v.fase === 'parou' && v.parou === n,
+          gesto: v.fase === 'escrever' ? 'std' : tab ? (tab[n] >= Math.max(...Object.values(tab)) && tab[n] > 0 ? 'sml' : 'std') : 'std',
+          selo: tab ? '+' + (tab[n] || 0) : '',
+        });
+      }
+    }
+    function tocarEventos(evs) {
+      for (const ev of evs) {
+        if (ev.t === 'escrever') { palco.anunciar('LETRA ' + ev.letra + '!', '#fffdf3', 'Valendo!'); for (const n of v.ordem) palco.gesto(n, 'srp', 900); }
+        else if (ev.t === 'stop') { api.som('ade-stop'); palco.falar(ev.nome, 'STOP!', 'forte', 2600); palco.pular(ev.nome); palco.anunciar('STOP!', '#ff5a4a', (ev.nome === eu ? 'Você' : ev.nome) + ' parou!'); for (const n of v.ordem) if (n !== ev.nome) palco.gesto(n, 'srp', 1500); }
+        else if (ev.t === 'tempo') { api.som('ade-stop'); palco.anunciar('TEMPO!', '#ff5a4a'); }
+        else if (ev.t === 'correcao') { api.som('ade-pronto'); palco.anunciar('CORREÇÃO', '#ffcc00'); }
+        else if (ev.t === 'contestar') { if (ev.liga) { api.som(ev.alvo === eu ? 'ade-anula' : 'tique'); palco.gesto(ev.nome, 'agr', 900); if (ev.alvo === eu) palco.gesto(eu, 'sad', 1300); } }
+        else if (ev.t === 'pronto') { palco.gesto(ev.nome, 'sml', 1200); }
+        else if (ev.t === 'pontos') {
+          api.som('ade-pontos');
+          const tot = (v.pontosRodada && v.pontosRodada.total) || {};
+          const max = Math.max(0, ...Object.values(tot));
+          for (const n of v.ordem) { palco.falar(n, '+' + (tot[n] || 0), tot[n] === max && max > 0 ? 'forte' : '', 5000, true); if (tot[n] === max && max > 0) { palco.gesto(n, 'sml', 3000, 'wav'); palco.faiscas(n, '#ffcc00', 14); } }
+        } else if (ev.t === 'saiu') palco.anunciar((ev.nome === eu ? 'Você' : ev.nome) + ' saiu', '#ccc');
+      }
+    }
+    function atualizar(nova) {
+      if (!nova) return;
+      const antes = v;
+      v = nova;
+      fase.textContent = FASES[v.fase] || '';
+      rodadaEl.textContent = 'Rodada ' + v.rodada + '/' + v.rodadas;
+      // relógio: escrita e correção
+      relogio.definir(v.fase === 'escrever' || v.fase === 'correcao' ? v.falta : null);
+      // a letra: roleta no sorteio, fixa depois
+      if (v.fase === 'sorteio' && (!antes || antes.fase !== 'sorteio' || antes.rodada !== v.rodada)) { letraMostrada = ''; girar(Math.max(300, v.falta - 200), v.letra); }
+      else if (v.fase !== 'sorteio') pousar(v.letra);
+      // STOP!: quem estava digitando manda o que tem na hora
+      if (v.fase === 'parou' && antes && antes.fase === 'escrever' && campos.length && rodadaForm === v.rodada) mandarRespostas(true);
+      desenharPalco();
+      desenharPainel();
+      placar.replaceChildren(...v.ordem.slice().sort((a, b) => (v.placar[b] || 0) - (v.placar[a] || 0)).map((n) => el('span', { class: n === eu ? 'eu' : '' }, [api.cabeca(n), n === eu ? 'Você' : n, el('b', { texto: String(v.placar[n] || 0) })])));
+      const evs = v.ev || [];
+      const novos = visto == null ? [] : evs.filter((e) => e.n > visto);
+      visto = v.n;
+      if (!document.hidden) tocarEventos(novos);
+      faseAntes = v.fase;
+    }
+    return {
+      el: raizEl, atualizar,
+      fala(de, texto) { if (v && v.ordem.includes(de)) { palco.falar(de, texto, '', 4500); palco.gesto(de, 'spk', 1000); } },
+      resumo() {
+        if (!v) return null;
+        if (v.fase === 'escrever') return { texto: 'Letra ' + v.letra + ' · ' + ((v.progresso || {})[eu] || 0) + '/' + v.categorias.length, minha: true };
+        if (v.fase === 'correcao') return { texto: v.prontos.includes(eu) ? 'Correção · ' + v.prontos.length + '/' + v.ordem.length + ' prontos' : 'Correção: confira e clique em Pronto', minha: !v.prontos.includes(eu) };
+        return { texto: (FASES[v.fase] || 'Adedonha') + ' · rodada ' + v.rodada, minha: false };
+      },
+    };
+  }
+
+  // Lousinha do ícone do jogo (cartão, cabeçalho da sala e convite).
+  VL.mesa.registrar('adedonha', {
+    nome: 'Adedonha', glifo: '✏', min: 2, minPessoas: 2, max: 10, bots: [],
+    texto: 'Uma letra é sorteada e todos escrevem uma palavra com ela em cada categoria: nome, animal, fruta e mais. Quem completar tudo grita STOP! Resposta só sua vale 10, repetida vale 5.',
+    fatos: ['2 a 10 jogadores', 'STOP! e correção', 'Só sua vale 10'],
+    opcoes: [
+      { id: 'rodadas', rotulo: 'Rodadas', valores: [['3', '3 rodadas'], ['5', '5 rodadas'], ['7', '7 rodadas']], padrao: '5' },
+      { id: 'categorias', rotulo: 'Categorias', valores: [['5', '5'], ['6', '6'], ['8', '8']], padrao: '6' },
+      { id: 'tempo', rotulo: 'Tempo', valores: [['60', '1 minuto'], ['90', '1 min e meio'], ['120', '2 minutos']], padrao: '90' },
+    ],
+    nova: (jogadores, op) => AD.nova(jogadores, op),
+    aplicar: (e, nome, a) => AD.aplicar(e, nome, a),
+    tick: (e) => AD.tick(e),
+    sair: (e, nome) => AD.sair(e, nome),
+    visao: (e, nome) => AD.visao(e, nome),
+    fim: (e) => (e.fim ? {
+      ordem: e.fim.ordem, texto: 'Mais pontos depois de ' + e.rodadas + ' rodadas',
+      detalhe: Object.fromEntries(Object.entries(e.fim.placar).map(([n, p]) => [n, p + ' pts'])),
+    } : null),
+    arte: () => [el('i', { class: 'lousa' }, [el('b', { texto: 'A' })])],
+    cssArte: `.vl-jg-cartao .vl-jg-mini.adedonha, .vl-jg-arte.adedonha, .vl-ms-convite-arte.adedonha { background: linear-gradient(#f1d38a, #d8a849); box-shadow: inset 0 0 0 2px #000, inset 0 3px 0 2px rgba(255,255,255,.35); }
+      .vl-ms-arte.adedonha .lousa { position: absolute; left: 12%; right: 12%; top: 16%; bottom: 18%; border-radius: 6%; background: #2b6b44; box-shadow: inset 0 0 0 .07em #8c5a30, inset 0 0 0 .09em #000, 0 .03em 0 #000; display: grid; place-items: center; }
+      .vl-ms-arte.adedonha .lousa b { font: 700 .5em/1 'Comic Sans MS', 'Chalkboard SE', Goldfish, Volter, system-ui, sans-serif; color: #fffdf3; }`,
+    montar,
+  });
+})(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -129,6 +129,7 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'Jogos de grupo novos: Impostor, Desenha e adivinha, Adedonha e Cidade dorme, com avatares no quarto, balões de fala e sons de cada jogo.',
     'Duelo de Pistas: times e mestres sorteados a cada partida (não seguem mais a ordem de entrada).',
     'Tradução: clicar para traduzir uma fala em francês, italiano e outros idiomas não diz mais que ela já está em português.',
     'Tradução: maiúsculas só onde você pôs (tudo em caps lock sai em caps lock; tudo minúsculo sai minúsculo).',
@@ -139,7 +140,7 @@
     'Acompanhar: se a pessoa for para outro quarto, volta a acompanhar quando você entrar no mesmo quarto.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.63' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.64' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -499,6 +499,34 @@
     --n-barra: linear-gradient(180deg, #2c3a32, #151d18); --n-borda: rgba(232,197,71,.3); --n-acento: #e8c547; --n-acento-texto: #2a2100; --n-acento-sombra: #8f7414; --n-texto: #f2f5ef; --n-suave: #aebba9;
     --n-titulo-cor: #f4e3a1; --n-logo-fonte: 900 46px/1 system-ui, sans-serif; --n-logo-cor: #f4e3a1; --n-logo-sombra: 0 2px 0 #6b5510, 0 0 26px rgba(232,197,71,.35);
     --n-capa: radial-gradient(ellipse at 50% -30%, rgba(255,226,150,.4), transparent 60%), linear-gradient(160deg, #1f6b43, #0f3a24); }
+  /* Jogos de grupo novos (2026-12-10): no jeito do hotel como o ZERA! (fonte de pixel, contorno preto, botões amarelos), cada um com a sua cor. */
+  .vl-jg.vl-nativo.tema-impostor { --n-fundo: radial-gradient(ellipse at 50% 0%, #3b1d5c 0%, #1f0f33 55%, #12091f 100%); --n-barra: linear-gradient(180deg, #7a3fb8, #4a1f7a); --n-borda: #0b0612;
+    --n-acento: #ffcc00; --n-acento-texto: #2b1d00; --n-acento-sombra: #8f6a00; --n-texto: #f3ecfb; --n-suave: #c3b2d9; --n-cartao: rgba(0,0,0,.26); --n-cartao-borda: rgba(190,140,255,.2);
+    --n-titulo-fonte: 700 18px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-titulo-cor: #fff; --n-logo-fonte: 700 44px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-logo-cor: #e9d8ff; --n-logo-sombra: 3px 0 #000, -3px 0 #000, 0 3px #000, 0 -3px #000, 3px 3px #000, -3px -3px #000, 3px -3px #000, -3px 3px #000, 0 7px 0 rgba(0,0,0,.4);
+    --n-capa: radial-gradient(ellipse at 78% 50%, rgba(160,90,255,.4), transparent 55%), linear-gradient(135deg, #3b1d5c, #170b26);
+    width: min(calc(940px + var(--jg-chat, 0px)), calc((100vw - 24px) / var(--jg-z, 1))); border: 2px solid #000; border-radius: 10px; box-shadow: 0 0 0 2px #5a2f8a, 0 30px 90px rgba(0,0,0,.7); }
+  .vl-jg.vl-nativo.tema-cidade { --n-fundo: radial-gradient(ellipse at 50% 0%, #26406b 0%, #15203d 55%, #0b1024 100%); --n-barra: linear-gradient(180deg, #3d5a8c, #1f3358); --n-borda: #060a16;
+    --n-acento: #ffcc00; --n-acento-texto: #2b1d00; --n-acento-sombra: #8f6a00; --n-texto: #eef3fb; --n-suave: #aebbd6; --n-cartao: rgba(0,0,0,.26); --n-cartao-borda: rgba(140,180,255,.2);
+    --n-titulo-fonte: 700 18px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-titulo-cor: #fff; --n-logo-fonte: 700 44px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-logo-cor: #fff6c8; --n-logo-sombra: 3px 0 #000, -3px 0 #000, 0 3px #000, 0 -3px #000, 3px 3px #000, -3px -3px #000, 3px -3px #000, -3px 3px #000, 0 7px 0 rgba(0,0,0,.4);
+    --n-capa: radial-gradient(circle at 82% 28%, rgba(255,246,200,.45), transparent 22%), radial-gradient(ellipse at 50% 120%, #4a2f6b, transparent 60%), linear-gradient(135deg, #1f3358, #0b1024);
+    width: min(calc(940px + var(--jg-chat, 0px)), calc((100vw - 24px) / var(--jg-z, 1))); border: 2px solid #000; border-radius: 10px; box-shadow: 0 0 0 2px #2b3d5e, 0 30px 90px rgba(0,0,0,.7); }
+  .vl-jg.vl-nativo.tema-adedonha { --n-fundo: linear-gradient(180deg, #2c4a36 0%, #1a2e21 100%); --n-barra: linear-gradient(180deg, #2f8a4a, #1b5c2e); --n-borda: #07120b;
+    --n-acento: #ffcc00; --n-acento-texto: #2b1d00; --n-acento-sombra: #8f6a00; --n-texto: #f1f7f0; --n-suave: #b3cdb9; --n-cartao: rgba(0,0,0,.26); --n-cartao-borda: rgba(255,253,243,.18);
+    --n-titulo-fonte: 700 18px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-titulo-cor: #fff; --n-logo-fonte: 700 44px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-logo-cor: #fffdf3; --n-logo-sombra: 3px 0 #000, -3px 0 #000, 0 3px #000, 0 -3px #000, 3px 3px #000, -3px -3px #000, 3px -3px #000, -3px 3px #000, 0 7px 0 rgba(0,0,0,.4);
+    --n-capa: radial-gradient(ellipse at 75% 50%, rgba(255,253,243,.14), transparent 55%), linear-gradient(135deg, #2b6b44, #173a26);
+    width: min(calc(920px + var(--jg-chat, 0px)), calc((100vw - 24px) / var(--jg-z, 1))); border: 2px solid #000; border-radius: 10px; box-shadow: 0 0 0 2px #6b4428, 0 30px 90px rgba(0,0,0,.7); }
+  .vl-jg.vl-nativo.tema-desenho { --n-fundo: linear-gradient(180deg, #4a3326 0%, #2b1d15 100%); --n-barra: linear-gradient(180deg, #e0743a, #b0461a); --n-borda: #120a05;
+    --n-acento: #ffcc00; --n-acento-texto: #2b1d00; --n-acento-sombra: #8f6a00; --n-texto: #fbf2ea; --n-suave: #d6bfae; --n-cartao: rgba(0,0,0,.26); --n-cartao-borda: rgba(255,176,107,.2);
+    --n-titulo-fonte: 700 18px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-titulo-cor: #fff; --n-logo-fonte: 700 44px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-logo-cor: #ffe27a; --n-logo-sombra: 3px 0 #000, -3px 0 #000, 0 3px #000, 0 -3px #000, 3px 3px #000, -3px -3px #000, 3px -3px #000, -3px 3px #000, 0 7px 0 rgba(0,0,0,.4);
+    --n-capa: radial-gradient(ellipse at 78% 50%, rgba(255,176,107,.35), transparent 55%), linear-gradient(135deg, #8a4a22, #3a1f0e);
+    width: min(calc(1000px + var(--jg-chat, 0px)), calc((100vw - 24px) / var(--jg-z, 1))); border: 2px solid #000; border-radius: 10px; box-shadow: 0 0 0 2px #8c5a30, 0 30px 90px rgba(0,0,0,.7); }
+  .vl-jg.vl-nativo:is(.tema-impostor, .tema-cidade, .tema-adedonha, .tema-desenho) .vl-jg-cab { border-bottom: 2px solid #000; }
+  .vl-jg.vl-nativo:is(.tema-impostor, .tema-cidade, .tema-adedonha, .tema-desenho) .vl-jg-cab b { letter-spacing: .5px; text-transform: none; text-shadow: 0 2px 0 rgba(0,0,0,.45); }
+  .vl-jg.vl-nativo:is(.tema-impostor, .tema-cidade, .tema-adedonha, .tema-desenho) .vl-jg-corpo { position: relative; }
+  .vl-jg.vl-nativo:is(.tema-impostor, .tema-cidade, .tema-adedonha, .tema-desenho) .vl-jg-botao { font-family: Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; font-size: 16px; border-radius: 6px; }
+  .vl-jg.vl-nativo:is(.tema-impostor, .tema-cidade, .tema-adedonha, .tema-desenho) .vl-jg-botao.forte { border: 2px solid #000; box-shadow: inset 0 -4px 0 rgba(0,0,0,.18), 0 3px 0 #000; text-transform: none; }
+  .vl-jg.vl-nativo:is(.tema-impostor, .tema-cidade, .tema-adedonha, .tema-desenho) .vl-jg-bloco { border: 2px solid #000; box-shadow: inset 0 0 0 2px rgba(255,255,255,.06); }
+  .vl-jg.vl-nativo:is(.tema-impostor, .tema-cidade, .tema-adedonha, .tema-desenho) .vl-jg-heroi h2 { letter-spacing: 2px; }
   @media (prefers-reduced-motion: reduce) { .vl-hub-card, .vl-hub-card:hover, .vl-hub-card:focus-visible, .vl-hub-card .play, .vl-hub-capa img, .vl-hub-dest > img, .vl-hub-dest .cta { transition: none; transform: none !important; } }
   `;
 
@@ -869,6 +897,10 @@
         pistas: 'O mestre dá a pista e o time acha as palavras.',
         ludo: 'Tire 6, dê a volta e leve os peões ao centro.',
         sinuca: 'Bola 8 ou bola 9, com efeito e bola na mão.',
+        impostor: 'Todos sabem a palavra, menos um. Quem é o impostor?',
+        desenho: 'Desenhe no quadro e adivinhe o desenho dos outros.',
+        adedonha: 'Letra sorteada, uma palavra por categoria e STOP!',
+        cidade: 'Assassinos, detetive e anjo: quem sai da cidade?',
       };
       const RAPIDOS = { pingpong: 1, corrida: 1 };
       function telaHub() {

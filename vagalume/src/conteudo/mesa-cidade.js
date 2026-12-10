@@ -1,0 +1,279 @@
+// Vagalume — Cidade dorme na mesa de jogos (regras em core/cidade.js, palco em conteudo/mesa-palco.js).
+// Todos em roda em volta de uma fogueira num quarto do hotel. À noite o quarto escurece, a lua sobe e os avatares
+// fecham os olhos (só quem age fica acordado); de manhã volta a luz. Quem sai vira fantasminha. Os papéis têm desenhos
+// em pixel art; a carta vira no começo. Chat em balões em cima dos avatares; à noite ninguém fala.
+(function (raiz) {
+  'use strict';
+  const VL = raiz.VL;
+  if (!VL || !VL.mesa || !VL.cidade || !VL.camada || !VL.mesaPalco) return;
+  const CD = VL.cidade, PL = VL.mesaPalco, el = VL.camada.el;
+  const { FONTE, CONTORNO } = PL;
+
+  // ---------- desenhos em pixel dos papéis e da fogueira ----------
+  const MASCARADO = [
+    '....######....', '...#cccccc#...', '..#cccccccs#..', '.#ccc####cs#..', '.#cc#mmmm#cs#.', '.#cc#mommo#s#.', '.#cc#mmmm#cs#.', '.#ccc#pp#ccs#.',
+    '..#cccccccss#.', '.#cccccccccs#.', '#ccccc#cccccs#', '#ccccc#ccccss#', '#ccccccccccss#', '.############.',
+  ];
+  const LUPA = [
+    '..######......', '.#gggggg#.....', '#gwwggggg#....', '#gwgggggg#....', '#gggggggg#....', '#gggggggg#....', '#gggggggg#....',
+    '.#gggggg#.....', '..######h.....', '........hh....', '.........hhh..', '..........hhh.', '...........hh.', '..............',
+  ];
+  const ANJO = [
+    '....########....', '...#yyyyyyyy#...', '....########....', '................', '##....####....##', '#w#..#pppp#..#w#', '#ww#.#pppp#.#ww#',
+    '#www##pppp##www#', '.#www#####.#www#', '..#ww#cccc#ww#..', '...##cccccc##...', '....#cccccc#....', '....#cccccc#....', '....########....',
+  ];
+  const CASA = [
+    '.......##.......', '......#rr#......', '.....#rrrr#.....', '....#rrrrrr#....', '...#rrrrrrrr#...', '..#rrrrrrrrrr#..', '.##############.',
+    '..#wwwwwwwwww#..', '..#wbbwwwwddw#..', '..#wbbwwwwddw#..', '..#wwwwwwwddw#..', '..#wwwwwwwddw#..', '..############..', '................',
+  ];
+  const FOGO = [
+    '.......o........', '.......oo.......', '......oyo..o....', '.....oyyoooo....', '....oyyyyyoo....', '...ooyywyyyoo...', '...oyywwwyyyo...', '..ooyywwwwyyoo..',
+    '..oyyywwwwyyyo..', '...oyyyyyyyyo...', '....oooooooo....', '.tttt......tttt.', '..ttttt..ttttt..', '....tttttttt....', '..ttttt..ttttt..', '................',
+  ];
+  let IMGS = null;
+  const imgs = () => IMGS || (IMGS = {
+    assassino: PL.sprite(MASCARADO, { '#': '#111', c: '#2a2a2e', s: '#151518', m: '#d62a3d', o: '#fff', p: '#f3c9a0' }),
+    detetive: PL.sprite(LUPA, { '#': '#111', g: '#8fd3ff', w: '#fff', h: '#8a5a2b' }),
+    anjo: PL.sprite(ANJO, { '#': '#111', y: '#ffd23a', w: '#fff', p: '#f3c9a0', c: '#dfeaff' }),
+    cidadao: PL.sprite(CASA, { '#': '#111', r: '#d6453a', w: '#f6ecd0', b: '#ffe27a', d: '#8a5a2b' }),
+    fogo: PL.sprite(FOGO, { o: '#ff7a1a', y: '#ffd23a', w: '#fff6b0', t: '#6b3f1d' }),
+  });
+  const PAPEL = {
+    assassino: { nome: 'Assassino', cor: '#ff5a6e', texto: 'À noite, escolha quem sai do jogo. De dia, finja ser da cidade.' },
+    detetive: { nome: 'Detetive', cor: '#8fd3ff', texto: 'À noite, investigue alguém e descubra se é assassino.' },
+    anjo: { nome: 'Anjo', cor: '#ffe27a', texto: 'À noite, proteja alguém (pode ser você), mas não a mesma pessoa duas noites seguidas.' },
+    cidadao: { nome: 'Cidadão', cor: '#b8f28a', texto: 'Descubra quem são os assassinos e vote neles de dia.' },
+  };
+  const ACAO = { assassino: 'quem sai do jogo esta noite', detetive: 'quem você quer investigar', anjo: 'quem você quer proteger' };
+
+  const CSS = `
+  .vl-cd { --pl-barra: linear-gradient(#3d5a8c, #1f3358); }
+  .vl-cd .vl-pl { --pl-moldura: #2b3d5e; }
+  .vl-cd-topo { display: flex; align-items: center; gap: 10px; }
+  .vl-cd-topo .fase { flex: 1; text-align: center; font: 700 22px/1 ${FONTE}; color: #fff; text-shadow: ${CONTORNO}, 0 4px 0 rgba(0,0,0,.35); }
+  .vl-cd-topo .pilula { padding: 5px 10px 6px; border-radius: 6px; border: 2px solid #000; background: linear-gradient(#3d5a8c, #1f3358); color: #fff; font: 700 15px/1 ${FONTE}; box-shadow: 0 2px 0 #000; }
+  .vl-cd-topo .pilula.noite { background: linear-gradient(#2a2f5e, #121633); }
+  .vl-cd-fogo img { display: block; width: 48px; height: 48px; image-rendering: pixelated; transform-origin: 50% 100%; animation: vl-cd-chama .35s steps(1) infinite; filter: drop-shadow(0 0 12px rgba(255,140,40,.8)); }
+  .vl-pl.noite .vl-cd-fogo img { filter: drop-shadow(0 0 18px rgba(255,140,40,1)); }
+  .vl-cd-baixo { display: grid; grid-template-columns: 230px 1fr; gap: 10px; align-items: stretch; }
+  .vl-cd-carta { position: relative; perspective: 600px; min-height: 160px; }
+  .vl-cd-carta .lado { position: absolute; inset: 0; border-radius: 10px; border: 2px solid #000; box-shadow: 0 4px 0 rgba(0,0,0,.45); backface-visibility: hidden; transition: transform .7s cubic-bezier(.3,1.3,.5,1);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px; text-align: center; box-sizing: border-box; }
+  .vl-cd-carta .verso { background: repeating-linear-gradient(45deg, #1f3358 0 10px, #26406b 10px 20px); color: #cfe0ff; font: 700 34px/1 ${FONTE}; text-shadow: ${CONTORNO}; }
+  .vl-cd-carta .frente { transform: rotateY(180deg); background: linear-gradient(#26314a, #141b2b); color: #eef3fb; }
+  .vl-cd-carta.virada .verso { transform: rotateY(-180deg); } .vl-cd-carta.virada .frente { transform: rotateY(0); }
+  .vl-cd-carta img { width: 44px; height: 44px; image-rendering: pixelated; filter: drop-shadow(0 2px 0 #000); }
+  .vl-cd-carta b { font: 700 24px/1.1 ${FONTE}; text-shadow: ${CONTORNO}; }
+  .vl-cd-carta em { font: 12px/1.35 system-ui, sans-serif; font-style: normal; opacity: .9; }
+  .vl-cd-carta small { font: 11.5px/1.3 system-ui, sans-serif; color: #ffb4bd; }
+  .vl-cd-carta .frente.fora { filter: grayscale(.7); }
+  .vl-cd-painel { display: flex; flex-direction: column; }
+  .vl-cd-painel .vl-pl-corpo { flex: 1; display: flex; flex-direction: column; gap: 8px; justify-content: center; }
+  .vl-cd-grande { font: 700 19px/1.25 ${FONTE}; text-align: center; color: #1d1d1d; }
+  .vl-cd-grande b { color: #2a5bd7; } .vl-cd-grande b.mau { color: #c0263d; } .vl-cd-grande b.bom { color: #1f8a3a; }
+  .vl-cd-linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  .vl-cd-segredo { padding: 6px 10px; border-radius: 6px; border: 2px dashed #2a5bd7; background: #eaf1ff; font: 13px/1.35 system-ui, sans-serif; text-align: center; }
+  .vl-cd-zzz { font: 700 26px/1 ${FONTE}; color: #5a6d96; text-align: center; animation: vl-cd-zzz 1.6s ease-in-out infinite alternate; }
+  .vl-cd-vivos { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .vl-cd-vivos span { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 2px; border-radius: 6px; border: 2px solid #000; background: rgba(0,0,0,.35); color: #fff; font: 14px/1 ${FONTE}; }
+  .vl-cd-vivos span.fora { opacity: .5; text-decoration: line-through; }
+  .vl-cd-vivos span.eu { background: #ffcc00; color: #2b1d00; }
+  .vl-cd-vivos .vl-jg-cabeca { width: 22px; height: 22px; border-radius: 4px; font-size: 12px; }
+  .vl-cd-vivos .vl-jg-cabeca img { transform: translate(-51.8%, -41%) scale(.55); }
+  .vl-cd-vivos em { font-style: normal; font-size: 12px; color: #ffe27a; }
+  @keyframes vl-cd-chama { 50% { transform: scaleX(-1) scaleY(1.06); } }
+  @keyframes vl-cd-zzz { to { transform: translateY(-5px); opacity: .6; } }
+  @media (max-width: 720px) { .vl-cd-baixo { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { .vl-cd-carta .lado, .vl-cd-fogo img, .vl-cd-zzz { transition: none; animation: none; } }
+  `;
+  const FASES = { papeis: 'Cada um recebe um papel', noite: 'A cidade dorme…', amanhecer: 'A cidade acorda', dia: 'Dia: conversem e votem', julgamento: 'A cidade decidiu', fim: 'Fim de jogo' };
+
+  function montar(api) {
+    const eu = api.eu;
+    const assistindo = () => !!(api.assistindo && api.assistindo());
+    let v = null;
+    const palco = PL.criar({
+      altura: 200, disposicao: 'roda', eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'eyb', 'spk'],
+      aoClicar(nome) {
+        if (!v || assistindo() || !v.vivos.includes(eu)) return;
+        if (v.fase === 'noite' && ACAO[v.meuPapel]) { api.agir({ tipo: 'noite', alvo: nome }); api.som('cid-alvo'); }
+        else if (v.fase === 'dia') { api.agir({ tipo: 'voto', alvo: nome }); }
+      },
+    });
+    palco.centro(el('div', { class: 'vl-cd-fogo' }, [el('img', { alt: '', src: imgs().fogo })]));
+    const fase = el('span', { class: 'fase', role: 'status', 'aria-live': 'polite' });
+    const rodadaEl = el('span', { class: 'pilula' });
+    const relogio = PL.relogio(api, 'cid-tique');
+    const carta = el('div', { class: 'vl-cd-carta' }, [el('div', { class: 'lado verso', texto: '?' }), el('div', { class: 'lado frente' })]);
+    const painelTitulo = el('span', { texto: 'Cidade dorme' });
+    const painelCorpo = el('div', { class: 'vl-pl-corpo' });
+    const painel = el('div', { class: 'vl-pl-caixa vl-cd-painel' }, [el('h4', null, [painelTitulo, el('span', { class: 'esp' }), relogio.el]), painelCorpo]);
+    const vivosEl = el('div', { class: 'vl-cd-vivos', 'aria-label': 'Quem está no jogo' });
+    const raizEl = el('div', { class: 'vl-pl-tela vl-cd' }, [el('style', { texto: PL.CSS + CSS }), el('div', { class: 'vl-cd-topo' }, [rodadaEl, fase]), palco.el,
+      el('div', { class: 'vl-cd-baixo' }, [carta, painel]), vivosEl]);
+
+    let visto = null, chavePainel = '', chaveCarta = '', virou = false, faseAntes = null;
+    const nomeVisto = (n) => (n === eu ? 'Você' : n);
+    const papelDe = (n) => (v.papeis && v.papeis[n]) || null;
+    const souVivo = () => !!v && v.vivos.includes(eu);
+    function desenharCarta() {
+      const papel = v.meuPapel, fora = !souVivo() && !!papel;
+      const chave = [papel, fora, (v.investigacoes || []).length, v.protegidoAntes, Object.keys(v.papeis || {}).length].join('|');
+      if (chave === chaveCarta) return;
+      chaveCarta = chave;
+      const frente = carta.querySelector('.frente');
+      frente.className = 'lado frente' + (fora ? ' fora' : '');
+      if (!papel) frente.replaceChildren(el('b', { texto: 'Assistindo' }), el('em', { texto: 'Você não sabe o papel de ninguém.' }));
+      else {
+        const P = PAPEL[papel];
+        const extra = [];
+        if (papel === 'assassino') {
+          const outros = v.ordem.filter((n) => n !== eu && papelDe(n) === 'assassino');
+          if (outros.length) extra.push(el('small', { texto: 'Seu parceiro: ' + outros.join(', ') }));
+        }
+        if (papel === 'detetive' && v.investigacoes.length) extra.push(el('small', { style: 'color:#bfe3ff', texto: v.investigacoes.map((x) => x.alvo + (x.assassino ? ': assassino!' : ': inocente')).join(' · ') }));
+        if (papel === 'anjo' && v.protegidoAntes) extra.push(el('small', { style: 'color:#fff3b0', texto: 'Ontem você protegeu ' + nomeVisto(v.protegidoAntes) + '.' }));
+        if (fora) extra.push(el('small', { texto: 'Você saiu da partida. Agora só assiste.' }));
+        frente.replaceChildren(el('img', { alt: '', src: imgs()[papel] }), el('b', { style: 'color:' + P.cor, texto: P.nome }), el('em', { texto: P.texto }), ...extra);
+      }
+      if (!virou) { virou = true; carta.classList.remove('virada'); setTimeout(() => carta.classList.add('virada'), document.hidden ? 0 : 700); }
+    }
+    function desenharPainel() {
+      const meu = v.meuPapel, vivo = souVivo(), age = v.fase === 'noite' && vivo && ACAO[meu] && !assistindo();
+      const chave = [v.fase, v.rodada, v.minhaAcao, JSON.stringify(v.votos[eu] || null), Object.keys(v.votos).length, v.prontosNoite, v.fim ? 1 : 0, vivo, JSON.stringify(v.alvosAssassinos)].join('|');
+      if (chave === chavePainel) return;
+      chavePainel = chave;
+      painelTitulo.textContent = FASES[v.fase] || 'Cidade dorme';
+      const itens = [];
+      if (v.fase === 'papeis') itens.push(el('div', { class: 'vl-cd-grande', texto: meu ? 'Olhe sua carta e guarde segredo!' : 'Distribuindo os papéis…' }),
+        el('div', { class: 'vl-pl-nota', style: 'color:#4a5563', texto: 'Nesta partida: ' + v.quantos.assassinos + ' assassino(s), 1 detetive' + (v.quantos.anjo ? ', 1 anjo' : '') + ' e cidadãos.' }));
+      else if (v.fase === 'noite') {
+        if (age) {
+          itens.push(el('div', { class: 'vl-cd-grande' }, ['Clique em ', el('b', { class: meu === 'assassino' ? 'mau' : '', texto: ACAO[meu] }), '.']));
+          if (v.minhaAcao) itens.push(el('div', { class: 'vl-cd-linha' }, ['Você escolheu: ', el('b', { texto: nomeVisto(v.minhaAcao) }), ' (dá para mudar)']));
+          if (meu === 'assassino' && v.alvosAssassinos) {
+            const outros = Object.entries(v.alvosAssassinos).filter(([n]) => n !== eu);
+            if (outros.length) itens.push(el('div', { class: 'vl-cd-segredo', texto: outros.map(([n, a]) => n + (a ? ' quer ' + a : ' ainda não escolheu')).join(' · ') }));
+          }
+        } else itens.push(el('div', { class: 'vl-cd-zzz', texto: 'z Z z' }), el('div', { class: 'vl-cd-grande', texto: vivo ? 'Você está dormindo…' : 'A cidade dorme…' }));
+        itens.push(el('div', { class: 'vl-pl-nota', style: 'color:#4a5563', texto: 'O chat volta de manhã.' }));
+      } else if (v.fase === 'amanhecer' && v.amanhecer) {
+        const a = v.amanhecer;
+        itens.push(el('div', { class: 'vl-cd-grande' }, a.saiu ? [el('b', { class: 'mau', texto: nomeVisto(a.saiu) }), a.saiu === eu ? ' saiu do jogo esta noite.' : ' saiu do jogo esta noite.']
+          : a.salvo ? ['O ', el('b', { class: 'bom', texto: 'anjo' }), ' salvou alguém esta noite!'] : ['Noite tranquila: ', el('b', { class: 'bom', texto: 'ninguém saiu' }), '.']));
+        const s = a.saiu && (v.saidas.find((x) => x.nome === a.saiu) || {}).papel;
+        if (s) itens.push(el('div', { class: 'vl-pl-nota', style: 'color:#4a5563', texto: nomeVisto(a.saiu) + ' era ' + PAPEL[s].nome.toLowerCase() + '.' }));
+        const inv = meu === 'detetive' && v.investigacoes.find((x) => x.rodada === a.rodada);
+        if (inv) itens.push(el('div', { class: 'vl-cd-segredo', texto: 'Só você sabe: ' + inv.alvo + (inv.assassino ? ' É ASSASSINO!' : ' não é assassino.') }));
+      } else if (v.fase === 'dia') {
+        const meuVoto = v.votos[eu];
+        itens.push(el('div', { class: 'vl-cd-grande' }, !vivo || assistindo() ? ['A cidade está votando…'] : meuVoto ? ['Seu voto: ', el('b', { texto: meuVoto === 'pular' ? 'ninguém' : nomeVisto(meuVoto) }), '. Dá para mudar.'] : ['Conversem e cliquem em quem deve sair.']));
+        itens.push(el('div', { class: 'vl-pl-nota', style: 'color:#4a5563', texto: Object.keys(v.votos).length + ' de ' + v.vivos.length + ' votaram · empate: ninguém sai' }));
+        if (vivo && !assistindo()) itens.push(el('div', { class: 'vl-cd-linha' }, [el('button', { type: 'button', class: 'vl-pl-b', 'aria-pressed': String(meuVoto === 'pular'), texto: 'Ninguém sai', onclick() { api.agir({ tipo: 'voto', alvo: 'pular' }); } })]));
+      } else if (v.fase === 'julgamento' && v.julgamento) {
+        const j = v.julgamento;
+        itens.push(el('div', { class: 'vl-cd-grande' }, j.saiu ? ['A cidade tirou ', el('b', { class: 'mau', texto: nomeVisto(j.saiu) }), j.papel ? ', que era ' + PAPEL[j.papel].nome.toLowerCase() + '!' : '.'] : ['Empate: ', el('b', { texto: 'ninguém saiu' }), '.']));
+      }
+      painelCorpo.replaceChildren(...itens);
+    }
+    function desenharPalco() {
+      palco.jogadores(v.ordem);
+      palco.noite(v.fase === 'noite' || v.fase === 'papeis');
+      const meu = v.meuPapel, vivo = souVivo();
+      const age = v.fase === 'noite' && vivo && ACAO[meu] && !assistindo();
+      const votaDia = v.fase === 'dia' && vivo && !assistindo();
+      const conta = {};
+      if (v.fase === 'dia' || v.fase === 'julgamento') for (const a of Object.values(v.votos)) if (a !== 'pular') conta[a] = (conta[a] || 0) + 1;
+      if (meu === 'assassino' && v.alvosAssassinos) for (const a of Object.values(v.alvosAssassinos)) if (a) conta[a] = (conta[a] || 0) + 1;
+      for (const n of v.ordem) {
+        const naRoda = v.vivos.includes(n), papel = papelDe(n);
+        const valido = age && naRoda && !(meu === 'assassino' && papel === 'assassino') && !(meu === 'detetive' && n === eu) && !(meu === 'anjo' && n === v.protegidoAntes);
+        const escolha = v.fase === 'noite' ? v.minhaAcao === n : v.fase === 'dia' ? v.votos[eu] === n : false;
+        const sinal = papel && (!naRoda || v.fim) ? (papel === 'assassino' ? '🎭 assassino' : papel === 'detetive' ? '🔎 detetive' : papel === 'anjo' ? '😇 anjo' : '🏠 cidadão') : '';
+        palco.marcar(n, {
+          fora: !naRoda, pode: (valido || (votaDia && naRoda && n !== eu)), escolhido: escolha,
+          aliado: meu === 'assassino' && papel === 'assassino' && naRoda && (v.fase === 'noite' || v.fase === 'papeis'),
+          acordado: (n === eu && age) || (meu === 'assassino' && papel === 'assassino' && naRoda),
+          conta: conta[n] || 0, selo: sinal, extra: v.fase === 'dia' && v.votos[n] ? '✓' : '',
+          gesto: !naRoda ? 'sad' : v.fase === 'dia' && (conta[n] || 0) >= 2 ? 'srp' : 'std',
+        });
+      }
+    }
+    function tocarEventos(evs) {
+      for (const ev of evs) {
+        if (ev.t === 'papeis') { api.som('cid-papel'); palco.anunciar('CIDADE DORME', '#cfe0ff', 'Olhe o seu papel'); }
+        else if (ev.t === 'noite') { api.som('cid-noite'); palco.anunciar('NOITE ' + ev.rodada, '#cfe0ff', 'A cidade dorme…', 2000); }
+        else if (ev.t === 'amanhecer') {
+          api.som('cid-dia');
+          if (ev.saiu) { setTimeout(() => { api.som('cid-ataque'); palco.anunciar(nomeVisto(ev.saiu).toUpperCase(), '#ff5a6e', 'saiu do jogo esta noite', 2200); palco.faiscas(ev.saiu, '#ff5a6e', 16); }, 700); }
+          else if (ev.salvo) { setTimeout(() => { api.som('cid-salvo'); palco.anunciar('SALVO!', '#ffe27a', 'O anjo protegeu alguém', 2000); }, 700); }
+          else setTimeout(() => palco.anunciar('BOM DIA!', '#ffe27a', 'Ninguém saiu'), 500);
+        } else if (ev.t === 'dia') { palco.anunciar('VOTAÇÃO', '#ffcc00', 'Quem deve sair?'); for (const n of v.vivos) palco.gesto(n, 'sml', 1200); }
+        else if (ev.t === 'voto') { api.som('cid-voto'); palco.gesto(ev.nome, 'agr', 900); if (ev.alvo && ev.alvo !== 'pular') palco.falar(ev.nome, 'Voto em ' + nomeVisto(ev.alvo) + '!', '', 2600, false); }
+        else if (ev.t === 'julgamento') {
+          if (ev.saiu) { api.som('cid-sai'); palco.anunciar(nomeVisto(ev.saiu).toUpperCase(), '#ff5a6e', 'foi tirado pela cidade', 2200); palco.gesto(ev.saiu, 'sad', 3000); }
+          else palco.anunciar('EMPATE', '#fff', 'Ninguém saiu');
+        } else if (ev.t === 'saiu') palco.anunciar(nomeVisto(ev.nome) + ' saiu', '#ccc');
+        else if (ev.t === 'fim') { for (const n of (v.fim && v.fim.vencedores) || []) palco.gesto(n, 'sml', 6000, 'wav'); }
+      }
+    }
+    function atualizar(nova) {
+      if (!nova) return;
+      v = nova;
+      fase.textContent = FASES[v.fase] || '';
+      rodadaEl.textContent = (v.fase === 'noite' ? '🌙 Noite ' : '☀ Dia ') + v.rodada;
+      rodadaEl.classList.toggle('noite', v.fase === 'noite');
+      relogio.definir(v.fim || v.fase === 'papeis' ? null : v.falta);
+      desenharPalco();
+      desenharCarta();
+      desenharPainel();
+      vivosEl.replaceChildren(...v.ordem.map((n) => el('span', { class: (n === eu ? 'eu ' : '') + (v.vivos.includes(n) ? '' : 'fora') }, [api.cabeca(n), nomeVisto(n),
+        !v.vivos.includes(n) && papelDe(n) ? el('em', { texto: PAPEL[papelDe(n)].nome }) : null])));
+      const evs = v.ev || [];
+      const novos = visto == null ? evs.filter((e) => e.t === 'papeis' && v.fase === 'papeis') : evs.filter((e) => e.n > visto);
+      visto = v.n;
+      if (!document.hidden) tocarEventos(novos);
+      if (faseAntes !== v.fase && v.fase === 'noite' && souVivo() && ACAO[v.meuPapel] && !assistindo()) setTimeout(() => palco.anunciar('ACORDE!', PAPEL[v.meuPapel].cor, 'Escolha ' + ACAO[v.meuPapel], 2200), 1800);
+      faseAntes = v.fase;
+    }
+    return {
+      el: raizEl, atualizar,
+      fala(de, texto) { if (v && v.ordem.includes(de)) { palco.falar(de, texto, '', 4500); palco.gesto(de, 'spk', 1000); } },
+      resumo() {
+        if (!v) return null;
+        const age = v.fase === 'noite' && souVivo() && ACAO[v.meuPapel];
+        if (age) return { texto: v.minhaAcao ? 'Noite · você já escolheu' : 'Noite: escolha ' + ACAO[v.meuPapel], minha: !v.minhaAcao };
+        if (v.fase === 'dia') return { texto: v.votos[eu] ? 'Votação · ' + Object.keys(v.votos).length + '/' + v.vivos.length : souVivo() ? 'Dia: vote em quem sai' : 'Dia · votação', minha: souVivo() && !v.votos[eu] };
+        return { texto: (FASES[v.fase] || 'Cidade dorme'), minha: false };
+      },
+    };
+  }
+
+  VL.mesa.registrar('cidade', {
+    nome: 'Cidade dorme', glifo: '🌙', min: 4, minPessoas: 4, max: 12, bots: [],
+    texto: 'Cada um recebe um papel em segredo. À noite os assassinos tiram alguém do jogo, o detetive investiga e o anjo protege. De dia todos conversam e votam em quem sai. Quem vence: a cidade ou os assassinos?',
+    fatos: ['4 a 12 jogadores', 'Assassino, detetive e anjo', 'Noite e dia'],
+    opcoes: [
+      { id: 'dia', rotulo: 'Tempo do dia', valores: [['60', '1 minuto'], ['90', '1 min e meio'], ['120', '2 minutos']], padrao: '90' },
+      { id: 'revelar', rotulo: 'Quem sai', valores: [['sim', 'Mostra o papel'], ['nao', 'Esconde o papel']], padrao: 'sim' },
+    ],
+    nova: (jogadores, op) => CD.nova(jogadores, op),
+    aplicar: (e, nome, a) => CD.aplicar(e, nome, a),
+    tick: (e) => CD.tick(e),
+    sair: (e, nome) => CD.sair(e, nome),
+    visao: (e, nome) => CD.visao(e, nome),
+    chatProibido: (e, texto, nome) => CD.chatProibido(e, texto, nome),
+    fim: (e) => (e.fim ? {
+      ordem: e.fim.vencedores.concat(e.ordem.filter((n) => !e.fim.vencedores.includes(n))), vencedores: e.fim.vencedores,
+      titulo: e.fim.vencedor === 'cidade' ? 'A cidade venceu!' : 'Os assassinos venceram!',
+      sub: 'Assassino(s): ' + e.ordem.filter((n) => e.papel[n] === 'assassino').join(', '),
+      texto: e.fim.vencedor === 'cidade' ? 'A cidade venceu' : 'Os assassinos venceram',
+      detalhe: Object.fromEntries(e.ordem.map((n) => [n, PAPEL[e.papel[n]].nome])),
+    } : null),
+    arte: () => [el('img', { alt: '', src: imgs().fogo, draggable: 'false' })],
+    cssArte: `.vl-jg-cartao .vl-jg-mini.cidade, .vl-jg-arte.cidade, .vl-ms-convite-arte.cidade { background: radial-gradient(circle at 72% 26%, #fff6c8 0 9%, rgba(255,246,200,.35) 10%, transparent 16%), radial-gradient(ellipse at 50% 100%, #3a2a5a, #1a2244 55%, #0b0f22); box-shadow: inset 0 0 0 2px #000, inset 0 3px 0 2px rgba(255,255,255,.14); }
+      .vl-ms-arte.cidade img { position: absolute; left: 22%; top: 30%; width: 56%; height: 58%; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 0 .1em rgba(255,140,40,.9)); }`,
+    montar,
+  });
+  VL.cidadeArte = { icone: (p) => imgs()[p] || '', MASCARADO, LUPA, ANJO, CASA, FOGO };
+})(typeof globalThis !== 'undefined' ? globalThis : this);

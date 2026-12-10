@@ -452,7 +452,105 @@
       c.restore();
       vinheta(c);
     },
+    // ---------- jogos de grupo novos (2026-12-10): pixel art no jeito do hotel ----------
+    impostor(c) {
+      // Quarto escuro e roxo, um foco de luz no meio e a roda de suspeitos; o encapuzado de máscara vermelha no centro.
+      c.fillStyle = linear(c, 0, 0, 0, BASE_A, ['#2a1440', '#140a22']); c.fillRect(0, 0, BASE_L, BASE_A);
+      xadrezDoChao(c, 112, '#3a2356', '#33204c');
+      c.fillStyle = radial(c, 160, 130, 4, 120, ['rgba(214,170,255,.38)', 'rgba(214,170,255,0)']); c.fillRect(0, 0, BASE_L, BASE_A);
+      c.fillStyle = 'rgba(255,240,255,.08)'; c.beginPath(); c.moveTo(150, 0); c.lineTo(170, 0); c.lineTo(214, 150); c.lineTo(106, 150); c.closePath(); c.fill();
+      const A = globalThis.VL && globalThis.VL.impostorArte;
+      const gente = [['#3fa82a', '#2a7d18'], ['#e0a32a', '#a8741a'], ['#3a8ee8', '#2462a8'], ['#e04f8a', '#a8305e']];
+      [[46, 132], [92, 118], [228, 118], [274, 132]].forEach(([x, y], i) => boneco(c, x, y, gente[i][0], gente[i][1], i % 2 ? 1 : -1));
+      if (A) pixels(c, A.ENCAPUZADO, { '#': '#111', c: '#4b2a6b', s: '#2e1844', m: '#e0344c', o: '#fff', p: '#f3c9a0' }, 132, 86, 4);
+      balaoPixel(c, 188, 44, '???', '#fff');
+      vinheta(c);
+    },
+    desenho(c) {
+      // Cavalete de madeira com um desenho em pixel (casa, sol, árvore), a paleta e o pincel.
+      c.fillStyle = linear(c, 0, 0, 0, BASE_A, ['#ffb06b', '#e0743a']); c.fillRect(0, 0, BASE_L, BASE_A);
+      c.fillStyle = 'rgba(255,255,255,.08)'; for (let y = 4; y < BASE_A; y += 10) for (let x = (y / 10) % 2 ? 6 : 1; x < BASE_L; x += 10) c.fillRect(x, y, 2, 2);
+      c.fillStyle = '#6b4428'; c.fillRect(112, 120, 8, 60); c.fillRect(200, 120, 8, 60); c.fillRect(156, 110, 8, 70);
+      const bloco = (x, y, w, h, cor) => { c.fillStyle = '#000'; c.fillRect(x - 2, y - 2, w + 4, h + 4); c.fillStyle = cor; c.fillRect(x, y, w, h); };
+      bloco(86, 30, 148, 100, '#a46a36'); bloco(94, 38, 132, 84, '#fff');
+      const px = (x, y, w, h, cor) => { c.fillStyle = cor; c.fillRect(94 + x * 4, 38 + y * 4, w * 4, h * 4); };
+      px(0, 15, 33, 6, '#9ee36a'); px(23, 2, 5, 5, '#ffd23a'); px(22, 3, 7, 3, '#ffd23a');
+      px(5, 9, 10, 7, '#e3342f'); px(4, 8, 12, 1, '#2a5bd7'); px(6, 7, 8, 1, '#2a5bd7'); px(8, 6, 4, 1, '#2a5bd7'); px(9, 12, 2, 4, '#8a5a2b'); px(12, 10, 2, 2, '#4dc0f5');
+      px(19, 8, 4, 4, '#1f7a3d'); px(18, 9, 6, 2, '#38c172'); px(20, 12, 2, 4, '#8a5a2b');
+      // paleta e pincel
+      c.fillStyle = '#000'; c.beginPath(); c.ellipse(262, 146, 40, 22, -.2, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#f2c6a0'; c.beginPath(); c.ellipse(262, 146, 37, 19, -.2, 0, Math.PI * 2); c.fill();
+      ['#e3342f', '#ffd23a', '#38c172', '#2a5bd7', '#7b4fd0'].forEach((cor, i) => { c.fillStyle = '#000'; c.fillRect(236 + i * 11, 136 + (i % 2) * 6, 9, 9); c.fillStyle = cor; c.fillRect(237 + i * 11, 137 + (i % 2) * 6, 7, 7); });
+      c.save(); c.translate(54, 150); c.rotate(-.7); c.fillStyle = '#000'; c.fillRect(-2, -5, 64, 10); c.fillStyle = '#8a5a2b'; c.fillRect(0, -3, 40, 6); c.fillStyle = '#c3c3c3'; c.fillRect(40, -3, 8, 6); c.fillStyle = '#e3342f'; c.fillRect(48, -3, 12, 6); c.restore();
+      vinheta(c);
+    },
+    adedonha(c) {
+      // Lousa verde com a letra e as categorias; a placa de STOP! ao lado.
+      c.fillStyle = linear(c, 0, 0, 0, BASE_A, ['#f1d38a', '#d8a849']); c.fillRect(0, 0, BASE_L, BASE_A);
+      c.fillStyle = '#000'; c.fillRect(28, 26, 200, 130); c.fillStyle = '#8c5a30'; c.fillRect(30, 28, 196, 126); c.fillStyle = '#000'; c.fillRect(38, 36, 180, 110);
+      c.fillStyle = radial(c, 110, 80, 10, 130, ['#3a7a52', '#24583a']); c.fillRect(40, 38, 176, 106);
+      c.fillStyle = '#d9d4c6'; c.fillRect(90, 152, 76, 6);
+      c.fillStyle = '#fffdf3'; c.textBaseline = 'middle'; c.textAlign = 'center';
+      c.font = '700 64px "Comic Sans MS", "Chalkboard SE", system-ui, sans-serif'; c.fillText('A', 84, 92);
+      c.textAlign = 'left'; c.font = '700 13px "Comic Sans MS", "Chalkboard SE", system-ui, sans-serif';
+      [['Nome', 'Ana'], ['Animal', 'Arara'], ['Fruta', 'Abacaxi'], ['Cor', 'Azul']].forEach(([k, x], i) => { c.fillStyle = 'rgba(255,253,243,.7)'; c.fillText(k + ':', 120, 60 + i * 20); c.fillStyle = '#fffdf3'; c.fillText(x, 166, 60 + i * 20); });
+      // placa de STOP!
+      c.fillStyle = '#5a5a5a'; c.fillRect(268, 108, 6, 70);
+      const oct = (r, cor) => { c.fillStyle = cor; c.beginPath(); for (let k = 0; k < 8; k++) { const a = Math.PI / 8 + k * Math.PI / 4; c.lineTo(271 + Math.cos(a) * r, 82 + Math.sin(a) * r); } c.closePath(); c.fill(); };
+      oct(34, '#000'); oct(31, '#fff'); oct(28, '#d6291c');
+      c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '900 17px system-ui, sans-serif'; c.fillText('STOP!', 271, 83);
+      vinheta(c);
+    },
+    cidade(c) {
+      // Noite na cidade: céu, lua, estrelas, casinhas com janelas acesas e a fogueira no meio da praça.
+      c.fillStyle = linear(c, 0, 0, 0, BASE_A, ['#0b0f2a', '#1a2244', '#3a2a5a']); c.fillRect(0, 0, BASE_L, BASE_A);
+      for (let k = 0; k < 40; k++) { c.fillStyle = k % 3 ? 'rgba(255,255,255,.7)' : '#fff6c8'; c.fillRect((k * 71) % BASE_L, (k * 37) % 90, k % 5 ? 1 : 2, k % 5 ? 1 : 2); }
+      c.fillStyle = 'rgba(255,246,200,.25)'; c.beginPath(); c.arc(262, 38, 26, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fff6c8'; c.beginPath(); c.arc(262, 38, 17, 0, Math.PI * 2); c.fill(); c.fillStyle = '#e8d98a'; c.beginPath(); c.arc(268, 42, 12, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fff6c8'; c.beginPath(); c.arc(257, 35, 12, 0, Math.PI * 2); c.fill();
+      const casa = (x, w, h, telhado, acesa) => {
+        const y = 150 - h;
+        c.fillStyle = '#000'; c.fillRect(x - 2, y - 2, w + 4, h + 4); c.fillStyle = '#2f3c5e'; c.fillRect(x, y, w, h);
+        c.fillStyle = '#000'; c.beginPath(); c.moveTo(x - 6, y + 1); c.lineTo(x + w / 2, y - 22); c.lineTo(x + w + 6, y + 1); c.closePath(); c.fill();
+        c.fillStyle = telhado; c.beginPath(); c.moveTo(x - 3, y - 1); c.lineTo(x + w / 2, y - 19); c.lineTo(x + w + 3, y - 1); c.closePath(); c.fill();
+        c.fillStyle = acesa ? '#ffd23a' : '#1a2238'; c.fillRect(x + 6, y + 10, 10, 10); c.fillRect(x + w - 16, y + 10, 10, 10);
+        if (acesa) { c.fillStyle = 'rgba(255,210,58,.18)'; c.fillRect(x + 2, y + 6, 18, 18); }
+      };
+      casa(14, 54, 50, '#7a2f2a', true); casa(76, 46, 40, '#5a3a7a', false); casa(204, 48, 44, '#2a5a7a', true); casa(260, 54, 56, '#7a5a2a', false);
+      c.fillStyle = '#1d2a1d'; c.fillRect(0, 150, BASE_L, 30); c.fillStyle = '#2a3a26'; for (let x = 0; x < BASE_L; x += 12) c.fillRect(x, 150, 6, 2);
+      c.fillStyle = radial(c, 160, 146, 4, 80, ['rgba(255,150,50,.5)', 'rgba(255,150,50,0)']); c.fillRect(0, 60, BASE_L, 120);
+      const A = globalThis.VL && globalThis.VL.cidadeArte;
+      if (A) {
+        pixels(c, A.FOGO, { o: '#ff7a1a', y: '#ffd23a', w: '#fff6b0', t: '#6b3f1d' }, 140, 104, 2.5);
+        pixels(c, A.LUPA, { '#': '#111', g: '#8fd3ff', w: '#fff', h: '#8a5a2b' }, 96, 132, 2);
+        pixels(c, A.ANJO, { '#': '#111', y: '#ffd23a', w: '#fff', p: '#f3c9a0', c: '#dfeaff' }, 196, 128, 2);
+      }
+      vinheta(c);
+    },
   };
+  // Desenho em pixel a partir de um mapa de letras (cada letra uma cor).
+  function pixels(c, mapa, cores, x, y, esc) {
+    mapa.forEach((linha, j) => [...linha].forEach((k, i) => { if (cores[k]) { c.fillStyle = cores[k]; c.fillRect(x + i * esc, y + j * esc, esc, esc); } }));
+  }
+  // Chão de ladrilhos em losango (só a faixa de baixo).
+  function xadrezDoChao(c, y0, a, b) {
+    for (let y = y0; y < BASE_A; y += 8) for (let x = ((y - y0) / 8) % 2 ? 8 : 0; x < BASE_L; x += 16) { c.fillStyle = a; c.fillRect(x, y, 16, 8); c.fillStyle = b; c.fillRect(x + 8, y, 8, 8); }
+  }
+  // Bonequinho em pixel, de frente (cabeça, cabelo, camiseta e calça).
+  function boneco(c, x, y, cor, sombra, lado) {
+    const r = (dx, dy, w, h, cl) => { c.fillStyle = cl; c.fillRect(x + dx, y + dy, w, h); };
+    r(-9, -46, 18, 48, '#111'); r(-7, -44, 14, 12, '#f3c9a0'); r(-7, -46, 14, 5, '#5a3a1d'); r(-4 + lado, -39, 2, 2, '#111'); r(2 + lado, -39, 2, 2, '#111');
+    r(-9, -31, 18, 16, cor); r(-9, -31, 4, 16, sombra); r(-7, -15, 6, 15, '#2a3550'); r(1, -15, 6, 15, '#2a3550');
+  }
+  // Balão de fala em pixel com um texto curto.
+  function balaoPixel(c, x, y, texto, fundo) {
+    c.font = '900 16px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const w = c.measureText(texto).width + 20;
+    c.fillStyle = '#000'; c.fillRect(x - w / 2 - 2, y - 14, w + 4, 28); c.fillStyle = fundo; c.fillRect(x - w / 2, y - 12, w, 24);
+    c.fillStyle = '#000'; c.beginPath(); c.moveTo(x - 12, y + 14); c.lineTo(x - 20, y + 24); c.lineTo(x - 2, y + 14); c.fill();
+    c.fillStyle = fundo; c.beginPath(); c.moveTo(x - 11, y + 12); c.lineTo(x - 16, y + 19); c.lineTo(x - 4, y + 12); c.fill();
+    c.fillStyle = '#4b2a6b'; c.fillText(texto, x, y + 1);
+  }
 
   // Endereço data: da capa (largura em px de tela; a altura segue 16:9).
   function url(id, largura) {
