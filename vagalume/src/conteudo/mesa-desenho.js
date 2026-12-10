@@ -241,7 +241,7 @@
     const eu = api.eu;
     const assistindo = () => !!(api.assistindo && api.assistindo());
     let v = null;
-    const palco = PL.criar({ altura: 604, pe: 30, meia: true, baseBolha: 0.66, disposicao: 'fila', eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'spk'], fundo: atelie });
+    const palco = PL.criar({ altura: 325, pe: 15, disposicao: 'fila', eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'spk'], fundo: atelie });
     const turnoEl = el('span', { class: 'pilula' });
     const palavraEl = el('div', { class: 'vl-dz-palavra', role: 'status', 'aria-live': 'polite' });
     const relogio = PL.relogio(api, 'des-tique');

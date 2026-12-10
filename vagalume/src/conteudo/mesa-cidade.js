@@ -79,7 +79,7 @@
   .vl-cd-topo .fase { flex: 1; text-align: center; font: 700 22px/1 ${FONTE}; color: #fff; text-shadow: ${CONTORNO}, 0 4px 0 rgba(0,0,0,.35); }
   .vl-cd-topo .pilula { padding: 5px 10px 6px; border-radius: 6px; border: 2px solid #000; background: linear-gradient(#3d5a8c, #1f3358); color: #fff; font: 700 15px/1 ${FONTE}; box-shadow: 0 2px 0 #000; }
   .vl-cd-topo .pilula.noite { background: linear-gradient(#2a2f5e, #121633); }
-  .vl-cd-fogo img { display: block; width: 48px; height: 48px; image-rendering: pixelated; transform-origin: 50% 100%; animation: vl-cd-chama .35s steps(1) infinite; filter: drop-shadow(0 0 12px rgba(255,140,40,.8)); }
+  .vl-cd-fogo img { display: block; width: 80px; height: 80px; image-rendering: pixelated; transform-origin: 50% 100%; animation: vl-cd-chama .35s steps(1) infinite; filter: drop-shadow(0 0 12px rgba(255,140,40,.8)); }
   .vl-pl.noite .vl-cd-fogo img { filter: drop-shadow(0 0 18px rgba(255,140,40,1)); }
   .vl-cd-carta { position: relative; perspective: 600px; min-height: 160px; }
   .vl-cd-carta .lado { position: absolute; inset: 0; border-radius: 10px; border: 2px solid #000; box-shadow: 0 4px 0 rgba(0,0,0,.45); backface-visibility: hidden; transition: transform .7s cubic-bezier(.3,1.3,.5,1);
@@ -112,56 +112,51 @@
   `;
   // ---------- cenário: praça da vila ao ar livre (céu, morros, grama, praça de pedra, casinhas, árvores e postes) ----------
   // As janelas e os postes acendem à noite (camada de luzes do palco, que aparece por cima do escuro).
-  // casinhas nas duas bordas de trás (x0, y0, cor da parede, cor do telhado)
+  // Casinhas nas duas bordas de trás da praça, maiores que as pessoas (a frente fica virada para a praça).
   const PAREDES = ['#e8d6b0', '#cfe0f0', '#f0c9c0', '#e0e6c0', '#f3e0b0', '#f0d0a0', '#d8e0f0'], TELHADOS = ['#b4453a', '#3d5a8c', '#7a3f8a', '#2f7a4a', '#b07a2a'];
   const CASAS = [];
-  for (let q = 0, a = -5.7; a < 11; a += 1.75, q++) CASAS.push([-5.7, a, PAREDES[q % 7], TELHADOS[q % 5]]);
-  for (let q = 1, a = -3.95; a < 11; a += 1.75, q++) CASAS.push([a, -5.7, PAREDES[(q * 3) % 7], TELHADOS[(q * 2) % 5]]);
-  const POSTES = [[-3.1, -3.1], [-3.1, 6.1], [6.1, -3.1]];
+  for (let q = 0, a = -4; a < 9; a += 2.1, q++) CASAS.push({ x0: -4, y0: a, x1: -2.4, y1: a + 1.8, frente: 'x', parede: PAREDES[q % 7], telhado: TELHADOS[q % 5] });
+  for (let q = 1, a = -1.9; a < 9; a += 2.1, q++) CASAS.push({ x0: a, y0: -4, x1: a + 1.8, y1: -2.4, frente: 'y', parede: PAREDES[(q * 3) % 7], telhado: TELHADOS[(q * 2) % 5] });
+  const POSTES = [[-1.6, -1.6], [-1.6, 4.6], [4.6, -1.6]];
+  const ZC = 84; // altura da parede: a porta (66) fica do tamanho de uma pessoa
   const escurecer = (hex, f) => '#' + [1, 3, 5].map((i) => Math.max(0, Math.round(parseInt(hex.slice(i, i + 2), 16) * f)).toString(16).padStart(2, '0')).join('');
+  const naFrente = (k, c, a, b, z0, z1, cor) => (c.frente === 'x' ? k.naEsq(c.x1, a, b, z0, z1, cor) : k.naDir(c.y1, a, b, z0, z1, cor));
+  const noLado = (k, c, a, b, z0, z1, cor) => (c.frente === 'x' ? k.naDir(c.y1, a, b, z0, z1, cor) : k.naEsq(c.x1, a, b, z0, z1, cor));
   function janelasDa(c) {
-    const [x0, y0] = c, x1 = x0 + 1.25, y1 = y0 + 1.25;
-    return { esq: [[x0 + 0.2, x0 + 0.5]], dir: [[y0 + 0.2, y0 + 0.5], [y0 + 0.75, y0 + 1.05]], porta: [x0 + 0.7, x0 + 1.0], x1, y1 };
+    const a = c.frente === 'x' ? c.y0 : c.x0, l = c.frente === 'x' ? c.x0 : c.y0;
+    return { frente: [[a + 0.2, a + 0.55], [a + 1.25, a + 1.6]], porta: [a + 0.7, a + 1.1], lado: [[l + 0.55, l + 1.0]] };
   }
   function praca(g, I, W, H, k) {
-    const ceu = g.createLinearGradient(0, 0, 0, H * 0.55); ceu.addColorStop(0, '#5fb0ff'); ceu.addColorStop(1, '#cdeeff'); g.fillStyle = ceu; g.fillRect(0, 0, W, H);
-    for (const [fx, y, n] of [[0.12, 10, 5], [0.58, 16, 7], [0.86, 6, 4]]) { const x = Math.round(W * fx); for (let q = 0; q < n; q++) k.circ(x + q * 6, y + (q % 2 ? -3 : 0), 5, '#ffffff'); k.ret(x - 4, y + 2, n * 6 + 6, 4, '#ffffff'); }
-    k.poli([[0, 62], [W * 0.18, 44], [W * 0.38, 58], [W * 0.6, 38], [W * 0.8, 54], [W, 44], [W, 120], [0, 120]], '#5d9a4c');
+    const ceu = g.createLinearGradient(0, 0, 0, H * 0.5); ceu.addColorStop(0, '#5fb0ff'); ceu.addColorStop(1, '#cdeeff'); g.fillStyle = ceu; g.fillRect(0, 0, W, H);
     // grama em xadrez suave e a praça de pedra no meio
-    const A = -6, B = 13;
+    const A = -6, B = 12;
     k.piso(A, A, B, B, '#5aa646');
     for (let y = A; y < B; y++) for (let x = A; x < B; x++) if (((x + y) % 2 + 2) % 2 === 0) k.piso(x, y, x + 1, y + 1, '#63b04f');
-    for (let q = 0; q < 160; q++) { const [x, y] = I(A + ((q * 37) % 190) / 10, A + ((q * 53) % 190) / 10, 0); k.ret(x, y, 1, 2, '#4a8f3a'); }
-    k.piso(-3.15, -3.15, 6.15, 6.15, '#8c8578'); k.piso(-3, -3, 6, 6, '#bdb6a6');
-    for (let t = -3; t <= 6.01; t += 0.5) { k.linha(I(-3, t, 0), I(6, t, 0), '#a29b8b'); k.linha(I(t, -3, 0), I(t, 6, 0), '#a29b8b'); }
-    // casinhas nas bordas de trás (de trás para a frente)
-    for (const c of CASAS.slice().sort((a, b) => a[0] + a[1] - b[0] - b[1])) {
-      const [x0, y0, parede, telhado] = c, j = janelasDa(c), Z = 40;
-      k.caixa(x0, y0, j.x1, j.y1, 0, Z, { esq: parede, dir: escurecer(parede, 0.82), topo: parede, linha: '#3a2a1a' });
-      const topo = I(x0 + 0.62, y0 + 0.62, Z + 34);
-      k.poli([I(x0 - 0.08, j.y1 + 0.08, Z), I(j.x1 + 0.08, j.y1 + 0.08, Z), topo], telhado);
-      k.poli([I(j.x1 + 0.08, y0 - 0.08, Z), I(j.x1 + 0.08, j.y1 + 0.08, Z), topo], escurecer(telhado, 0.75));
-      k.linha(I(j.x1 + 0.08, j.y1 + 0.08, Z), topo, escurecer(telhado, 0.55));
-      for (const [a, b] of j.esq) { k.naDir(j.y1, a, b, 13, 26, '#3a2a1a'); k.naDir(j.y1, a + 0.03, b - 0.03, 14, 25, '#33456b'); }
-      for (const [a, b] of j.dir) { k.naEsq(j.x1, a, b, 13, 26, '#3a2a1a'); k.naEsq(j.x1, a + 0.03, b - 0.03, 14, 25, '#2c3c5e'); }
-      k.naDir(j.y1, j.porta[0], j.porta[1], 0, 22, '#5a3a22');
+    for (let q = 0; q < 120; q++) { const [x, y] = I(A + ((q * 37) % 180) / 10, A + ((q * 53) % 180) / 10, 0); k.ret(x, y, 1, 2, '#4a8f3a'); }
+    k.piso(-1.75, -1.75, 4.75, 4.75, '#8c8578'); k.piso(-1.6, -1.6, 4.6, 4.6, '#bdb6a6');
+    for (let t = -1.6; t <= 4.61; t += 0.5) { k.linha(I(-1.6, t, 0), I(4.6, t, 0), '#a29b8b'); k.linha(I(t, -1.6, 0), I(t, 4.6, 0), '#a29b8b'); }
+    // casinhas (de trás para a frente)
+    for (const c of CASAS.slice().sort((p, q) => p.x0 + p.y0 - q.x0 - q.y0)) {
+      const j = janelasDa(c);
+      k.caixa(c.x0, c.y0, c.x1, c.y1, 0, ZC, { esq: c.parede, dir: escurecer(c.parede, 0.82), topo: c.parede, linha: '#3a2a1a' });
+      const ap = I((c.x0 + c.x1) / 2, (c.y0 + c.y1) / 2, ZC + 46);
+      k.poli([I(c.x0 - 0.1, c.y1 + 0.1, ZC), I(c.x1 + 0.1, c.y1 + 0.1, ZC), ap], c.telhado);
+      k.poli([I(c.x1 + 0.1, c.y0 - 0.1, ZC), I(c.x1 + 0.1, c.y1 + 0.1, ZC), ap], escurecer(c.telhado, 0.75));
+      k.linha(I(c.x1 + 0.1, c.y1 + 0.1, ZC), ap, escurecer(c.telhado, 0.55));
+      for (const [a, b] of j.frente) { naFrente(k, c, a, b, 34, 62, '#3a2a1a'); naFrente(k, c, a + 0.04, b - 0.04, 36, 60, '#33456b'); }
+      for (const [a, b] of j.lado) { noLado(k, c, a, b, 34, 62, '#3a2a1a'); noLado(k, c, a + 0.04, b - 0.04, 36, 60, '#2c3c5e'); }
+      naFrente(k, c, j.porta[0], j.porta[1], 0, 68, '#3a2a1a'); naFrente(k, c, j.porta[0] + 0.04, j.porta[1] - 0.04, 0, 65, '#6b4428');
     }
-    // árvores nos lados
-    for (const [x, y] of [[-4.2, 8.6], [8.6, -4.2], [-4.4, 3.2], [3.2, -4.4]]) {
-      const [tx, ty] = I(x, y, 0);
-      k.ret(tx - 2, ty - 18, 5, 18, '#6b4428');
-      k.circ(tx, ty - 30, 13, '#2f7a3a'); k.circ(tx - 6, ty - 24, 9, '#2f7a3a'); k.circ(tx + 6, ty - 25, 9, '#2f7a3a'); k.circ(tx - 3, ty - 34, 7, '#3f9a4a');
-    }
-    // postes de luz
-    for (const [x, y] of POSTES) { const [px, py] = I(x, y, 0); k.ret(px - 1, py - 74, 3, 74, '#2c2c34'); k.ret(px - 6, py - 82, 13, 8, '#2c2c34'); k.ret(px - 4, py - 80, 9, 4, '#d8d0a0'); }
+    // postes de luz (mais altos que as pessoas)
+    for (const [x, y] of POSTES) { const [px, py] = I(x, y, 0); k.ret(px - 1, py - 110, 3, 110, '#2c2c34'); k.ret(px - 6, py - 118, 13, 8, '#2c2c34'); k.ret(px - 4, py - 116, 9, 4, '#d8d0a0'); }
   }
   function luzesDaPraca(g, I, W, H, k) {
     for (const c of CASAS) {
       const j = janelasDa(c);
-      for (const [a, b] of j.esq) { k.naDir(j.y1, a + 0.03, b - 0.03, 14, 25, '#ffd65a'); const [x, y] = I((a + b) / 2, j.y1, 20); k.brilho(x, y, 14, 'rgba(255,200,80,.35)'); }
-      for (const [a, b] of j.dir) { k.naEsq(j.x1, a + 0.03, b - 0.03, 14, 25, '#ffc94a'); const [x, y] = I(j.x1, (a + b) / 2, 20); k.brilho(x, y, 14, 'rgba(255,200,80,.3)'); }
+      for (const [a, b] of j.frente) { naFrente(k, c, a + 0.04, b - 0.04, 36, 60, '#ffd65a'); const m = (a + b) / 2, [x, y] = c.frente === 'x' ? I(c.x1, m, 48) : I(m, c.y1, 48); k.brilho(x, y, 18, 'rgba(255,200,80,.35)'); }
+      for (const [a, b] of j.lado) noLado(k, c, a + 0.04, b - 0.04, 36, 60, '#ffc94a');
     }
-    for (const [x, y] of POSTES) { const [px, py] = I(x, y, 0); k.ret(px - 4, py - 80, 9, 4, '#fff3b0'); k.brilho(px, py - 78, 30, 'rgba(255,230,140,.55)'); k.brilho(px, py - 2, 40, 'rgba(255,220,120,.18)'); }
+    for (const [x, y] of POSTES) { const [px, py] = I(x, y, 0); k.ret(px - 4, py - 116, 9, 4, '#fff3b0'); k.brilho(px, py - 114, 30, 'rgba(255,230,140,.55)'); k.brilho(px, py - 2, 44, 'rgba(255,220,120,.18)'); }
   }
   const FASES = { papeis: 'Cada um recebe um papel', noite: 'A cidade dorme…', amanhecer: 'A cidade acorda', dia: 'Dia: conversem e votem', julgamento: 'A cidade decidiu', fim: 'Fim de jogo' };
 
@@ -170,7 +165,7 @@
     const assistindo = () => !!(api.assistindo && api.assistindo());
     let v = null;
     const palco = PL.criar({
-      altura: 476, centro: 0.8, meioX: 0.37, profundo: 150, disposicao: 'roda', eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'eyb', 'spk'],
+      altura: 238, centro: 0.8, meioX: 0.37, disposicao: 'roda', eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'eyb', 'spk'],
       fundo: praca, luzes: luzesDaPraca,
       aoClicar(nome) {
         if (!v || assistindo() || !v.vivos.includes(eu)) return;

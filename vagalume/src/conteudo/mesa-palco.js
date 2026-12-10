@@ -12,7 +12,7 @@
   const VISUAL_PADRAO = 'hd-180-1.ch-210-66.lg-270-82.sh-290-80.hr-100-61';
   const FONTE = "Goldfish, Volter, 'Ubuntu', system-ui, sans-serif";
   const CONTORNO = '2px 0 #000, -2px 0 #000, 0 2px #000, 0 -2px #000, 2px 2px #000, -2px -2px #000, 2px -2px #000, -2px 2px #000';
-  const ESC = 1; // 1 pixel de arte = 1 pixel de tela: o ladrilho (64 × 32) e o avatar (64 × 110) na mesma escala, como no hotel
+  const ESC = 2; // 1 pixel de arte = 2 de tela, como no ZERA!: o piso (64 × 32) e o avatar (90 × 130, a imagem do hotel) na mesma escala
 
   // ---------- imagens do servidor de imagens do hotel: poucas de cada vez e uma nova tentativa ----------
   const imagens = new Map(), fila = [];
@@ -37,7 +37,6 @@
   }
   const urlAvatar = (fig, dir, gesto, acao) => IMAGER + encodeURIComponent(fig || VISUAL_PADRAO) + '&direction=' + dir + '&head_direction=' + dir
     + '&gesture=' + (gesto || 'std') + (acao ? '&action=' + acao : '') + '&size=m';
-  const urlRosto = (fig) => IMAGER + encodeURIComponent(fig || VISUAL_PADRAO) + '&headonly=1&direction=2&head_direction=2&size=s';
   const urlCabeca = (fig, gesto) => IMAGER + encodeURIComponent(fig || VISUAL_PADRAO) + '&headonly=1&direction=3&head_direction=3&gesture=' + (gesto || 'std') + '&size=m';
 
   // Desenho em pixel art a partir de um mapa de letras (cada letra uma cor; '.' é transparente).
@@ -71,10 +70,10 @@
   .vl-pl.noite .vl-pl-lua { opacity: 1; transform: none; }
   .vl-pl-estrela { position: absolute; width: 2px; height: 2px; background: #fff; opacity: 0; pointer-events: none; }
   .vl-pl.noite .vl-pl-estrela { animation: vl-pl-brilha 2.4s steps(2) infinite; }
-  .vl-pl-av { all: unset; position: absolute; width: 64px; height: 110px; transform: translate(-50%, -100%); transition: left .55s cubic-bezier(.3,.8,.3,1), top .55s cubic-bezier(.3,.8,.3,1), opacity .6s, filter .6s; cursor: default; -webkit-tap-highlight-color: transparent; }
-  .vl-pl-av img.vl-pl-img { position: absolute; left: 0; bottom: -6px; width: 64px; height: 110px; image-rendering: pixelated; pointer-events: none; transition: transform .2s; }
+  .vl-pl-av { all: unset; position: absolute; width: 72px; height: 188px; transform: translate(-50%, -100%); transition: left .55s cubic-bezier(.3,.8,.3,1), top .55s cubic-bezier(.3,.8,.3,1), opacity .6s, filter .6s; cursor: default; -webkit-tap-highlight-color: transparent; }
+  .vl-pl-av img.vl-pl-img { position: absolute; left: 50%; bottom: -14px; width: 180px; height: 260px; margin-left: -90px; image-rendering: pixelated; pointer-events: none; transition: transform .2s; }
   .vl-pl-av.pula img.vl-pl-img { animation: vl-pl-pula .5s cubic-bezier(.3,1.6,.5,1); }
-  .vl-pl-anel { position: absolute; left: 50%; bottom: -9px; width: 46px; height: 18px; margin-left: -23px; border-radius: 50%; opacity: 0; transition: opacity .25s, box-shadow .25s; pointer-events: none; }
+  .vl-pl-anel { position: absolute; left: 50%; bottom: -14px; width: 84px; height: 30px; margin-left: -42px; border-radius: 50%; opacity: 0; transition: opacity .25s, box-shadow .25s; pointer-events: none; }
   .vl-pl-av.vez .vl-pl-anel { opacity: 1; background: radial-gradient(ellipse, rgba(255,204,0,.55), rgba(255,204,0,0) 70%); box-shadow: 0 0 0 2px #ffcc00; animation: vl-pl-anel 1s ease-in-out infinite alternate; }
   .vl-pl-av.pode { cursor: pointer; }
   .vl-pl-av.pode:hover .vl-pl-anel, .vl-pl-av.pode:focus-visible .vl-pl-anel { opacity: 1; box-shadow: 0 0 0 2px #fff; background: radial-gradient(ellipse, rgba(255,255,255,.35), rgba(255,255,255,0) 70%); }
@@ -87,18 +86,8 @@
   .vl-pl-av.apagado img.vl-pl-img { filter: brightness(.55) saturate(.6); }
   .vl-pl-seta { position: absolute; left: 50%; top: -22px; width: 0; height: 0; margin-left: -8px; border: 8px solid transparent; border-top: 10px solid #ffcc00; filter: drop-shadow(0 2px 0 #000) drop-shadow(0 -1px 0 #000); opacity: 0; transition: opacity .2s; pointer-events: none; }
   .vl-pl-av.vez .vl-pl-seta { opacity: 1; animation: vl-pl-seta .55s ease-in-out infinite alternate; }
-  .vl-pl-sombra { position: absolute; left: 50%; bottom: -7px; width: 38px; height: 12px; margin-left: -19px; border-radius: 50%; background: radial-gradient(ellipse, rgba(0,0,0,.4), rgba(0,0,0,0) 70%); pointer-events: none; }
-  .vl-pl-chat { position: absolute; left: 0; right: 0; top: 0; height: 100%; pointer-events: none; z-index: 950; }
-  .vl-pl-bolha { position: absolute; display: flex; align-items: center; gap: 3px; max-width: 280px; padding: 2px 10px 2px 2px; border-radius: 10px; background: #fff; border: 1px solid #222;
-    box-shadow: 0 2px 0 rgba(0,0,0,.28); font: 12px/1.3 Ubuntu, 'Segoe UI', system-ui, sans-serif; color: #111; transition: top .4s ease, opacity .45s ease; animation: vl-pl-bolha .2s ease-out; overflow-wrap: anywhere; }
-  .vl-pl-bolha .cab { flex: none; width: 27px; height: 30px; margin: -5px 0 -5px -2px; object-fit: contain; image-rendering: pixelated; }
-  .vl-pl-bolha b { font-weight: 700; }
-  .vl-pl-bolha::after { content: ''; position: absolute; left: var(--seta, 18px); bottom: -7px; margin-left: -6px; border: 6px solid transparent; border-top-color: #222; border-bottom: 0; }
-  .vl-pl-bolha::before { content: ''; position: absolute; left: var(--seta, 18px); bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-top-color: var(--fundo-bolha, #fff); border-bottom: 0; z-index: 1; }
-  .vl-pl-bolha.forte { --fundo-bolha: #ffcc00; background: #ffcc00; font-weight: 700; } .vl-pl-bolha.verde { --fundo-bolha: #c9f5a8; background: #c9f5a8; } .vl-pl-bolha.vermelho { --fundo-bolha: #ffd2cc; background: #ffd2cc; }
-  .vl-pl-bolha.sai { opacity: 0; }
-  @keyframes vl-pl-bolha { from { opacity: 0; transform: translateY(8px) scale(.92); } }
-  .vl-pl-nome { position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 0 5px 1px; border-radius: 3px; font-size: 12px !important; background: rgba(0,0,0,.58) !important;
+  .vl-pl-sombra { position: absolute; left: 50%; bottom: -10px; width: 72px; height: 22px; margin-left: -36px; border-radius: 50%; background: radial-gradient(ellipse, rgba(0,0,0,.4), rgba(0,0,0,0) 70%); pointer-events: none; }
+  .vl-pl-nome { position: absolute; left: 50%; top: calc(100% + 12px); transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 0 5px 1px; border-radius: 3px; font-size: 14px !important; background: rgba(0,0,0,.6) !important;
     background: rgba(0,0,0,.72); color: #fff; font: 13px/1.15 ${FONTE}; white-space: nowrap; max-width: 120px; pointer-events: none; box-shadow: 0 2px 0 rgba(0,0,0,.4); }
   .vl-pl-nome span { overflow: hidden; text-overflow: ellipsis; }
   .vl-pl-av.eu .vl-pl-nome { background: #ffcc00; color: #2b1d00; }
@@ -111,7 +100,7 @@
     display: grid; place-items: center; font: 700 13px/1 ${FONTE}; text-shadow: 0 1px 0 #000; pointer-events: none; animation: vl-pl-surge .25s cubic-bezier(.2,1.6,.4,1); z-index: 2; }
   .vl-pl-conta[hidden] { display: none; }
   /* balão de fala no jeito do Habbo */
-  .vl-pl-balao { position: absolute; left: 50%; bottom: 118px; transform: translateX(-50%); width: max-content; max-width: 210px; padding: 4px 9px 5px; border-radius: 8px; border: 2px solid #000;
+  .vl-pl-balao { position: absolute; left: 50%; bottom: 196px; transform: translateX(-50%); width: max-content; max-width: 230px; padding: 5px 10px 6px; border-radius: 8px; border: 2px solid #111; font: 700 17px/1.15 ${FONTE} !important; text-align: center; color: #111; z-index: 5;
     background: #fff; color: #111; font: 12.5px/1.3 system-ui, 'Segoe UI', sans-serif; text-align: left; box-shadow: 0 3px 0 rgba(0,0,0,.35); pointer-events: none; z-index: 5;
     overflow-wrap: anywhere; animation: vl-pl-balao .22s cubic-bezier(.2,1.6,.4,1); }
   .vl-pl-balao b { font-weight: 800; margin-right: 3px; }
@@ -224,12 +213,12 @@
     const luzes = el('canvas', { class: 'vl-pl-luzes', 'aria-hidden': 'true' });
     const cena = el('div', { class: 'vl-pl-cena' }, [fundo, noiteEl, luzes, lua]);
     for (let k = 0; k < 18; k++) cena.appendChild(el('i', { class: 'vl-pl-estrela', 'aria-hidden': 'true', style: 'left:' + ((k * 53) % 97) + '%;top:' + ((k * 29) % 34 + 2) + '%;animation-delay:' + (k % 6) * 0.4 + 's' }));
-    const chat = el('div', { class: 'vl-pl-chat', role: 'log', 'aria-live': 'polite' });
-    raizEl.append(cena, gente, chat, sobre);
+    raizEl.append(cena, gente, sobre);
     let W = 0, OX = 0, OY = 0, I = null, lista = [], noite = false;
     const avs = new Map(); // nome -> { box, img, nomeEl, selo, conta, dir, x, y, gesto, acao, temp }
     const figura = (nome) => (op.figura && op.figura(nome)) || VISUAL_PADRAO;
     const centroTela = () => I(1.5, 1.5, 0);
+    const ANEL = [[-1, 3], [-1, 2], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1], [2, -1], [3, -1]], FRENTE = [[0, 3], [3, 0], [3, 3]];
 
     function medir() {
       const largura = Math.max(480, Math.min(1100, raizEl.clientWidth || 860));
@@ -244,10 +233,7 @@
       const g = fundo.getContext('2d');
       g.imageSmoothingEnabled = false;
       try {
-        if (op.fundo && op.meia) { // desenha em meia resolução e amplia (pixel graúdo nos cenários de frente)
-          const t = document.createElement('canvas'); t.width = Math.ceil(W / 2); t.height = Math.ceil(H / 2);
-          const gt = t.getContext('2d'); gt.imageSmoothingEnabled = false; op.fundo(gt, I, t.width, t.height, kitDe(gt, I)); g.drawImage(t, 0, 0, t.width * 2, t.height * 2);
-        } else if (op.fundo) op.fundo(g, I, W, H, kitDe(g, I));
+        if (op.fundo) op.fundo(g, I, W, H, kitDe(g, I));
         else if (A) g.drawImage(A.sala(W, H, OX, OY), 0, 0);
         else { g.fillStyle = '#5a7a9c'; g.fillRect(0, 0, W, H); }
       } catch (e) { console.error('[Vagalume] palco:', e); }
@@ -263,14 +249,10 @@
         const x0 = OX - passo * (n - 1) / 2;
         return Array.from({ length: n }, (_, i) => ({ x: x0 + passo * i, y: H - (op.pe || 26), dir: n === 1 ? 3 : i < (n - 1) / 2 ? 2 : i > (n - 1) / 2 ? 4 : 3 }));
       }
-      // Roda: arco atrás do meio, com as pessoas espaçadas por igual na largura (no círculo do piso elas se amontoavam nas pontas).
+      // Roda: cada pessoa num piso do anel em volta do meio (o "V" de trás primeiro, para ver o rosto; com mais de 9, os da frente).
       const [cx, cy] = centroTela();
-      const rx = Math.min(op.raio || 270, 50 + 42 * n), ry = op.profundo || Math.min(100, 50 + 8 * n);
-      return Array.from({ length: n }, (_, i) => {
-        const t = n === 1 ? 0 : -1 + 2 * (i + 0.5) / n;
-        const x = Math.round(cx + rx * t), y = Math.round(cy - ry * Math.sqrt(1 - 0.86 * t * t));
-        return { x, y, dir: direcaoPara(cx - x, cy - y) };
-      });
+      const pisos = n <= ANEL.length ? Array.from({ length: n }, (_, i) => ANEL[Math.round((i + 0.5) * ANEL.length / n - 0.5)]) : ANEL.concat(FRENTE.slice(0, n - ANEL.length));
+      return pisos.map(([tx, ty]) => { const [x, y] = I(tx + 0.5, ty + 0.5, 0); return { x, y, dir: direcaoPara(cx - x, cy - y) }; });
     }
     function urlDe(a) { return urlAvatar(figura(a.nome), a.dir, a.temp ? a.temp.gesto : noite && !a.acordado ? 'eyb' : a.gesto, a.temp ? a.temp.acao : a.acao); }
     function trocarImagem(a) {
@@ -349,33 +331,17 @@
     }
     function pular(nome) { const a = avs.get(nome); if (!a) return; a.box.classList.remove('pula'); void a.box.offsetWidth; a.box.classList.add('pula'); }
     // Balão de fala em cima da cabeça (some sozinho); tipo: '' | 'forte' | 'verde' | 'vermelho'.
-    // Balões como o chat do quarto no hotel: saem numa faixa no alto, na altura de quem fala, com a cabeça da pessoa;
-    // cada balão novo empura os outros para cima e todos sobem devagar até sumir.
-    let bolhas = [], subida = 0;
-    const baseBolha = () => Math.round(H * ESC * (op.baseBolha || (op.disposicao === 'fila' ? 0.06 : 0.17)));
-    function subir(d) {
-      for (const b of bolhas) { b.y -= d; b.no.style.top = b.y + 'px'; }
-      bolhas = bolhas.filter((b) => { if (b.y < -70) { b.no.remove(); return false; } return true; });
-      if (!bolhas.length) { clearInterval(subida); subida = 0; }
-    }
-    function falar(nome, texto, tipo, ms, semNome) {
+    // Balão em cima da cabeça de quem fala, como no ZERA! (um por pessoa; o novo troca o anterior).
+    function falar(nome, texto, tipo, ms) {
       const a = avs.get(nome);
       if (!a || !texto) return;
-      const x = parseFloat(a.box.style.left) || 0;
-      const no = el('div', { class: 'vl-pl-bolha' + (tipo ? ' ' + tipo : '') }, [el('img', { class: 'cab', alt: '', src: urlRosto(figura(nome)) }),
-        el('span', null, [semNome ? null : el('b', { texto: (nome === op.eu ? 'Você' : nome) + ': ' }), String(texto)])]);
-      chat.appendChild(no);
-      const h = no.offsetHeight || 26, w = no.offsetWidth || 140, largura = W * ESC || 860;
-      subir(h + 5);
-      const left = Math.max(4, Math.min(largura - w - 4, x - 24));
-      no.style.left = left + 'px'; no.style.top = baseBolha() + 'px';
-      no.style.setProperty('--seta', Math.max(12, Math.min(w - 12, x - left)) + 'px');
-      bolhas.push({ no, y: baseBolha() });
-      if (!subida) subida = setInterval(() => subir(10), 2600);
-      setTimeout(() => { no.classList.add('sai'); setTimeout(() => { no.remove(); bolhas = bolhas.filter((b) => b.no !== no); }, 460); }, Math.max(ms || 0, 7000));
-      a.box.classList.remove('pula');
+      if (a.balao) a.balao.remove();
+      clearTimeout(a.relogioBalao);
+      const b = el('div', { class: 'vl-pl-balao' + (tipo ? ' ' + tipo : ''), texto: String(texto) });
+      a.box.appendChild(b); a.box.classList.add('falando'); a.balao = b;
+      a.relogioBalao = setTimeout(() => { b.classList.add('sai'); setTimeout(() => { b.remove(); if (a.balao === b) { a.balao = null; a.box.classList.remove('falando'); } }, 280); }, ms || 3800);
     }
-    function ponto(nome) { const a = avs.get(nome); if (!a) return null; return [parseFloat(a.box.style.left) || 0, (parseFloat(a.box.style.top) || 0) - 60]; }
+    function ponto(nome) { const a = avs.get(nome); if (!a) return null; return [parseFloat(a.box.style.left) || 0, (parseFloat(a.box.style.top) || 0) - 110]; }
     function faiscas(nome, cor, n) {
       const p = ponto(nome);
       if (!p || document.hidden) return;
