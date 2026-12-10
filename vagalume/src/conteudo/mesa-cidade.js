@@ -49,13 +49,38 @@
   const CSS = `
   .vl-cd { --pl-barra: linear-gradient(#3d5a8c, #1f3358); }
   .vl-cd .vl-pl { --pl-moldura: #2b3d5e; }
+  .vl-cd-cena { position: relative; }
+  .vl-cd-cena > .vl-cd-topo { position: absolute; top: 10px; left: 37%; transform: translateX(-50%); z-index: 960; padding: 6px 14px 7px; border-radius: 6px; border: 2px solid #000;
+    background: linear-gradient(#6b4428, #4a2f1a); box-shadow: inset 0 0 0 2px #c79a3a, 0 4px 0 rgba(0,0,0,.5); white-space: nowrap; }
+  .vl-cd-cena > .vl-cd-topo .fase { font-size: 18px; }
+  .vl-cd-quadro { position: absolute; right: 10px; top: 10px; bottom: 10px; width: 250px; z-index: 960; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; padding: 22px 16px 16px;
+    overflow-y: auto; scrollbar-width: thin; border: 2px solid #000; border-radius: 6px; background: radial-gradient(rgba(90,50,20,.28) 1px, transparent 1.6px) 0 0 / 7px 7px, linear-gradient(#d3a266, #b9844a);
+    box-shadow: inset 0 0 0 8px #6b4428, inset 0 0 0 10px #000, 0 6px 0 rgba(0,0,0,.45); }
+  .vl-cd-quadro > * { flex: none; position: relative; }
+  .vl-cd-quadro > *::before { content: ''; position: absolute; top: -9px; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; border: 2px solid #000; background: #d6453a; z-index: 3; box-shadow: inset -2px -2px 0 rgba(0,0,0,.3); }
+  .vl-cd-quadro > .vl-cd-carta { min-height: 140px; margin: 0 4px; transform: rotate(-2deg); }
+  .vl-cd-quadro .vl-cd-grande { font-size: 15px; }
+  .vl-cd-quadro > .vl-cd-painel.vl-pl-caixa { overflow: visible; border-radius: 3px; background: #fffaf0; transform: rotate(1deg); box-shadow: 0 4px 0 rgba(0,0,0,.35); }
+  .vl-cd-quadro > .vl-cd-painel > h4 { background: none; color: #6b4428; text-shadow: none; border-bottom: 2px dashed #c8b48c; }
+  .vl-cd-mural { padding: 10px 8px 8px; border-radius: 3px; border: 2px solid #000; background: #f3e6c4; box-shadow: 0 4px 0 rgba(0,0,0,.35); transform: rotate(-1.5deg); }
+  .vl-cd-mural h5 { margin: 0 0 6px; text-align: center; font: 700 15px/1 ${FONTE}; color: #6b4428; letter-spacing: 1px; }
+  .vl-cd-mural .vl-cd-vivos { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .vl-cd-mural .vl-cd-vivos span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; background: #fffaf0; color: #2a1a0c; justify-content: flex-start; }
+  .vl-cd-mural .vl-cd-vivos span.eu { background: #ffcc00; }
+  .vl-cd-mural .vl-cd-vivos em { color: #b4453a; }
+  .vl-cd-jornal { position: absolute; left: 37%; top: 38%; width: min(440px, 80%); transform: translate(-50%, -50%) rotate(-2deg); z-index: 970; padding: 12px 18px 16px; border: 2px solid #000; border-radius: 3px;
+    background: repeating-linear-gradient(0deg, #f4efe2 0 18px, #ebe4d2 18px 19px); color: #1d1d1d; text-align: center; box-shadow: 0 10px 0 rgba(0,0,0,.4); }
+  .vl-cd-jornal small { display: block; padding-bottom: 6px; margin-bottom: 8px; border-bottom: 3px double #1d1d1d; font: 700 13px/1 ${FONTE}; letter-spacing: 2px; }
+  .vl-cd-jornal b { display: block; font: 700 30px/1.05 ${FONTE}; text-transform: uppercase; }
+  .vl-cd-jornal p { margin: 8px 0 0; font: italic 14px/1.35 Georgia, serif; }
+  .vl-cd-jornal.cai { animation: vl-cd-jornal .6s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes vl-cd-jornal { from { transform: translate(-50%, -160%) rotate(-25deg); opacity: 0; } }
   .vl-cd-topo { display: flex; align-items: center; gap: 10px; }
   .vl-cd-topo .fase { flex: 1; text-align: center; font: 700 22px/1 ${FONTE}; color: #fff; text-shadow: ${CONTORNO}, 0 4px 0 rgba(0,0,0,.35); }
   .vl-cd-topo .pilula { padding: 5px 10px 6px; border-radius: 6px; border: 2px solid #000; background: linear-gradient(#3d5a8c, #1f3358); color: #fff; font: 700 15px/1 ${FONTE}; box-shadow: 0 2px 0 #000; }
   .vl-cd-topo .pilula.noite { background: linear-gradient(#2a2f5e, #121633); }
   .vl-cd-fogo img { display: block; width: 48px; height: 48px; image-rendering: pixelated; transform-origin: 50% 100%; animation: vl-cd-chama .35s steps(1) infinite; filter: drop-shadow(0 0 12px rgba(255,140,40,.8)); }
   .vl-pl.noite .vl-cd-fogo img { filter: drop-shadow(0 0 18px rgba(255,140,40,1)); }
-  .vl-cd-baixo { display: grid; grid-template-columns: 230px 1fr; gap: 10px; align-items: stretch; }
   .vl-cd-carta { position: relative; perspective: 600px; min-height: 160px; }
   .vl-cd-carta .lado { position: absolute; inset: 0; border-radius: 10px; border: 2px solid #000; box-shadow: 0 4px 0 rgba(0,0,0,.45); backface-visibility: hidden; transition: transform .7s cubic-bezier(.3,1.3,.5,1);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px; text-align: center; box-sizing: border-box; }
@@ -83,7 +108,6 @@
   .vl-cd-vivos em { font-style: normal; font-size: 12px; color: #ffe27a; }
   @keyframes vl-cd-chama { 50% { transform: scaleX(-1) scaleY(1.06); } }
   @keyframes vl-cd-zzz { to { transform: translateY(-5px); opacity: .6; } }
-  @media (max-width: 720px) { .vl-cd-baixo { grid-template-columns: 1fr; } }
   @media (prefers-reduced-motion: reduce) { .vl-cd-carta .lado, .vl-cd-fogo img, .vl-cd-zzz { transition: none; animation: none; } }
   `;
   // ---------- cenário: praça da vila ao ar livre (céu, morros, grama, praça de pedra, casinhas, árvores e postes) ----------
@@ -146,7 +170,7 @@
     const assistindo = () => !!(api.assistindo && api.assistindo());
     let v = null;
     const palco = PL.criar({
-      altura: 400, disposicao: 'roda', eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'eyb', 'spk'],
+      altura: 476, centro: 0.8, meioX: 0.37, profundo: 150, disposicao: 'roda', eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'eyb', 'spk'],
       fundo: praca, luzes: luzesDaPraca,
       aoClicar(nome) {
         if (!v || assistindo() || !v.vivos.includes(eu)) return;
@@ -163,8 +187,18 @@
     const painelCorpo = el('div', { class: 'vl-pl-corpo' });
     const painel = el('div', { class: 'vl-pl-caixa vl-cd-painel' }, [el('h4', null, [painelTitulo, el('span', { class: 'esp' }), relogio.el]), painelCorpo]);
     const vivosEl = el('div', { class: 'vl-cd-vivos', 'aria-label': 'Quem está no jogo' });
-    const raizEl = el('div', { class: 'vl-pl-tela vl-cd' }, [el('style', { texto: PL.CSS + CSS }), el('div', { class: 'vl-cd-topo' }, [rodadaEl, fase]), palco.el,
-      el('div', { class: 'vl-cd-baixo' }, [carta, painel]), vivosEl]);
+    const jornal = el('div', { class: 'vl-cd-jornal', hidden: true, role: 'status', 'aria-live': 'polite' });
+    const raizEl = el('div', { class: 'vl-pl-tela vl-cd' }, [el('style', { texto: PL.CSS + CSS }), el('div', { class: 'vl-cd-cena' }, [palco.el,
+      el('div', { class: 'vl-cd-topo' }, [rodadaEl, fase]), el('div', { class: 'vl-cd-quadro' }, [carta, painel, el('div', { class: 'vl-cd-mural' }, [el('h5', { texto: 'Moradores' }), vivosEl])]), jornal])]);
+    // Jornal da vila: cai na tela de manhã e depois do julgamento, com a manchete da noite.
+    let relogioJornal = 0;
+    function manchete(titulo, texto) {
+      if (document.hidden) return;
+      clearTimeout(relogioJornal);
+      jornal.replaceChildren(el('small', { texto: 'JORNAL DA VILA · ' + (v.fase === 'julgamento' ? 'Edição da tarde' : 'Dia ' + v.rodada) }), el('b', { texto: titulo }), el('p', { texto: texto }));
+      jornal.hidden = false; jornal.classList.remove('cai'); void jornal.offsetWidth; jornal.classList.add('cai');
+      relogioJornal = setTimeout(() => { jornal.hidden = true; }, 5200);
+    }
 
     let visto = null, chavePainel = '', chaveCarta = '', virou = false, faseAntes = null;
     const nomeVisto = (n) => (n === eu ? 'Você' : n);
@@ -259,14 +293,14 @@
         else if (ev.t === 'noite') { api.som('cid-noite'); palco.anunciar('NOITE ' + ev.rodada, '#cfe0ff', 'A cidade dorme…', 2000); }
         else if (ev.t === 'amanhecer') {
           api.som('cid-dia');
-          if (ev.saiu) { setTimeout(() => { api.som('cid-ataque'); palco.anunciar(nomeVisto(ev.saiu).toUpperCase(), '#ff5a6e', 'saiu do jogo esta noite', 2200); palco.faiscas(ev.saiu, '#ff5a6e', 16); }, 700); }
-          else if (ev.salvo) { setTimeout(() => { api.som('cid-salvo'); palco.anunciar('SALVO!', '#ffe27a', 'O anjo protegeu alguém', 2000); }, 700); }
-          else setTimeout(() => palco.anunciar('BOM DIA!', '#ffe27a', 'Ninguém saiu'), 500);
+          if (ev.saiu) { setTimeout(() => { api.som('cid-ataque'); manchete(nomeVisto(ev.saiu) + ' sumiu!', 'Os moradores acordaram e ' + nomeVisto(ev.saiu) + ' já não estava na vila.'); palco.faiscas(ev.saiu, '#ff5a6e', 16); }, 700); }
+          else if (ev.salvo) { setTimeout(() => { api.som('cid-salvo'); manchete('Salvo por um anjo!', 'Alguém foi atacado à noite, mas o anjo chegou a tempo.'); }, 700); }
+          else setTimeout(() => manchete('Noite tranquila', 'Nenhum morador sumiu esta noite.'), 500);
         } else if (ev.t === 'dia') { palco.anunciar('VOTAÇÃO', '#ffcc00', 'Quem deve sair?'); for (const n of v.vivos) palco.gesto(n, 'sml', 1200); }
         else if (ev.t === 'voto') { api.som('cid-voto'); palco.gesto(ev.nome, 'agr', 900); if (ev.alvo && ev.alvo !== 'pular') palco.falar(ev.nome, 'Voto em ' + nomeVisto(ev.alvo) + '!', '', 2600, false); }
         else if (ev.t === 'julgamento') {
-          if (ev.saiu) { api.som('cid-sai'); palco.anunciar(nomeVisto(ev.saiu).toUpperCase(), '#ff5a6e', 'foi tirado pela cidade', 2200); palco.gesto(ev.saiu, 'sad', 3000); }
-          else palco.anunciar('EMPATE', '#fff', 'Ninguém saiu');
+          if (ev.saiu) { api.som('cid-sai'); manchete('A vila decidiu', nomeVisto(ev.saiu) + ' foi mandado embora' + (v.julgamento && v.julgamento.papel ? ': era ' + PAPEL[v.julgamento.papel].nome.toLowerCase() + '.' : '.')); palco.gesto(ev.saiu, 'sad', 3000); }
+          else manchete('Votação empatada', 'Ninguém saiu da vila hoje.');
         } else if (ev.t === 'saiu') palco.anunciar(nomeVisto(ev.nome) + ' saiu', '#ccc');
         else if (ev.t === 'fala') { palco.falar(ev.nome, ev.texto, /assassino!/.test(ev.texto) ? 'vermelho' : '', 4500); palco.gesto(ev.nome, /assassino!|desconfiando|Explica/.test(ev.texto) ? 'agr' : 'spk', 1400); }
         else if (ev.t === 'fim') { for (const n of (v.fim && v.fim.vencedores) || []) palco.gesto(n, 'sml', 6000, 'wav'); }

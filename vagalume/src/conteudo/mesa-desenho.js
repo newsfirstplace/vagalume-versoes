@@ -31,17 +31,20 @@
   .vl-dz-palavra i.esp { width: 10px; border: 0; background: none; box-shadow: none; }
   .vl-dz-palavra i.nova { animation: vl-dz-letra .5s cubic-bezier(.2,1.6,.4,1); background: #ffe27a; }
   .vl-dz-palavra.certa i { background: #b8f28a; }
-  .vl-dz-meio { display: grid; grid-template-columns: auto ${LARG + 28}px minmax(150px, 1fr); gap: 10px; align-items: start; justify-content: center; }
-  .vl-dz-ferr { grid-column: 1; display: flex; flex-direction: column; gap: 6px; padding: 7px; border-radius: 8px; border: 2px solid #000; background: #e9e9e1; box-shadow: 0 3px 0 rgba(0,0,0,.45); }
+  .vl-dz-cena { position: relative; }
+  .vl-dz-meio { position: absolute; left: 0; right: 0; top: 12px; z-index: 960; display: grid; grid-template-columns: 112px ${LARG + 28}px 196px; gap: 14px; align-items: start; justify-content: center; }
+  .vl-dz-ferr { grid-column: 1; display: grid; grid-template-columns: 40px 40px; justify-content: center; align-content: start; gap: 7px; padding: 18px 10px 46px; border: 2px solid #000; border-radius: 50% 50% 46% 54% / 14% 14% 20% 20%;
+    background: radial-gradient(circle at 50% calc(100% - 22px), #3a2414 0 9px, #000 9.5px 11.5px, transparent 12px), linear-gradient(160deg, #e0b070, #c08a4c 60%, #a8763e);
+    box-shadow: inset 0 3px 0 rgba(255,255,255,.35), inset 0 -4px 0 rgba(0,0,0,.25), 0 5px 0 rgba(0,0,0,.45); }
   .vl-dz-ferr[hidden] { display: none; }
-  .vl-dz-cores { display: grid; grid-template-columns: repeat(2, 24px); gap: 4px; }
-  .vl-dz-cores button { all: unset; cursor: pointer; width: 24px; height: 24px; border-radius: 4px; box-shadow: inset 0 0 0 2px #000; }
-  .vl-dz-cores button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #000, 0 0 0 2px #fff, 0 0 0 4px #000; transform: scale(1.08); }
-  .vl-dz-tams { display: flex; justify-content: space-between; align-items: center; padding: 2px 1px; }
+  .vl-dz-cores { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 24px); justify-content: center; gap: 4px; }
+  .vl-dz-cores button { all: unset; cursor: pointer; width: 24px; height: 24px; border-radius: 52% 46% 50% 44%; box-shadow: inset -3px -3px 0 rgba(0,0,0,.22), inset 2px 2px 0 rgba(255,255,255,.4), 0 0 0 2px #000; transition: transform .1s; }
+  .vl-dz-cores button[aria-pressed="true"] { box-shadow: inset -3px -3px 0 rgba(0,0,0,.22), inset 2px 2px 0 rgba(255,255,255,.4), 0 0 0 2px #000, 0 0 0 4px #fff, 0 0 0 6px #000; transform: scale(1.15); }
+  .vl-dz-tams { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; padding: 2px 1px; }
   .vl-dz-tams button { all: unset; cursor: pointer; width: 12px; height: 24px; display: grid; place-items: center; }
   .vl-dz-tams button i { display: block; border-radius: 50%; background: #111; }
   .vl-dz-tams button[aria-pressed="true"] { background: #ffcc00; border-radius: 4px; box-shadow: inset 0 0 0 1.5px #000; }
-  .vl-dz-ferr .vl-pl-b { padding: 4px 4px 5px; font: 700 18px/24px system-ui, 'Segoe UI', sans-serif; width: 52px; height: 36px; text-align: center; }
+  .vl-dz-ferr .vl-pl-b { padding: 3px; font: 700 18px/24px system-ui, 'Segoe UI', sans-serif; width: 40px; height: 34px; text-align: center; }
   .vl-dz-ferr .vl-pl-b[aria-pressed="true"] { background: linear-gradient(#fff07a, #f5b81c); }
   .vl-dz-cavalete { grid-column: 2; position: relative; width: ${LARG + 28}px; padding: 14px 14px 30px; box-sizing: border-box; }
   .vl-dz-cavalete::before { content: ''; position: absolute; left: 30px; right: 30px; bottom: 0; height: 34px;
@@ -60,13 +63,16 @@
   .vl-dz-ganhos { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; margin-top: 10px; }
   .vl-dz-ganhos span { padding: 2px 8px 3px; border-radius: 5px; border: 2px solid #000; background: #fff; color: #222; font: 12px/1.2 system-ui, sans-serif; }
   .vl-dz-ganhos span.mais { background: #fff07a; font-weight: 700; }
-  .vl-dz-placar { grid-column: 3; display: flex; flex-direction: column; gap: 5px; max-width: 240px; }
-  .vl-dz-placar > div { display: flex; align-items: center; gap: 6px; padding: 3px 7px 3px 3px; border-radius: 6px; border: 2px solid #000; background: rgba(0,0,0,.35); color: #fff; font: 14px/1.1 ${FONTE}; transition: background .3s; }
-  .vl-dz-placar > div.eu { box-shadow: 0 0 0 2px #ffcc00; }
-  .vl-dz-placar > div.desenha { background: linear-gradient(#e0743a, #b0461a); }
-  .vl-dz-placar > div.acertou { background: linear-gradient(#4fb52c, #2f7d18); }
+  .vl-dz-placar { grid-column: 3; display: flex; flex-direction: column; gap: 7px; padding: 14px 12px; border: 2px solid #000; border-radius: 6px;
+    background: radial-gradient(rgba(90,50,20,.28) 1px, transparent 1.6px) 0 0 / 7px 7px, linear-gradient(#d3a266, #b9844a); box-shadow: inset 0 0 0 6px #6b4428, inset 0 0 0 8px #000, 0 5px 0 rgba(0,0,0,.45); }
+  .vl-dz-placar::before { content: 'PONTOS'; text-align: center; font: 700 15px/1 ${FONTE}; color: #fffaf0; text-shadow: ${CONTORNO}; letter-spacing: 2px; }
+  .vl-dz-placar > div { display: flex; align-items: center; gap: 6px; padding: 3px 7px 3px 3px; border-radius: 2px; border: 2px solid #000; background: #fffaf0; color: #2a1a0c; font: 14px/1.1 ${FONTE}; transform: rotate(-1deg); box-shadow: 0 2px 0 rgba(0,0,0,.3); transition: background .3s; }
+  .vl-dz-placar > div:nth-child(2n) { transform: rotate(1deg); }
+  .vl-dz-placar > div.eu { box-shadow: 0 0 0 2px #ffcc00, 0 2px 0 rgba(0,0,0,.3); }
+  .vl-dz-placar > div.desenha { background: #ffd2a8; }
+  .vl-dz-placar > div.acertou { background: #c9f5a8; }
   .vl-dz-placar span.nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .vl-dz-placar b { color: #ffe27a; }
+  .vl-dz-placar b { color: #b0461a; }
   .vl-dz-placar .vl-jg-cabeca { width: 24px; height: 24px; border-radius: 4px; font-size: 12px; flex: none; }
   .vl-dz-placar .vl-jg-cabeca img { transform: translate(-51.8%, -41%) scale(.6); }
   .vl-dz-chute { display: flex; gap: 8px; align-items: center; justify-content: center; }
@@ -75,11 +81,11 @@
   .vl-dz-aviso { text-align: center; font: 13px/1.3 system-ui, sans-serif; color: #ffd8b8; min-height: 17px; }
   .vl-dz-aviso.quase { color: #ffe27a; font: 700 16px/1.2 ${FONTE}; animation: vl-dz-letra .4s cubic-bezier(.2,1.6,.4,1); }
   @keyframes vl-dz-letra { 0% { transform: scale(.3); } 70% { transform: scale(1.18); } 100% { transform: none; } }
-  @media (max-width: 1000px) { .vl-dz-meio { grid-template-columns: auto ${LARG + 28}px; } .vl-dz-placar { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; max-width: none; } }
   @media (prefers-reduced-motion: reduce) { .vl-dz-palavra i.nova, .vl-dz-era, .vl-dz-aviso.quase { animation: none; } }
   `;
 
   // ---------- cenário: ateliê de pintura visto de frente (quadros na parede, prateleira de tintas, cavaletes, respingos no chão) ----------
+  const cavaleteCanto = (k, chao, x, cor) => { k.ret(x + 4, chao - 34, 2, 34, '#6b4428'); k.ret(x + 26, chao - 34, 2, 34, '#6b4428'); k.ret(x + 15, chao - 38, 2, 30, '#5a3a1d'); k.ret(x, chao - 30, 32, 22, '#2a1a0c'); k.ret(x + 1, chao - 29, 30, 20, '#ffffff'); k.ret(x + 4, chao - 24, 12, 8, cor); k.circ(x + 22, chao - 21, 4, '#ffd23a'); k.ret(x - 1, chao - 8, 34, 2, '#5a3a1d'); };
   function atelie(g, I, W, H, k) {
     const chao = H - 32;
     k.ret(0, 0, W, chao, '#f6dfb8');
@@ -89,6 +95,7 @@
     for (let y = chao + 5, n = 0; y < H; y += 5, n++) { k.ret(0, y, W, 1, '#bf9058'); for (let x = (n % 2) * 16; x < W; x += 32) k.ret(x, y - 4, 1, 4, '#bf9058'); }
     const tintas = ['#e3342f', '#2a5bd7', '#ffd23a', '#38c172', '#7b4fd0', '#f6993f', '#f66d9b', '#4dc0f5'];
     for (let q = 0; q < 26; q++) { const x = (q * 97) % W, y = chao + 3 + ((q * 13) % (H - chao - 5)); k.ret(x, y, 3 + (q % 3), 2, tintas[q % tintas.length]); k.ret(x + 1, y - 1, 1 + (q % 2), 1, tintas[q % tintas.length]); }
+    if (H > 200) { cavaleteCanto(k, chao, 4, '#e3342f'); cavaleteCanto(k, chao, W - 36, '#4dc0f5'); return; }
     // quadros pendurados (cada um com um desenho)
     const quadro = (x, y, w, h, pintar) => { k.ret(x - 3, y - 3, w + 6, h + 6, '#8c5a30'); k.ret(x - 3, y - 3, w + 6, 1, '#c79a3a'); k.ret(x, y, w, h, '#ffffff'); pintar(x, y, w, h); k.ret(x + w / 2 - 1, y - 9, 2, 6, '#6b4428'); };
     quadro(Math.round(W * 0.05), 10, 46, 30, (x, y, w, h) => { k.ret(x, y, w, h, '#9fd4ff'); k.circ(x + w - 10, y + 9, 5, '#ffd23a'); k.poli([[x, y + h], [x + 14, y + 12], [x + 28, y + h]], '#38c172'); k.poli([[x + 16, y + h], [x + 32, y + 15], [x + w, y + h]], '#2f8a3a'); });
@@ -101,8 +108,7 @@
     for (let q = 0; q < 6; q++) { const x = px + 3 + q * ((pw - 8) / 6); k.ret(x, 24, 6, 8, '#2a1a0c'); k.ret(x + 1, 25, 4, 6, tintas[q]); k.ret(x + 1, 23, 4, 2, '#e8e8e8'); }
     k.ret(px + pw / 2 - 4, 10, 8, 8, '#8fb7d9'); for (let q = 0; q < 3; q++) k.ret(px + pw / 2 - 3 + q * 3, 2 + q, 1, 8, '#8a5a2b');
     // cavaletes nos cantos
-    const cavalete = (x, cor) => { k.ret(x + 4, chao - 34, 2, 34, '#6b4428'); k.ret(x + 26, chao - 34, 2, 34, '#6b4428'); k.ret(x + 15, chao - 38, 2, 30, '#5a3a1d'); k.ret(x, chao - 30, 32, 22, '#2a1a0c'); k.ret(x + 1, chao - 29, 30, 20, '#ffffff'); k.ret(x + 4, chao - 24, 12, 8, cor); k.circ(x + 22, chao - 21, 4, '#ffd23a'); k.ret(x - 1, chao - 8, 34, 2, '#5a3a1d'); };
-    cavalete(4, '#e3342f'); cavalete(W - 36, '#4dc0f5');
+    cavaleteCanto(k, chao, 4, '#e3342f'); cavaleteCanto(k, chao, W - 36, '#4dc0f5');
   }
   // ---------- o quadro: pixels, traços e balde, igual em todas as telas ----------
   const RGB = D.CORES.map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
@@ -235,7 +241,7 @@
     const eu = api.eu;
     const assistindo = () => !!(api.assistindo && api.assistindo());
     let v = null;
-    const palco = PL.criar({ altura: 208, pe: 28, meia: true, disposicao: 'fila', eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'spk'], fundo: atelie });
+    const palco = PL.criar({ altura: 604, pe: 30, meia: true, baseBolha: 0.66, disposicao: 'fila', eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'spk'], fundo: atelie });
     const turnoEl = el('span', { class: 'pilula' });
     const palavraEl = el('div', { class: 'vl-dz-palavra', role: 'status', 'aria-live': 'polite' });
     const relogio = PL.relogio(api, 'des-tique');
@@ -276,8 +282,9 @@
     }
     const chute = el('div', { class: 'vl-dz-chute', hidden: true }, [campo, el('button', { type: 'button', class: 'vl-pl-b ouro', texto: 'Chutar', onclick: chutar })]);
     const aviso = el('div', { class: 'vl-dz-aviso', role: 'status' });
-    const raizEl = el('div', { class: 'vl-pl-tela vl-dz' }, [el('style', { texto: PL.CSS + CSS }), el('div', { class: 'vl-dz-topo' }, [turnoEl, palavraEl, relogio.el]), palco.el,
-      el('div', { class: 'vl-dz-meio' }, [ferr, cavalete, placar]), chute, aviso]);
+    // O cavalete fica dentro do ateliê: o palco é a sala toda e as pessoas ficam no chão, embaixo do quadro.
+    const raizEl = el('div', { class: 'vl-pl-tela vl-dz' }, [el('style', { texto: PL.CSS + CSS }), el('div', { class: 'vl-dz-topo' }, [turnoEl, palavraEl, relogio.el]),
+      el('div', { class: 'vl-dz-cena' }, [palco.el, el('div', { class: 'vl-dz-meio' }, [ferr, cavalete, placar])]), chute, aviso]);
 
     // ---------- desenhar (quem está na vez) ----------
     const souDesenhista = () => !!v && v.fase === 'desenho' && v.desenhista === eu && !assistindo();

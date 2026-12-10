@@ -28,11 +28,27 @@
   const CSS = `
   .vl-im { --pl-barra: linear-gradient(#7a3fb8, #4a1f7a); }
   .vl-im .vl-pl { --pl-moldura: #4a2a6b; }
+  .vl-im-cena { position: relative; }
+  .vl-im-cena > .vl-im-topo { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 960; padding: 6px 14px 7px; border-radius: 6px; border: 2px solid #000;
+    background: linear-gradient(#4a2f1a, #2e1c0d); box-shadow: inset 0 0 0 2px #c79a3a, 0 4px 0 rgba(0,0,0,.5); white-space: nowrap; }
+  .vl-im-cena > .vl-im-topo .fase { font-size: 18px; }
+  .vl-im-cena > .vl-im-carta { position: absolute; left: 14px; top: 14px; width: 196px; min-height: 132px; z-index: 960; transform: rotate(-3deg); transition: transform .25s; }
+  .vl-im-cena > .vl-im-carta:hover { transform: rotate(0) scale(1.04); }
+  .vl-im-cena > .vl-im-painel { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); width: min(560px, calc(100% - 420px)); min-width: 380px; z-index: 960; box-shadow: 0 6px 0 rgba(0,0,0,.45), 0 0 0 3px rgba(122,63,184,.55); }
+  .vl-im-cena > .vl-im-painel > h4, .vl-im-cena .vl-im-dicas { display: none; }
+  .vl-im-cena > .vl-im-painel .vl-pl-corpo { padding: 8px 12px 10px; gap: 6px; }
+  .vl-im-suspeitos { position: absolute; right: 14px; top: 14px; width: 176px; z-index: 960; padding: 8px 8px 10px; border-radius: 6px; border: 2px solid #000;
+    background: linear-gradient(#3a2414, #24150b); box-shadow: inset 0 0 0 2px #8a5a30, 0 4px 0 rgba(0,0,0,.5); }
+  .vl-im-suspeitos h5 { margin: 0 0 6px; text-align: center; font: 700 15px/1 ${FONTE}; color: #ffe27a; text-shadow: 0 2px 0 #000; letter-spacing: 1px; }
+  .vl-im-suspeitos .vl-im-placar { flex-direction: column; flex-wrap: nowrap; gap: 4px; }
+  .vl-im-suspeitos .vl-im-placar span { justify-content: space-between; background: #f1e4c6; color: #2a1a0c; border-color: #000; box-shadow: 1px 1px 0 rgba(0,0,0,.4); transform: rotate(-1deg); }
+  .vl-im-suspeitos .vl-im-placar span:nth-child(2n) { transform: rotate(1deg); }
+  .vl-im-suspeitos .vl-im-placar span b { color: #7a2cc4; }
+  .vl-im-suspeitos .vl-im-placar span.eu { background: #ffcc00; }
   .vl-im-topo { display: flex; align-items: center; gap: 10px; }
   .vl-im-topo .fase { flex: 1; text-align: center; font: 700 22px/1 ${FONTE}; color: #fff; text-shadow: ${CONTORNO}, 0 4px 0 rgba(0,0,0,.35); }
   .vl-im-topo .pilula { padding: 5px 10px 6px; border-radius: 6px; border: 2px solid #000; background: linear-gradient(#7a3fb8, #4a1f7a); color: #fff; font: 700 15px/1 ${FONTE}; box-shadow: 0 2px 0 #000; }
   .vl-im-centro img { display: block; width: 72px; height: 48px; image-rendering: pixelated; filter: drop-shadow(0 0 10px rgba(160,90,255,.55)); animation: vl-im-paira 2.2s ease-in-out infinite alternate; }
-  .vl-im-baixo { display: grid; grid-template-columns: 230px 1fr; gap: 10px; align-items: stretch; }
   .vl-im-carta { position: relative; perspective: 600px; min-height: 150px; }
   .vl-im-carta .lado { position: absolute; inset: 0; border-radius: 10px; border: 2px solid #000; box-shadow: 0 4px 0 rgba(0,0,0,.45); backface-visibility: hidden; transition: transform .6s cubic-bezier(.3,1.3,.5,1);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px; text-align: center; box-sizing: border-box; }
@@ -68,7 +84,6 @@
   .vl-im-placar .vl-jg-cabeca img { transform: translate(-51.8%, -41%) scale(.55); }
   .vl-im-placar b { color: #ffe27a; } .vl-im-placar span.eu b { color: #6b4b00; }
   @keyframes vl-im-paira { to { transform: translateY(-4px); } }
-  @media (max-width: 720px) { .vl-im-baixo { grid-template-columns: 1fr; } .vl-im-carta { min-height: 120px; } }
   @media (prefers-reduced-motion: reduce) { .vl-im-carta .lado, .vl-im-centro img { transition: none; animation: none; } }
   `;
   // ---------- cenário: sala de mistério (papel de parede roxo, piso xadrez escuro, lustre com cone de luz, retratos, estante, cortina) ----------
@@ -124,7 +139,7 @@
     const eu = api.eu;
     const assistindo = () => !!(api.assistindo && api.assistindo());
     const palco = PL.criar({
-      altura: 392, disposicao: 'roda', eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'spk'],
+      altura: 476, centro: 0.78, profundo: 150, disposicao: 'roda', eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'spk'],
       fundo: salaDeMisterio,
       aoClicar(nome) { if (v && v.fase === 'votacao' && v.joga && !assistindo()) { api.agir({ tipo: 'voto', alvo: nome }); api.som('imp-voto'); } },
     });
@@ -135,10 +150,10 @@
     const carta = el('div', { class: 'vl-im-carta' }, [el('div', { class: 'lado verso', texto: '?' }), el('div', { class: 'lado frente' })]);
     const painelTitulo = el('span', { texto: 'Impostor' });
     const painelCorpo = el('div', { class: 'vl-pl-corpo' });
-    const painel = el('div', { class: 'vl-pl-caixa vl-im-painel' }, [el('h4', null, [painelTitulo, el('span', { class: 'esp' }), relogio.el]), painelCorpo]);
+    const painel = el('div', { class: 'vl-pl-caixa vl-im-painel' }, [el('h4', null, [painelTitulo]), painelCorpo]);
     const placar = el('div', { class: 'vl-im-placar', 'aria-label': 'Placar' });
-    const raizEl = el('div', { class: 'vl-pl-tela vl-im' }, [el('style', { texto: PL.CSS + CSS }), el('div', { class: 'vl-im-topo' }, [rodadaEl, fase]), palco.el,
-      el('div', { class: 'vl-im-baixo' }, [carta, painel]), placar]);
+    const raizEl = el('div', { class: 'vl-pl-tela vl-im' }, [el('style', { texto: PL.CSS + CSS }), el('div', { class: 'vl-im-cena' }, [palco.el,
+      el('div', { class: 'vl-im-topo' }, [rodadaEl, fase, relogio.el]), carta, painel, el('div', { class: 'vl-im-suspeitos' }, [el('h5', { texto: 'Suspeitos' }), placar])])]);
 
     // campo da dica e do chute (o hotel não pega as teclas)
     const campo = el('input', { type: 'text', class: 'vl-pl-campo', maxlength: '24', autocomplete: 'off' });

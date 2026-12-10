@@ -235,8 +235,8 @@
       const largura = Math.max(480, Math.min(1100, raizEl.clientWidth || 860));
       const w = Math.floor(largura / ESC);
       if (w === W) return false;
-      W = w; OX = Math.round(W / 2);
-      OY = op.disposicao === 'fila' ? H - 70 : Math.round(H * 0.66) - 48;
+      W = w; OX = Math.round(W * (op.meioX || 0.5));
+      OY = op.disposicao === 'fila' ? H - 70 : Math.round(H * (op.centro || 0.66)) - 48;
       const A = VL.cartasArte;
       I = A ? A.isoDe(OX, OY) : (x, y, z) => [OX + (x - y) * 32, OY + (x + y) * 16 - (z || 0)];
       fundo.width = W; fundo.height = H;
@@ -263,11 +263,12 @@
         const x0 = OX - passo * (n - 1) / 2;
         return Array.from({ length: n }, (_, i) => ({ x: x0 + passo * i, y: H - (op.pe || 26), dir: n === 1 ? 3 : i < (n - 1) / 2 ? 2 : i > (n - 1) / 2 ? 4 : 3 }));
       }
-      const R = n > 9 ? 4.4 : 4.0, a0 = 115, a1 = 335;
+      // Roda: arco atrás do meio, com as pessoas espaçadas por igual na largura (no círculo do piso elas se amontoavam nas pontas).
       const [cx, cy] = centroTela();
+      const rx = Math.min(op.raio || 270, 50 + 42 * n), ry = op.profundo || Math.min(100, 50 + 8 * n);
       return Array.from({ length: n }, (_, i) => {
-        const g = (a0 + (a1 - a0) * (n === 1 ? 0.5 : (i + 0.5) / n)) * Math.PI / 180;
-        const [x, y] = I(1.5 + R * Math.cos(g), 1.5 + R * Math.sin(g), 0);
+        const t = n === 1 ? 0 : -1 + 2 * (i + 0.5) / n;
+        const x = Math.round(cx + rx * t), y = Math.round(cy - ry * Math.sqrt(1 - 0.86 * t * t));
         return { x, y, dir: direcaoPara(cx - x, cy - y) };
       });
     }
@@ -351,7 +352,7 @@
     // Balões como o chat do quarto no hotel: saem numa faixa no alto, na altura de quem fala, com a cabeça da pessoa;
     // cada balão novo empura os outros para cima e todos sobem devagar até sumir.
     let bolhas = [], subida = 0;
-    const baseBolha = () => Math.round(H * ESC * (op.disposicao === 'fila' ? 0.06 : 0.17));
+    const baseBolha = () => Math.round(H * ESC * (op.baseBolha || (op.disposicao === 'fila' ? 0.06 : 0.17)));
     function subir(d) {
       for (const b of bolhas) { b.y -= d; b.no.style.top = b.y + 'px'; }
       bolhas = bolhas.filter((b) => { if (b.y < -70) { b.no.remove(); return false; } return true; });

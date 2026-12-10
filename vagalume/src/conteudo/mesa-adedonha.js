@@ -15,12 +15,17 @@
   .vl-ad-topo { display: flex; align-items: center; gap: 10px; }
   .vl-ad-topo .fase { flex: 1; text-align: center; font: 700 22px/1 ${FONTE}; color: #fff; text-shadow: ${CONTORNO}, 0 4px 0 rgba(0,0,0,.35); }
   .vl-ad-topo .pilula { padding: 5px 10px 6px; border-radius: 6px; border: 2px solid #000; background: linear-gradient(#2f8a4a, #1b5c2e); color: #fff; font: 700 15px/1 ${FONTE}; box-shadow: 0 2px 0 #000; }
-  .vl-ad-meio { display: grid; grid-template-columns: 190px 1fr; gap: 10px; align-items: start; }
-  .vl-ad-lousa { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 10px 14px; border-radius: 8px; border: 2px solid #000;
-    background: radial-gradient(ellipse at 40% 30%, #3a7a52, #24583a 70%); box-shadow: inset 0 0 0 6px #8c5a30, inset 0 0 0 8px #000, 0 4px 0 rgba(0,0,0,.45); color: #f4f7f0; text-align: center; }
-  .vl-ad-lousa::after { content: ''; position: absolute; left: 22%; right: 22%; bottom: 6px; height: 6px; border-radius: 3px; background: #d9d4c6; box-shadow: 0 2px 0 #000; }
-  .vl-ad-lousa small { font: 700 12px/1 ${FONTE}; letter-spacing: 1px; opacity: .85; margin-top: 6px; }
-  .vl-ad-letra { font: 700 104px/1 ${LOUSA}; color: #fffdf3; text-shadow: 0 0 2px rgba(255,255,255,.7), 3px 3px 0 rgba(0,0,0,.25); min-height: 104px; }
+  .vl-ad-meio { display: grid; grid-template-columns: 1fr 200px; gap: 16px; align-items: start; padding: 16px; border-radius: 8px; border: 2px solid #000;
+    background: repeating-linear-gradient(0deg, #b47e48 0 26px, #9c6a38 26px 28px); box-shadow: inset 0 4px 0 rgba(255,255,255,.18), inset 0 -6px 0 rgba(0,0,0,.18), 0 4px 0 rgba(0,0,0,.45); }
+  .vl-ad-lado { display: flex; flex-direction: column; gap: 16px; }
+  .vl-ad-painel.vl-pl-caixa { position: relative; overflow: visible; border-radius: 3px; padding-left: 22px; transform: rotate(-.5deg); box-shadow: 4px 5px 0 rgba(0,0,0,.35);
+    background: linear-gradient(90deg, transparent 58px, #ef8a8a 58px 60px, transparent 60px), repeating-linear-gradient(#fffdf5 0 25px, #b9d3ee 25px 26px); }
+  .vl-ad-painel.vl-pl-caixa::before { content: ''; position: absolute; left: 6px; top: 12px; bottom: 12px; width: 12px; background: radial-gradient(circle at 6px 6px, #5a3a1d 0 3.5px, transparent 4px) 0 0 / 12px 26px; }
+  .vl-ad-painel.vl-pl-caixa > h4 { background: none; color: #1d4d2c; text-shadow: none; border-bottom: 2px solid #ef8a8a; padding-left: 44px; }
+  .vl-ad-lousa { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 10px 12px; border-radius: 3px; border: 2px solid #000;
+    background: #fffaf0; box-shadow: 3px 4px 0 rgba(0,0,0,.35); color: #c0263d; text-align: center; transform: rotate(2deg); }
+  .vl-ad-lousa small { font: 700 12px/1 ${FONTE}; letter-spacing: 2px; color: #7a6a4a; }
+  .vl-ad-letra { display: grid; place-items: center; width: 112px; height: 112px; box-sizing: border-box; border-radius: 50%; border: 6px double #d23b3b; color: #d23b3b; font: 700 74px/1 ${FONTE}; transform: rotate(-8deg); opacity: .9; }
   .vl-ad-letra.gira { opacity: .7; filter: blur(.4px); }
   .vl-ad-letra.pousa { animation: vl-ad-pousa .5s cubic-bezier(.2,1.6,.4,1); }
   .vl-ad-lousa .vl-pl-relogio { background: linear-gradient(#5a3a1d, #3d2511); }
@@ -61,9 +66,11 @@
   .vl-ad-legenda { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; font: 12px/1.3 system-ui, sans-serif; color: #42514a; }
   .vl-ad-legenda i { display: inline-block; width: 11px; height: 11px; margin-right: 4px; vertical-align: -1px; border: 1px solid #000; }
   .vl-ad-parou { text-align: center; font: 700 44px/1 ${FONTE}; color: #ff5a4a; text-shadow: ${CONTORNO}; animation: vl-ad-pousa .4s cubic-bezier(.2,1.6,.4,1); }
-  .vl-ad-placar { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-  .vl-ad-placar span { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 2px; border-radius: 6px; border: 2px solid #000; background: rgba(0,0,0,.35); color: #fff; font: 14px/1 ${FONTE}; }
-  .vl-ad-placar span.eu { background: #ffcc00; color: #2b1d00; }
+  .vl-ad-placar { display: flex; flex-direction: column; gap: 4px; padding: 10px 8px 8px; border-radius: 3px; border: 2px solid #000; background: #eef6ff; box-shadow: 3px 4px 0 rgba(0,0,0,.35); transform: rotate(-1.5deg); }
+  .vl-ad-placar::before { content: 'BOLETIM'; display: block; padding-bottom: 6px; margin-bottom: 2px; border-bottom: 2px solid #2a5bd7; text-align: center; font: 700 14px/1 ${FONTE}; color: #2a5bd7; letter-spacing: 2px; }
+  .vl-ad-placar span { display: flex; align-items: center; gap: 5px; padding: 2px 6px 2px 2px; border-radius: 3px; border-bottom: 1px solid #b9d3ee; color: #1d1d1d; font: 13px/1 ${FONTE}; }
+  .vl-ad-placar span b { margin-left: auto; color: #c0263d; }
+  .vl-ad-placar span.eu { background: #fff3b0; }
   .vl-ad-placar .vl-jg-cabeca { width: 22px; height: 22px; border-radius: 4px; font-size: 12px; }
   .vl-ad-placar .vl-jg-cabeca img { transform: translate(-51.8%, -41%) scale(.55); }
   .vl-ad-placar b { color: #ffe27a; } .vl-ad-placar span.eu b { color: #6b4b00; }
@@ -126,7 +133,7 @@
     const painel = el('div', { class: 'vl-pl-caixa vl-ad-painel' }, [el('h4', null, [painelTitulo]), painelCorpo]);
     const placar = el('div', { class: 'vl-ad-placar', 'aria-label': 'Placar' });
     const raizEl = el('div', { class: 'vl-pl-tela vl-ad' }, [el('style', { texto: PL.CSS + CSS }), el('div', { class: 'vl-ad-topo' }, [rodadaEl, fase]), palco.el,
-      el('div', { class: 'vl-ad-meio' }, [lousa, painel]), placar]);
+      el('div', { class: 'vl-ad-meio' }, [painel, el('div', { class: 'vl-ad-lado' }, [lousa, placar])])]);
 
     // ---------- formulário (montado uma vez por rodada, para não perder o foco nem o que está digitando) ----------
     let campos = [], rodadaForm = 0, minhas = [], envio = 0, enviadas = '';
