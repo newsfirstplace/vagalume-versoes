@@ -114,7 +114,7 @@
     const eu = api.eu;
     const assistindo = () => !!(api.assistindo && api.assistindo());
     let v = null;
-    const palco = PL.criar({ altura: 118, pe: 16, disposicao: 'fila', eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'spk'],
+    const palco = PL.criar({ altura: 236, pe: 32, meia: true, disposicao: 'fila', eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'spk'],
       fundo: salaDeAula, movel: () => ({ src: carteira(), w: 48, h: 24, dy: -6 }) });
     const fase = el('span', { class: 'fase', role: 'status', 'aria-live': 'polite' });
     const rodadaEl = el('span', { class: 'pilula' });

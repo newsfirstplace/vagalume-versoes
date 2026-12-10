@@ -12,7 +12,7 @@
   const VISUAL_PADRAO = 'hd-180-1.ch-210-66.lg-270-82.sh-290-80.hr-100-61';
   const FONTE = "Goldfish, Volter, 'Ubuntu', system-ui, sans-serif";
   const CONTORNO = '2px 0 #000, -2px 0 #000, 0 2px #000, 0 -2px #000, 2px 2px #000, -2px -2px #000, 2px -2px #000, -2px 2px #000';
-  const ESC = 2; // 1 pixel de arte = 2 pixels de tela
+  const ESC = 1; // 1 pixel de arte = 1 pixel de tela: o ladrilho (64 × 32) e o avatar (64 × 110) na mesma escala, como no hotel
 
   // ---------- imagens do servidor de imagens do hotel: poucas de cada vez e uma nova tentativa ----------
   const imagens = new Map(), fila = [];
@@ -37,6 +37,7 @@
   }
   const urlAvatar = (fig, dir, gesto, acao) => IMAGER + encodeURIComponent(fig || VISUAL_PADRAO) + '&direction=' + dir + '&head_direction=' + dir
     + '&gesture=' + (gesto || 'std') + (acao ? '&action=' + acao : '') + '&size=m';
+  const urlRosto = (fig) => IMAGER + encodeURIComponent(fig || VISUAL_PADRAO) + '&headonly=1&direction=2&head_direction=2&size=s';
   const urlCabeca = (fig, gesto) => IMAGER + encodeURIComponent(fig || VISUAL_PADRAO) + '&headonly=1&direction=3&head_direction=3&gesture=' + (gesto || 'std') + '&size=m';
 
   // Desenho em pixel art a partir de um mapa de letras (cada letra uma cor; '.' é transparente).
@@ -86,7 +87,18 @@
   .vl-pl-av.apagado img.vl-pl-img { filter: brightness(.55) saturate(.6); }
   .vl-pl-seta { position: absolute; left: 50%; top: -22px; width: 0; height: 0; margin-left: -8px; border: 8px solid transparent; border-top: 10px solid #ffcc00; filter: drop-shadow(0 2px 0 #000) drop-shadow(0 -1px 0 #000); opacity: 0; transition: opacity .2s; pointer-events: none; }
   .vl-pl-av.vez .vl-pl-seta { opacity: 1; animation: vl-pl-seta .55s ease-in-out infinite alternate; }
-  .vl-pl-nome { position: absolute; left: 50%; top: calc(100% + 9px); transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 1px 6px 2px; border-radius: 4px;
+  .vl-pl-sombra { position: absolute; left: 50%; bottom: -7px; width: 38px; height: 12px; margin-left: -19px; border-radius: 50%; background: radial-gradient(ellipse, rgba(0,0,0,.4), rgba(0,0,0,0) 70%); pointer-events: none; }
+  .vl-pl-chat { position: absolute; left: 0; right: 0; top: 0; height: 100%; pointer-events: none; z-index: 950; }
+  .vl-pl-bolha { position: absolute; display: flex; align-items: center; gap: 3px; max-width: 280px; padding: 2px 10px 2px 2px; border-radius: 10px; background: #fff; border: 1px solid #222;
+    box-shadow: 0 2px 0 rgba(0,0,0,.28); font: 12px/1.3 Ubuntu, 'Segoe UI', system-ui, sans-serif; color: #111; transition: top .4s ease, opacity .45s ease; animation: vl-pl-bolha .2s ease-out; overflow-wrap: anywhere; }
+  .vl-pl-bolha .cab { flex: none; width: 27px; height: 30px; margin: -5px 0 -5px -2px; object-fit: contain; image-rendering: pixelated; }
+  .vl-pl-bolha b { font-weight: 700; }
+  .vl-pl-bolha::after { content: ''; position: absolute; left: var(--seta, 18px); bottom: -7px; margin-left: -6px; border: 6px solid transparent; border-top-color: #222; border-bottom: 0; }
+  .vl-pl-bolha::before { content: ''; position: absolute; left: var(--seta, 18px); bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-top-color: var(--fundo-bolha, #fff); border-bottom: 0; z-index: 1; }
+  .vl-pl-bolha.forte { --fundo-bolha: #ffcc00; background: #ffcc00; font-weight: 700; } .vl-pl-bolha.verde { --fundo-bolha: #c9f5a8; background: #c9f5a8; } .vl-pl-bolha.vermelho { --fundo-bolha: #ffd2cc; background: #ffd2cc; }
+  .vl-pl-bolha.sai { opacity: 0; }
+  @keyframes vl-pl-bolha { from { opacity: 0; transform: translateY(8px) scale(.92); } }
+  .vl-pl-nome { position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 0 5px 1px; border-radius: 3px; font-size: 12px !important; background: rgba(0,0,0,.58) !important;
     background: rgba(0,0,0,.72); color: #fff; font: 13px/1.15 ${FONTE}; white-space: nowrap; max-width: 120px; pointer-events: none; box-shadow: 0 2px 0 rgba(0,0,0,.4); }
   .vl-pl-nome span { overflow: hidden; text-overflow: ellipsis; }
   .vl-pl-av.eu .vl-pl-nome { background: #ffcc00; color: #2b1d00; }
@@ -212,7 +224,8 @@
     const luzes = el('canvas', { class: 'vl-pl-luzes', 'aria-hidden': 'true' });
     const cena = el('div', { class: 'vl-pl-cena' }, [fundo, noiteEl, luzes, lua]);
     for (let k = 0; k < 18; k++) cena.appendChild(el('i', { class: 'vl-pl-estrela', 'aria-hidden': 'true', style: 'left:' + ((k * 53) % 97) + '%;top:' + ((k * 29) % 34 + 2) + '%;animation-delay:' + (k % 6) * 0.4 + 's' }));
-    raizEl.append(cena, gente, sobre);
+    const chat = el('div', { class: 'vl-pl-chat', role: 'log', 'aria-live': 'polite' });
+    raizEl.append(cena, gente, chat, sobre);
     let W = 0, OX = 0, OY = 0, I = null, lista = [], noite = false;
     const avs = new Map(); // nome -> { box, img, nomeEl, selo, conta, dir, x, y, gesto, acao, temp }
     const figura = (nome) => (op.figura && op.figura(nome)) || VISUAL_PADRAO;
@@ -231,7 +244,10 @@
       const g = fundo.getContext('2d');
       g.imageSmoothingEnabled = false;
       try {
-        if (op.fundo) op.fundo(g, I, W, H, kitDe(g, I));
+        if (op.fundo && op.meia) { // desenha em meia resolução e amplia (pixel graúdo nos cenários de frente)
+          const t = document.createElement('canvas'); t.width = Math.ceil(W / 2); t.height = Math.ceil(H / 2);
+          const gt = t.getContext('2d'); gt.imageSmoothingEnabled = false; op.fundo(gt, I, t.width, t.height, kitDe(gt, I)); g.drawImage(t, 0, 0, t.width * 2, t.height * 2);
+        } else if (op.fundo) op.fundo(g, I, W, H, kitDe(g, I));
         else if (A) g.drawImage(A.sala(W, H, OX, OY), 0, 0);
         else { g.fillStyle = '#5a7a9c'; g.fillRect(0, 0, W, H); }
       } catch (e) { console.error('[Vagalume] palco:', e); }
@@ -247,7 +263,7 @@
         const x0 = OX - passo * (n - 1) / 2;
         return Array.from({ length: n }, (_, i) => ({ x: x0 + passo * i, y: H - (op.pe || 26), dir: n === 1 ? 3 : i < (n - 1) / 2 ? 2 : i > (n - 1) / 2 ? 4 : 3 }));
       }
-      const R = n > 9 ? 2.75 : 2.55, a0 = 115, a1 = 335;
+      const R = n > 9 ? 4.4 : 4.0, a0 = 115, a1 = 335;
       const [cx, cy] = centroTela();
       return Array.from({ length: n }, (_, i) => {
         const g = (a0 + (a1 - a0) * (n === 1 ? 0.5 : (i + 0.5) / n)) * Math.PI / 180;
@@ -279,7 +295,7 @@
       const m = op.movel ? op.movel(nome) : null;
       const movel = m && m.src ? el('img', { class: 'vl-pl-movel', alt: '', draggable: 'false', src: m.src, style: 'width:' + m.w + 'px;height:' + m.h + 'px;bottom:' + (m.dy || 0) + 'px' }) : null;
       const box = el('button', { type: 'button', class: 'vl-pl-av' + (nome === op.eu ? ' eu' : ''), tabindex: '-1', 'aria-label': nome === op.eu ? 'Você' : nome },
-        [el('i', { class: 'vl-pl-anel' }), img, movel, el('i', { class: 'vl-pl-seta' }), nomeEl, selo, conta]);
+        [el('i', { class: 'vl-pl-sombra' }), el('i', { class: 'vl-pl-anel' }), img, movel, el('i', { class: 'vl-pl-seta' }), nomeEl, selo, conta]);
       box.addEventListener('click', function () { if (box.classList.contains('pode') && op.aoClicar) op.aoClicar(nome); });
       box.addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && box.classList.contains('pode')) { ev.preventDefault(); ev.stopPropagation(); if (op.aoClicar) op.aoClicar(nome); } });
       gente.appendChild(box);
@@ -332,16 +348,31 @@
     }
     function pular(nome) { const a = avs.get(nome); if (!a) return; a.box.classList.remove('pula'); void a.box.offsetWidth; a.box.classList.add('pula'); }
     // Balão de fala em cima da cabeça (some sozinho); tipo: '' | 'forte' | 'verde' | 'vermelho'.
+    // Balões como o chat do quarto no hotel: saem numa faixa no alto, na altura de quem fala, com a cabeça da pessoa;
+    // cada balão novo empura os outros para cima e todos sobem devagar até sumir.
+    let bolhas = [], subida = 0;
+    const baseBolha = () => Math.round(H * ESC * (op.disposicao === 'fila' ? 0.06 : 0.17));
+    function subir(d) {
+      for (const b of bolhas) { b.y -= d; b.no.style.top = b.y + 'px'; }
+      bolhas = bolhas.filter((b) => { if (b.y < -70) { b.no.remove(); return false; } return true; });
+      if (!bolhas.length) { clearInterval(subida); subida = 0; }
+    }
     function falar(nome, texto, tipo, ms, semNome) {
       const a = avs.get(nome);
       if (!a || !texto) return;
-      if (a.balao) a.balao.remove();
-      clearTimeout(a.relogioBalao);
-      const b = el('div', { class: 'vl-pl-balao' + (tipo ? ' ' + tipo : '') }, semNome || tipo === 'forte' ? [String(texto)] : [el('b', { texto: (nome === op.eu ? 'Você' : nome) + ':' }), String(texto)]);
-      a.box.appendChild(b);
-      a.box.classList.add('falando');
-      a.balao = b;
-      a.relogioBalao = setTimeout(() => { b.classList.add('sai'); setTimeout(() => { b.remove(); if (a.balao === b) { a.balao = null; a.box.classList.remove('falando'); } }, 320); }, ms || 3800);
+      const x = parseFloat(a.box.style.left) || 0;
+      const no = el('div', { class: 'vl-pl-bolha' + (tipo ? ' ' + tipo : '') }, [el('img', { class: 'cab', alt: '', src: urlRosto(figura(nome)) }),
+        el('span', null, [semNome ? null : el('b', { texto: (nome === op.eu ? 'Você' : nome) + ': ' }), String(texto)])]);
+      chat.appendChild(no);
+      const h = no.offsetHeight || 26, w = no.offsetWidth || 140, largura = W * ESC || 860;
+      subir(h + 5);
+      const left = Math.max(4, Math.min(largura - w - 4, x - 24));
+      no.style.left = left + 'px'; no.style.top = baseBolha() + 'px';
+      no.style.setProperty('--seta', Math.max(12, Math.min(w - 12, x - left)) + 'px');
+      bolhas.push({ no, y: baseBolha() });
+      if (!subida) subida = setInterval(() => subir(10), 2600);
+      setTimeout(() => { no.classList.add('sai'); setTimeout(() => { no.remove(); bolhas = bolhas.filter((b) => b.no !== no); }, 460); }, Math.max(ms || 0, 7000));
+      a.box.classList.remove('pula');
     }
     function ponto(nome) { const a = avs.get(nome); if (!a) return null; return [parseFloat(a.box.style.left) || 0, (parseFloat(a.box.style.top) || 0) - 60]; }
     function faiscas(nome, cor, n) {

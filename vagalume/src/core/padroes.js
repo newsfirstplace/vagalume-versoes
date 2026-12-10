@@ -129,6 +129,7 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'Jogos de grupo: avatares na mesma escala do quarto (como no hotel), com sombra nos pés, e balões no jeito do chat do hotel, com a cabeça de quem fala, subindo.',
     'Cada jogo de grupo novo com o seu cenário: sala de mistério no Impostor, praça da vila (que acende à noite) no Cidade dorme, sala de aula com carteiras na Adedonha e ateliê de pintura no Desenha e adivinha.',
     'Bots nos jogos novos (fácil, médio e difícil): dão dicas e votam no Impostor, escrevem e gritam STOP na Adedonha, desenham e chutam no Desenha e adivinha, agem à noite e falam de dia no Cidade dorme. Dá para jogar sozinho contra eles.',
     'Jogos de grupo novos: Impostor, Desenha e adivinha, Adedonha e Cidade dorme, com avatares no quarto, balões de fala e sons de cada jogo.',
@@ -142,7 +143,7 @@
     'Acompanhar: se a pessoa for para outro quarto, volta a acompanhar quando você entrar no mesmo quarto.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.66' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.67' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

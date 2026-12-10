@@ -88,9 +88,12 @@
   `;
   // ---------- cenário: praça da vila ao ar livre (céu, morros, grama, praça de pedra, casinhas, árvores e postes) ----------
   // As janelas e os postes acendem à noite (camada de luzes do palco, que aparece por cima do escuro).
-  const CASAS = [[-2.5, -2.5, '#e8d6b0', '#b4453a'], [-2.5, -0.8, '#cfe0f0', '#3d5a8c'], [-2.5, 0.9, '#f0c9c0', '#7a3f8a'], [-2.5, 2.6, '#e0e6c0', '#b4453a'], [-2.5, 4.3, '#f3e0b0', '#2f7a4a'],
-    [-0.8, -2.5, '#f0d0a0', '#2f7a4a'], [0.9, -2.5, '#d8e0f0', '#b4453a'], [2.6, -2.5, '#f0c9c0', '#3d5a8c'], [4.3, -2.5, '#e8d6b0', '#7a3f8a']];
-  const POSTES = [[-0.95, -0.95], [-0.95, 3.95], [3.95, -0.95]];
+  // casinhas nas duas bordas de trás (x0, y0, cor da parede, cor do telhado)
+  const PAREDES = ['#e8d6b0', '#cfe0f0', '#f0c9c0', '#e0e6c0', '#f3e0b0', '#f0d0a0', '#d8e0f0'], TELHADOS = ['#b4453a', '#3d5a8c', '#7a3f8a', '#2f7a4a', '#b07a2a'];
+  const CASAS = [];
+  for (let q = 0, a = -5.7; a < 11; a += 1.75, q++) CASAS.push([-5.7, a, PAREDES[q % 7], TELHADOS[q % 5]]);
+  for (let q = 1, a = -3.95; a < 11; a += 1.75, q++) CASAS.push([a, -5.7, PAREDES[(q * 3) % 7], TELHADOS[(q * 2) % 5]]);
+  const POSTES = [[-3.1, -3.1], [-3.1, 6.1], [6.1, -3.1]];
   const escurecer = (hex, f) => '#' + [1, 3, 5].map((i) => Math.max(0, Math.round(parseInt(hex.slice(i, i + 2), 16) * f)).toString(16).padStart(2, '0')).join('');
   function janelasDa(c) {
     const [x0, y0] = c, x1 = x0 + 1.25, y1 = y0 + 1.25;
@@ -101,17 +104,17 @@
     for (const [fx, y, n] of [[0.12, 10, 5], [0.58, 16, 7], [0.86, 6, 4]]) { const x = Math.round(W * fx); for (let q = 0; q < n; q++) k.circ(x + q * 6, y + (q % 2 ? -3 : 0), 5, '#ffffff'); k.ret(x - 4, y + 2, n * 6 + 6, 4, '#ffffff'); }
     k.poli([[0, 62], [W * 0.18, 44], [W * 0.38, 58], [W * 0.6, 38], [W * 0.8, 54], [W, 44], [W, 120], [0, 120]], '#5d9a4c');
     // grama em xadrez suave e a praça de pedra no meio
-    const A = -3, B = 9;
+    const A = -6, B = 13;
     k.piso(A, A, B, B, '#5aa646');
     for (let y = A; y < B; y++) for (let x = A; x < B; x++) if (((x + y) % 2 + 2) % 2 === 0) k.piso(x, y, x + 1, y + 1, '#63b04f');
-    for (let q = 0; q < 70; q++) { const [x, y] = I(A + ((q * 37) % 120) / 10, A + ((q * 53) % 120) / 10, 0); k.ret(x, y, 1, 2, '#4a8f3a'); }
-    k.piso(-1.05, -1.05, 4.05, 4.05, '#8c8578'); k.piso(-0.95, -0.95, 3.95, 3.95, '#bdb6a6');
-    for (let t = -0.95; t <= 3.96; t += 0.49) { k.linha(I(-0.95, t, 0), I(3.95, t, 0), '#a29b8b'); k.linha(I(t, -0.95, 0), I(t, 3.95, 0), '#a29b8b'); }
+    for (let q = 0; q < 160; q++) { const [x, y] = I(A + ((q * 37) % 190) / 10, A + ((q * 53) % 190) / 10, 0); k.ret(x, y, 1, 2, '#4a8f3a'); }
+    k.piso(-3.15, -3.15, 6.15, 6.15, '#8c8578'); k.piso(-3, -3, 6, 6, '#bdb6a6');
+    for (let t = -3; t <= 6.01; t += 0.5) { k.linha(I(-3, t, 0), I(6, t, 0), '#a29b8b'); k.linha(I(t, -3, 0), I(t, 6, 0), '#a29b8b'); }
     // casinhas nas bordas de trás (de trás para a frente)
     for (const c of CASAS.slice().sort((a, b) => a[0] + a[1] - b[0] - b[1])) {
-      const [x0, y0, parede, telhado] = c, j = janelasDa(c), Z = 34;
+      const [x0, y0, parede, telhado] = c, j = janelasDa(c), Z = 40;
       k.caixa(x0, y0, j.x1, j.y1, 0, Z, { esq: parede, dir: escurecer(parede, 0.82), topo: parede, linha: '#3a2a1a' });
-      const topo = I(x0 + 0.62, y0 + 0.62, Z + 26);
+      const topo = I(x0 + 0.62, y0 + 0.62, Z + 34);
       k.poli([I(x0 - 0.08, j.y1 + 0.08, Z), I(j.x1 + 0.08, j.y1 + 0.08, Z), topo], telhado);
       k.poli([I(j.x1 + 0.08, y0 - 0.08, Z), I(j.x1 + 0.08, j.y1 + 0.08, Z), topo], escurecer(telhado, 0.75));
       k.linha(I(j.x1 + 0.08, j.y1 + 0.08, Z), topo, escurecer(telhado, 0.55));
@@ -120,13 +123,13 @@
       k.naDir(j.y1, j.porta[0], j.porta[1], 0, 22, '#5a3a22');
     }
     // árvores nos lados
-    for (const [x, y] of [[-1.7, 6.2], [6.2, -1.7], [5.4, 5.4]]) {
+    for (const [x, y] of [[-4.2, 8.6], [8.6, -4.2], [-4.4, 3.2], [3.2, -4.4]]) {
       const [tx, ty] = I(x, y, 0);
       k.ret(tx - 2, ty - 18, 5, 18, '#6b4428');
       k.circ(tx, ty - 30, 13, '#2f7a3a'); k.circ(tx - 6, ty - 24, 9, '#2f7a3a'); k.circ(tx + 6, ty - 25, 9, '#2f7a3a'); k.circ(tx - 3, ty - 34, 7, '#3f9a4a');
     }
     // postes de luz
-    for (const [x, y] of POSTES) { const [px, py] = I(x, y, 0); k.ret(px - 1, py - 50, 2, 50, '#2c2c34'); k.ret(px - 4, py - 56, 8, 6, '#2c2c34'); k.ret(px - 3, py - 54, 6, 3, '#d8d0a0'); }
+    for (const [x, y] of POSTES) { const [px, py] = I(x, y, 0); k.ret(px - 1, py - 74, 3, 74, '#2c2c34'); k.ret(px - 6, py - 82, 13, 8, '#2c2c34'); k.ret(px - 4, py - 80, 9, 4, '#d8d0a0'); }
   }
   function luzesDaPraca(g, I, W, H, k) {
     for (const c of CASAS) {
@@ -134,7 +137,7 @@
       for (const [a, b] of j.esq) { k.naDir(j.y1, a + 0.03, b - 0.03, 14, 25, '#ffd65a'); const [x, y] = I((a + b) / 2, j.y1, 20); k.brilho(x, y, 14, 'rgba(255,200,80,.35)'); }
       for (const [a, b] of j.dir) { k.naEsq(j.x1, a + 0.03, b - 0.03, 14, 25, '#ffc94a'); const [x, y] = I(j.x1, (a + b) / 2, 20); k.brilho(x, y, 14, 'rgba(255,200,80,.3)'); }
     }
-    for (const [x, y] of POSTES) { const [px, py] = I(x, y, 0); k.ret(px - 3, py - 54, 6, 3, '#fff3b0'); k.brilho(px, py - 52, 22, 'rgba(255,230,140,.55)'); k.brilho(px, py - 2, 26, 'rgba(255,220,120,.18)'); }
+    for (const [x, y] of POSTES) { const [px, py] = I(x, y, 0); k.ret(px - 4, py - 80, 9, 4, '#fff3b0'); k.brilho(px, py - 78, 30, 'rgba(255,230,140,.55)'); k.brilho(px, py - 2, 40, 'rgba(255,220,120,.18)'); }
   }
   const FASES = { papeis: 'Cada um recebe um papel', noite: 'A cidade dorme…', amanhecer: 'A cidade acorda', dia: 'Dia: conversem e votem', julgamento: 'A cidade decidiu', fim: 'Fim de jogo' };
 
@@ -143,7 +146,7 @@
     const assistindo = () => !!(api.assistindo && api.assistindo());
     let v = null;
     const palco = PL.criar({
-      altura: 200, disposicao: 'roda', eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'eyb', 'spk'],
+      altura: 400, disposicao: 'roda', eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'eyb', 'spk'],
       fundo: praca, luzes: luzesDaPraca,
       aoClicar(nome) {
         if (!v || assistindo() || !v.vivos.includes(eu)) return;
