@@ -227,21 +227,18 @@
       }, true);
 
       // ---------- altura ----------
-      // Nos atalhos individuais, o comando `:up N` liga um modo em que o próximo
-      // mobi movido fica na altura N, e `:up` sozinho desliga (conferido ao vivo, aceita decimais).
-      // O Vagalume liga o modo, move o mobi no mesmo lugar e desliga. Em maiúsculas, para outras
-      // extensões que tratam `:up` como atalho deixarem passar.
+      // Sem `:up` no chat (pedido de usuários em 2026-12-09: o comando aparecia no chat, o jogo respondia
+      // por sussurro e o envio seguido levava mute por flood). A altura vai pela "Altura fixa" da ferramenta
+      // de construção do jogo (pacote 397, o mesmo dos lotes): liga com a altura, move o mobi no mesmo lugar
+      // e devolve a ferramenta como estava.
       const alturasUsadas = [];
       let filaAltura = Promise.resolve();
       const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
       // Altura rápida (pedido do usuário em 2026-11-15: "subir uma vez e depois subir de novo está muito
       // lento" e cliques rápidos bugavam). Cada clique já soma na altura pendente (mostrada na hora);
-      // cliques seguidos se juntam e saem uma vez 150 ms depois do último; o ":UP N" só é mandado quando
-      // a altura muda, e o ":UP" que desliga sai uma vez, 1,5 s depois da última mudança.
+      // cliques seguidos se juntam e saem uma vez 150 ms depois do último.
       const pendentes = new Map(); // id -> { m, alvo }
       let relogioAltura = 0;
-      let relogioDesligarUp = 0;
-      let upLigado = null;
       function alturaPendente(m) { const p = pendentes.get(m.id); return p ? p.alvo : m.altura; }
       function aplicarAltura(m, z) {
         if (trabalhando) { camada.aviso('Espere a ação de construção terminar.'); return filaAltura; }
@@ -257,38 +254,26 @@
       function enviarAlturas() {
         const lista = [...pendentes.values()];
         pendentes.clear();
-        filaAltura = filaAltura.then(async function () {
-          for (const { m, alvo } of lista) {
-            if (upLigado !== alvo) {
-              if (!(await mandar(SAIDA.FALAR, [['s', ':UP ' + alvo], ['i', 0]]))) return;
-              upLigado = alvo;
-              await esperar(90); // o servidor trata o comando antes do movimento (mesma conexão, em ordem)
+        if (!lista.length) return filaAltura;
+        filaAltura = filaAltura.then(function () {
+          return comAlturasFixas(async function (fixar) {
+            for (const { m, alvo } of lista) {
+              if (!(await fixar(alvo))) return;
+              const atual = mobis.get(m.id) || m;
+              if (!(await mandar(SAIDA.MOVER_MOBI, [['i', m.id], ['i', atual.x], ['i', atual.y], ['i', atual.direcao]]))) return;
+              if (mobis.get(m.id)) mobis.get(m.id).altura = alvo; // otimista; o servidor confirma pelo 3776
+              if (lista.length > 3) await esperar(300); // muitos de uma vez (escada, nivelar): devagar, para não levar mute
+              const i = alturasUsadas.indexOf(alvo);
+              if (i >= 0) alturasUsadas.splice(i, 1);
+              alturasUsadas.unshift(alvo);
+              if (alturasUsadas.length > 8) alturasUsadas.pop();
             }
-            const atual = mobis.get(m.id) || m;
-            await mandar(SAIDA.MOVER_MOBI, [['i', m.id], ['i', atual.x], ['i', atual.y], ['i', atual.direcao]]);
-            if (mobis.get(m.id)) mobis.get(m.id).altura = alvo; // otimista; o servidor confirma pelo 3776
-            if (lista.length > 3) await esperar(300); // muitos de uma vez (escada, nivelar): devagar, para não levar mute
-            const i = alturasUsadas.indexOf(alvo);
-            if (i >= 0) alturasUsadas.splice(i, 1);
-            alturasUsadas.unshift(alvo);
-            if (alturasUsadas.length > 8) alturasUsadas.pop();
-          }
-          atualizarHistorico();
-          atualizarSituacao();
-          clearTimeout(relogioDesligarUp);
-          relogioDesligarUp = setTimeout(function () {
-            if (upLigado == null || pendentes.size) return;
-            upLigado = null;
-            mandar(SAIDA.FALAR, [['s', ':UP'], ['i', 0]]);
-          }, 1500);
-        }).catch(function (erro) { console.warn('[Vagalume] Falha ao mudar a altura:', erro); });
+          }, { contar: false, interno: true });
+        }).then(function () { atualizarHistorico(); atualizarSituacao(); })
+          .catch(function (erro) { console.warn('[Vagalume] Falha ao mudar a altura:', erro); });
         return filaAltura;
       }
-      ctx.aoParar(function () {
-        clearTimeout(relogioAltura);
-        clearTimeout(relogioDesligarUp);
-        if (upLigado != null && conexao.disponivel()) conexao.enviar(SAIDA.FALAR, [['s', ':UP'], ['i', 0]]);
-      });
+      ctx.aoParar(function () { clearTimeout(relogioAltura); });
 
       // Shift+roda sobre o quarto muda a altura do mobi selecionado; os giros se somam e a mudança
       // vai uma vez só, depois de uma pausa (cada mudança manda dois comandos ao jogo).
@@ -327,12 +312,23 @@
         if (!m) return 'Clique num mobi do chão do quarto para selecioná-lo. ' + mobis.size + ' mobis no chão.';
         return 'Selecionado: mobi ' + m.id + ' (tipo ' + m.tipo + ') em (' + m.x + ', ' + m.y + '), altura ' + m.altura + ', direção ' + m.direcao + (m.estado ? ', estado ' + m.estado : '') + '.';
       }
+      // Altura exata (pedido de usuários em 2026-12-09: "não seleciona objetivamente"): o campo mostra a
+      // altura do mobi selecionado e aceita digitar a altura; Enter ou "Pôr" aplica.
+      let campoAltura = null; // criado com a aba (o campo só existe na aba Construção)
+      function aplicarCampoAltura() {
+        const m = exigir();
+        if (!m || !campoAltura) return;
+        const z = Number(String(campoAltura.value).replace(',', '.'));
+        if (String(campoAltura.value).trim() === '' || !Number.isFinite(z)) { camada.aviso('Digite a altura, por exemplo 1 ou 0.35.', { tipo: 'erro' }); return; }
+        aplicarAltura(m, z);
+      }
       // Cartão do mobi selecionado: ícone e nome (dados de mobis do jogo, quando já lidos), posição,
       // altura e direção.
       let dadosMobis = null;
       function atualizarSituacao() {
         if (!situacao || !situacao.isConnected) return;
         const m = conexao.disponivel() ? mobis.get(selecionado) : null;
+        if (campoAltura && document.activeElement !== campoAltura && !(campoAltura.getRootNode && campoAltura.getRootNode().activeElement === campoAltura)) campoAltura.value = m ? String(alturaPendente(m)) : '';
         if (!m) { situacao.replaceChildren(el('div', { class: 'vl-sel-vazio', texto: descrever() })); return; }
         const d = dadosMobis ? dadosMobis.chao.get(m.tipo) : null;
         const img = el('img', { class: 'vl-sel-img', alt: '' });
@@ -352,7 +348,7 @@
       cancelar.push(conexao.ouvir('entrada', ENTRADA.MOBI_ATUALIZADO, function () { setTimeout(atualizarSituacao, 0); }));
       cancelar.push(conexao.ouvir('entrada', ENTRADA.ESTADO_MOBI, function () { setTimeout(atualizarSituacao, 0); }));
 
-      // Aviso de cliques seguidos (pedido do usuário em 2026-11-15): cada movimento e cada ":UP" vão ao
+      // Aviso de cliques seguidos (pedido do usuário em 2026-11-15): cada movimento e cada altura vão ao
       // servidor, e o Habblet dá mute por flood a quem manda demais em pouco tempo.
       const cliquesRecentes = [];
       let ultimoAvisoCliques = 0;
@@ -520,6 +516,7 @@
               secao('Altura', [
                 el('div', { class: 'vl-linha' }, [botaoAltura('−', -1), botaoAltura('+', 1),
                   botao('0', 'Altura 0', function () { const m = exigir(); if (m) aplicarAltura(m, 0); })]),
+                el('div', { class: 'vl-linha' }, [(campoAltura = el('input', { type: 'number', min: 0, max: codigos.MAX_ALTURA, step: 0.01, class: 'vl-campo vl-alt-exata', 'aria-label': 'Altura exata do mobi', placeholder: 'altura', onkeydown(ev) { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); aplicarCampoAltura(); } } })), botao('Pôr', 'Pôr o mobi na altura digitada', aplicarCampoAltura)]),
                 historico,
               ]),
             ]),
@@ -1538,12 +1535,10 @@
         try { return await comAlturasFixasDentro(fn, opcoes); } finally { if (contar) lotesProprios--; }
       }
       async function comAlturasFixasDentro(fn, opcoes) {
-        clearTimeout(relogioAltura);
-        await enviarAlturas();
-        clearTimeout(relogioDesligarUp);
-        if (upLigado != null) {
-          await mandar(SAIDA.FALAR, [['s', ':UP'], ['i', 0]]);
-          upLigado = null;
+        // Antes de um lote, termina as alturas pendentes (o próprio envio de alturas passa "interno").
+        if (!(opcoes && opcoes.interno)) {
+          clearTimeout(relogioAltura);
+          await enviarAlturas();
         }
         const anteriores = ajustesFerramenta.slice();
         const fixos = anteriores.slice();
@@ -2517,7 +2512,7 @@
       ctx.comando({
         nome: 'altura',
         uso: 'altura <n>',
-        descricao: 'Põe o mobi selecionado na altura n (ex.: 1 ou 0.35), pelo :up do jogo.',
+        descricao: 'Põe o mobi selecionado na altura n (ex.: 1 ou 0.35), sem mandar nada no chat.',
         executar(pedido) {
           const m = exigir();
           if (!m) return;

@@ -766,7 +766,11 @@
       alvo.click();
     }
     function abrirJanela() { ctx.emitir('painel:abrir', { aba: 'construcao' }); }
+    // Ferramenta original do hotel (pedido de usuários em 2026-12-09; ligada de fábrica): o ícone abre a
+    // janela do jogo e o "Selecionar" dela usa a seleção de quadrados do próprio jogo, sem o Vagalume no meio.
+    const doHotel = !!ctx.secao().ferramentaDoHotel;
     ctx.escutar(window, 'click', function (ev) {
+      if (doHotel) return;
       if (ev.isTrusted && ev.target && ev.target.closest && ev.target.closest('.nitro-room-tools .icon-room-construction-tool')) {
         ev.stopImmediatePropagation(); ev.preventDefault(); abrirJanela(); return;
       }
@@ -792,7 +796,7 @@
       + ' .vl-cons-integrada .vl-linha { flex-wrap:wrap; }'
       + ' .vl-cons-integrada .vl-ajuste { padding:6px 2px; }'));
 
-    document.documentElement.setAttribute('data-vl-ferramenta-integrada', '');
+    if (!doHotel) document.documentElement.setAttribute('data-vl-ferramenta-integrada', '');
     pedirMotor('ativar');
     ctx.aoParar(function () { pedirMotor('desativar'); });
     ctx.aoParar(function () { document.documentElement.removeAttribute('data-vl-ferramenta-integrada'); });

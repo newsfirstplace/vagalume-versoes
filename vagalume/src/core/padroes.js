@@ -60,7 +60,7 @@
     visual: { manterEfeito: true, manterHanditem: false, sempreManterEfeito: false, sempreManterHanditem: false },
     amigos: { soAmigos: false, destacarLotado: true, lotado: 20, segundosLotado: 5, desconhecidos: 'fantasma', amigosNoNavegador: true, mencaoPorConsole: true, avisarMensagens: true, avisarOnline: false, silenciarConvites: false, missaoNaDica: true },
     zoom: { roda: true, modo: 'camera', afastarAlem: false, maximo: 4, passo: 15, aoEntrar: 'manter' }, // modo: camera ou jogo; aoEntrar: manter, perto, longe
-    construcao: { teclado: true, alturaScroll: true, passoAltura: 0.5, desfazer: true, tipoNoQuadro: true }, // segundos desde a última repetição // modo: 'esconder' ou 'esmaecer'
+    construcao: { ferramentaDoHotel: true, teclado: true, alturaScroll: true, passoAltura: 0.5, desfazer: true, tipoNoQuadro: true }, // segundos desde a última repetição // modo: 'esconder' ou 'esmaecer'
     janelas: { escFecha: true, minimizar: true, animar: true, lembrarTamanho: true, buscaInventario: true, ocultarQuartos: true, nomeInventario: true },
     interface: {
       atalhosNoQuadro: true, relacionamentosPrimeiro: false, ocultarCarteira: false, ocultarCursor: false, textoSelecionavel: false, toolbarTranslucido: false, menusTranslucidos: false,
@@ -131,9 +131,12 @@
   const NOVIDADES = [
     'Tela de carregamento no seu tema: a logo e o fundo seguem a cor do tema escolhido.',
     'Tradução: corrigido o erro "Other generic failures occurred" depois de muito tempo com a tradução parada.',
+    'Construção: o ícone de construção abre a ferramenta original do hotel (dá para voltar à do Vagalume nos Ajustes), e a altura não manda mais :up no chat.',
+    'Construção: campo para digitar a altura exata do mobi.',
+    'Acompanhar: se a pessoa for para outro quarto, volta a acompanhar quando você entrar no mesmo quarto.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.61' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.62' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

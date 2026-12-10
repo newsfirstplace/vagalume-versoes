@@ -55,7 +55,8 @@
 
       function novoQuarto(id, modelo) {
         posicoes.clear();
-        if (acompanhando) { camada.aviso('Parei de acompanhar ' + acompanhando.nome + ': você mudou de quarto.'); acompanhando = null; }
+        // Acompanhar continua pausado: quando a pessoa aparecer no quarto novo (pelo apelido), volta a seguir.
+        if (acompanhando) { acompanhando.indice = null; acompanhando.rastro = null; }
         meuIndice = null;
         minhaPosicao = null;
         presentes.clear();
@@ -251,6 +252,13 @@
           if (eu && u.id === eu.id && u.tipo === 1) meuIndice = u.indice;
           if (u.indice === meuIndice) atualizarTitulo();
           if (sairam.delete(chaveNome)) remarcarSaidas();
+          if (acompanhando && acompanhando.indice == null && u.tipo === 1 && u.indice !== meuIndice && chaveNome === String(acompanhando.nome).trim().toLowerCase()) {
+            acompanhando.indice = u.indice;
+            acompanhando.nome = u.nome;
+            camada.aviso('Achei ' + u.nome + ' aqui: voltei a acompanhar.');
+            const alvo = vizinhoDe({ x: u.x, y: u.y });
+            if (alvo) setTimeout(function () { irAte(alvo, true); }, 400);
+          }
         }
         if (visitanteNovo) {
           const q = quartos[quartos.length - 1];
@@ -264,7 +272,10 @@
         const nomeSaiu = nomes.get(indice);
         presentes.delete(indice);
         posicoes.delete(indice);
-        if (acompanhando && acompanhando.indice === indice) { camada.aviso(acompanhando.nome + ' saiu do quarto; parei de acompanhar.'); acompanhando = null; }
+        if (acompanhando && acompanhando.indice === indice) {
+          acompanhando.indice = null; acompanhando.rastro = null;
+          camada.aviso(acompanhando.nome + ' saiu do quarto. Quando você entrar no mesmo quarto, volto a acompanhar. Para parar: ' + (VL.comandos ? VL.comandos.inicioDigitado(ctx.secao('comandos').prefixo) : '/') + 'acompanhar (sem apelido).');
+        }
         if (nomeSaiu && id != null && (!eu || id !== eu.id)) { sairam.add(String(nomeSaiu).trim().toLowerCase()); remarcarSaidas(); }
       }));
       ctx.aoParar(function () { sempre.forEach((cancelar) => cancelar()); });
@@ -748,7 +759,7 @@
         alvoX: true,
         apelidos: ['andarjunto'],
         uso: 'acompanhar [apelido]',
-        descricao: 'Anda atrás de alguém do quarto sempre que essa pessoa se mexe. Sem apelido, para.',
+        descricao: 'Anda atrás de alguém do quarto sempre que essa pessoa se mexe. Se ela for para outro quarto, volta a acompanhar quando você entrar no mesmo quarto. Sem apelido, para.',
         executar(pedido) {
           if (!exigirAdaptador()) return;
           const nome = pedido.args.join(' ').trim();

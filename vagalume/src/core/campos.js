@@ -135,10 +135,11 @@
       { tipo: 'chave', chave: 'afastarAlem', rotulo: 'Afastar além do normal (o "zoom longe" do jogo)', nota: 'Girando a roda para afastar depois do tamanho normal, o quarto fica ainda mais distante, como no botão de zoom longe do Habblet. Girando para aproximar, volta.' },
     ],
     construcao: [
+      { tipo: 'chave', chave: 'ferramentaDoHotel', rotulo: 'Usar a ferramenta de construção original do hotel', nota: 'O ícone de construção do quarto abre a janela do próprio Habblet, com a seleção de quadrados dele. Desligado, o ícone abre a aba Construção do Vagalume e o Selecionar usa a seleção em limão. As ferramentas da aba Construção continuam valendo nos dois casos.' },
       { tipo: 'chave', chave: 'tipoNoQuadro', rotulo: 'Mostrar o tipo do mobi no quadro de informações', nota: 'Um clique no número copia. O tipo é o número que os comandos substituir e preencher usam.' },
       { tipo: 'chave', chave: 'desfazer', rotulo: 'Ctrl+Z desfaz e Ctrl+Y refaz movimentos, giros e alturas de mobis', nota: 'Guarda os últimos 50 deste quarto. Colocar e recolher mobis não entram. Se outra extensão também usar Ctrl+Z, desligue uma das duas.' },
       { tipo: 'chave', chave: 'alturaScroll', rotulo: 'Shift + roda do mouse muda a altura do mobi', nota: 'Vale para o mobi selecionado, com o mouse sobre o quarto.' },
-      { tipo: 'numero', chave: 'passoAltura', rotulo: 'Quanto cada giro da roda (e os botões − e +) muda a altura', passo: 0.05, nota: 'A mudança vai ao jogo depois de uma pausa, pelo comando :up. O jogo responde com um sussurro a cada mudança.' },
+      { tipo: 'numero', chave: 'passoAltura', rotulo: 'Quanto cada giro da roda (e os botões − e +) muda a altura', passo: 0.05, nota: 'A mudança vai ao jogo depois de uma pausa, pela ferramenta de construção do jogo, sem mandar nada no chat.' },
       { tipo: 'chave', chave: 'teclado', rotulo: 'Ctrl+setas movem o último mobi clicado; Ctrl+Shift+← e → giram', nota: 'Pelos eixos do chão: → e ← mudam o x, ↓ e ↑ mudam o y. Só vale com o foco fora do chat e em quartos onde você pode mexer nos mobis.' },
     ],
     agrupar: [

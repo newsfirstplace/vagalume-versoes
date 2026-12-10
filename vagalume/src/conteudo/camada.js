@@ -196,6 +196,7 @@
 .vl-sel-dados span.vl-pendente { border-color: var(--brilho); color: var(--brilho); }
 .vl-sel-dados span { font: 600 11px var(--mono); padding: 1px 7px; border-radius: 999px; background: var(--superficie); border: 1px solid var(--borda); }
 .vl-cons-colunas { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.vl-alt-exata { width: 88px; flex: 0 0 88px; }
 .vl-cons-secao { display: flex; flex-direction: column; gap: 6px; }
 .vl-cons-integrada { display: flex; flex-direction: column; gap: 10px; }
 .vl-cons-integrada .vl-cons-secao { padding: 10px 12px; border: 1px solid var(--borda); border-radius: 9px; background: var(--superficie-2); }
