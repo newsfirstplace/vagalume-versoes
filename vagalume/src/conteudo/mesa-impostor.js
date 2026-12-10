@@ -141,7 +141,7 @@
     const eu = api.eu;
     const assistindo = () => !!(api.assistindo && api.assistindo());
     const palco = PL.criar({
-      altura: 238, centro: 0.76, disposicao: 'roda', eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'spk'],
+      altura: 270, centro: 0.711, disposicao: 'roda', eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'spk'],
       fundo: salaDeMisterio,
       aoClicar(nome) { if (v && v.fase === 'votacao' && v.joga && !assistindo()) { api.agir({ tipo: 'voto', alvo: nome }); api.som('imp-voto'); } },
     });

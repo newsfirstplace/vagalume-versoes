@@ -218,7 +218,7 @@
     const avs = new Map(); // nome -> { box, img, nomeEl, selo, conta, dir, x, y, gesto, acao, temp }
     const figura = (nome) => (op.figura && op.figura(nome)) || VISUAL_PADRAO;
     const centroTela = () => I(1.5, 1.5, 0);
-    const ANEL = [[-1, 3], [-1, 2], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1], [2, -1], [3, -1]], FRENTE = [[0, 3], [3, 0], [3, 3]];
+    const ANEL = [[-1, 3], [-1, 2], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1], [2, -1], [3, -1]], FRENTE = [[0, 3], [3, 0], [1, 3]];
 
     function medir() {
       const largura = Math.max(480, Math.min(1100, raizEl.clientWidth || 860));
