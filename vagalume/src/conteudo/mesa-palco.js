@@ -63,6 +63,9 @@
   .vl-pl-noite { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.4s ease;
     background: radial-gradient(ellipse at 50% 70%, rgba(20,30,70,.25), rgba(4,8,26,.82) 75%), linear-gradient(rgba(8,14,40,.55), rgba(8,14,40,.55)); }
   .vl-pl.noite .vl-pl-noite { opacity: 1; }
+  .vl-pl-luzes { position: absolute; left: 0; top: 0; image-rendering: pixelated; pointer-events: none; opacity: 0; transition: opacity 1.4s ease; }
+  .vl-pl.noite .vl-pl-luzes { opacity: 1; }
+  .vl-pl-movel { position: absolute; left: 50%; transform: translateX(-50%); image-rendering: pixelated; pointer-events: none; z-index: 1; }
   .vl-pl-lua { position: absolute; right: 26px; top: 18px; width: 34px; height: 34px; border-radius: 50%; background: #fff6c8; box-shadow: 0 0 22px 6px rgba(255,246,200,.45), inset -9px -4px 0 #e8d98a; opacity: 0; transform: translateY(-30px); transition: opacity 1.2s, transform 1.4s cubic-bezier(.2,.8,.3,1); pointer-events: none; }
   .vl-pl.noite .vl-pl-lua { opacity: 1; transform: none; }
   .vl-pl-estrela { position: absolute; width: 2px; height: 2px; background: #fff; opacity: 0; pointer-events: none; }
@@ -154,6 +157,44 @@
   }
   `;
 
+  // Letras 3 x 5 (linha a linha, 1 = pixel aceso).
+  const LETRAS = {
+    A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', F: '111100110100100', G: '011100101101011',
+    H: '101101111101101', I: '111010010010111', J: '001001001101010', L: '100100100100111', M: '101111111101101', N: '110101101101101', O: '010101101101010',
+    P: '110101110100100', R: '110101110101101', S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010', '?': '110001010000010',
+    '!': '010010010000010', '.': '000000000000010', ':': '000010000010000', '-': '000000111000000', ' ': '000000000000000',
+  };
+  // Ferramentas de pixel art para os cenários (pixels de arte; I projeta x, y, z do quarto isométrico na tela).
+  function kitDe(g, I) {
+    const A = VL.cartasArte;
+    const ret = (x, y, w, h, cor) => { g.fillStyle = cor; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+    const poli = (pts, cor) => A.poli(g, pts, cor);
+    const linha = (p, q, cor) => A.linha(g, p, q, cor);
+    const piso = (x0, y0, x1, y1, cor) => poli([I(x0, y0, 0), I(x1, y0, 0), I(x1, y1, 0), I(x0, y1, 0)], cor);
+    // pedaço da parede da esquerda (plano x = px, de y a até b) e da direita (plano y = py, de x a até b), de z0 a z1
+    const naEsq = (px, a, b, z0, z1, cor) => poli([I(px, a, z1), I(px, b, z1), I(px, b, z0), I(px, a, z0)], cor);
+    const naDir = (py, a, b, z0, z1, cor) => poli([I(a, py, z1), I(b, py, z1), I(b, py, z0), I(a, py, z0)], cor);
+    // caixa isométrica: as duas faces da frente e o tampo (c: { esq, dir, topo, linha })
+    function caixa(x0, y0, x1, y1, z0, z1, c) {
+      poli([I(x0, y1, z1), I(x1, y1, z1), I(x1, y1, z0), I(x0, y1, z0)], c.esq);
+      poli([I(x1, y0, z1), I(x1, y1, z1), I(x1, y1, z0), I(x1, y0, z0)], c.dir);
+      poli([I(x0, y0, z1), I(x1, y0, z1), I(x1, y1, z1), I(x0, y1, z1)], c.topo);
+      if (c.linha) { linha(I(x0, y1, z1), I(x1, y1, z1), c.linha); linha(I(x1, y0, z1), I(x1, y1, z1), c.linha); linha(I(x1, y1, z1), I(x1, y1, z0), c.linha); }
+    }
+    const circ = (cx, cy, r, cor) => { g.fillStyle = cor; for (let y = -r; y <= r; y++) { const w = Math.round(Math.sqrt(r * r - y * y)); g.fillRect(Math.round(cx - w), Math.round(cy + y), w * 2 + 1, 1); } };
+    const brilho = (cx, cy, r, cor) => { const d = g.createRadialGradient(cx, cy, 0, cx, cy, r); d.addColorStop(0, cor); d.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = d; g.fillRect(cx - r, cy - r, r * 2, r * 2); };
+    // texto em pixels (letras 3 x 5) para letreiros, lousa e faixas
+    const texto = (s, x, y, cor, esc) => {
+      const e = esc || 1;
+      let cx = Math.round(x);
+      for (const ch of String(s).toUpperCase()) {
+        const f = LETRAS[ch] || (A && A.P && A.P[ch] ? A.P[ch].join('').replace(/#/g, '1').replace(/\./g, '0') : null);
+        if (f) { g.fillStyle = cor; for (let k = 0; k < 15; k++) if (f[k] === '1') g.fillRect(cx + (k % 3) * e, Math.round(y) + Math.floor(k / 3) * e, e, e); }
+        cx += 4 * e;
+      }
+    };
+    return { g, I, ret, poli, linha, piso, naEsq, naDir, caixa, circ, brilho, texto };
+  }
   // Habbo: 0 cima-direita, 1 direita, 2 baixo-direita, 3 de frente, 4 baixo-esquerda, 5 esquerda, 6 cima-esquerda, 7 de costas.
   const direcaoPara = (dx, dy) => (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 1 + 8) % 8;
 
@@ -168,7 +209,8 @@
     const sobre = el('div', { class: 'vl-pl-sobre' });
     const noiteEl = el('div', { class: 'vl-pl-noite', 'aria-hidden': 'true' });
     const lua = el('div', { class: 'vl-pl-lua', 'aria-hidden': 'true' });
-    const cena = el('div', { class: 'vl-pl-cena' }, [fundo, noiteEl, lua]);
+    const luzes = el('canvas', { class: 'vl-pl-luzes', 'aria-hidden': 'true' });
+    const cena = el('div', { class: 'vl-pl-cena' }, [fundo, noiteEl, luzes, lua]);
     for (let k = 0; k < 18; k++) cena.appendChild(el('i', { class: 'vl-pl-estrela', 'aria-hidden': 'true', style: 'left:' + ((k * 53) % 97) + '%;top:' + ((k * 29) % 34 + 2) + '%;animation-delay:' + (k % 6) * 0.4 + 's' }));
     raizEl.append(cena, gente, sobre);
     let W = 0, OX = 0, OY = 0, I = null, lista = [], noite = false;
@@ -188,8 +230,14 @@
       fundo.style.width = W * ESC + 'px'; fundo.style.height = H * ESC + 'px';
       const g = fundo.getContext('2d');
       g.imageSmoothingEnabled = false;
-      try { if (A) g.drawImage(A.sala(W, H, OX, OY), 0, 0); else { g.fillStyle = '#5a7a9c'; g.fillRect(0, 0, W, H); } } catch (e) { /* sem fundo */ }
+      try {
+        if (op.fundo) op.fundo(g, I, W, H, kitDe(g, I));
+        else if (A) g.drawImage(A.sala(W, H, OX, OY), 0, 0);
+        else { g.fillStyle = '#5a7a9c'; g.fillRect(0, 0, W, H); }
+      } catch (e) { console.error('[Vagalume] palco:', e); }
       try { if (op.cenario) op.cenario(g, I, W, H, A); } catch (e) { console.error('[Vagalume] palco:', e); }
+      luzes.width = W; luzes.height = H; luzes.style.width = W * ESC + 'px'; luzes.style.height = H * ESC + 'px';
+      if (op.luzes) { const g2 = luzes.getContext('2d'); g2.imageSmoothingEnabled = false; try { op.luzes(g2, I, W, H, kitDe(g2, I)); } catch (e) { console.error('[Vagalume] palco:', e); } }
       return true;
     }
     // Lugares: na roda, um arco por trás do meio (ninguém fica de costas para a câmera); na fila, lado a lado.
@@ -197,7 +245,7 @@
       if (op.disposicao === 'fila') {
         const passo = Math.min(92, (W - 40) / Math.max(1, n));
         const x0 = OX - passo * (n - 1) / 2;
-        return Array.from({ length: n }, (_, i) => ({ x: x0 + passo * i, y: H - 26, dir: n === 1 ? 3 : i < (n - 1) / 2 ? 2 : i > (n - 1) / 2 ? 4 : 3 }));
+        return Array.from({ length: n }, (_, i) => ({ x: x0 + passo * i, y: H - (op.pe || 26), dir: n === 1 ? 3 : i < (n - 1) / 2 ? 2 : i > (n - 1) / 2 ? 4 : 3 }));
       }
       const R = n > 9 ? 2.75 : 2.55, a0 = 115, a1 = 335;
       const [cx, cy] = centroTela();
@@ -228,8 +276,10 @@
       const nomeEl = el('span', { class: 'vl-pl-nome' }, [nomeTxt, extra]);
       const selo = el('span', { class: 'vl-pl-selo', hidden: true });
       const conta = el('span', { class: 'vl-pl-conta', hidden: true });
+      const m = op.movel ? op.movel(nome) : null;
+      const movel = m && m.src ? el('img', { class: 'vl-pl-movel', alt: '', draggable: 'false', src: m.src, style: 'width:' + m.w + 'px;height:' + m.h + 'px;bottom:' + (m.dy || 0) + 'px' }) : null;
       const box = el('button', { type: 'button', class: 'vl-pl-av' + (nome === op.eu ? ' eu' : ''), tabindex: '-1', 'aria-label': nome === op.eu ? 'Você' : nome },
-        [el('i', { class: 'vl-pl-anel' }), img, el('i', { class: 'vl-pl-seta' }), nomeEl, selo, conta]);
+        [el('i', { class: 'vl-pl-anel' }), img, movel, el('i', { class: 'vl-pl-seta' }), nomeEl, selo, conta]);
       box.addEventListener('click', function () { if (box.classList.contains('pode') && op.aoClicar) op.aoClicar(nome); });
       box.addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && box.classList.contains('pode')) { ev.preventDefault(); ev.stopPropagation(); if (op.aoClicar) op.aoClicar(nome); } });
       gente.appendChild(box);

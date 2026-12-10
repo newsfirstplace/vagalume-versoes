@@ -72,13 +72,50 @@
   @media (max-width: 720px) { .vl-ad-meio { grid-template-columns: 1fr; } .vl-ad-form { grid-template-columns: 1fr; } }
   @media (prefers-reduced-motion: reduce) { .vl-ad-letra.pousa, .vl-ad-stop.pronto, .vl-ad-parou { animation: none; } }
   `;
+  // ---------- cenário: sala de aula vista de frente (lousa, varal de letras, janela, mapa, relógio, carteiras) ----------
+  let CARTEIRA = null;
+  const carteira = () => CARTEIRA || (CARTEIRA = PL.sprite([
+    '########################', '#tttttttttttttttttttttt#', '#TTTTTTTTTTTTTTTTTTTTTT#', '########################', '..#ffffffffffffffffff#..', '..#ffffffffffffffffff#..',
+    '..#FFFFFFFFFFFFFFFFFF#..', '..####################..', '..#p#..............#p#..', '..#p#..............#p#..', '..#p#..............#p#..', '..###..............###..',
+  ], { '#': '#2a1a0c', t: '#d8a35f', T: '#b47c3e', f: '#7fa8d0', F: '#5d86b0', p: '#8a8f99' }));
+  function salaDeAula(g, I, W, H, k) {
+    const chao = H - 36;
+    k.ret(0, 0, W, chao, '#f1e3c4');
+    for (let x = 0; x < W; x += 10) k.ret(x, 0, 1, chao - 22, '#eadbb8');
+    k.ret(0, chao - 22, W, 22, '#c9a46a'); k.ret(0, chao - 23, W, 2, '#8c5a30'); for (let x = 6; x < W; x += 14) k.ret(x, chao - 20, 1, 20, '#b8925a');
+    // chão de tacos
+    k.ret(0, chao, W, H - chao, '#b98a55');
+    for (let y = chao + 6, n = 0; y < H; y += 6, n++) { k.ret(0, y, W, 1, '#a57843'); for (let x = (n % 2) * 12; x < W; x += 24) k.ret(x, y - 5, 1, 5, '#a57843'); }
+    k.ret(0, chao, W, 2, '#6b4428');
+    // lousa com giz no meio
+    const lx = Math.round(W * 0.28), lw = Math.round(W * 0.44), ly = 9, lh = 44;
+    k.ret(lx - 4, ly - 4, lw + 8, lh + 8, '#8c5a30'); k.ret(lx - 4, ly - 4, lw + 8, 2, '#b07a44'); k.ret(lx, ly, lw, lh, '#2f6b45');
+    for (let q = 0; q < 6; q++) k.ret(lx + 10 + q * (lw / 6), ly + 6 + (q % 3) * 9, lw / 9, 2, 'rgba(255,255,255,.08)');
+    k.texto('ADEDONHA', lx + 8, ly + 6, 'rgba(255,253,243,.95)', 2);
+    k.texto('NOME:', lx + 8, ly + 22, 'rgba(255,253,243,.7)', 1); k.texto('ANIMAL:', lx + 8, ly + 30, 'rgba(255,253,243,.7)', 1); k.texto('FRUTA:', lx + 8, ly + 38, 'rgba(255,253,243,.7)', 1);
+    k.ret(lx + 40, ly + 26, lw * 0.3, 1, 'rgba(255,253,243,.5)'); k.ret(lx + 40, ly + 34, lw * 0.25, 1, 'rgba(255,253,243,.5)'); k.ret(lx + 40, ly + 42, lw * 0.35, 1, 'rgba(255,253,243,.5)');
+    k.ret(lx + lw - 30, ly + 8, 18, 18, 'rgba(255,253,243,.12)'); k.texto('A', lx + lw - 27, ly + 10, '#fffdf3', 4);
+    k.ret(lx - 2, ly + lh + 4, lw + 4, 3, '#6b4428'); k.ret(lx + 12, ly + lh + 2, 6, 2, '#fffdf3'); k.ret(lx + 22, ly + lh + 2, 5, 2, '#ffe27a'); k.ret(lx + lw - 30, ly + lh + 1, 10, 3, '#3a3a3a');
+    // varal de letras coloridas no alto
+    const cores = ['#e3342f', '#2a5bd7', '#38c172', '#ffd23a', '#f6993f', '#7b4fd0'];
+    'ABCDEFGHIJLMNOPRSTUV'.split('').forEach((l, q) => { const x = 6 + q * Math.max(14, (W - 12) / 20); if (x > W - 14) return; k.ret(x, 1, 10, 10, cores[q % cores.length]); k.texto(l, x + 3, 3, '#fff', 1); });
+    k.ret(0, 0, W, 1, '#6b4428');
+    // janela na esquerda e mapa e relógio na direita
+    const jx = 10, jw = Math.round(W * 0.2) - 16;
+    k.ret(jx - 2, 16, jw + 4, 38, '#ffffff'); k.ret(jx, 18, jw, 34, '#9fd4ff'); k.ret(jx, 40, jw, 12, '#c8ecff'); k.ret(jx + jw / 2 - 1, 18, 2, 34, '#ffffff'); k.ret(jx, 34, jw, 2, '#ffffff');
+    k.circ(jx + jw - 10, 26, 4, '#ffe27a');
+    const mx = Math.round(W * 0.78), mw = W - mx - 12;
+    k.ret(mx - 2, 24, mw + 4, 28, '#6b4428'); k.ret(mx, 26, mw, 24, '#8fd3ff'); k.circ(mx + mw * 0.3, 36, 6, '#6fbf5a'); k.circ(mx + mw * 0.65, 40, 5, '#6fbf5a'); k.circ(mx + mw * 0.55, 31, 3, '#6fbf5a');
+    const rx = mx + mw / 2; k.circ(rx, 12, 8, '#2a1a0c'); k.circ(rx, 12, 6, '#ffffff'); k.ret(rx, 7, 1, 5, '#2a1a0c'); k.ret(rx, 12, 4, 1, '#c0392b');
+  }
   const FASES = { sorteio: 'Sorteando a letra…', escrever: 'Escreva com a letra!', parou: 'STOP!', correcao: 'Correção', pontos: 'Pontos da rodada' };
 
   function montar(api) {
     const eu = api.eu;
     const assistindo = () => !!(api.assistindo && api.assistindo());
     let v = null;
-    const palco = PL.criar({ altura: 108, disposicao: 'fila', eu, figura: (n) => api.figura(n), filtro: 'sepia(.12) saturate(1.1)', caras: ['std', 'sml', 'sad', 'srp', 'agr', 'spk'] });
+    const palco = PL.criar({ altura: 118, pe: 16, disposicao: 'fila', eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'spk'],
+      fundo: salaDeAula, movel: () => ({ src: carteira(), w: 48, h: 24, dy: -6 }) });
     const fase = el('span', { class: 'fase', role: 'status', 'aria-live': 'polite' });
     const rodadaEl = el('span', { class: 'pilula' });
     const relogio = PL.relogio(api, 'ade-tique');
