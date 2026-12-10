@@ -292,9 +292,9 @@
 
   // Lousinha do ícone do jogo (cartão, cabeçalho da sala e convite).
   VL.mesa.registrar('adedonha', {
-    nome: 'Adedonha', glifo: '✏', min: 2, minPessoas: 2, max: 10, bots: [],
+    nome: 'Adedonha', glifo: '✏', min: 2, minPessoas: 1, max: 10, bots: [['facil', 'Fácil'], ['medio', 'Médio'], ['dificil', 'Difícil']],
     texto: 'Uma letra é sorteada e todos escrevem uma palavra com ela em cada categoria: nome, animal, fruta e mais. Quem completar tudo grita STOP! Resposta só sua vale 10, repetida vale 5.',
-    fatos: ['2 a 10 jogadores', 'STOP! e correção', 'Só sua vale 10'],
+    fatos: ['2 a 10 jogadores', 'Bots em 3 níveis', 'STOP! e correção'],
     opcoes: [
       { id: 'rodadas', rotulo: 'Rodadas', valores: [['3', '3 rodadas'], ['5', '5 rodadas'], ['7', '7 rodadas']], padrao: '5' },
       { id: 'categorias', rotulo: 'Categorias', valores: [['5', '5'], ['6', '6'], ['8', '8']], padrao: '6' },

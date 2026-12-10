@@ -214,6 +214,7 @@
           if (ev.saiu) { api.som('cid-sai'); palco.anunciar(nomeVisto(ev.saiu).toUpperCase(), '#ff5a6e', 'foi tirado pela cidade', 2200); palco.gesto(ev.saiu, 'sad', 3000); }
           else palco.anunciar('EMPATE', '#fff', 'Ninguém saiu');
         } else if (ev.t === 'saiu') palco.anunciar(nomeVisto(ev.nome) + ' saiu', '#ccc');
+        else if (ev.t === 'fala') { palco.falar(ev.nome, ev.texto, /assassino!/.test(ev.texto) ? 'vermelho' : '', 4500); palco.gesto(ev.nome, /assassino!|desconfiando|Explica/.test(ev.texto) ? 'agr' : 'spk', 1400); }
         else if (ev.t === 'fim') { for (const n of (v.fim && v.fim.vencedores) || []) palco.gesto(n, 'sml', 6000, 'wav'); }
       }
     }
@@ -250,9 +251,9 @@
   }
 
   VL.mesa.registrar('cidade', {
-    nome: 'Cidade dorme', glifo: '🌙', min: 4, minPessoas: 4, max: 12, bots: [],
+    nome: 'Cidade dorme', glifo: '🌙', min: 4, minPessoas: 1, max: 12, bots: [['facil', 'Fácil'], ['medio', 'Médio'], ['dificil', 'Difícil']],
     texto: 'Cada um recebe um papel em segredo. À noite os assassinos tiram alguém do jogo, o detetive investiga e o anjo protege. De dia todos conversam e votam em quem sai. Quem vence: a cidade ou os assassinos?',
-    fatos: ['4 a 12 jogadores', 'Assassino, detetive e anjo', 'Noite e dia'],
+    fatos: ['4 a 12 jogadores', 'Bots em 3 níveis', 'Assassino, detetive e anjo'],
     opcoes: [
       { id: 'dia', rotulo: 'Tempo do dia', valores: [['60', '1 minuto'], ['90', '1 min e meio'], ['120', '2 minutos']], padrao: '90' },
       { id: 'revelar', rotulo: 'Quem sai', valores: [['sim', 'Mostra o papel'], ['nao', 'Esconde o papel']], padrao: 'sim' },

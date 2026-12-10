@@ -187,10 +187,12 @@
       return juntou;
     }
     // O estado de quem abriu a mesa (para quem perdeu algo): adota se estiver na frente.
+    // Devolve 2 quando só acrescentou traços (a tela anima, como o desenho de um bot), 1 quando refez tudo e 0 se não mudou.
     function adotar(vBase, vOps) {
-      if (vBase + vOps.length <= base + ops.length && vBase <= base) return false;
+      if (vBase + vOps.length <= base + ops.length && vBase <= base) return 0;
+      if (vBase === base && vOps.length > ops.length) { for (let k = ops.length; k < vOps.length; k++) ops.push(vOps[k]); return 2; }
       base = vBase; ops = vOps.slice(); cur = ops.length; pos = 0; refazer(ops.length); pintar();
-      return true;
+      return 1;
     }
     // Quem desenha: traço novo ou continuação (já desenhado na tela), balde, desfazer e limpar.
     function meuTraco(op) { ops.push(op); cur = ops.length; pos = 0; }
@@ -445,7 +447,7 @@
       if (v.turno !== turnoVisto) { turnoVisto = v.turno; q.zerar(0); aberto = null; saida = []; cheio = false; ultimoPt = null; }
       if (v.fase === 'desenho' || v.fase === 'revela') {
         if (souDesenhista()) conferirEntregue();
-        else if (q.adotar(v.base, v.ops || [])) { /* estava atrás: já desenhou tudo */ }
+        else if (q.adotar(v.base, v.ops || []) === 2) puxarAnimacao();
       }
       if (v.fase === 'revela' && aberto) { aberto = null; }
       const desenha = souDesenhista();
@@ -480,9 +482,9 @@
   }
 
   VL.mesa.registrar('desenho', {
-    nome: 'Desenha e adivinha', glifo: '🎨', min: 2, minPessoas: 2, max: 10, bots: [],
+    nome: 'Desenha e adivinha', glifo: '🎨', min: 2, minPessoas: 1, max: 10, bots: [['facil', 'Fácil'], ['medio', 'Médio'], ['dificil', 'Difícil']],
     texto: 'Na sua vez, escolha uma palavra e desenhe no quadro; os outros chutam. Quanto mais rápido alguém acerta, mais pontos para ele e para quem desenhou. Letras da palavra aparecem com o tempo.',
-    fatos: ['2 a 10 jogadores', 'Desenho ao vivo', 'Quem acerta antes ganha mais'],
+    fatos: ['2 a 10 jogadores', 'Bots que desenham', 'Desenho ao vivo'],
     opcoes: [
       { id: 'voltas', rotulo: 'Cada um desenha', valores: [['1', '1 vez'], ['2', '2 vezes'], ['3', '3 vezes']], padrao: '1' },
       { id: 'tempo', rotulo: 'Tempo de desenho', valores: [['60', '60 s'], ['80', '80 s'], ['100', '100 s']], padrao: '80' },

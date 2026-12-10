@@ -122,7 +122,7 @@
       campo.value = ''; conferirCampo();
     }
 
-    let v = null, visto = null, chavePainel = '', rodadaVista = 0, chaveCarta = '', eraMinha = false;
+    let v = null, visto = null, chavePainel = '', rodadaVista = 0, chaveCarta = '', eraMinha = false, vezAntes = null;
     const nomeVisto = (n) => (n === eu ? 'Você' : n);
     function desenharCarta() {
       const chave = [v.rodada, v.souImpostor, v.tema, v.palavra, v.joga, v.fase === 'revelar'].join('|');
@@ -239,6 +239,8 @@
       const novos = visto == null ? (v.ev || []).filter((e) => e.t === 'rodada' && e.rodada === 1 && v.fase === 'revelar') : (v.ev || []).filter((e) => e.n > visto);
       visto = v.n;
       if (!document.hidden) tocarEventos(novos);
+      if (v.fase === 'dicas' && v.vez && v.vez !== vezAntes && /^Bot /.test(v.vez) && !document.hidden) palco.falar(v.vez, 'Hmm…', '', 1800, true);
+      vezAntes = v.fase === 'dicas' ? v.vez : null;
       const minha = v.fase === 'dicas' && v.vez === eu && !assistindo();
       if (minha && !eraMinha) { palco.anunciar('SUA VEZ!', '#ffcc00', 'Dê uma dica'); }
       eraMinha = minha;
@@ -257,9 +259,9 @@
   }
 
   VL.mesa.registrar('impostor', {
-    nome: 'Impostor', glifo: '🕵', min: 3, minPessoas: 3, max: 10, bots: [],
+    nome: 'Impostor', glifo: '🕵', min: 3, minPessoas: 1, max: 10, bots: [['facil', 'Fácil'], ['medio', 'Médio'], ['dificil', 'Difícil']],
     texto: 'Todos recebem a mesma palavra secreta, menos o impostor, que só sabe o tema. Cada um dá uma dica; depois todos votam em quem é o impostor. Se for pego, ele ainda pode chutar a palavra!',
-    fatos: ['3 a 10 jogadores', 'Dicas e votação', 'Quem acerta pontua'],
+    fatos: ['3 a 10 jogadores', 'Bots em 3 níveis', 'Dicas e votação'],
     opcoes: [
       { id: 'rodadas', rotulo: 'Rodadas', valores: [['3', '3 rodadas'], ['5', '5 rodadas'], ['7', '7 rodadas']], padrao: '5' },
       { id: 'dicas', rotulo: 'Dicas', valores: [['1', '1 dica cada'], ['2', '2 dicas cada']], padrao: '1' },

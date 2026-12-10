@@ -29,6 +29,7 @@
       revelar: op.revelar !== 'nao', dia: Math.max(30, Math.min(300, Number(op.dia) || 90)) * 1000,
       rodada: 1, fase: 'papeis', ate: t + PAPEIS_TEMPO, acoes: {}, protegidoAntes: null, investigacoes: [],
       votos: {}, todosVotaramEm: null, amanhecer: null, julgamento: null, n: 0, ev: [], fim: null,
+      bots: Object.fromEntries(jogadores.filter((p) => p.bot).map((p) => [p.nome, p.bot])), agenda: {}, acusacoes: [],
     };
     evento(e, { t: 'papeis' });
     return e;
@@ -115,9 +116,111 @@
     evento(e, { t: 'fim', vencedor: v });
     return true;
   }
+  // ---------- bots ----------
+  // À noite cada bot com papel age num momento sorteado; de dia falam (em balões) e votam: em quem o detetive-bot
+  // acusou, senão com a maioria (conforme o nível) ou em alguém. Os assassinos-bots protegem uns aos outros.
+  const sorte = (l, r) => (l.length ? l[Math.floor(r() * l.length)] : null);
+  const FALAS = {
+    dia: ['Bom dia, cidade!', 'Quem foi?!', 'Alguém viu alguma coisa?', 'Eu dormi a noite toda.', 'Que noite…', 'Vamos pensar com calma.'],
+    defesa: ['Eu sou da cidade!', 'Não fui eu!', 'Confiem em mim.', 'Tô limpo, gente.'],
+  };
+  const desconfio = (n) => ['Tô desconfiando de ' + n + '…', n + ' não falou nada até agora.', 'E aí, ' + n + '? Explica isso.'];
+  function falar(e, nome, texto) { evento(e, { t: 'fala', nome, texto }); }
+  function alvoDaNoite(e, nome, r) {
+    const papel = e.papel[nome], outros = e.vivos.filter((n) => n !== nome);
+    if (papel === 'assassino') {
+      const parceiro = de(e, 'assassino').find((n) => n !== nome && e.acoes[n] && vivo(e, e.acoes[n]) && e.papel[e.acoes[n]] !== 'assassino');
+      if (parceiro) return e.acoes[parceiro];
+      const presas = outros.filter((n) => e.papel[n] !== 'assassino');
+      const detetive = e.acusacoes.map((a) => a.por).find((n) => presas.includes(n));
+      if (detetive && e.bots[nome] !== 'facil') return detetive;
+      const ultimos = e.julgamento ? Object.entries(e.julgamento.votos).filter(([, a]) => e.papel[a] === 'assassino').map(([v]) => v).filter((v) => presas.includes(v)) : [];
+      if (ultimos.length && e.bots[nome] === 'dificil') return sorte(ultimos, r);
+      return sorte(presas, r);
+    }
+    if (papel === 'detetive') {
+      const ja = new Set(e.investigacoes.filter((x) => x.por === nome).map((x) => x.alvo));
+      return sorte(outros.filter((n) => !ja.has(n)), r) || sorte(outros, r);
+    }
+    if (papel === 'anjo') {
+      const pode = e.vivos.filter((n) => n !== e.protegidoAntes);
+      const detetive = e.acusacoes.map((a) => a.por).find((n) => pode.includes(n));
+      if (detetive) return detetive;
+      if (pode.includes(nome) && r() < 0.35) return nome;
+      return sorte(pode, r);
+    }
+    return null;
+  }
+  function votoDoBot(e, nome, r) {
+    const nivel = e.bots[nome], assassino = e.papel[nome] === 'assassino';
+    const alvos = e.vivos.filter((n) => n !== nome && !(assassino && e.papel[n] === 'assassino'));
+    const limpos = new Set(e.acusacoes.filter((a) => !a.assassino).map((a) => a.alvo));
+    if (!assassino) {
+      const minha = e.investigacoes.find((x) => x.por === nome && x.assassino && vivo(e, x.alvo));
+      if (minha) return minha.alvo;
+      const acusado = e.acusacoes.find((a) => a.assassino && vivo(e, a.alvo) && a.alvo !== nome);
+      if (acusado) return acusado.alvo;
+      // "faro": às vezes o bot da cidade percebe quem está estranho (sem isso a cidade quase nunca vence só com bots)
+      if (r() < (nivel === 'facil' ? 0.08 : nivel === 'dificil' ? 0.4 : 0.25)) { const s = alvos.filter((n) => e.papel[n] === 'assassino'); if (s.length) return sorte(s, r); }
+    } else {
+      const detetive = e.acusacoes.map((a) => a.por).find((n) => alvos.includes(n));
+      if (detetive) return detetive;
+    }
+    const conta = {};
+    for (const a of Object.values(e.votos)) if (alvos.includes(a)) conta[a] = (conta[a] || 0) + 1;
+    const lider = Object.keys(conta).sort((a, b) => conta[b] - conta[a])[0];
+    if (lider && r() < (nivel === 'facil' ? 0.4 : nivel === 'dificil' ? 0.8 : 0.65)) return lider;
+    return sorte(alvos.filter((n) => !limpos.has(n)), r) || sorte(alvos, r) || 'pular';
+  }
+  function botsAgem(e, t, r) {
+    const ag = e.agenda || (e.agenda = {});
+    const bots = e.vivos.filter((n) => e.bots[n]);
+    if (!bots.length) return false;
+    if (e.fase === 'noite') {
+      if (ag.noite !== e.rodada) { ag.noite = e.rodada; ag.acaoEm = {}; for (const n of bots) if (e.papel[n] !== 'cidadao') ag.acaoEm[n] = t + 2000 + r() * 7000; }
+      for (const [n, em] of Object.entries(ag.acaoEm)) {
+        if (t < em || n in e.acoes || !vivo(e, n)) continue;
+        const alvo = alvoDaNoite(e, n, r);
+        ag.acaoEm[n] = Infinity;
+        if (alvo && aplicar(e, n, { tipo: 'noite', alvo }, t)) return true;
+      }
+      return false;
+    }
+    if (e.fase === 'dia') {
+      if (ag.dia !== e.rodada) {
+        ag.dia = e.rodada; ag.falas = []; ag.votoEm = {};
+        for (const n of bots) {
+          const achou = e.investigacoes.filter((x) => x.por === n && x.rodada === e.rodada).pop();
+          if (achou && vivo(e, achou.alvo) && (achou.assassino ? e.bots[n] !== 'facil' : r() < 0.5)) {
+            ag.falas.push({ n, em: t + 1500 + r() * 2000, texto: 'Investiguei ' + achou.alvo + (achou.assassino ? ': é assassino!' : ' e é inocente.'), acusa: achou });
+          } else if (r() < 0.6) ag.falas.push({ n, em: t + 1000 + r() * 9000, texto: sorte(e.papel[n] === 'assassino' && r() < 0.5 ? FALAS.defesa : FALAS.dia, r) });
+          ag.votoEm[n] = t + e.dia * (0.3 + r() * 0.5);
+        }
+      }
+      for (const f of ag.falas) {
+        if (f.feita || t < f.em || !vivo(e, f.n)) continue;
+        f.feita = true;
+        if (f.acusa) e.acusacoes.push({ por: f.n, alvo: f.acusa.alvo, assassino: f.acusa.assassino, rodada: e.rodada });
+        falar(e, f.n, f.texto);
+        return true;
+      }
+      const pessoasVotaram = e.vivos.filter((n) => !e.bots[n]).every((n) => n in e.votos);
+      for (const n of bots) {
+        if (n in e.votos || !(n in ag.votoEm)) continue;
+        if (pessoasVotaram) ag.votoEm[n] = Math.min(ag.votoEm[n], t + 600 + r() * 1800);
+        if (t < ag.votoEm[n]) continue;
+        const alvo = votoDoBot(e, n, r);
+        if (alvo !== 'pular' && r() < 0.25) falar(e, n, sorte(desconfio(alvo), r));
+        return aplicar(e, n, { tipo: 'voto', alvo }, t) || true;
+      }
+    }
+    return false;
+  }
   function tick(e, agora, aleatorio) {
     const t = agora == null ? Date.now() : agora;
-    if (e.fim || t < e.ate) return false;
+    if (e.fim) return false;
+    if (e.bots && Object.keys(e.bots).length && botsAgem(e, t, aleatorio || Math.random)) return true;
+    if (t < e.ate) return false;
     if (e.fase === 'papeis') { anoitecer(e, t); return true; }
     if (e.fase === 'noite') { amanhecer(e, t, aleatorio); return true; }
     if (e.fase === 'amanhecer') {
