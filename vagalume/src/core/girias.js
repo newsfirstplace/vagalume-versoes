@@ -213,7 +213,22 @@
     return partes.antes + s.trim();
   }
 
-  const api = { PALAVRAS, FRASES, COMUNS, separar, pontuar, adivinhar, normalizar, montar, risada, risadaDe, encolher };
+  // Maiúsculas só onde a pessoa pôs (pedido de 2026-12-10): tudo em maiúsculas continua em maiúsculas; sem
+  // nenhuma maiúscula, sai tudo em minúsculas; misturado, ficam a primeira letra (se a pessoa a pôs em
+  // maiúscula) e as palavras que aparecem iguais nas duas frases (nomes). Escrita sem maiúsculas (japonês,
+  // árabe...) não mexe em nada.
+  function manterCaixa(original, traduzido) {
+    const o = String(original || ''), letras = o.replace(/[^\p{L}]/gu, '');
+    const s = String(traduzido || '');
+    if (letras.toUpperCase() === letras.toLowerCase()) return s;
+    if (letras.length > 1 && letras === letras.toUpperCase()) return s.toUpperCase();
+    const nomes = new Map();
+    for (const p of o.match(PALAVRA) || []) if (p !== p.toLowerCase()) nomes.set(semAcento(p.toLowerCase()), p);
+    const r = s.toLowerCase().replace(PALAVRA, (p) => nomes.get(semAcento(p)) || p);
+    return /^[^\p{L}]*\p{Lu}/u.test(o) ? r.replace(/\p{L}/u, (l) => l.toUpperCase()) : r;
+  }
+
+  const api = { PALAVRAS, FRASES, COMUNS, separar, pontuar, adivinhar, normalizar, montar, manterCaixa, risada, risadaDe, encolher };
   VL.girias = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

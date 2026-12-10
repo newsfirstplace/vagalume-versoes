@@ -129,6 +129,9 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'Duelo de Pistas: times e mestres sorteados a cada partida (não seguem mais a ordem de entrada).',
+    'Tradução: clicar para traduzir uma fala em francês, italiano e outros idiomas não diz mais que ela já está em português.',
+    'Tradução: maiúsculas só onde você pôs (tudo em caps lock sai em caps lock; tudo minúsculo sai minúsculo).',
     'Tela de carregamento no seu tema: a logo e o fundo seguem a cor do tema escolhido.',
     'Tradução: corrigido o erro "Other generic failures occurred" depois de muito tempo com a tradução parada.',
     'Construção: o ícone de construção abre a ferramenta original do hotel (dá para voltar à do Vagalume nos Ajustes), e a altura não manda mais :up no chat.',
@@ -136,7 +139,7 @@
     'Acompanhar: se a pessoa for para outro quarto, volta a acompanhar quando você entrar no mesmo quarto.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.62' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.63' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

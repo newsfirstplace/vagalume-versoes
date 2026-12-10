@@ -228,7 +228,7 @@
         if (!TR || !fala || !fala.el || !fala.texto || (VL.servidor && VL.servidor.ler(fala.texto))) return;
         if (fala.el.classList.contains('vl-traduzida')) { if (manual) alternarOriginal(fala.el); return; }
         try {
-          const r = await TR.traduzir(fala.texto, meuIdioma());
+          const r = await TR.traduzir(fala.texto, meuIdioma(), null, manual);
           if (r) aplicarTraducao(fala, r);
           else if (manual) camada.aviso('Essa fala já está em ' + nomeIdioma(meuIdioma()) + '.');
         } catch (e) {

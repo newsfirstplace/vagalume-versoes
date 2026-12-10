@@ -63,32 +63,48 @@
     // usuário em 2026-12-06: no hotel quase todo mundo fala português do Brasil). O detector do Chrome só
     // vence o palpite quando está muito seguro e o palpite tem uma pista só; em frase curta ele se perde.
     // Sem pista nenhuma e com o detector em dúvida, a frase é tratada como português.
+    // Devolve { idioma, det, pista } (pista: quantos pontos o palpite teve).
     async function origemDe(partes) {
       const pontos = G ? G.pontuar(partes.corpo, partes.riso) : null;
       const palpite = G ? G.adivinhar(partes.corpo, partes.riso) : null;
       const base = G ? G.normalizar(partes.corpo, palpite) : partes.corpo;
-      const det = await detectarDetalhe(base).catch(() => null);
+      // Sem palpite, só o detector sabe o idioma: se ele precisa de um clique para baixar, quem chama espera o
+      // clique (antes a frase virava "português" e o resultado ficava guardado; relato de 2026-12-10).
+      const det = await detectarDetalhe(base).catch((e) => { if (!palpite && e && e.name === 'NotAllowedError') throw e; return null; });
+      const pista = palpite ? pontos[palpite] : 0;
       if (palpite) {
         const seguro = palpite === 'pt' ? 0.97 : 0.9;
-        return det && det.idioma !== palpite && det.confianca >= seguro && pontos[palpite] <= 1 ? det.idioma : palpite;
+        return { idioma: det && det.idioma !== palpite && det.confianca >= seguro && pista <= 1 ? det.idioma : palpite, det, pista };
       }
-      return det && det.confianca >= 0.5 ? det.idioma : 'pt';
+      return { idioma: det && det.confianca >= 0.5 ? det.idioma : 'pt', det, pista };
     }
     // Devolve { texto, de, entendido } ou null quando já está no idioma pedido (ou não há o que traduzir).
-    // entendido: a frase como o tradutor recebeu, sem gírias e abreviações.
-    function traduzir(texto, para, de) {
+    // entendido: a frase como o tradutor recebeu, sem gírias e abreviações. manual: a pessoa clicou para
+    // traduzir (acha que a fala é de outro idioma).
+    function traduzir(texto, para, de, manual) {
       if (!disponivel()) return Promise.reject(new Error('Seu Chrome não tem o tradutor embutido (precisa do Chrome 138 ou mais novo, no computador).'));
       const bruto = String(texto || '').trim();
       if (!bruto || !IDIOMAS[para]) return Promise.resolve(null);
-      const chave = para + '|' + (de || '') + '|' + bruto;
+      const chave = para + '|' + (de || '') + (manual ? '|m' : '') + '|' + bruto;
       if (cache.has(chave)) return cache.get(chave);
       const feito = (async () => {
         const partes = G ? G.separar(bruto) : { antes: '', corpo: bruto, links: [], riso: null };
         if (!partes.corpo) return null;
-        const origem = de || await origemDe(partes);
+        let origem = de;
+        if (!origem) {
+          const o = await origemDe(partes);
+          origem = o.idioma;
+          // Clicou para traduzir e a pista do idioma pedido é fraca (francês, italiano... não têm pista):
+          // vale o que o detector apontar, mesmo sem muita certeza.
+          if (manual && origem === para && o.pista <= 1) {
+            if (o.det && o.det.idioma !== para) origem = o.det.idioma;
+            else if (!o.det && !o.pista) throw new Error('Não consegui reconhecer o idioma dessa fala.');
+          }
+        }
         if (origem === para) return null;
         const entendido = G ? G.normalizar(partes.corpo, origem) : partes.corpo;
-        const traduzido = await traduzirCom(origem, para, entendido);
+        const saida = await traduzirCom(origem, para, entendido);
+        const traduzido = G ? G.manterCaixa(partes.corpo, saida) : saida;
         // O tradutor devolveu a mesma frase (nome, palavra que não muda): não há o que mostrar.
         const igual = (a) => String(a || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
         if (!igual(traduzido) || igual(traduzido) === igual(entendido)) return null;

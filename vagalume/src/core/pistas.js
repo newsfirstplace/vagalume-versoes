@@ -77,11 +77,12 @@
   }
 
   // ---------- partida ----------
-  // jogadores: [{ nome, bot }] na ordem da mesa; times alternados. opcoes: { mestres: 'pessoas' | 'bots', tempo: segundos (0 = sem) }.
+  // jogadores: [{ nome, bot }]; times e mestres sorteados (não seguem a ordem da mesa). opcoes: { mestres: 'pessoas' | 'bots', tempo: segundos (0 = sem) }.
   function nova(jogadores, opcoes, aleatorio, agora) {
     const t0 = agora == null ? Date.now() : agora;
     const op = opcoes || {};
     const times = {}, mestres = {}, bots = {};
+    jogadores = embaralhar(jogadores, aleatorio);
     jogadores.forEach((p, i) => { times[p.nome] = TIMES[i % 2]; if (p.bot) bots[p.nome] = p.bot; });
     for (const t of TIMES) {
       const doTime = jogadores.filter((p) => times[p.nome] === t);
