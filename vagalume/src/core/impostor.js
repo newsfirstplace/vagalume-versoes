@@ -1,11 +1,31 @@
 // Vagalume — Impostor (jogo de grupo da mesa, pedido do usuário em 2026-12-10).
 // Todos recebem a mesma palavra secreta, menos um: o impostor, que só sabe o tema. Na vez, cada um dá uma dica de
-// uma palavra; depois todos conversam e votam em quem acham que é o impostor. Pego, ele ainda pode chutar a palavra
-// para escapar. Várias rodadas, um impostor sorteado em cada uma (quem ainda não foi tem a preferência).
-// Regras puras (testadas em Node); a mesa (conteudo/mesa.js) guarda o estado em quem abriu a mesa.
+// uma palavra; depois todos conversam e votam em quem acham que é o impostor. Pego, ele perde a rodada.
+// Quem abre a mesa escolhe um tema só ou todos sorteados. Várias rodadas, um impostor sorteado em cada uma (quem ainda
+// não foi tem a preferência). Regras puras (testadas em Node); a mesa (conteudo/mesa.js) guarda o estado em quem abriu a mesa.
 (function (raiz) {
   'use strict';
   const TEMAS = {
+    'Famosos': ['Neymar', 'Pelé', 'Xuxa', 'Silvio Santos', 'Faustão', 'Luciano Huck', 'Ana Maria Braga', 'Whindersson Nunes', 'Felipe Neto', 'Casimiro',
+      'Tata Werneck', 'Gisele Bündchen', 'Ronaldinho Gaúcho', 'Marta', 'Rebeca Andrade', 'Ayrton Senna', 'Galvão Bueno', 'Mauricio de Sousa', 'Gabriel Medina', 'Rayssa Leal'],
+    'Famosos internacionais': ['Messi', 'Cristiano Ronaldo', 'Tom Holland', 'Zendaya', 'The Rock', 'Keanu Reeves', 'Will Smith', 'Leonardo DiCaprio', 'Emma Watson', 'Daniel Radcliffe',
+      'Jackie Chan', 'Mr. Bean', 'Michael Jordan', 'LeBron James', 'Usain Bolt', 'Serena Williams', 'MrBeast', 'Charlie Chaplin', 'Albert Einstein', 'Walt Disney'],
+    'Cantores': ['Anitta', 'Ivete Sangalo', 'Luan Santana', 'Roberto Carlos', 'Marília Mendonça', 'Gusttavo Lima', 'Ludmilla', 'Caetano Veloso', 'Alok', 'Michael Jackson',
+      'Taylor Swift', 'Beyoncé', 'Shakira', 'Justin Bieber', 'Billie Eilish', 'Bruno Mars', 'Lady Gaga', 'Ed Sheeran', 'Freddie Mercury', 'Elvis Presley'],
+    'Times de futebol': ['Flamengo', 'Corinthians', 'Palmeiras', 'São Paulo', 'Vasco', 'Grêmio', 'Internacional', 'Santos', 'Cruzeiro', 'Atlético Mineiro', 'Botafogo',
+      'Fluminense', 'Bahia', 'Fortaleza', 'Real Madrid', 'Barcelona', 'Manchester City', 'Liverpool', 'Bayern de Munique', 'PSG', 'Boca Juniors'],
+    'Desenhos animados': ['Bob Esponja', 'Mickey', 'Pikachu', 'Shrek', 'Scooby-Doo', 'Pica-Pau', 'Tom e Jerry', 'Os Simpsons', 'Peppa Pig', 'Turma da Mônica',
+      'Naruto', 'Goku', 'Hello Kitty', 'Pernalonga', 'Patrulha Canina', 'Ben 10', 'Popeye', 'Phineas e Ferb'],
+    'Super-heróis': ['Homem-Aranha', 'Batman', 'Superman', 'Mulher-Maravilha', 'Homem de Ferro', 'Capitão América', 'Hulk', 'Thor', 'Pantera Negra', 'Flash',
+      'Aquaman', 'Wolverine', 'Viúva Negra', 'Doutor Estranho', 'Capitã Marvel', 'Robin', 'Mulher-Gato', 'Shazam'],
+    'Filmes': ['Titanic', 'Harry Potter', 'Frozen', 'Toy Story', 'Jurassic Park', 'Star Wars', 'O Rei Leão', 'Procurando Nemo', 'Vingadores', 'Carros',
+      'Divertida Mente', 'Barbie', 'Velozes e Furiosos', 'Matrix', 'Esqueceram de Mim', 'Moana', 'Minions', 'Cinderela'],
+    'Videogames': ['Minecraft', 'Fortnite', 'Free Fire', 'Roblox', 'Super Mario', 'Sonic', 'Pokémon', 'FIFA', 'Among Us', 'Tetris', 'Pac-Man', 'The Sims',
+      'Zelda', 'League of Legends', 'Candy Crush', 'Angry Birds', 'Subway Surfers'],
+    'Países': ['Brasil', 'Japão', 'Itália', 'França', 'Egito', 'México', 'China', 'Austrália', 'Estados Unidos', 'Argentina', 'Canadá', 'Índia', 'Portugal',
+      'Grécia', 'Alemanha', 'Inglaterra', 'Rússia', 'Coreia do Sul'],
+    'Marcas': ['Coca-Cola', "McDonald's", 'Nike', 'Apple', 'Google', 'Lego', 'Netflix', 'Samsung', 'Adidas', 'Nescau', 'Havaianas', 'Disney', 'YouTube',
+      'WhatsApp', 'Instagram', 'Mercado Livre', 'Ferrari'],
     'Comida': ['pizza', 'hambúrguer', 'pastel', 'brigadeiro', 'lasanha', 'feijoada', 'coxinha', 'sorvete', 'pipoca', 'pão de queijo', 'sushi', 'panqueca', 'macarrão', 'churrasco', 'tapioca'],
     'Animal': ['cachorro', 'gato', 'elefante', 'girafa', 'tubarão', 'pinguim', 'macaco', 'coruja', 'tartaruga', 'cavalo', 'leão', 'jacaré', 'golfinho', 'papagaio', 'abelha'],
     'Lugar': ['praia', 'escola', 'hospital', 'shopping', 'aeroporto', 'cinema', 'biblioteca', 'academia', 'padaria', 'fazenda', 'parque', 'museu', 'estádio', 'supermercado', 'zoológico'],
@@ -23,6 +43,70 @@
   };
   // Associações de cada palavra (dicas dos bots da cidade e o que o impostor-bot usa para adivinhar).
   const ASSOC = {
+    'Neymar': 'futebol,camisa 10,seleção,craque', 'Pelé': 'rei do futebol,mil gols,tricampeão,vila belmiro', 'Xuxa': 'rainha dos baixinhos,loira,nave,ilariê',
+    'Silvio Santos': 'sbt,aviãozinho,apresentador,patrão', 'Faustão': 'domingão,apresentador,ô loco,videocassetadas', 'Luciano Huck': 'caldeirão,domingão,apresentador,lata velha',
+    'Ana Maria Braga': 'louro josé,mais você,receitas,manhã', 'Whindersson Nunes': 'humorista,youtube,piauí,vídeos engraçados', 'Felipe Neto': 'youtuber,canal,vídeos,influenciador',
+    'Casimiro': 'streamer,react,cazé,live', 'Tata Werneck': 'humorista,lady night,atriz,comédia', 'Gisele Bündchen': 'modelo,passarela,top model,moda',
+    'Ronaldinho Gaúcho': 'futebol,sorriso,dribles,bruxo', 'Marta': 'futebol feminino,rainha,artilheira,seleção', 'Rebeca Andrade': 'ginástica,olimpíadas,medalha,salto',
+    'Ayrton Senna': 'fórmula 1,piloto,capacete amarelo,tricampeão', 'Galvão Bueno': 'narrador,é tetra,bem amigos,transmissão', 'Mauricio de Sousa': 'quadrinhos,desenhista,cebolinha,gibi',
+    'Gabriel Medina': 'surfe,campeão mundial,prancha,ondas', 'Rayssa Leal': 'skate,fadinha,medalha,olimpíadas',
+    'Messi': 'futebol,argentina,camisa 10,canhoto', 'Cristiano Ronaldo': 'futebol,portugal,cr7,siuuu', 'Tom Holland': 'teia,ator,marvel,inglês',
+    'Zendaya': 'atriz,euphoria,duna,mj', 'The Rock': 'lutador,ator,careca,jumanji', 'Keanu Reeves': 'neo,john wick,ator,gente boa',
+    'Will Smith': 'maluco no pedaço,homens de preto,ator,gênio azul', 'Leonardo DiCaprio': 'navio,ator,oscar,jack', 'Emma Watson': 'hermione,bruxa,atriz,inglesa',
+    'Daniel Radcliffe': 'bruxo,cicatriz,ator,varinha', 'Jackie Chan': 'kung fu,ator,artes marciais,acrobacias', 'Mr. Bean': 'comédia,ursinho,mudo,carro verde',
+    'Michael Jordan': 'basquete,chicago bulls,camisa 23,enterrada', 'LeBron James': 'basquete,nba,lakers,rei', 'Usain Bolt': 'corrida,mais rápido,jamaica,relâmpago',
+    'Serena Williams': 'raquete,quadra,campeã,irmã', 'MrBeast': 'youtuber,desafios,doações,prêmios', 'Charlie Chaplin': 'carlitos,bengala,cinema mudo,chapéu-coco',
+    'Albert Einstein': 'relatividade,cientista,gênio,cabelo bagunçado', 'Walt Disney': 'desenhos,parques,animação,castelo',
+    'Anitta': 'funk,envolver,poderosa,show', 'Ivete Sangalo': 'axé,trio elétrico,salvador,energia', 'Luan Santana': 'sertanejo,meteoro,galã,show',
+    'Roberto Carlos': 'rei,emoções,jovem guarda,especial de fim de ano', 'Marília Mendonça': 'sofrência,rainha,sertanejo,goiânia', 'Gusttavo Lima': 'embaixador,sertanejo,balada,rodeio',
+    'Ludmilla': 'funk,pagode,numanice,carioca', 'Caetano Veloso': 'mpb,baiano,tropicália,sampa', 'Alok': 'dj,eletrônica,festival,remix',
+    'Michael Jackson': 'rei do pop,moonwalk,thriller,luva', 'Taylor Swift': 'pop,eras tour,country,swifties', 'Beyoncé': 'diva,pop,single ladies,queen b',
+    'Shakira': 'colômbia,dança,quadril,waka waka', 'Justin Bieber': 'baby,pop,canadense,beliebers', 'Billie Eilish': 'cabelo verde,sussurro,pop,bad guy',
+    'Bruno Mars': 'uptown funk,chapéu,dança,havaí', 'Lady Gaga': 'pop,excêntrica,bad romance,little monsters', 'Ed Sheeran': 'ruivo,acústico,shape of you,inglês',
+    'Freddie Mercury': 'queen,bigode,bohemian rhapsody,rock', 'Elvis Presley': 'rei do rock,topete,jaqueta,anos 50',
+    'Flamengo': 'urubu,rubro-negro,mengão,maracanã', 'Corinthians': 'timão,alvinegro,gavião,itaquera', 'Palmeiras': 'porco,verdão,alviverde,allianz',
+    'São Paulo': 'tricolor,morumbi,soberano,tricampeão mundial', 'Vasco': 'cruz de malta,gigante da colina,são januário,vascaíno', 'Grêmio': 'imortal,tricolor gaúcho,arena,mosqueteiro',
+    'Internacional': 'colorado,saci,beira-rio,vermelho', 'Santos': 'peixe,vila belmiro,baleia,alvinegro praiano', 'Cruzeiro': 'raposa,mineirão,azul,cabuloso',
+    'Atlético Mineiro': 'galo,alvinegro,arena mrv,belo horizonte', 'Botafogo': 'estrela solitária,fogão,glorioso,general severiano', 'Fluminense': 'tricolor carioca,pó de arroz,laranjeiras,flu',
+    'Bahia': 'esquadrão,tricolor baiano,fonte nova,salvador', 'Fortaleza': 'leão do pici,tricolor,castelão,ceará', 'Real Madrid': 'merengue,espanha,bernabéu,branco',
+    'Barcelona': 'barça,catalunha,camp nou,azul-grená', 'Manchester City': 'inglaterra,azul-celeste,citizens,premier league', 'Liverpool': 'inglaterra,anfield,reds,vermelho',
+    'Bayern de Munique': 'alemanha,bávaro,vermelho,bundesliga', 'PSG': 'paris,frança,parque dos príncipes,azul e vermelho', 'Boca Juniors': 'argentina,la bombonera,azul e amarelo,xeneize',
+    'Bob Esponja': 'abacaxi,fenda do biquíni,siri cascudo,amarelo', 'Mickey': 'rato,orelhas,minnie,luvas brancas', 'Pikachu': 'elétrico,amarelo,ash,pokébola',
+    'Shrek': 'ogro,verde,pântano,burro', 'Scooby-Doo': 'cachorro,salsicha,mistério,biscoito', 'Pica-Pau': 'risada,pássaro,topete vermelho,bicadas',
+    'Tom e Jerry': 'gato,rato,perseguição,queijo', 'Os Simpsons': 'homer,amarelos,springfield,rosquinha', 'Peppa Pig': 'porquinha,poças de lama,rosa,george',
+    'Turma da Mônica': 'sansão,cebolinha,cascão,gibi', 'Naruto': 'ninja,raposa,lámen,anime', 'Goku': 'dragon ball,saiyajin,kamehameha,anime',
+    'Hello Kitty': 'gatinha,laço,japão,fofa', 'Pernalonga': 'coelho,cenoura,o que é que há velhinho,looney tunes', 'Patrulha Canina': 'cachorros,resgate,chase,ryder',
+    'Ben 10': 'omnitrix,aliens,relógio,transformação', 'Popeye': 'espinafre,marinheiro,olívia,músculos', 'Phineas e Ferb': 'férias,ornitorrinco,perry,invenções',
+    'Homem-Aranha': 'teia,peter parker,escalar paredes,nova york', 'Batman': 'morcego,gotham,coringa,bruce wayne', 'Superman': 'capa vermelha,krypton,voar,clark kent',
+    'Mulher-Maravilha': 'amazona,laço,diana,tiara', 'Homem de Ferro': 'armadura,tony stark,vingadores,bilionário', 'Capitão América': 'escudo,estrelas,soldado,steve rogers',
+    'Hulk': 'verde,raiva,força,bruce banner', 'Thor': 'martelo,trovão,asgard,deus', 'Pantera Negra': 'wakanda,rei,garras,vibranium',
+    'Flash': 'velocidade,raio,vermelho,corredor', 'Aquaman': 'mar,tridente,atlântida,peixes', 'Wolverine': 'garras,x-men,logan,costeletas',
+    'Viúva Negra': 'espiã,natasha,vingadores,ruiva', 'Doutor Estranho': 'magia,capa,portais,feiticeiro', 'Capitã Marvel': 'carol danvers,poderes cósmicos,piloto,estrela',
+    'Robin': 'ajudante,menino prodígio,dupla dinâmica,máscara', 'Mulher-Gato': 'chicote,gatuna,gotham,selina', 'Shazam': 'raio,menino,palavra mágica,capa',
+    'Titanic': 'navio,iceberg,jack,rose', 'Harry Potter': 'bruxo,hogwarts,varinha,cicatriz', 'Frozen': 'elsa,gelo,let it go,olaf',
+    'Toy Story': 'woody,buzz,brinquedos,andy', 'Jurassic Park': 'dinossauros,parque,ilha,ovo', 'Star Wars': 'sabre de luz,jedi,darth vader,galáxia',
+    'O Rei Leão': 'simba,hakuna matata,savana,mufasa', 'Procurando Nemo': 'peixe-palhaço,dory,oceano,aquário', 'Vingadores': 'heróis,thanos,marvel,equipe',
+    'Carros': 'relâmpago mcqueen,corrida,mate,pixar', 'Divertida Mente': 'emoções,alegria,tristeza,riley', 'Barbie': 'boneca,rosa,ken,casa dos sonhos',
+    'Velozes e Furiosos': 'carros,corrida,família,toretto', 'Matrix': 'neo,pílula,código,óculos escuros', 'Esqueceram de Mim': 'natal,kevin,ladrões,armadilhas',
+    'Moana': 'oceano,maui,polinésia,barco', 'Minions': 'amarelos,banana,gru,óculos', 'Cinderela': 'sapatinho de cristal,abóbora,baile,madrasta',
+    'Minecraft': 'blocos,creeper,picareta,construir', 'Fortnite': 'battle royale,dancinhas,construir,ônibus voador', 'Free Fire': 'battle royale,celular,garena,booyah',
+    'Roblox': 'robux,servidores,avatar,obby', 'Super Mario': 'cogumelo,encanador,princesa,bigode', 'Sonic': 'ouriço,azul,anéis,velocidade',
+    'Pokémon': 'pokébola,treinador,capturar,evolução', 'FIFA': 'futebol,ultimate team,controle,gol', 'Among Us': 'impostor,tripulantes,nave,reunião',
+    'Tetris': 'peças,encaixar,linhas,blocos caindo', 'Pac-Man': 'fantasmas,labirinto,bolinhas,amarelo', 'The Sims': 'simoleons,vida,casa,diamante verde',
+    'Zelda': 'link,espada,hyrule,princesa', 'League of Legends': 'lol,campeões,rotas,riot', 'Candy Crush': 'doces,combinar,celular,fases',
+    'Angry Birds': 'pássaros,estilingue,porcos,celular', 'Subway Surfers': 'trilhos,correr,fiscal,moedas',
+    'Brasil': 'samba,futebol,amazônia,verde e amarelo', 'Japão': 'sushi,samurai,tóquio,anime', 'Itália': 'pizza,roma,massa,coliseu',
+    'França': 'paris,torre eiffel,croissant,baguete', 'Egito': 'pirâmides,faraó,deserto,múmia', 'México': 'taco,sombrero,pimenta,mariachi',
+    'China': 'muralha,panda,arroz,dragão', 'Austrália': 'canguru,coala,surfe,sydney', 'Estados Unidos': 'hollywood,nova york,hambúrguer,estátua da liberdade',
+    'Argentina': 'tango,churrasco,buenos aires,messi', 'Canadá': 'folha de bordo,frio,alce,xarope', 'Índia': 'curry,taj mahal,elefante,bollywood',
+    'Portugal': 'bacalhau,lisboa,fado,pastel de nata', 'Grécia': 'atenas,mitologia,olimpíadas,ilhas', 'Alemanha': 'salsicha,berlim,pretzel,carros',
+    'Inglaterra': 'londres,chá,rainha,big ben', 'Rússia': 'frio,moscou,matrioska,neve', 'Coreia do Sul': 'k-pop,seul,kimchi,doramas',
+    'Coca-Cola': 'refrigerante,vermelho,garrafa,natal', "McDonald's": 'hambúrguer,batata frita,palhaço,m amarelo', 'Nike': 'tênis,swoosh,esporte,just do it',
+    'Apple': 'iphone,maçã,mordida,celular', 'Google': 'pesquisa,internet,colorido,buscar', 'Lego': 'pecinhas,montar,bloquinhos,dinamarca',
+    'Netflix': 'séries,streaming,filmes,maratonar', 'Samsung': 'celular,galaxy,coreia,televisão', 'Adidas': 'três listras,tênis,esporte,alemanha',
+    'Nescau': 'achocolatado,leite,café da manhã,energia', 'Havaianas': 'chinelo,borracha,praia,brasil', 'Disney': 'mickey,princesas,parques,castelo',
+    'YouTube': 'vídeos,canal,inscrever,play', 'WhatsApp': 'mensagem,verde,zap,áudio', 'Instagram': 'fotos,stories,curtir,seguidores',
+    'Mercado Livre': 'compras,entrega,amarelo,frete', 'Ferrari': 'vermelho,carro esportivo,cavalo,itália',
     'pizza': 'queijo,forno,fatia,calabresa', 'hambúrguer': 'pão,lanche,carne,batata', 'pastel': 'feira,frito,massa,recheio', 'brigadeiro': 'chocolate,granulado,festa,doce',
     'lasanha': 'massa,molho,camadas,forno', 'feijoada': 'feijão,couve,sábado,arroz', 'coxinha': 'frango,salgado,catupiry,lanche', 'sorvete': 'gelado,casquinha,verão,picolé',
     'pipoca': 'milho,cinema,manteiga,estourar', 'pão de queijo': 'mineiro,café,polvilho,lanche', 'sushi': 'peixe,arroz,japonês,hashi', 'panqueca': 'frigideira,massa,recheio,mel',
@@ -82,6 +166,11 @@
   };
   // O que dá para dizer só sabendo o tema (impostor-bot que não adivinhou a palavra).
   const GERAL = {
+    'Famosos': 'famosa,fama,fãs,autógrafo,brasileiro,celebridade', 'Famosos internacionais': 'estrangeiro,fama,fãs,autógrafo,tapete vermelho,celebridade',
+    'Cantores': 'música,voz,palco,fãs,microfone,turnê', 'Times de futebol': 'torcida,estádio,camisa,campeonato,escudo,mascote',
+    'Desenhos animados': 'desenho,personagem,episódio,engraçado,colorido,criança', 'Super-heróis': 'herói,poder,vilão,capa,máscara,salvar',
+    'Filmes': 'cinema,ator,cena,roteiro,sessão,tela', 'Videogames': 'controle,jogar,fase,console,pontos,personagem',
+    'Países': 'bandeira,idioma,viagem,capital,mapa,povo', 'Marcas': 'logotipo,produto,loja,propaganda,comprar,famosa',
     'Comida': 'gostoso,fome,prato,almoço,sabor,comer', 'Animal': 'bicho,natureza,fofo,selvagem,patas,filhote', 'Lugar': 'cidade,visitar,lugar,prédio,passeio,pessoas',
     'Profissão': 'trabalho,emprego,salário,uniforme,carreira,serviço', 'Objeto da casa': 'casa,cômodo,útil,móvel,limpeza,usar', 'Esporte': 'jogo,atleta,time,treino,competição,suor',
     'Fruta': 'doce,suco,feira,vitamina,fresca,árvore', 'Transporte': 'viagem,rodas,passageiro,motor,estrada,rápido', 'Instrumento': 'música,som,banda,tocar,nota,melodia',
@@ -90,7 +179,7 @@
   };
   const VAGOS = ['legal', 'comum', 'grande', 'colorido', 'útil', 'famoso', 'bonito', 'diferente'];
   const lista = (x) => String(x || '').split(',').filter(Boolean);
-  const REVELAR = 7000, DICA = 30000, VOTACAO = 75000, CHUTE = 25000, RESULTADO = 9000, FOLGA_VOTOS = 4000;
+  const REVELAR = 7000, DICA = 30000, VOTACAO = 75000, RESULTADO = 9000, FOLGA_VOTOS = 4000;
   const MAX_DICA = 24, MAX_EV = 16;
 
   const semAcento = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -112,14 +201,16 @@
   function evento(e, x) { x.n = ++e.n; e.ev.push(x); if (e.ev.length > MAX_EV) e.ev.shift(); }
   const limpar = (s, max) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 
-  // jogadores: [{ nome }]; opcoes: { rodadas: 3 | 5 | 7, dicas: 1 | 2 (por pessoa), tema: 'sim' | 'nao' (o impostor sabe o tema) }.
+  // jogadores: [{ nome }]; opcoes: { rodadas: 3 | 5 | 7, dicas: 1 | 2 (por pessoa), tema: 'sim' | 'nao' (o impostor sabe o tema),
+  // assunto: um tema de TEMAS (todas as palavras saem dele, e aí o impostor sabe o tema) ou 'todos' (sorteado a cada rodada) }.
   function nova(jogadores, opcoes, aleatorio, agora) {
     const t = agora == null ? Date.now() : agora, op = opcoes || {};
     const ordem = embaralhar(jogadores.map((p) => p.nome), aleatorio);
+    const assunto = Object.prototype.hasOwnProperty.call(TEMAS, op.assunto) ? op.assunto : null;
     const e = {
       bots: Object.fromEntries(jogadores.filter((p) => p.bot).map((p) => [p.nome, p.bot])), agenda: {},
-      ordem, placar: Object.fromEntries(ordem.map((n) => [n, 0])), rodada: 0,
-      rodadas: Math.max(1, Math.min(10, Number(op.rodadas) || 5)), dicasPorPessoa: Number(op.dicas) === 2 ? 2 : 1, temaParaImpostor: op.tema !== 'nao',
+      ordem, placar: Object.fromEntries(ordem.map((n) => [n, 0])), rodada: 0, assunto,
+      rodadas: Math.max(1, Math.min(10, Number(op.rodadas) || 5)), dicasPorPessoa: Number(op.dicas) === 2 ? 2 : 1, temaParaImpostor: !!assunto || op.tema !== 'nao',
       fase: 'revelar', ate: 0, tema: '', palavra: '', impostor: null, jaForam: [], usadas: [],
       turnos: [], vez: 0, dicas: [], votos: {}, todosVotaramEm: null, resultado: null, n: 0, ev: [], fim: null,
     };
@@ -128,7 +219,7 @@
   }
   function novaRodada(e, aleatorio, t) {
     e.rodada++;
-    const temas = Object.keys(TEMAS);
+    const temas = e.assunto ? [e.assunto] : Object.keys(TEMAS);
     let tema = sortear(temas, aleatorio), palavra = null;
     for (let k = 0; k < 40 && !palavra; k++) {
       tema = sortear(temas, aleatorio);
@@ -149,7 +240,7 @@
     const volta = e.ordem.slice(ini).concat(e.ordem.slice(0, ini));
     e.turnos = [];
     for (let v = 0; v < e.dicasPorPessoa; v++) e.turnos.push(...volta);
-    e.vez = 0; e.dicas = []; e.votos = {}; e.todosVotaramEm = null; e.resultado = null; e.chute = null; e.escolhido = null;
+    e.vez = 0; e.dicas = []; e.votos = {}; e.todosVotaramEm = null; e.resultado = null; e.escolhido = null;
     e.fase = 'revelar'; e.ate = t + REVELAR;
     evento(e, { t: 'rodada', rodada: e.rodada });
   }
@@ -161,7 +252,7 @@
     else e.ate = t + DICA;
   }
 
-  // Ações: { tipo: 'dica', texto } (na vez) | { tipo: 'voto', alvo } (nome ou 'pular') | { tipo: 'chute', palavra } (o impostor pego).
+  // Ações: { tipo: 'dica', texto } (na vez) | { tipo: 'voto', alvo } (nome ou 'pular').
   function aplicar(e, nome, a, agora) {
     const t = agora == null ? Date.now() : agora;
     if (e.fim || !a || !e.ordem.includes(nome)) return false;
@@ -186,14 +277,6 @@
       if (e.ordem.every((n) => n in e.votos) && !e.todosVotaramEm) { e.todosVotaramEm = t; e.ate = Math.min(e.ate, t + FOLGA_VOTOS); }
       return true;
     }
-    if (a.tipo === 'chute') {
-      if (e.fase !== 'chute' || nome !== e.impostor) return false;
-      const chute = limpar(a.palavra, 40);
-      if (!chute) return false;
-      e.chute = chute;
-      fecharRodada(e, normal(chute) === normal(e.palavra) || radical(normal(chute)) === radical(normal(e.palavra)) ? 'chutou' : 'pego', t);
-      return true;
-    }
     return false;
   }
   // Votos: o mais votado sai, se for o único com mais votos (e "pular" não vencer).
@@ -208,18 +291,17 @@
   function apurar(e, t) {
     const { escolhido } = contarVotos(e);
     e.escolhido = escolhido;
-    if (escolhido && escolhido === e.impostor) { e.fase = 'chute'; e.ate = t + CHUTE; evento(e, { t: 'pego', nome: escolhido }); return; }
+    // Descoberto na votação, o impostor perde a rodada na hora.
+    if (escolhido && escolhido === e.impostor) { evento(e, { t: 'pego', nome: escolhido }); fecharRodada(e, 'pego', t); return; }
     fecharRodada(e, escolhido ? 'errou' : 'empate', t);
   }
-  // Pontos: o impostor que escapa leva 3; pego, mas acertando a palavra, 2; pego e errando, cada um dos outros leva 1
-  // e quem votou nele leva mais 1.
+  // Pontos: o impostor que escapa leva 3; pego, cada um dos outros leva 1 e quem votou nele leva mais 1.
   function fecharRodada(e, tipo, t) {
     const pontos = Object.fromEntries(e.ordem.map((n) => [n, 0]));
     if (tipo === 'errou' || tipo === 'empate' || tipo === 'saiu') { if (pontos[e.impostor] != null) pontos[e.impostor] = tipo === 'saiu' ? 0 : 3; }
-    else if (tipo === 'chutou') pontos[e.impostor] = 2;
     else for (const n of e.ordem) if (n !== e.impostor) pontos[n] = 1 + (e.votos[n] === e.impostor ? 1 : 0);
     for (const n of Object.keys(pontos)) e.placar[n] = (e.placar[n] || 0) + pontos[n];
-    e.resultado = { tipo, impostor: e.impostor, palavra: e.palavra, tema: e.tema, escolhido: e.escolhido || null, chute: e.chute || null, votos: Object.assign({}, e.votos), pontos };
+    e.resultado = { tipo, impostor: e.impostor, palavra: e.palavra, tema: e.tema, escolhido: e.escolhido || null, votos: Object.assign({}, e.votos), pontos };
     e.fase = 'resultado'; e.ate = t + RESULTADO;
     evento(e, { t: 'resultado', tipo });
   }
@@ -233,7 +315,7 @@
   const assocDe = (w) => lista(ASSOC[w]);
   const combina = (c, w) => assocDe(w).some((a) => normal(a) === normal(c) || radical(normal(a)) === radical(normal(c)));
   const sorte = (l, r) => (l.length ? l[Math.floor(r() * l.length)] : null);
-  // Palavras mais prováveis pelas dicas dos outros (o impostor-bot usa para dar dica e para chutar).
+  // Palavras mais prováveis pelas dicas dos outros (o impostor-bot usa para dar uma dica que combine).
   function palpites(e, nome) {
     const cands = e.temaParaImpostor ? TEMAS[e.tema] : Object.values(TEMAS).flat();
     const dicas = e.dicas.filter((d) => d.texto && d.nome !== nome).map((d) => d.texto);
@@ -280,15 +362,8 @@
     };
     return outros.map((n) => [n, nota(n)]).sort((a, b) => b[1] - a[1])[0][0];
   }
-  // Chute: o mais provável pelas dicas, com mais chance de errar nos níveis mais fáceis.
-  function chuteDoBot(e, nome, r) {
-    const p = palpites(e, nome), nivel = e.bots[nome];
-    const melhor = sorte(p.filter((x) => x.n === p[0].n), r).w;
-    if (r() < (nivel === 'dificil' ? 0.85 : nivel === 'facil' ? 0.3 : 0.6)) return melhor;
-    return (sorte(p.slice(0, 6).filter((x) => x.w !== melhor), r) || p[0]).w;
-  }
-  // Os bots agem pelo relógio de quem abriu a mesa: dica na vez (1,6 a 4,2 s), voto durante a conversa (mais
-  // depressa quando as pessoas já votaram) e o chute quando o impostor-bot é pego.
+  // Os bots agem pelo relógio de quem abriu a mesa: dica na vez (1,6 a 4,2 s) e voto durante a conversa (mais
+  // depressa quando as pessoas já votaram).
   function botsAgem(e, t, r) {
     const ag = e.agenda || (e.agenda = {});
     if (e.fase === 'dicas') {
@@ -308,10 +383,6 @@
       }
       return false;
     }
-    if (e.fase === 'chute' && e.bots[e.impostor]) {
-      if (ag.chute !== e.rodada) { ag.chute = e.rodada; ag.chuteEm = t + 2500 + r() * 3000; return false; }
-      if (t >= ag.chuteEm) return aplicar(e, e.impostor, { tipo: 'chute', palavra: chuteDoBot(e, e.impostor, r) }, t);
-    }
     return false;
   }
   // Relógio de quem abriu a mesa.
@@ -329,7 +400,6 @@
       return true;
     }
     if (e.fase === 'votacao') { apurar(e, t); return true; }
-    if (e.fase === 'chute') { fecharRodada(e, 'pego', t); return true; }
     if (e.fase === 'resultado') {
       if (e.rodada >= e.rodadas || e.ordem.length < 3) terminar(e);
       else novaRodada(e, aleatorio, t);
@@ -355,7 +425,6 @@
     const t = agora == null ? Date.now() : agora;
     const joga = e.ordem.includes(nome), souImpostor = joga && nome === e.impostor;
     const aberto = e.fase === 'resultado' || !!e.fim;
-    const votosAbertos = e.fase === 'chute' || aberto;
     return {
       fase: e.fase, rodada: e.rodada, rodadas: e.rodadas, ordem: e.ordem, placar: e.placar, falta: Math.max(0, e.ate - t),
       vez: quemDaVez(e), dicas: e.dicas, turnos: e.turnos.length, feitas: e.vez,
@@ -363,8 +432,8 @@
       tema: joga && (!souImpostor || e.temaParaImpostor) ? e.tema : aberto ? e.tema : null,
       palavra: (joga && !souImpostor) || aberto ? e.palavra : null,
       votaram: Object.keys(e.votos), meuVoto: joga ? e.votos[nome] || null : null,
-      votos: votosAbertos ? e.votos : null, escolhido: votosAbertos ? e.escolhido || null : null,
-      impostor: e.fase === 'chute' || aberto ? e.impostor : null,
+      votos: aberto ? e.votos : null, escolhido: aberto ? e.escolhido || null : null,
+      impostor: aberto ? e.impostor : null,
       resultado: aberto ? e.resultado : null, ev: e.ev, n: e.n, fim: e.fim,
     };
   }
@@ -373,7 +442,7 @@
     return e && e.palavra && !e.fim && e.fase !== 'resultado' && contem(texto, e.palavra) ? e.palavra : null;
   }
 
-  const api = { TEMAS, ASSOC, GERAL, dicaDoBot, votoDoBot, chuteDoBot, REVELAR, DICA, VOTACAO, CHUTE, RESULTADO, normal, contem, nova, aplicar, tick, sair, visao, contarVotos, chatProibido };
+  const api = { TEMAS, ASSOC, GERAL, dicaDoBot, votoDoBot, REVELAR, DICA, VOTACAO, RESULTADO, normal, contem, nova, aplicar, tick, sair, visao, contarVotos, chatProibido };
   raiz.VL = raiz.VL || {};
   raiz.VL.impostor = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

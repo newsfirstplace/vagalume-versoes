@@ -3,7 +3,7 @@
 // ver. Os outros só mandam as jogadas. Tudo vai pelo canal direto entre Vagalumes do mesmo quarto
 // (VL.comunidade.direto). Cada jogo é um "plugin" registrado com VL.mesa.registrar(id, def):
 //   def = { nome, glifo, texto, fatos: [3 textos], min, max, minPessoas?, bots: [[id, rótulo]],
-//           opcoes?: [{ id, rotulo, valores: [[id, texto]], padrao }], nova(jogadores, opcoes),
+//           opcoes?: [{ id, rotulo, valores: [[id, texto]], padrao, grade? (muitas escolhas: em grade, na largura toda) }], nova(jogadores, opcoes),
 //           aplicar(estado, nome, acao), tick?(estado) -> mudou, sair?(estado, nome), visao(estado, nome),
 //           fim(estado) -> null | { ordem, texto, vencedores?, detalhe? }, montar(api) -> { el, atualizar(visao) } }
 // A janela usa o visual da janela de Jogos (classes vl-jg-*, do módulo Jogos, que é quem inicia a mesa).
@@ -196,6 +196,9 @@
   .vl-ms-opcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 16px; }
   .vl-ms-op { display: flex; flex-direction: column; gap: 6px; }
   .vl-ms-op .vl-jg-rotulo { margin: 0; }
+  .vl-ms-op.largo { grid-column: 1 / -1; }
+  .vl-jg-seg.grade { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); }
+  .vl-jg-seg.grade button { white-space: normal; line-height: 1.15; min-height: 34px; text-align: center; }
   .vl-ms-lugares { display: flex; flex-direction: column; gap: 6px; max-height: 236px; overflow: auto; padding-right: 2px; }
   .vl-ms-lugar.vazio { border: 1px dashed rgba(255,255,255,.12); background: transparent; }
   .vl-ms-lugar.vazio .vl-jg-cabeca { background: rgba(255,255,255,.05); color: #6c778c; }
@@ -673,8 +676,8 @@
       try { if (mesa && mesa.tela && mesa.tela.fluxo) mesa.tela.fluxo(autor, dado); } catch (e) { console.error('[Vagalume] mesa:', e); }
     }
     // Botões de escolha no jeito da sala do Xadrez.
-    function seg(rotulo, opcoes, atual, escolher, desligado) {
-      return el('div', { class: 'vl-jg-seg', role: 'group', 'aria-label': rotulo }, opcoes.map(([id, texto]) => el('button', {
+    function seg(rotulo, opcoes, atual, escolher, desligado, grade) {
+      return el('div', { class: 'vl-jg-seg' + (grade ? ' grade' : ''), role: 'group', 'aria-label': rotulo }, opcoes.map(([id, texto]) => el('button', {
         type: 'button', 'aria-pressed': String(atual === id), 'data-foco': 'op-' + rotulo + '-' + id, disabled: !!desligado, onclick() { if (!desligado) escolher(id); },
       }, [el('span', { texto })])));
     }
@@ -752,9 +755,9 @@
           el('button', { type: 'button', class: 'vl-jg-botao discreto grande', 'data-foco': 'sair-mesa', texto: 'Sair da mesa', onclick: sair }),
         ]);
       }
-      const opcoes = (def.opcoes || []).length ? el('div', { class: 'vl-ms-opcoes' }, def.opcoes.map((o) => el('div', { class: 'vl-ms-op' }, [
+      const opcoes = (def.opcoes || []).length ? el('div', { class: 'vl-ms-opcoes' }, def.opcoes.map((o) => el('div', { class: 'vl-ms-op' + (o.grade ? ' largo' : '') }, [
         el('span', { class: 'vl-jg-rotulo', texto: o.rotulo + (anf ? '' : ' (escolhido por ' + mesa.anfitriao + ')') }),
-        seg(o.rotulo, o.valores, escolhas[o.id], (id) => { mesa.opcoes = Object.assign({}, escolhas, { [o.id]: id }); avisarSala(); }, !anf),
+        seg(o.rotulo, o.valores, escolhas[o.id], (id) => { mesa.opcoes = Object.assign({}, escolhas, { [o.id]: id }); avisarSala(); }, !anf, o.grade),
       ]))) : null;
       return [el('div', { class: 'vl-jg-sala' }, [
         el('div', { class: 'vl-jg-heroi ' + jogo }, [

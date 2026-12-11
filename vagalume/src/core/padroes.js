@@ -129,6 +129,7 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'Impostor: quem abre a mesa escolhe o tema das palavras (Famosos, Famosos internacionais, Cantores, Times de futebol, Desenhos animados, Super-heróis, Filmes, Videogames, Países, Marcas e os de antes) ou deixa sortear; o impostor descoberto na votação perde na hora, sem chute. Adedonha: cada aluno sentado atrás da própria carteira.',
     'Desenha e adivinha: ferramenta de reta (arraste do começo ao fim). Adedonha: respostas em cima das linhas do caderno, depois da margem, e alunos sentados à carteira.',
     'Impostor com todas as dicas à vista; Cidade dorme sem os balões de cada voto e com a fogueira sem borda; lista de jogos menor, sem rolar; efeitos e itens de mão com fundo escuro na cor do seu tema.',
     'Jogos de grupo com mobis de verdade do Habblet: a mesa redonda, estantes e poltronas no Impostor; casinhas, postes, árvores e a fogueira acesa no Cidade dorme; carteiras escolares na Adedonha; estante de tintas, cavalete e mesa de artes no Desenha e adivinha.',
@@ -153,7 +154,7 @@
     'Acompanhar: se a pessoa for para outro quarto, volta a acompanhar quando você entrar no mesmo quarto.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.72' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.73' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

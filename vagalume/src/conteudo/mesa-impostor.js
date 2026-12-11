@@ -121,7 +121,7 @@
     const [rx, ry] = n <= 5 ? [112, 54] : n <= 7 ? [124, 60] : [136, 66];
     return PL.arco(n, cx, cy, rx, ry, cheia ? 270 : 165, cheia ? 630 : 375, cheia).map(([x, y]) => ({ x, y, dir: x < cx - 24 ? 2 : x > cx + 24 ? 4 : 3 }));
   }
-  const FASES = { revelar: 'Cada um olha a sua carta', dicas: 'Hora das dicas', votacao: 'Quem é o impostor?', chute: 'Última chance do impostor', resultado: 'Fim da rodada' };
+  const FASES = { revelar: 'Cada um olha a sua carta', dicas: 'Hora das dicas', votacao: 'Quem é o impostor?', resultado: 'Fim da rodada' };
 
   function montar(api) {
     const eu = api.eu;
@@ -142,7 +142,7 @@
     const raizEl = el('div', { class: 'vl-pl-tela vl-im' }, [el('style', { texto: PL.CSS + CSS }), el('div', { class: 'vl-im-cena' }, [palco.el,
       el('div', { class: 'vl-im-lado' }, [el('div', { class: 'vl-im-topo' }, [rodadaEl, fase, relogio.el]), carta, painel])])]);
 
-    // campo da dica e do chute (o hotel não pega as teclas)
+    // campo da dica (o hotel não pega as teclas)
     const campo = el('input', { type: 'text', class: 'vl-pl-campo', maxlength: '24', autocomplete: 'off' });
     for (const t of ['keyup', 'keypress']) campo.addEventListener(t, (ev) => ev.stopPropagation());
     campo.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Enter') enviar(); });
@@ -160,7 +160,6 @@
       conferirCampo();
       if (botao.disabled || !v) return;
       if (v.fase === 'dicas') api.agir({ tipo: 'dica', texto: campo.value.trim() });
-      else if (v.fase === 'chute') api.agir({ tipo: 'chute', palavra: campo.value.trim() });
       campo.value = ''; conferirCampo();
     }
 
@@ -206,19 +205,13 @@
         itens.push(el('div', { class: 'vl-pl-nota', texto: (v.votaram || []).length + ' de ' + v.ordem.length + ' votaram · conversem no chat' }));
         if (v.joga && !assistindo()) itens.push(el('div', { class: 'vl-im-linha' }, [el('button', { type: 'button', class: 'vl-pl-b', 'aria-pressed': String(votei === 'pular'), texto: 'Pular voto', onclick() { api.agir({ tipo: 'voto', alvo: 'pular' }); api.som('imp-voto'); } })]));
         itens.push(dicasEl());
-      } else if (v.fase === 'chute') {
-        if (v.souImpostor && !assistindo()) {
-          campo.maxLength = 40; campo.placeholder = 'Qual é a palavra secreta?'; botao.textContent = 'Chutar';
-          itens.push(el('div', { class: 'vl-im-grande' }, ['Pegaram você! ', el('b', { texto: 'Acerte a palavra para escapar.' })]), el('div', { class: 'vl-im-linha' }, [campo, botao]), erro, dicasEl());
-          conferirCampo();
-        } else itens.push(el('div', { class: 'vl-im-grande' }, [el('b', { texto: nomeVisto(v.impostor) }), ' é o impostor! Agora tenta adivinhar a palavra…']), dicasEl());
       } else if (v.fase === 'resultado' && v.resultado) {
         const r = v.resultado, impEu = r.impostor === eu;
-        const ganhouImpostor = r.tipo === 'errou' || r.tipo === 'empate' || r.tipo === 'chutou';
+        const ganhouImpostor = r.tipo === 'errou' || r.tipo === 'empate';
         const titulo = r.tipo === 'saiu' ? 'O impostor saiu da mesa.' : ganhouImpostor ? (impEu ? 'Você escapou!' : 'O impostor escapou!') : (impEu ? 'Pegaram você!' : 'Pegaram o impostor!');
         const bom = impEu ? ganhouImpostor : !ganhouImpostor;
         const motivo = r.tipo === 'empate' ? 'A votação empatou (ou ninguém foi escolhido).' : r.tipo === 'errou' ? 'Votaram em ' + nomeVisto(r.escolhido) + ', que era inocente.'
-          : r.tipo === 'chutou' ? 'Foi pego, mas acertou a palavra: “' + r.chute + '”.' : r.tipo === 'pego' ? (r.chute ? 'Chutou “' + r.chute + '” e errou.' : 'Não acertou a palavra.') : '';
+          : r.tipo === 'pego' ? 'Foi descoberto na votação e perdeu a rodada.' : '';
         itens.push(el('div', { class: 'vl-im-res' }, [
           el('div', { class: 'titulo ' + (bom ? 'bom' : 'mau'), texto: titulo }),
           el('div', null, ['O impostor era ', el('b', { texto: nomeVisto(r.impostor) }), ' · a palavra era ', el('b', { texto: r.palavra.toUpperCase() }), ' (' + r.tema + ')']),
@@ -227,7 +220,7 @@
         ]));
       }
       painelCorpo.replaceChildren(...itens);
-      if ((tinhaFoco || minhaVez || (v.fase === 'chute' && v.souImpostor)) && campo.isConnected && !assistindo()) campo.focus();
+      if ((tinhaFoco || minhaVez) && campo.isConnected && !assistindo()) campo.focus();
     }
     function desenharPalco() {
       palco.jogadores(v.ordem);
@@ -237,14 +230,14 @@
       for (const d of v.dicas) if (d.texto) (dicasDe[d.nome] = dicasDe[d.nome] || []).push(d.texto);
       const votando = v.fase === 'votacao' && v.joga && !assistindo();
       for (const n of v.ordem) {
-        const revelado = (v.fase === 'resultado' || v.fase === 'chute') && v.impostor === n;
+        const revelado = v.fase === 'resultado' && v.impostor === n;
         palco.marcar(n, {
           vez: v.fase === 'dicas' && v.vez === n,
           pode: votando && n !== eu, escolhido: v.meuVoto === n,
           extra: (v.fase === 'votacao' && (v.votaram || []).includes(n) ? '✓ ' : '') + (v.placar && v.placar[n] ? '★' + v.placar[n] : ''),
           selo: dicasDe[n] ? '💬 ' + dicasDe[n].join(' · ') : '',
           conta: conta[n] || 0,
-          gesto: revelado ? (v.resultado && (v.resultado.tipo === 'chutou') ? 'sml' : 'srp') : v.fase === 'votacao' && conta[n] >= 2 ? 'srp' : 'std',
+          gesto: revelado ? (v.resultado && v.resultado.tipo === 'pego' ? 'sad' : 'sml') : v.fase === 'votacao' && conta[n] >= 2 ? 'srp' : 'std',
           aliado: revelado,
         });
       }
@@ -264,7 +257,7 @@
           const r = v.resultado;
           if (!r) continue;
           if (r.tipo === 'pego') { api.som('ponto'); for (const n of v.ordem) if (n !== r.impostor) palco.gesto(n, 'sml', 2500, 'wav'); palco.gesto(r.impostor, 'sad', 3000); }
-          else if (r.tipo !== 'saiu') { api.som('imp-escapou'); palco.gesto(r.impostor, 'sml', 3000, 'wav'); palco.falar(r.impostor, r.tipo === 'chutou' ? 'Era “' + r.chute + '”!' : 'Hehe!', 'forte', 3000); palco.faiscas(r.impostor, '#b07aff', 16); }
+          else if (r.tipo !== 'saiu') { api.som('imp-escapou'); palco.gesto(r.impostor, 'sml', 3000, 'wav'); palco.falar(r.impostor, 'Hehe!', 'forte', 3000); palco.faiscas(r.impostor, '#b07aff', 16); }
         } else if (ev.t === 'saiu') palco.anunciar(nomeVisto(ev.nome) + ' saiu', '#ccc');
       }
     }
@@ -294,7 +287,6 @@
         if (!v) return null;
         if (v.fase === 'dicas') return v.vez === eu ? { texto: 'Sua vez: dê uma dica', minha: true } : { texto: 'Dica de ' + v.vez, minha: false };
         if (v.fase === 'votacao') return { texto: v.meuVoto ? 'Votação · ' + (v.votaram || []).length + '/' + v.ordem.length : 'Vote no impostor!', minha: !v.meuVoto && v.joga };
-        if (v.fase === 'chute') return { texto: v.souImpostor ? 'Chute a palavra!' : 'O impostor está chutando', minha: v.souImpostor };
         return { texto: (FASES[v.fase] || 'Impostor') + ' · rodada ' + v.rodada, minha: false };
       },
     };
@@ -302,12 +294,13 @@
 
   VL.mesa.registrar('impostor', {
     nome: 'Impostor', glifo: '🕵', min: 3, minPessoas: 1, max: 10, bots: [['facil', 'Fácil'], ['medio', 'Médio'], ['dificil', 'Difícil']],
-    texto: 'Todos recebem a mesma palavra secreta, menos o impostor, que só sabe o tema. Cada um dá uma dica; depois todos votam em quem é o impostor. Se for pego, ele ainda pode chutar a palavra!',
-    fatos: ['3 a 10 jogadores', 'Bots em 3 níveis', 'Dicas e votação'],
+    texto: 'Todos recebem a mesma palavra secreta, menos o impostor, que só sabe o tema. Cada um dá uma dica; depois todos votam em quem é o impostor. Se for descoberto, ele perde!',
+    fatos: ['3 a 10 jogadores', 'Bots em 3 níveis', Object.keys(IM.TEMAS).length + ' temas'],
     opcoes: [
+      { id: 'assunto', rotulo: 'Tema das palavras', grade: true, valores: [['todos', 'Todos (sorteado)']].concat(Object.keys(IM.TEMAS).map((t) => [t, t])), padrao: 'todos' },
       { id: 'rodadas', rotulo: 'Rodadas', valores: [['3', '3 rodadas'], ['5', '5 rodadas'], ['7', '7 rodadas']], padrao: '5' },
       { id: 'dicas', rotulo: 'Dicas', valores: [['1', '1 dica cada'], ['2', '2 dicas cada']], padrao: '1' },
-      { id: 'tema', rotulo: 'O impostor', valores: [['sim', 'Sabe o tema'], ['nao', 'Não sabe nada']], padrao: 'sim' },
+      { id: 'tema', rotulo: 'Com todos os temas, o impostor', valores: [['sim', 'Sabe o tema'], ['nao', 'Não sabe nada']], padrao: 'sim' },
     ],
     nova: (jogadores, op) => IM.nova(jogadores, op),
     aplicar: (e, nome, a) => IM.aplicar(e, nome, a),
