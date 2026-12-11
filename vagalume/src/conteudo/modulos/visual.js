@@ -891,6 +891,21 @@
               + '&direction=2&head_direction=2&img_format=gif';
             return base + (id ? (tipo === 'efeitos' ? '&effect=' + id : '&action=' + encodeURIComponent((acao || 'crr') + '=' + id)) : '');
           }
+          // Efeitos: a prévia sem o fundo preto vem do fundo da extensão, pedida só quando o cartão aparece na lista.
+          let observador = null;
+          function pedirEfeito(img, id) {
+            chrome.runtime.sendMessage({ tipo: 'visual:efeito', figura, id })
+              .then(function (r) { img.src = r && r.ok && r.url ? r.url : urlDaPrevia(id, 'efeitos'); })
+              .catch(function () { img.src = urlDaPrevia(id, 'efeitos'); });
+          }
+          function quandoAparecer(img, id) {
+            if (typeof IntersectionObserver !== 'function') { pedirEfeito(img, id); return; }
+            observador = observador || new IntersectionObserver(function (itens) {
+              for (const it of itens) if (it.isIntersecting) { observador.unobserve(it.target); pedirEfeito(it.target, Number(it.target.dataset.efeito)); }
+            }, { root: lista, rootMargin: '300px' });
+            img.dataset.efeito = String(id);
+            observador.observe(img);
+          }
           function urlReserva(id, tipo, acao) {
             const base = 'https://imaging.habblet.city/avatarimage?figure=' + encodeURIComponent(figura)
               + '&direction=2&head_direction=2&gesture=std&img_format=png';
@@ -923,7 +938,8 @@
               } else if (img.src !== reserva) img.src = reserva;
               else img.hidden = true;
             });
-            img.src = urlDaPrevia(idPrevia, tipo, x.acao);
+            if (tipo === 'efeitos' && idPrevia && raiz.chrome && chrome.runtime && chrome.runtime.sendMessage) quandoAparecer(img, idPrevia);
+            else img.src = urlDaPrevia(idPrevia, tipo, x.acao);
             const selecionado = x.id > 0 && x.id === (tipo === 'efeitos' ? ultimoEfeito : ultimoHanditem);
             const cartaoEl = el('div', { class: 'vl-efeito' + (selecionado ? ' selecionado' : ''), role: 'button', tabindex: '0', 'aria-label': x.nome + ', ID ' + x.id, 'aria-pressed': selecionado ? 'true' : 'false', title: x.nome + ' · ' + (tipo === 'efeitos' ? ':enable ' : ':handitem ') + x.id }, [
               el('div', { class: 'vl-efeito-imagem' }, [img, el('span', { class: 'vl-efeito-num', texto: '#' + x.id }), estrela]),

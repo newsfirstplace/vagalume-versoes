@@ -174,6 +174,95 @@
     return Math.abs(alturaNormal / 2 / d - alvo) < Math.abs(alturaNormal / d - alvo) ? 's' : 'n';
   }
 
-  VL.avatarMiniatura = { figuraValida, recorte, enquadrar, planoNitido, desenharNitido, medirFigura, desenharFigura, criar, recortar, melhorTamanho, LARGURA, ALTURA };
+  // O imager desenha as camadas de luz dos efeitos (ink ADD) por cima de preto. Comparando com o mesmo avatar sem efeito
+  // (alguns efeitos levantam o avatar: procura o deslocamento em que ele bate), o preto onde o avatar não está vira
+  // transparente (e o quase preto fica translúcido, como luz), e o preto por cima do avatar volta a ser o avatar.
+  // Se o efeito muda a pose do avatar (não bate em lugar nenhum), não mexe em nada.
+  function semPretoDeEfeito(px, base, largura) {
+    if (!px || !base || px.length !== base.length || !largura) return false;
+    const altura = base.length / 4 / largura, opacos = [];
+    for (let i = 0; i < base.length; i += 4) if (base[i + 3] > 0) opacos.push(i);
+    if (!opacos.length) return false;
+    const bate = (dx, dy) => {
+      let iguais = 0;
+      for (const i of opacos) {
+        const x = (i / 4) % largura + dx, y = Math.floor(i / 4 / largura) + dy;
+        if (x < 0 || y < 0 || x >= largura || y >= altura) continue;
+        const j = (y * largura + x) * 4;
+        if (px[j] === base[i] && px[j + 1] === base[i + 1] && px[j + 2] === base[i + 2] && px[j + 3] === base[i + 3]) iguais++;
+      }
+      return iguais / opacos.length;
+    };
+    let dx = 0, dy = 0, melhor = bate(0, 0);
+    if (melhor < 0.9) for (let y = -40; y <= 10; y++) for (let x = -10; x <= 10; x++) { const f = bate(x, y); if (f > melhor) { melhor = f; dx = x; dy = y; } }
+    if (melhor < 0.05) return false;
+    // Pose diferente (ex.: segurando uma tocha): o avatar não bate ponto a ponto; aí a silhueta dele (com 1 ponto de folga)
+    // fica protegida e só sai o escuro grosso de fora dela.
+    const silhueta = melhor < 0.6;
+    const naSilhueta = (x, y) => {
+      for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+        const X = x + ox, Y = y + oy;
+        if (X >= 0 && Y >= 0 && X < largura && Y < altura && base[(Y * largura + X) * 4 + 3] > 0) return true;
+      }
+      return false;
+    };
+    // Pontos escuros que são do efeito (fora do avatar, ou por cima dele com outra cor), juntados em manchas.
+    // Mancha grossa (muitos pontos com os 4 vizinhos escuros) é o fundo preto da luz; mancha fina é contorno e fica.
+    const n = largura * altura, escuro = new Uint8Array(n), baseEm = new Int32Array(n).fill(-1);
+    for (let k = 0; k < n; k++) {
+      const i = k * 4;
+      if (px[i + 3] === 0 || Math.max(px[i], px[i + 1], px[i + 2]) >= 40) continue;
+      const x = k % largura - dx, y = Math.floor(k / largura) - dy;
+      const j = x >= 0 && y >= 0 && x < largura && y < altura ? (y * largura + x) * 4 : -1;
+      if (silhueta) { if (naSilhueta(x, y)) continue; }
+      else if (j >= 0 && base[j + 3] > 0) { if (px[i] === base[j] && px[i + 1] === base[j + 1] && px[i + 2] === base[j + 2]) continue; baseEm[k] = j; }
+      escuro[k] = 1;
+    }
+    const visto = new Uint8Array(n), pilha = [];
+    for (let k0 = 0; k0 < n; k0++) {
+      if (!escuro[k0] || visto[k0]) continue;
+      const mancha = []; let miolo = 0;
+      visto[k0] = 1; pilha.push(k0);
+      while (pilha.length) {
+        const k = pilha.pop(), x = k % largura, y = (k - x) / largura;
+        mancha.push(k);
+        let viz = 0;
+        for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+          if (!ox && !oy) continue;
+          const X = x + ox, Y = y + oy;
+          if (X < 0 || Y < 0 || X >= largura || Y >= altura) continue;
+          const v = Y * largura + X;
+          if (!escuro[v]) continue;
+          if (!ox || !oy) viz++;
+          if (!visto[v]) { visto[v] = 1; pilha.push(v); }
+        }
+        if (viz === 4) miolo++;
+      }
+      if (mancha.length < 20 || miolo / mancha.length < 0.25) continue;
+      for (const k of mancha) {
+        const i = k * 4, j = baseEm[k], brilho = Math.max(px[i], px[i + 1], px[i + 2]);
+        if (j >= 0) { if (brilho === 0) { px[i] = base[j]; px[i + 1] = base[j + 1]; px[i + 2] = base[j + 2]; px[i + 3] = base[j + 3]; } }
+        else px[i + 3] = Math.round(px[i + 3] * brilho / 40);
+      }
+    }
+    return true;
+  }
+  async function efeitoSemPreto(blobEfeito, blobBase) {
+    const [a, b] = await Promise.all([raiz.createImageBitmap(blobEfeito), raiz.createImageBitmap(blobBase)]);
+    try {
+      const tela = (bm) => { const c = new raiz.OffscreenCanvas(bm.width, bm.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bm, 0, 0); return [c, g]; };
+      const [c, g] = tela(a);
+      if (a.width === b.width && a.height === b.height) {
+        const d = g.getImageData(0, 0, a.width, a.height), [, gb] = tela(b);
+        if (semPretoDeEfeito(d.data, gb.getImageData(0, 0, b.width, b.height).data, a.width)) g.putImageData(d, 0, 0);
+      }
+      const bytes = new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer());
+      let binario = '';
+      for (let i = 0; i < bytes.length; i += 8192) binario += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      return 'data:image/png;base64,' + raiz.btoa(binario);
+    } finally { a.close(); b.close(); }
+  }
+
+  VL.avatarMiniatura = { figuraValida, recorte, enquadrar, planoNitido, desenharNitido, medirFigura, desenharFigura, criar, recortar, melhorTamanho, semPretoDeEfeito, efeitoSemPreto, LARGURA, ALTURA };
   if (typeof module !== 'undefined' && module.exports) module.exports = VL.avatarMiniatura;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -336,6 +336,39 @@ function cabecaNitida(figura, dpr) {
   return pedido;
 }
 
+// Prévia de efeito sem o fundo preto das camadas de luz: o imager do hotel com e sem o efeito, comparados
+// (VL.avatarMiniatura.efeitoSemPreto). No máximo 6 ao mesmo tempo, porque o imager recusa muitos pedidos juntos.
+const cacheEfeitos = new Map(), filaEfeitos = [];
+let efeitosAtivos = 0;
+function naFilaDeEfeitos(fn) {
+  return new Promise((ok, falha) => { filaEfeitos.push([fn, ok, falha]); andarFilaDeEfeitos(); });
+}
+function andarFilaDeEfeitos() {
+  while (efeitosAtivos < 6 && filaEfeitos.length) {
+    const [fn, ok, falha] = filaEfeitos.shift();
+    efeitosAtivos++;
+    fn().then(ok, falha).finally(() => { efeitosAtivos--; andarFilaDeEfeitos(); });
+  }
+}
+async function pngDoImager(figura, efeito) {
+  const urlAvatar = 'https://imaging.habblet.city/avatarimage?figure=' + encodeURIComponent(figura) + '&direction=2&head_direction=2&gesture=std&img_format=png' + (efeito ? '&effect=' + efeito : '');
+  const r = await fetch(urlAvatar, { credentials: 'omit', redirect: 'error', cache: 'force-cache', signal: AbortSignal.timeout(12000) });
+  if (!r.ok || !/^image\/png\b/i.test(r.headers.get('Content-Type') || '')) throw new Error('imagem indisponível');
+  const blob = await r.blob();
+  if (blob.size < 8 || blob.size > 2000000) throw new Error('imagem inválida');
+  return blob;
+}
+function previaEfeito(figura, id) {
+  if (!self.VL.avatarMiniatura.figuraValida(figura) || !Number.isInteger(id) || id < 1 || id > 99999) return Promise.reject(new Error('pedido inválido'));
+  const chave = figura + '|' + id;
+  if (cacheEfeitos.has(chave)) return cacheEfeitos.get(chave);
+  const pedido = naFilaDeEfeitos(async () => self.VL.avatarMiniatura.efeitoSemPreto(await pngDoImager(figura, id), await pngDoImager(figura, 0)));
+  cacheEfeitos.set(chave, pedido);
+  while (cacheEfeitos.size > 600) cacheEfeitos.delete(cacheEfeitos.keys().next().value);
+  pedido.catch(() => { if (cacheEfeitos.get(chave) === pedido) cacheEfeitos.delete(chave); });
+  return pedido;
+}
+
 // A API pública da Radio Habblet devolve GIFs com transparência. Se a política de imagens
 // do hotel bloquear o endereço externo, a aba pede a mesma imagem ao fundo da extensão.
 async function previaVisual(categoria, id, acao) {
@@ -401,6 +434,11 @@ chrome.runtime.onMessage.addListener(function (mensagem, remetente, responder) {
     return true;
   }
 
+  if (mensagem.tipo === 'visual:efeito') {
+    if (!remetente.tab || !/^https?:\/\/(?:[a-z\d-]+\.)*habblet\.city\/hotel(?:[/?#]|$)/i.test(remetente.url || '')) return undefined;
+    previaEfeito(mensagem.figura, mensagem.id).then((url) => responder({ ok: true, url }), () => responder({ ok: false }));
+    return true;
+  }
   if (mensagem.tipo === 'visual:previa') {
     if (!remetente.tab || !/^https?:\/\/(?:[a-z\d-]+\.)*habblet\.city\/hotel(?:[/?#]|$)/i.test(remetente.url || '')) return undefined;
     previaVisual(mensagem.categoria, mensagem.id, mensagem.acao).then(
