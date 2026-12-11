@@ -86,19 +86,20 @@
   @media (prefers-reduced-motion: reduce) { .vl-ad-letra.pousa, .vl-ad-stop.pronto, .vl-ad-parou { animation: none; } }
   `;
   // ---------- cenário: sala de aula vista de frente (lousa, varal de letras, janela, mapa, relógio, carteiras) ----------
-  // Carteiras de verdade do Habblet (azul, verde e roxa), uma na frente de cada aluno sentado.
-  const CARTEIRAS = ['school_console_g1', 'school_console_g2', 'school_console_g3'], OP_CARTEIRA = { dir: 2 };
-  function carteiraDe(nome) {
+  // Carteiras de verdade do Habblet (azul, verde e roxa), uma na frente de cada aluno sentado, virada para o lado dele.
+  // O aluno senta no meio da borda de trás da carteira, como no hotel: LADO pixels de arte para fora do meio dela.
+  const CARTEIRAS = ['school_console_g1', 'school_console_g2', 'school_console_g3'], LADO = 17;
+  function carteiraDe(nome, dir) {
     const qual = CARTEIRAS[[...String(nome)].reduce((t, c) => t + c.charCodeAt(0), 0) % CARTEIRAS.length];
-    const r = VL.mobisArte && VL.mobisArte.pronto(qual, OP_CARTEIRA);
+    const r = VL.mobisArte && VL.mobisArte.pronto(qual, { dir: dir === 4 ? 4 : 2 });
     if (!r) return null;
     if (!r.url) r.url = r.c.toDataURL();
-    return { src: r.url, w: r.c.width * 2, h: r.c.height * 2, ox: r.ox * 2, oy: r.oy * 2, dy: -38 };
+    return { src: r.url, w: r.c.width * 2, h: r.c.height * 2, ox: (r.ox + (dir === 4 ? LADO : -LADO)) * 2, oy: r.oy * 2, dy: -20 };
   }
-  // Fila de alunos sentados, virados para a frente (os da esquerda olham para a direita e vice-versa).
+  // Fila de carteiras lado a lado; os alunos da esquerda olham para a direita e vice-versa (corredor no meio).
   function filaSentada(n, c) {
     const passo = Math.min(92, (c.W - 40) / Math.max(1, n)), x0 = c.OX - passo * (n - 1) / 2;
-    return Array.from({ length: n }, (_, i) => ({ x: x0 + passo * i, y: c.H - 32, dir: i < (n - 1) / 2 ? 2 : 4 }));
+    return Array.from({ length: n }, (_, i) => { const dir = i < (n - 1) / 2 ? 2 : 4; return { x: x0 + passo * i + (dir === 4 ? LADO : -LADO), y: c.H - 23, dir }; });
   }
   function salaDeAula(g, I, W, H, k) {
     const chao = H - 36;
@@ -137,7 +138,7 @@
     const assistindo = () => !!(api.assistindo && api.assistindo());
     let v = null;
     const palco = PL.criar({ altura: 170, pe: 16, disposicao: 'fila', eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'spk'],
-      fundo: salaDeAula, acao: 'sit', lugares: filaSentada, mobis: CARTEIRAS.map((c) => [c, OP_CARTEIRA]), movel: carteiraDe });
+      fundo: salaDeAula, acao: 'sit', lugares: filaSentada, mobis: CARTEIRAS.flatMap((c) => [[c, { dir: 2 }], [c, { dir: 4 }]]), movel: carteiraDe });
     const fase = el('span', { class: 'fase', role: 'status', 'aria-live': 'polite' });
     const rodadaEl = el('span', { class: 'pilula' });
     const relogio = PL.relogio(api, 'ade-tique');

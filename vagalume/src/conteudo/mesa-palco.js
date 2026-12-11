@@ -306,7 +306,7 @@
       return { nome, box, img, movel, nomeEl, extra, selo, conta, dir: 3, gesto: 'std', acao: op.acao || '', temp: null, balao: null, acordado: false };
     }
     function pintarMovel(a) {
-      const m = op.movel(a.nome);
+      const m = op.movel(a.nome, a.dir);
       if (!m || !m.src) { a.movel.hidden = true; return; }
       if (a.movel.dataset.src !== m.src) { a.movel.src = m.src; a.movel.dataset.src = m.src; }
       a.movel.hidden = false;
