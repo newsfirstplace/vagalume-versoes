@@ -22,7 +22,7 @@
   .vl-ad-painel.vl-pl-caixa { position: relative; overflow: visible; border-radius: 3px; padding-left: 22px; transform: rotate(-.5deg); box-shadow: 4px 5px 0 rgba(0,0,0,.35);
     background: linear-gradient(90deg, transparent 58px, #ef8a8a 58px 60px, transparent 60px), repeating-linear-gradient(#fffdf5 0 25px, #b9d3ee 25px 26px); }
   .vl-ad-painel.vl-pl-caixa::before { content: ''; position: absolute; left: 6px; top: 12px; bottom: 12px; width: 12px; background: radial-gradient(circle at 6px 6px, #5a3a1d 0 3.5px, transparent 4px) 0 0 / 12px 26px; }
-  .vl-ad-painel.vl-pl-caixa > h4 { background: none; color: #1d4d2c; text-shadow: none; border-bottom: 2px solid #ef8a8a; padding-left: 44px; }
+  .vl-ad-painel.vl-pl-caixa > h4 { height: 52px; box-sizing: border-box; align-items: flex-end; padding: 0 12px 3px 52px; background: none; color: #1d4d2c; text-shadow: none; border-bottom: 0; }
   .vl-ad-lousa { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 10px 12px; border-radius: 3px; border: 2px solid #000;
     background: #fffaf0; box-shadow: 3px 4px 0 rgba(0,0,0,.35); color: #c0263d; text-align: center; transform: rotate(2deg); }
   .vl-ad-lousa small { font: 700 12px/1 ${FONTE}; letter-spacing: 2px; color: #7a6a4a; }
@@ -31,16 +31,17 @@
   .vl-ad-letra.pousa { animation: vl-ad-pousa .5s cubic-bezier(.2,1.6,.4,1); }
   .vl-ad-lousa .vl-pl-relogio { background: linear-gradient(#5a3a1d, #3d2511); }
   .vl-ad-lousa .vl-pl-relogio.pouco { background: linear-gradient(#e2564f, #a3221c); }
-  .vl-ad-painel .vl-pl-corpo { display: flex; flex-direction: column; gap: 10px; }
-  .vl-ad-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
-  .vl-ad-form label { display: flex; flex-direction: column; gap: 0; font: 700 13px/1.1 ${FONTE}; color: #1d4d2c; }
+  .vl-ad-painel .vl-pl-corpo { display: flex; flex-direction: column; gap: 10px; padding: 0 14px 12px 52px; }
+  .vl-ad-form { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 52px; gap: 0 26px; }
+  .vl-ad-form label { display: grid; grid-template-rows: 26px 26px; align-items: end; font: 700 12px/1 ${FONTE}; color: #1d4d2c; }
   /* escrito à mão na folha: sem caixa, só a linha do caderno */
-  .vl-ad-form .vl-pl-campo { padding: 1px 4px 0; border: 0; border-bottom: 2px dashed rgba(42,91,215,.3); border-radius: 0; background: transparent; box-shadow: none; color: #1c3fa8;
-    font: 22px/1.15 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; }
-  .vl-ad-form .vl-pl-campo:focus { outline: none; border-bottom: 2px solid #2a5bd7; background: rgba(255,236,120,.22); }
-  .vl-ad-form .vl-pl-campo::placeholder { color: rgba(28,63,168,.3); font-style: italic; }
-  .vl-ad-form .vl-pl-campo.ok { border-bottom: 2px solid #3fa82a; box-shadow: none; background: transparent; }
-  .vl-ad-form .vl-pl-campo.ruim { border-bottom: 2px solid #e5484d; box-shadow: none; color: #b3233a; }
+  /* escrito à mão em cima das linhas do caderno (cada linha tem 26 px), depois da margem vermelha */
+  .vl-ad-form .vl-pl-campo { height: 26px; box-sizing: border-box; padding: 5px 2px 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: #1c3fa8;
+    font: 21px/20px 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; }
+  .vl-ad-form .vl-pl-campo:focus { outline: none; background: linear-gradient(transparent 4px, rgba(255,236,120,.35) 4px 24px, transparent 24px); }
+  .vl-ad-form .vl-pl-campo::placeholder { color: rgba(28,63,168,.28); font-style: italic; }
+  .vl-ad-form .vl-pl-campo.ok { color: #1c3fa8; box-shadow: none; background: transparent; }
+  .vl-ad-form .vl-pl-campo.ruim { color: #b3233a; box-shadow: none; text-decoration: underline wavy #e5484d 1px; text-underline-offset: 3px; }
   .vl-ad-form .vl-pl-campo:disabled { background: transparent; color: #4a5a8a; }
   .vl-ad-acoes { display: flex; align-items: center; gap: 10px; justify-content: center; flex-wrap: wrap; }
   .vl-ad-stop { all: unset; cursor: pointer; display: grid; place-items: center; width: 92px; height: 92px; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
@@ -92,12 +93,12 @@
     const r = VL.mobisArte && VL.mobisArte.pronto(qual, OP_CARTEIRA);
     if (!r) return null;
     if (!r.url) r.url = r.c.toDataURL();
-    return { src: r.url, w: r.c.width * 2, h: r.c.height * 2, ox: r.ox * 2, oy: r.oy * 2, dy: -14 };
+    return { src: r.url, w: r.c.width * 2, h: r.c.height * 2, ox: r.ox * 2, oy: r.oy * 2, dy: -38 };
   }
   // Fila de alunos sentados, virados para a frente (os da esquerda olham para a direita e vice-versa).
   function filaSentada(n, c) {
     const passo = Math.min(92, (c.W - 40) / Math.max(1, n)), x0 = c.OX - passo * (n - 1) / 2;
-    return Array.from({ length: n }, (_, i) => ({ x: x0 + passo * i, y: c.H - 16, dir: i < (n - 1) / 2 ? 2 : 4 }));
+    return Array.from({ length: n }, (_, i) => ({ x: x0 + passo * i, y: c.H - 32, dir: i < (n - 1) / 2 ? 2 : 4 }));
   }
   function salaDeAula(g, I, W, H, k) {
     const chao = H - 36;

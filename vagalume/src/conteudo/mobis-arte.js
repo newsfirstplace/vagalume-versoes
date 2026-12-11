@@ -60,9 +60,21 @@
         gt.globalCompositeOperation = 'destination-in'; gt.drawImage(folha, fx, fy, p.w, p.h, 0, 0, p.w, p.h);
         fonte = t; fx = 0; fy = 0;
       }
+      if (p.somar) { // brilho: o preto do desenho vira transparente e a cor fica com a força da luz
+        const t = document.createElement('canvas'); t.width = p.w; t.height = p.h;
+        const gt = t.getContext('2d', { willReadFrequently: true });
+        gt.drawImage(fonte, fx, fy, p.w, p.h, 0, 0, p.w, p.h);
+        const d = gt.getImageData(0, 0, p.w, p.h), px = d.data;
+        for (let i = 0; i < px.length; i += 4) {
+          const m = Math.max(px[i], px[i + 1], px[i + 2]);
+          if (!m) { px[i + 3] = 0; continue; }
+          px[i + 3] = Math.round(px[i + 3] * m / 255);
+          px[i] = Math.min(255, Math.round(px[i] * 255 / m)); px[i + 1] = Math.min(255, Math.round(px[i + 1] * 255 / m)); px[i + 2] = Math.min(255, Math.round(px[i + 2] * 255 / m));
+        }
+        gt.putImageData(d, 0, 0); fonte = t; fx = 0; fy = 0;
+      }
       g.save();
       g.globalAlpha = p.alfa;
-      if (p.somar) g.globalCompositeOperation = 'lighter';
       if (p.a.flipH) { g.translate(p.x - x0 + p.w, p.y - y0); g.scale(-1, 1); g.drawImage(fonte, fx, fy, p.w, p.h, 0, 0, p.w, p.h); }
       else g.drawImage(fonte, fx, fy, p.w, p.h, p.x - x0, p.y - y0, p.w, p.h);
       g.restore();

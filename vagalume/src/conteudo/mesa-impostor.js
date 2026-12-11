@@ -109,6 +109,7 @@
     for (let y = A; y < B; y++) for (let x = A; x < B; x++) if (((x + y) % 2 + 2) % 2 === 0) k.piso(x, y, x + 1, y + 1, '#2b1b40');
     for (let t = A; t <= B; t++) { k.linha(I(A, t, 0), I(B, t, 0), '#150c20'); k.linha(I(t, A, 0), I(t, B, 0), '#150c20'); }
     for (const [c, o, x, y] of DECOR.slice().sort((p, q) => (p[0] === 'gothiccafe_c20_rug' ? -99 : p[2] + p[3]) - (q[0] === 'gothiccafe_c20_rug' ? -99 : q[2] + q[3]))) k.mobi(c, x, y, o);
+    k.mobi(MESA[0], 1, 1, MESA[1]);
     // luz quente no meio e os cantos mais escuros
     const [lx, ly] = I(1.5, 1.5, 0);
     k.brilho(lx, ly - 30, 150, 'rgba(255,214,140,.12)');
@@ -130,7 +131,6 @@
       fundo: salaDeMisterio,
       aoClicar(nome) { if (v && v.fase === 'votacao' && v.joga && !assistindo()) { api.agir({ tipo: 'voto', alvo: nome }); api.som('imp-voto'); } },
     });
-    palco.mobi('mesa', MESA[0], 1, 1, MESA[1]);
     const fase = el('span', { class: 'fase', role: 'status', 'aria-live': 'polite' });
     const rodadaEl = el('span', { class: 'pilula' });
     const relogio = PL.relogio(api, 'imp-tique');

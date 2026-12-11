@@ -13,6 +13,7 @@
   const ICONES = {
     pincel: ['.........##.', '........#yy#', '.......#yyy#', '......#yyy#.', '.....#yyy#..', '....#yyy#...', '...#yyy#....', '..#ppy#.....', '.#pp##......', '#kp#........', '##k#........', '.##.........'],
     balde: ['...######...', '..#......#..', '.#........#.', '############', '#bbbbbbbbbb#', '#bwbbbbbbbb#', '#bwbbbbbbbb#', '.#bbbbbbbb#.', '.#bbbbbbbb#.', '.#bbbbbbbb#.', '..########..', '............'],
+    reta: ['..........##', '.........###', '........###.', '.......###..', '......###...', '.....###....', '....###.....', '...###......', '..###.......', '.###........', '###.........', '##..........'],
     borracha: ['............', '.....######.', '....#pppppp#', '...#pppppp##', '..#pppppp#w#', '.#pppppp#ww#', '#wwwwwww#w#.', '#wwwwwww##..', '#wwwwwww#...', '.#######....', '............', '............'],
   };
   const CORES_ICONE = { '#': '#111', y: '#ffd23a', p: '#f2c6a0', k: '#333', b: '#4dc0f5', w: '#fff' };
@@ -55,6 +56,7 @@
   .vl-dz-moldura canvas { display: block; width: ${LARG}px; height: ${ALT}px; image-rendering: pixelated; background: #fff; box-shadow: 0 0 0 2px #000; touch-action: none; }
   .vl-dz-moldura canvas.pode { cursor: crosshair; }
   .vl-dz-moldura canvas.balde { cursor: cell; }
+  .vl-dz-moldura canvas.previa { position: absolute; left: 8px; top: 8px; background: transparent; box-shadow: none; pointer-events: none; }
   .vl-dz-sobre { position: absolute; inset: 8px; display: grid; place-items: center; background: rgba(20,14,8,.72); color: #fff; text-align: center; z-index: 2; border-radius: 2px; }
   .vl-dz-sobre[hidden] { display: none; }
   .vl-dz-sobre h3 { margin: 0 0 12px; font: 700 24px/1.15 ${FONTE}; text-shadow: ${CONTORNO}; }
@@ -238,23 +240,26 @@
     const relogio = PL.relogio(api, 'des-tique');
     const q = criarQuadro();
     const sobre = el('div', { class: 'vl-dz-sobre', hidden: true });
-    const moldura = el('div', { class: 'vl-dz-moldura' }, [q.canvas, sobre]);
+    const previa = el('canvas', { class: 'previa', width: String(D.W), height: String(D.H), 'aria-hidden': 'true' });
+    const moldura = el('div', { class: 'vl-dz-moldura' }, [q.canvas, previa, sobre]);
     const cavalete = el('div', { class: 'vl-dz-cavalete' }, [moldura]);
     // ferramentas
-    let corSel = 1, tamSel = 1, ferramenta = 'pincel';
+    let corSel = 1, tamSel = 1, ferramenta = 'pincel', retaDe = null, retaAte = null;
     const botoesCor = D.CORES.map((h, i) => el('button', { type: 'button', title: 'Cor', 'aria-label': 'Cor ' + h, style: 'background:' + h, 'aria-pressed': String(i === corSel), onclick() { corSel = i; if (ferramenta === 'borracha') ferramenta = 'pincel'; pintarFerramentas(); } }));
     const botoesTam = D.TAMANHOS.map((t, i) => el('button', { type: 'button', title: 'Grossura ' + t, 'aria-label': 'Grossura ' + t, 'aria-pressed': String(i === tamSel), onclick() { tamSel = i; pintarFerramentas(); } },
       [el('i', { style: 'width:' + Math.max(2, Math.min(10, t * 1.4)) + 'px;height:' + Math.max(2, Math.min(10, t * 1.4)) + 'px' })]));
     const bPincel = el('button', { type: 'button', class: 'vl-pl-b', title: 'Pincel', 'aria-label': 'Pincel', onclick() { ferramenta = 'pincel'; pintarFerramentas(); } }, [icone('pincel')]);
+    const bReta = el('button', { type: 'button', class: 'vl-pl-b', title: 'Reta: arraste do começo ao fim', 'aria-label': 'Reta', onclick() { ferramenta = 'reta'; pintarFerramentas(); } }, [icone('reta')]);
     const bBalde = el('button', { type: 'button', class: 'vl-pl-b', title: 'Balde de tinta', 'aria-label': 'Balde de tinta', onclick() { ferramenta = 'balde'; pintarFerramentas(); } }, [icone('balde')]);
     const bBorracha = el('button', { type: 'button', class: 'vl-pl-b', title: 'Borracha', 'aria-label': 'Borracha', onclick() { ferramenta = 'borracha'; pintarFerramentas(); } }, [icone('borracha')]);
     const bDesfazer = el('button', { type: 'button', class: 'vl-pl-b', title: 'Desfazer (Ctrl+Z)', 'aria-label': 'Desfazer', texto: '↶', onclick: desfazer });
     const bLimpar = el('button', { type: 'button', class: 'vl-pl-b vermelho', title: 'Limpar tudo', 'aria-label': 'Limpar tudo', texto: '✖', onclick: limpar });
-    const ferr = el('div', { class: 'vl-dz-ferr', hidden: true, role: 'toolbar', 'aria-label': 'Ferramentas de desenho' }, [el('div', { class: 'vl-dz-cores' }, botoesCor), el('div', { class: 'vl-dz-tams' }, botoesTam), bPincel, bBalde, bBorracha, bDesfazer, bLimpar]);
+    const ferr = el('div', { class: 'vl-dz-ferr', hidden: true, role: 'toolbar', 'aria-label': 'Ferramentas de desenho' }, [el('div', { class: 'vl-dz-cores' }, botoesCor), el('div', { class: 'vl-dz-tams' }, botoesTam), bPincel, bReta, bBalde, bBorracha, bDesfazer, bLimpar]);
     function pintarFerramentas() {
       botoesCor.forEach((b, i) => b.setAttribute('aria-pressed', String(i === corSel && ferramenta !== 'borracha')));
+      previa.getContext('2d').clearRect(0, 0, D.W, D.H); retaDe = null;
       botoesTam.forEach((b, i) => b.setAttribute('aria-pressed', String(i === tamSel)));
-      bPincel.setAttribute('aria-pressed', String(ferramenta === 'pincel')); bBalde.setAttribute('aria-pressed', String(ferramenta === 'balde')); bBorracha.setAttribute('aria-pressed', String(ferramenta === 'borracha'));
+      bPincel.setAttribute('aria-pressed', String(ferramenta === 'pincel')); bReta.setAttribute('aria-pressed', String(ferramenta === 'reta')); bBalde.setAttribute('aria-pressed', String(ferramenta === 'balde')); bBorracha.setAttribute('aria-pressed', String(ferramenta === 'borracha'));
       q.canvas.classList.toggle('balde', ferramenta === 'balde');
     }
     pintarFerramentas();
@@ -323,6 +328,7 @@
       }
       if (!cabe(6)) return;
       try { q.canvas.setPointerCapture(ev.pointerId); } catch (e) { /* sem captura */ }
+      if (ferramenta === 'reta') { retaDe = [x, y]; retaAte = [x, y]; desenharPrevia(); return; }
       const c = ferramenta === 'borracha' ? 0 : corSel, t = ferramenta === 'borracha' ? Math.max(2, tamSel) : tamSel;
       aberto = 'L' + String.fromCharCode(97 + c) + (t + 1) + D.coord(x) + D.coord(y);
       ultimoPt = [x, y];
@@ -330,6 +336,7 @@
       agendarEnvio();
     });
     q.canvas.addEventListener('pointermove', function (ev) {
+      if (retaDe && souDesenhista()) { retaAte = pontoDe(ev); desenharPrevia(); return; }
       if (!aberto || !souDesenhista()) return;
       const lista = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [ev];
       for (const e of lista.length ? lista : [ev]) {
@@ -346,7 +353,24 @@
       q.pintar();
       agendarEnvio();
     });
-    const soltar = function () { if (!aberto) return; fecharAberto(); ultimoPt = null; clearTimeout(relogioEnvio); enviar(); };
+    // Reta: a prévia fica numa camada por cima do quadro; ao soltar vira um traço de dois pontos (como os outros).
+    function desenharPrevia() {
+      const g = previa.getContext('2d');
+      g.clearRect(0, 0, D.W, D.H);
+      if (!retaDe) return;
+      const t = D.TAMANHOS[tamSel], passos = Math.max(1, Math.round(Math.hypot(retaAte[0] - retaDe[0], retaAte[1] - retaDe[1])));
+      g.fillStyle = D.CORES[corSel];
+      for (let k = 0; k <= passos; k++) { const x = Math.round(retaDe[0] + (retaAte[0] - retaDe[0]) * k / passos), y = Math.round(retaDe[1] + (retaAte[1] - retaDe[1]) * k / passos); g.fillRect(x - Math.floor(t / 2), y - Math.floor(t / 2), t, t); }
+    }
+    function terminarReta() {
+      const [x0, y0] = retaDe, [x1, y1] = retaAte;
+      retaDe = null; desenharPrevia();
+      if (!souDesenhista() || !cabe(10)) return;
+      q.carimbo(x0, y0, corSel, tamSel); q.linha(x0, y0, x1, y1, corSel, tamSel); q.marcarUltimo([x1, y1]); q.pintar();
+      guardar('L' + String.fromCharCode(97 + corSel) + (tamSel + 1) + D.coord(x0) + D.coord(y0) + D.coord(x1) + D.coord(y1));
+      clearTimeout(relogioEnvio); enviar();
+    }
+    const soltar = function () { if (retaDe) { terminarReta(); return; } if (!aberto) return; fecharAberto(); ultimoPt = null; clearTimeout(relogioEnvio); enviar(); };
     q.canvas.addEventListener('pointerup', soltar);
     q.canvas.addEventListener('pointercancel', soltar);
     q.canvas.addEventListener('lostpointercapture', soltar);

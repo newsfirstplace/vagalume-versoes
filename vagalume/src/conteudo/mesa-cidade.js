@@ -257,7 +257,7 @@
           else if (ev.salvo) { setTimeout(() => { api.som('cid-salvo'); manchete('Salvo por um anjo!', 'Alguém foi atacado à noite, mas o anjo chegou a tempo.'); }, 700); }
           else setTimeout(() => manchete('Noite tranquila', 'Nenhum morador sumiu esta noite.'), 500);
         } else if (ev.t === 'dia') { palco.anunciar('VOTAÇÃO', '#ffcc00', 'Quem deve sair?'); for (const n of v.vivos) palco.gesto(n, 'sml', 1200); }
-        else if (ev.t === 'voto') { api.som('cid-voto'); palco.gesto(ev.nome, 'agr', 900); if (ev.alvo && ev.alvo !== 'pular') palco.falar(ev.nome, 'Voto em ' + nomeVisto(ev.alvo) + '!', '', 2600, false); }
+        else if (ev.t === 'voto') { api.som('cid-voto'); palco.gesto(ev.nome, 'agr', 900); }
         else if (ev.t === 'julgamento') {
           if (ev.saiu) { api.som('cid-sai'); manchete('A vila decidiu', nomeVisto(ev.saiu) + ' foi mandado embora' + (v.julgamento && v.julgamento.papel ? ': era ' + PAPEL[v.julgamento.papel].nome.toLowerCase() + '.' : '.')); palco.gesto(ev.saiu, 'sad', 3000); }
           else manchete('Votação empatada', 'Ninguém saiu da vila hoje.');
