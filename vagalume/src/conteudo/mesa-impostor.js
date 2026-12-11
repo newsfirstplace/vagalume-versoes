@@ -297,7 +297,7 @@
     texto: 'Todos recebem a mesma palavra secreta, menos o impostor, que só sabe o tema. Cada um dá uma dica; depois todos votam em quem é o impostor. Se for descoberto, ele perde!',
     fatos: ['3 a 10 jogadores', 'Bots em 3 níveis', Object.keys(IM.TEMAS).length + ' temas'],
     opcoes: [
-      { id: 'assunto', rotulo: 'Tema das palavras', grade: true, valores: [['todos', 'Todos (sorteado)']].concat(Object.keys(IM.TEMAS).map((t) => [t, t])), padrao: 'todos' },
+      { id: 'assunto', rotulo: 'Tema das palavras', lista: true, valores: [['todos', 'Todos (sorteado)']].concat(Object.keys(IM.TEMAS).map((t) => [t, t])), padrao: 'todos' },
       { id: 'rodadas', rotulo: 'Rodadas', valores: [['3', '3 rodadas'], ['5', '5 rodadas'], ['7', '7 rodadas']], padrao: '5' },
       { id: 'dicas', rotulo: 'Dicas', valores: [['1', '1 dica cada'], ['2', '2 dicas cada']], padrao: '1' },
       { id: 'tema', rotulo: 'Com todos os temas, o impostor', valores: [['sim', 'Sabe o tema'], ['nao', 'Não sabe nada']], padrao: 'sim' },
