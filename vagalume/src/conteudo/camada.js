@@ -315,7 +315,7 @@
 .vl-efeito { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: 10px; background: var(--superficie-2); border: 1px solid var(--borda); cursor: pointer; transition: border-color .15s, transform .15s, box-shadow .15s; }
 .vl-efeito:hover, .vl-efeito:focus-visible { border-color: var(--brilho); transform: translateY(-2px); outline: none; }
 .vl-efeito.selecionado { border-color: var(--brilho); box-shadow: inset 0 0 0 1px var(--brilho), 0 0 12px rgba(214, 242, 74, .12); }
-.vl-efeito-imagem { position: relative; display: grid; place-items: center; height: 138px; overflow: hidden; background: radial-gradient(circle at 50% 85%, rgba(214, 242, 74, .1), transparent 56%), var(--fundo); }
+.vl-efeito-imagem { position: relative; display: grid; place-items: center; height: 138px; overflow: hidden; background: radial-gradient(ellipse 34px 9px at 50% calc(100% - 11px), rgba(24, 32, 48, .28), transparent 75%), linear-gradient(180deg, #eef2f7 0%, #dbe3ec 70%, #cdd6e1 100%); }
 .vl-efeito-imagem img { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); width: auto; height: auto; max-width: 100%; max-height: 181px; object-fit: contain; image-rendering: pixelated; }
 .vl-efeito-imagem img.vl-efeito-transparente { opacity: .4; filter: grayscale(1); }
 .vl-efeito-info { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 38px; padding: 5px 8px; border-top: 1px solid var(--borda); text-align: center; }

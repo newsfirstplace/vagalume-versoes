@@ -50,10 +50,7 @@
   .vl-cd { --pl-barra: linear-gradient(#3d5a8c, #1f3358); }
   .vl-cd .vl-pl { --pl-moldura: #2b3d5e; }
   .vl-cd-cena { position: relative; }
-  .vl-cd-cena > .vl-cd-topo { position: absolute; top: 10px; left: 37%; transform: translateX(-50%); z-index: 960; padding: 6px 14px 7px; border-radius: 6px; border: 2px solid #000;
-    background: linear-gradient(#6b4428, #4a2f1a); box-shadow: inset 0 0 0 2px #c79a3a, 0 4px 0 rgba(0,0,0,.5); white-space: nowrap; }
-  .vl-cd-cena > .vl-cd-topo .fase { font-size: 18px; }
-  .vl-cd-quadro { position: absolute; right: 10px; top: 10px; bottom: 10px; width: 250px; z-index: 960; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; padding: 22px 16px 16px;
+  .vl-cd-quadro { position: absolute; right: 10px; top: 10px; bottom: 10px; width: 222px; z-index: 960; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; padding: 22px 16px 16px;
     overflow-y: auto; scrollbar-width: thin; border: 2px solid #000; border-radius: 6px; background: radial-gradient(rgba(90,50,20,.28) 1px, transparent 1.6px) 0 0 / 7px 7px, linear-gradient(#d3a266, #b9844a);
     box-shadow: inset 0 0 0 8px #6b4428, inset 0 0 0 10px #000, 0 6px 0 rgba(0,0,0,.45); }
   .vl-cd-quadro > * { flex: none; position: relative; }
@@ -62,13 +59,7 @@
   .vl-cd-quadro .vl-cd-grande { font-size: 15px; }
   .vl-cd-quadro > .vl-cd-painel.vl-pl-caixa { overflow: visible; border-radius: 3px; background: #fffaf0; transform: rotate(1deg); box-shadow: 0 4px 0 rgba(0,0,0,.35); }
   .vl-cd-quadro > .vl-cd-painel > h4 { background: none; color: #6b4428; text-shadow: none; border-bottom: 2px dashed #c8b48c; }
-  .vl-cd-mural { padding: 10px 8px 8px; border-radius: 3px; border: 2px solid #000; background: #f3e6c4; box-shadow: 0 4px 0 rgba(0,0,0,.35); transform: rotate(-1.5deg); }
-  .vl-cd-mural h5 { margin: 0 0 6px; text-align: center; font: 700 15px/1 ${FONTE}; color: #6b4428; letter-spacing: 1px; }
-  .vl-cd-mural .vl-cd-vivos { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-  .vl-cd-mural .vl-cd-vivos span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; background: #fffaf0; color: #2a1a0c; justify-content: flex-start; }
-  .vl-cd-mural .vl-cd-vivos span.eu { background: #ffcc00; }
-  .vl-cd-mural .vl-cd-vivos em { color: #b4453a; }
-  .vl-cd-jornal { position: absolute; left: 37%; top: 38%; width: min(440px, 80%); transform: translate(-50%, -50%) rotate(-2deg); z-index: 970; padding: 12px 18px 16px; border: 2px solid #000; border-radius: 3px;
+  .vl-cd-jornal { position: absolute; left: 36%; top: 42%; width: min(440px, 80%); transform: translate(-50%, -50%) rotate(-2deg); z-index: 970; padding: 12px 18px 16px; border: 2px solid #000; border-radius: 3px;
     background: repeating-linear-gradient(0deg, #f4efe2 0 18px, #ebe4d2 18px 19px); color: #1d1d1d; text-align: center; box-shadow: 0 10px 0 rgba(0,0,0,.4); }
   .vl-cd-jornal small { display: block; padding-bottom: 6px; margin-bottom: 8px; border-bottom: 3px double #1d1d1d; font: 700 13px/1 ${FONTE}; letter-spacing: 2px; }
   .vl-cd-jornal b { display: block; font: 700 30px/1.05 ${FONTE}; text-transform: uppercase; }
@@ -79,8 +70,6 @@
   .vl-cd-topo .fase { flex: 1; text-align: center; font: 700 22px/1 ${FONTE}; color: #fff; text-shadow: ${CONTORNO}, 0 4px 0 rgba(0,0,0,.35); }
   .vl-cd-topo .pilula { padding: 5px 10px 6px; border-radius: 6px; border: 2px solid #000; background: linear-gradient(#3d5a8c, #1f3358); color: #fff; font: 700 15px/1 ${FONTE}; box-shadow: 0 2px 0 #000; }
   .vl-cd-topo .pilula.noite { background: linear-gradient(#2a2f5e, #121633); }
-  .vl-cd-fogo img { display: block; width: 80px; height: 80px; image-rendering: pixelated; transform-origin: 50% 100%; animation: vl-cd-chama .35s steps(1) infinite; filter: drop-shadow(0 0 12px rgba(255,140,40,.8)); }
-  .vl-pl.noite .vl-cd-fogo img { filter: drop-shadow(0 0 18px rgba(255,140,40,1)); }
   .vl-cd-carta { position: relative; perspective: 600px; min-height: 160px; }
   .vl-cd-carta .lado { position: absolute; inset: 0; border-radius: 10px; border: 2px solid #000; box-shadow: 0 4px 0 rgba(0,0,0,.45); backface-visibility: hidden; transition: transform .7s cubic-bezier(.3,1.3,.5,1);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px; text-align: center; box-sizing: border-box; }
@@ -99,64 +88,41 @@
   .vl-cd-linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
   .vl-cd-segredo { padding: 6px 10px; border-radius: 6px; border: 2px dashed #2a5bd7; background: #eaf1ff; font: 13px/1.35 system-ui, sans-serif; text-align: center; }
   .vl-cd-zzz { font: 700 26px/1 ${FONTE}; color: #5a6d96; text-align: center; animation: vl-cd-zzz 1.6s ease-in-out infinite alternate; }
-  .vl-cd-vivos { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-  .vl-cd-vivos span { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 2px; border-radius: 6px; border: 2px solid #000; background: rgba(0,0,0,.35); color: #fff; font: 14px/1 ${FONTE}; }
-  .vl-cd-vivos span.fora { opacity: .5; text-decoration: line-through; }
-  .vl-cd-vivos span.eu { background: #ffcc00; color: #2b1d00; }
-  .vl-cd-vivos .vl-jg-cabeca { width: 22px; height: 22px; border-radius: 4px; font-size: 12px; }
-  .vl-cd-vivos .vl-jg-cabeca img { transform: translate(-51.8%, -41%) scale(.55); }
-  .vl-cd-vivos em { font-style: normal; font-size: 12px; color: #ffe27a; }
   @keyframes vl-cd-chama { 50% { transform: scaleX(-1) scaleY(1.06); } }
   @keyframes vl-cd-zzz { to { transform: translateY(-5px); opacity: .6; } }
-  @media (prefers-reduced-motion: reduce) { .vl-cd-carta .lado, .vl-cd-fogo img, .vl-cd-zzz { transition: none; animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .vl-cd-carta .lado, .vl-cd-zzz { transition: none; animation: none; } }
   `;
   // ---------- cenário: praça da vila ao ar livre (céu, morros, grama, praça de pedra, casinhas, árvores e postes) ----------
   // As janelas e os postes acendem à noite (camada de luzes do palco, que aparece por cima do escuro).
-  // Casinhas nas duas bordas de trás da praça, maiores que as pessoas (a frente fica virada para a praça).
-  const PAREDES = ['#e8d6b0', '#cfe0f0', '#f0c9c0', '#e0e6c0', '#f3e0b0', '#f0d0a0', '#d8e0f0'], TELHADOS = ['#b4453a', '#3d5a8c', '#7a3f8a', '#2f7a4a', '#b07a2a'];
-  const CASAS = [];
-  for (let q = 0, a = -4; a < 9; a += 2.1, q++) CASAS.push({ x0: -4, y0: a, x1: -2.4, y1: a + 1.8, frente: 'x', parede: PAREDES[q % 7], telhado: TELHADOS[q % 5] });
-  for (let q = 1, a = -1.9; a < 9; a += 2.1, q++) CASAS.push({ x0: a, y0: -4, x1: a + 1.8, y1: -2.4, frente: 'y', parede: PAREDES[(q * 3) % 7], telhado: TELHADOS[(q * 2) % 5] });
-  const POSTES = [[-1.6, -1.6], [-1.6, 4.6], [4.6, -1.6]];
-  const ZC = 84; // altura da parede: a porta (66) fica do tamanho de uma pessoa
-  const escurecer = (hex, f) => '#' + [1, 3, 5].map((i) => Math.max(0, Math.round(parseInt(hex.slice(i, i + 2), 16) * f)).toString(16).padStart(2, '0')).join('');
-  const naFrente = (k, c, a, b, z0, z1, cor) => (c.frente === 'x' ? k.naEsq(c.x1, a, b, z0, z1, cor) : k.naDir(c.y1, a, b, z0, z1, cor));
-  const noLado = (k, c, a, b, z0, z1, cor) => (c.frente === 'x' ? k.naDir(c.y1, a, b, z0, z1, cor) : k.naEsq(c.x1, a, b, z0, z1, cor));
-  function janelasDa(c) {
-    const a = c.frente === 'x' ? c.y0 : c.x0, l = c.frente === 'x' ? c.x0 : c.y0;
-    return { frente: [[a + 0.2, a + 0.55], [a + 1.25, a + 1.6]], porta: [a + 0.7, a + 1.1], lado: [[l + 0.55, l + 1.0]] };
-  }
+  // A praça da vila com mobis de verdade do Habblet: casinhas atrás, postes, árvores e a fogueira acesa no meio.
+  const CASAS = [['W12_Casinha_do_Outono', -7, -3, 2], ['Wniverso15_Casinha_de_duend', -6, 1.5, 2], ['W12_Casinha_do_Outono', -2.5, -7, 4], ['Wniverso15_Casinha_de_duend', 2, -6, 4]];
+  const POSTES = [[-3, -3], [-3, 5], [5, -3]];
+  const ARVORES = [['ithalo_medieval_three1', -4, 5.5], ['leheart_nevadaarvore2', 5.5, -4]];
+  const MOBIS = CASAS.map((c) => [c[0], { dir: c[3] }]).concat([['Wniverso33_Poste_Da_Vila', { dir: 2 }]], ARVORES.map((a) => [a[0], { dir: 2 }]));
   function praca(g, I, W, H, k) {
     const ceu = g.createLinearGradient(0, 0, 0, H * 0.5); ceu.addColorStop(0, '#5fb0ff'); ceu.addColorStop(1, '#cdeeff'); g.fillStyle = ceu; g.fillRect(0, 0, W, H);
-    // grama em xadrez suave e a praça de pedra no meio
-    const A = -6, B = 12;
+    const A = -12, B = 14;
     k.piso(A, A, B, B, '#5aa646');
     for (let y = A; y < B; y++) for (let x = A; x < B; x++) if (((x + y) % 2 + 2) % 2 === 0) k.piso(x, y, x + 1, y + 1, '#63b04f');
-    for (let q = 0; q < 120; q++) { const [x, y] = I(A + ((q * 37) % 180) / 10, A + ((q * 53) % 180) / 10, 0); k.ret(x, y, 1, 2, '#4a8f3a'); }
-    k.piso(-1.75, -1.75, 4.75, 4.75, '#8c8578'); k.piso(-1.6, -1.6, 4.6, 4.6, '#bdb6a6');
-    for (let t = -1.6; t <= 4.61; t += 0.5) { k.linha(I(-1.6, t, 0), I(4.6, t, 0), '#a29b8b'); k.linha(I(t, -1.6, 0), I(t, 4.6, 0), '#a29b8b'); }
-    // casinhas (de trás para a frente)
-    for (const c of CASAS.slice().sort((p, q) => p.x0 + p.y0 - q.x0 - q.y0)) {
-      const j = janelasDa(c);
-      k.caixa(c.x0, c.y0, c.x1, c.y1, 0, ZC, { esq: c.parede, dir: escurecer(c.parede, 0.82), topo: c.parede, linha: '#3a2a1a' });
-      const ap = I((c.x0 + c.x1) / 2, (c.y0 + c.y1) / 2, ZC + 46);
-      k.poli([I(c.x0 - 0.1, c.y1 + 0.1, ZC), I(c.x1 + 0.1, c.y1 + 0.1, ZC), ap], c.telhado);
-      k.poli([I(c.x1 + 0.1, c.y0 - 0.1, ZC), I(c.x1 + 0.1, c.y1 + 0.1, ZC), ap], escurecer(c.telhado, 0.75));
-      k.linha(I(c.x1 + 0.1, c.y1 + 0.1, ZC), ap, escurecer(c.telhado, 0.55));
-      for (const [a, b] of j.frente) { naFrente(k, c, a, b, 34, 62, '#3a2a1a'); naFrente(k, c, a + 0.04, b - 0.04, 36, 60, '#33456b'); }
-      for (const [a, b] of j.lado) { noLado(k, c, a, b, 34, 62, '#3a2a1a'); noLado(k, c, a + 0.04, b - 0.04, 36, 60, '#2c3c5e'); }
-      naFrente(k, c, j.porta[0], j.porta[1], 0, 68, '#3a2a1a'); naFrente(k, c, j.porta[0] + 0.04, j.porta[1] - 0.04, 0, 65, '#6b4428');
-    }
-    // postes de luz (mais altos que as pessoas)
-    for (const [x, y] of POSTES) { const [px, py] = I(x, y, 0); k.ret(px - 1, py - 110, 3, 110, '#2c2c34'); k.ret(px - 6, py - 118, 13, 8, '#2c2c34'); k.ret(px - 4, py - 116, 9, 4, '#d8d0a0'); }
+    for (let q = 0; q < 220; q++) { const [x, y] = I(A + ((q * 37) % 260) / 10, A + ((q * 53) % 260) / 10, 0); k.ret(x, y, 1, 2, '#4a8f3a'); }
+    // praça de pedra
+    k.piso(-2.75, -2.75, 5.75, 5.75, '#8c8578'); k.piso(-2.6, -2.6, 5.6, 5.6, '#bdb6a6');
+    for (let t = -2.6; t <= 5.61; t += 0.5) { k.linha(I(-2.6, t, 0), I(5.6, t, 0), '#a29b8b'); k.linha(I(t, -2.6, 0), I(t, 5.6, 0), '#a29b8b'); }
+    // casinhas, postes e árvores (de trás para a frente)
+    const itens = CASAS.map((c) => [c[1] + c[2], () => k.mobi(c[0], c[1], c[2], { dir: c[3] })])
+      .concat(POSTES.map(([x, y]) => [x + y, () => k.mobi('Wniverso33_Poste_Da_Vila', x, y, { dir: 2 })]), ARVORES.map(([c, x, y]) => [x + y, () => k.mobi(c, x, y, { dir: 2 })]));
+    itens.sort((p, q) => p[0] - q[0]).forEach((p) => p[1]());
   }
   function luzesDaPraca(g, I, W, H, k) {
-    for (const c of CASAS) {
-      const j = janelasDa(c);
-      for (const [a, b] of j.frente) { naFrente(k, c, a + 0.04, b - 0.04, 36, 60, '#ffd65a'); const m = (a + b) / 2, [x, y] = c.frente === 'x' ? I(c.x1, m, 48) : I(m, c.y1, 48); k.brilho(x, y, 18, 'rgba(255,200,80,.35)'); }
-      for (const [a, b] of j.lado) noLado(k, c, a + 0.04, b - 0.04, 36, 60, '#ffc94a');
-    }
-    for (const [x, y] of POSTES) { const [px, py] = I(x, y, 0); k.ret(px - 4, py - 116, 9, 4, '#fff3b0'); k.brilho(px, py - 114, 30, 'rgba(255,230,140,.55)'); k.brilho(px, py - 2, 44, 'rgba(255,220,120,.18)'); }
+    for (const [x, y] of POSTES) { const [px, py] = I(x + 0.5, y + 0.5, 0); k.brilho(px, py - 96, 26, 'rgba(255,230,140,.6)'); k.brilho(px, py, 46, 'rgba(255,220,120,.2)'); }
+    const [fx, fy] = I(1.5, 1.5, 0); k.brilho(fx, fy - 10, 90, 'rgba(255,150,60,.22)');
+  }
+  // Pessoas em volta da fogueira, à mesma distância umas das outras: até 6 num arco atrás dela; mais que isso, a roda
+  // inteira (os da frente ficam de costas). A roda cresce com o número de pessoas.
+  function lugaresNaRoda(n, ctx) {
+    const [cx, cy] = ctx.centro, cheia = n > 6;
+    const [rx, ry] = n <= 6 ? [115, 58] : n <= 9 ? [132, 66] : [148, 76];
+    return PL.arco(n, cx, cy, rx, ry, cheia ? 270 : 165, cheia ? 630 : 375, cheia).map(([x, y]) => ({ x, y, dir: ctx.direcaoPara(cx - x, cy - y) }));
   }
   const FASES = { papeis: 'Cada um recebe um papel', noite: 'A cidade dorme…', amanhecer: 'A cidade acorda', dia: 'Dia: conversem e votem', julgamento: 'A cidade decidiu', fim: 'Fim de jogo' };
 
@@ -165,7 +131,7 @@
     const assistindo = () => !!(api.assistindo && api.assistindo());
     let v = null;
     const palco = PL.criar({
-      altura: 238, centro: 0.8, meioX: 0.37, disposicao: 'roda', eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'eyb', 'spk'],
+      altura: 260, centro: 0.645, meioX: 0.378, disposicao: 'roda', lugares: lugaresNaRoda, mobis: MOBIS, eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'eyb', 'spk'],
       fundo: praca, luzes: luzesDaPraca,
       aoClicar(nome) {
         if (!v || assistindo() || !v.vivos.includes(eu)) return;
@@ -173,7 +139,7 @@
         else if (v.fase === 'dia') { api.agir({ tipo: 'voto', alvo: nome }); }
       },
     });
-    palco.centro(el('div', { class: 'vl-cd-fogo' }, [el('img', { alt: '', src: imgs().fogo })]));
+    VL.mobisArte.quadros('campfire', 1).then((n) => palco.mobi('fogo', 'campfire', 1, 1, { dir: 0, estado: 1, quadros: n, brilha: true }), () => {});
     const fase = el('span', { class: 'fase', role: 'status', 'aria-live': 'polite' });
     const rodadaEl = el('span', { class: 'pilula' });
     const relogio = PL.relogio(api, 'cid-tique');
@@ -181,10 +147,9 @@
     const painelTitulo = el('span', { texto: 'Cidade dorme' });
     const painelCorpo = el('div', { class: 'vl-pl-corpo' });
     const painel = el('div', { class: 'vl-pl-caixa vl-cd-painel' }, [el('h4', null, [painelTitulo, el('span', { class: 'esp' }), relogio.el]), painelCorpo]);
-    const vivosEl = el('div', { class: 'vl-cd-vivos', 'aria-label': 'Quem está no jogo' });
     const jornal = el('div', { class: 'vl-cd-jornal', hidden: true, role: 'status', 'aria-live': 'polite' });
-    const raizEl = el('div', { class: 'vl-pl-tela vl-cd' }, [el('style', { texto: PL.CSS + CSS }), el('div', { class: 'vl-cd-cena' }, [palco.el,
-      el('div', { class: 'vl-cd-topo' }, [rodadaEl, fase]), el('div', { class: 'vl-cd-quadro' }, [carta, painel, el('div', { class: 'vl-cd-mural' }, [el('h5', { texto: 'Moradores' }), vivosEl])]), jornal])]);
+    const raizEl = el('div', { class: 'vl-pl-tela vl-cd' }, [el('style', { texto: PL.CSS + CSS }), el('div', { class: 'vl-cd-topo' }, [rodadaEl, fase]),
+      el('div', { class: 'vl-cd-cena' }, [palco.el, el('div', { class: 'vl-cd-quadro' }, [carta, painel]), jornal])]);
     // Jornal da vila: cai na tela de manhã e depois do julgamento, com a manchete da noite.
     let relogioJornal = 0;
     function manchete(titulo, texto) {
@@ -311,8 +276,6 @@
       desenharPalco();
       desenharCarta();
       desenharPainel();
-      vivosEl.replaceChildren(...v.ordem.map((n) => el('span', { class: (n === eu ? 'eu ' : '') + (v.vivos.includes(n) ? '' : 'fora') }, [api.cabeca(n), nomeVisto(n),
-        !v.vivos.includes(n) && papelDe(n) ? el('em', { texto: PAPEL[papelDe(n)].nome }) : null])));
       const evs = v.ev || [];
       const novos = visto == null ? evs.filter((e) => e.t === 'papeis' && v.fase === 'papeis') : evs.filter((e) => e.n > visto);
       visto = v.n;

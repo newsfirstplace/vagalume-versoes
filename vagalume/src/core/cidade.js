@@ -6,7 +6,7 @@
 (function (raiz) {
   'use strict';
   const PAPEIS = ['assassino', 'detetive', 'anjo', 'cidadao'];
-  const PAPEIS_TEMPO = 9000, NOITE = 35000, AMANHECER = 8000, JULGAMENTO = 8500, FOLGA = 3500, MAX_EV = 18;
+  const PAPEIS_TEMPO = 6000, NOITE = 25000, AMANHECER = 5500, JULGAMENTO = 6000, FOLGA = 2000, MAX_EV = 18;
 
   function embaralhar(a, r) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor((r || Math.random)() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   function evento(e, x) { x.n = ++e.n; e.ev.push(x); if (e.ev.length > MAX_EV) e.ev.shift(); }
@@ -177,7 +177,9 @@
     const bots = e.vivos.filter((n) => e.bots[n]);
     if (!bots.length) return false;
     if (e.fase === 'noite') {
-      if (ag.noite !== e.rodada) { ag.noite = e.rodada; ag.acaoEm = {}; for (const n of bots) if (e.papel[n] !== 'cidadao') ag.acaoEm[n] = t + 2000 + r() * 7000; }
+      if (ag.noite !== e.rodada) { ag.noite = e.rodada; ag.acaoEm = {}; for (const n of bots) if (e.papel[n] !== 'cidadao') ag.acaoEm[n] = t + 1200 + r() * 4000; }
+      // quem joga já escolheu: os bots não fazem esperar
+      if (acordados(e).filter((n) => !e.bots[n]).every((n) => n in e.acoes)) for (const n of Object.keys(ag.acaoEm)) ag.acaoEm[n] = Math.min(ag.acaoEm[n], t + 600 + r() * 1200);
       for (const [n, em] of Object.entries(ag.acaoEm)) {
         if (t < em || n in e.acoes || !vivo(e, n)) continue;
         const alvo = alvoDaNoite(e, n, r);
@@ -194,9 +196,10 @@
           if (achou && vivo(e, achou.alvo) && (achou.assassino ? e.bots[n] !== 'facil' : r() < 0.5)) {
             ag.falas.push({ n, em: t + 1500 + r() * 2000, texto: 'Investiguei ' + achou.alvo + (achou.assassino ? ': é assassino!' : ' e é inocente.'), acusa: achou });
           } else if (r() < 0.6) ag.falas.push({ n, em: t + 1000 + r() * 9000, texto: sorte(e.papel[n] === 'assassino' && r() < 0.5 ? FALAS.defesa : FALAS.dia, r) });
-          ag.votoEm[n] = t + e.dia * (0.3 + r() * 0.5);
+          ag.votoEm[n] = t + e.dia * (0.15 + r() * 0.3);
         }
       }
+      if (e.vivos.filter((n) => !e.bots[n]).every((n) => n in e.votos)) for (const n of Object.keys(ag.votoEm)) ag.votoEm[n] = Math.min(ag.votoEm[n], t + 1200 + r() * 2000);
       for (const f of ag.falas) {
         if (f.feita || t < f.em || !vivo(e, f.n)) continue;
         f.feita = true;

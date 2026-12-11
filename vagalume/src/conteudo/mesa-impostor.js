@@ -29,15 +29,16 @@
   .vl-im { --pl-barra: linear-gradient(#7a3fb8, #4a1f7a); }
   .vl-im .vl-pl { --pl-moldura: #4a2a6b; }
   .vl-im-cena { position: relative; }
-  .vl-im-cena > .vl-im-topo { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 960; padding: 6px 14px 7px; border-radius: 6px; border: 2px solid #000;
-    background: linear-gradient(#4a2f1a, #2e1c0d); box-shadow: inset 0 0 0 2px #c79a3a, 0 4px 0 rgba(0,0,0,.5); white-space: nowrap; }
-  .vl-im-cena > .vl-im-topo .fase { font-size: 18px; }
-  .vl-im-cena > .vl-im-carta { position: absolute; left: 14px; top: 14px; width: 196px; min-height: 132px; z-index: 960; transform: rotate(-3deg); transition: transform .25s; }
-  .vl-im-cena > .vl-im-carta:hover { transform: rotate(0) scale(1.04); }
-  .vl-im-cena > .vl-im-painel { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); width: min(440px, calc(100% - 500px)); min-width: 340px; z-index: 960; box-shadow: 0 6px 0 rgba(0,0,0,.45), 0 0 0 3px rgba(122,63,184,.55); }
-  .vl-im-cena > .vl-im-painel > h4, .vl-im-cena .vl-im-dicas { display: none; }
-  .vl-im-cena > .vl-im-painel .vl-pl-corpo { padding: 8px 12px 10px; gap: 6px; }
-  .vl-im-suspeitos { position: absolute; right: 10px; top: 14px; width: 138px; z-index: 960; padding: 8px 8px 10px; border-radius: 6px; border: 2px solid #000;
+  .vl-im-lado > .vl-im-carta { flex: none; min-height: 124px; margin: 2px 6px 0; transform: rotate(-2deg); transition: transform .25s; }
+  .vl-im-lado > .vl-im-carta:hover { transform: rotate(0) scale(1.03); }
+  .vl-im-lado { position: absolute; right: 10px; top: 10px; bottom: 10px; width: 262px; z-index: 960; display: flex; flex-direction: column; gap: 10px; }
+  .vl-im-lado > .vl-im-topo { padding: 6px 10px 7px; border-radius: 6px; border: 2px solid #000; background: linear-gradient(#4a2f1a, #2e1c0d); box-shadow: inset 0 0 0 2px #c79a3a, 0 4px 0 rgba(0,0,0,.5); }
+  .vl-im-lado > .vl-im-topo .fase { font-size: 16px; }
+  .vl-im-lado > .vl-im-painel { box-shadow: 0 6px 0 rgba(0,0,0,.45), 0 0 0 3px rgba(122,63,184,.55); }
+  .vl-im-lado > .vl-im-painel > h4, .vl-im-lado .vl-im-dicas { display: none; }
+  .vl-im-lado > .vl-im-painel .vl-pl-corpo { padding: 9px 11px 11px; gap: 7px; }
+  .vl-im-lado .vl-im-grande { font-size: 16px; }
+  .vl-im-suspeitos { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 8px 8px 10px; border-radius: 6px; border: 2px solid #000;
     background: linear-gradient(#3a2414, #24150b); box-shadow: inset 0 0 0 2px #8a5a30, 0 4px 0 rgba(0,0,0,.5); }
   .vl-im-suspeitos h5 { margin: 0 0 6px; text-align: center; font: 700 15px/1 ${FONTE}; color: #ffe27a; text-shadow: 0 2px 0 #000; letter-spacing: 1px; }
   .vl-im-suspeitos .vl-im-placar { flex-direction: column; flex-wrap: nowrap; gap: 4px; }
@@ -87,53 +88,37 @@
   @media (prefers-reduced-motion: reduce) { .vl-im-carta .lado, .vl-im-centro img { transition: none; animation: none; } }
   `;
   // ---------- cenário: sala de mistério (papel de parede roxo, piso xadrez escuro, lustre com cone de luz, retratos, estante, cortina) ----------
+  // Mobis de verdade do Habblet na sala de mistério; a mesa redonda fica no meio, entre os retratos.
+  const MESA = ['mesa_redonda', { dir: 2 }];
+  const DECOR = [['gothiccafe_c20_rug', { dir: 2 }, 0, 0], ['kasja_mansionplay_bookshelf', { dir: 2 }, -4, -2], ['gothiccafe_c20_armchair', { dir: 2 }, -4, 1],
+    ['hween_c26_bookshelf', { dir: 4 }, 1, -4], ['gothiccafe_c20_armchair', { dir: 4 }, -1, -4], ['bolly_palm', { dir: 2 }, -4, -4], ['bolly_palm', { dir: 2 }, 4, -4], ['bolly_palm', { dir: 2 }, -4, 4]];
+  const MOBIS = DECOR.map((d) => [d[0], d[1]]).concat([MESA]);
   function salaDeMisterio(g, I, W, H, k) {
-    const A = -2, B = 8;
+    const A = -4, B = 10, ALT = 170;
     k.ret(0, 0, W, H, '#0b0614');
-    k.naEsq(A, A, B, 0, 170, '#3b1d5c'); k.naDir(A, A, B, 0, 170, '#30174d');
-    for (let a = A + 0.25, n = 0; a < B; a += 0.5, n++) for (let z = 40; z < 168; z += 16) {
+    k.naEsq(A, A, B, 0, ALT, '#3b1d5c'); k.naDir(A, A, B, 0, ALT, '#30174d');
+    for (let a = A + 0.25, n = 0; a < B; a += 0.5, n++) for (let z = 40; z < ALT - 2; z += 16) {
       const zz = z + (n % 2 ? 8 : 0);
       const [x1, y1] = I(A, a, zz); k.ret(x1 - 1, y1, 3, 1, '#55307f'); k.ret(x1, y1 - 1, 1, 3, '#55307f');
       const [x2, y2] = I(a, A, zz); k.ret(x2 - 1, y2, 3, 1, '#47286b'); k.ret(x2, y2 - 1, 1, 3, '#47286b');
     }
     k.naEsq(A, A, B, 0, 28, '#24122f'); k.naDir(A, A, B, 0, 28, '#1c0e26');
     k.linha(I(A, A, 28), I(A, B, 28), '#8a5cc4'); k.linha(I(A, A, 28), I(B, A, 28), '#7a4fb0');
-    k.linha(I(A, A, 0), I(A, A, 170), '#14091f');
-    // piso xadrez escuro com rejunte
+    k.linha(I(A, A, 0), I(A, A, ALT), '#14091f');
     k.piso(A, A, B, B, '#1d1229');
     for (let y = A; y < B; y++) for (let x = A; x < B; x++) if (((x + y) % 2 + 2) % 2 === 0) k.piso(x, y, x + 1, y + 1, '#2b1b40');
     for (let t = A; t <= B; t++) { k.linha(I(A, t, 0), I(B, t, 0), '#150c20'); k.linha(I(t, A, 0), I(t, B, 0), '#150c20'); }
-    // tapete com barra dourada debaixo da roda
-    const tap = (m, cor) => k.piso(-1.4 + m, -1.4 + m, 4.4 - m, 4.4 - m, cor);
-    tap(0, '#c79a3a'); tap(0.12, '#4a1430'); tap(0.38, '#c79a3a'); tap(0.46, '#5e1a3c');
-    for (let t = -0.6; t < 4; t += 0.55) k.linha(I(-0.9, t, 0), I(3.9, t, 0), '#561836');
-    // retrato com "?" na parede da esquerda e retrato de um vulto na da direita
-    k.naEsq(A, -0.4, 1.4, 70, 124, '#c79a3a'); k.naEsq(A, -0.25, 1.25, 75, 119, '#1a0f2a');
-    const [qx, qy] = I(A, 0.5, 108); k.texto('?', qx - 6, qy - 4, '#e9d8ff', 4);
-    k.naDir(A, 4.6, 6.2, 62, 122, '#c79a3a'); k.naDir(A, 4.75, 6.05, 67, 117, '#2e1f45');
-    const [vx, vy] = I(5.4, A, 100); k.circ(vx, vy - 2, 6, '#0b0614'); k.poli([[vx - 11, vy + 16], [vx - 7, vy + 6], [vx + 7, vy + 6], [vx + 11, vy + 16]], '#0b0614');
-    // estante encostada na parede da direita, com livros
-    k.caixa(0.9, -2, 3.7, -1.35, 0, 86, { esq: '#3a2414', dir: '#4a2f1a', topo: '#5a3a22', linha: '#140a05' });
-    const cores = ['#c0392b', '#2a5bd7', '#d8a849', '#38c172', '#7b4fd0', '#e0743a', '#e9d8ff'];
-    for (const [z0, z1] of [[8, 26], [32, 50], [56, 74]]) {
-      k.naDir(-1.35, 0.95, 3.65, z0 - 3, z0, '#24150b');
-      for (let x = 1.0, n = 0; x < 3.55; n++) { const w = 0.1 + ((n * 7) % 3) * 0.04, h = z1 - z0 - ((n * 5) % 4) * 2; k.naDir(-1.35, x, x + w, z0, z0 + h, cores[n % cores.length]); x += w + 0.015; }
-    }
-    // cortina vinho na parede da esquerda
-    k.naEsq(A, 4.3, 6.1, 0, 132, '#5a1020');
-    for (let a = 4.45; a < 6.0; a += 0.3) k.linha(I(A, a, 4), I(A, a, 128), '#3d0a15');
-    k.naEsq(A, 4.2, 6.2, 128, 138, '#c79a3a');
-    // lustre no meio, com o cone de luz até a mesinha
-    const [lx, ly] = I(1.5, 1.5, 150);
-    k.linha([lx, 0], [lx, ly - 10], '#000');
-    k.poli([[lx - 9, ly], [lx + 9, ly], [lx + 5, ly - 10], [lx - 5, ly - 10]], '#7a4fb0'); k.ret(lx - 9, ly, 18, 2, '#c79a3a');
-    g.fillStyle = 'rgba(255,226,150,.09)'; g.beginPath(); g.moveTo(lx - 8, ly + 2); g.lineTo(lx + 8, ly + 2);
-    const piso = []; for (let q = 0; q <= 24; q++) { const a = 2 * Math.PI * q / 24; piso.push(I(1.5 + 1.7 * Math.cos(a), 1.5 + 1.7 * Math.sin(a), 0)); }
-    const dir = piso.reduce((m, p) => (p[0] > m[0] ? p : m)), esq = piso.reduce((m, p) => (p[0] < m[0] ? p : m));
-    g.lineTo(dir[0], dir[1]); g.lineTo(esq[0], esq[1]); g.closePath(); g.fill();
-    g.fillStyle = 'rgba(255,226,150,.12)'; g.beginPath(); piso.forEach((p, q) => (q ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.fill();
-    // cantos mais escuros
-    const v = g.createRadialGradient(lx, ly + 40, 30, lx, ly + 40, W * 0.7); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    for (const [c, o, x, y] of DECOR.slice().sort((p, q) => (p[0] === 'gothiccafe_c20_rug' ? -99 : p[2] + p[3]) - (q[0] === 'gothiccafe_c20_rug' ? -99 : q[2] + q[3]))) k.mobi(c, x, y, o);
+    // luz quente no meio e os cantos mais escuros
+    const [lx, ly] = I(1.5, 1.5, 0);
+    k.brilho(lx, ly - 30, 150, 'rgba(255,214,140,.12)');
+    const v = g.createRadialGradient(lx, ly - 30, 60, lx, ly - 30, W * 0.75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.5)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+  }
+  // Retratos em volta da mesa, à mesma distância uns dos outros: até 5 num arco atrás dela; mais que isso, a roda inteira.
+  function lugaresRetratos(n, ctx) {
+    const [cx, cy] = ctx.centro, cheia = n > 5;
+    const [rx, ry] = n <= 5 ? [112, 54] : n <= 7 ? [124, 60] : [136, 66];
+    return PL.arco(n, cx, cy, rx, ry, cheia ? 270 : 165, cheia ? 630 : 375, cheia).map(([x, y]) => ({ x, y, dir: x < cx - 24 ? 2 : x > cx + 24 ? 4 : 3 }));
   }
   const FASES = { revelar: 'Cada um olha a sua carta', dicas: 'Hora das dicas', votacao: 'Quem é o impostor?', chute: 'Última chance do impostor', resultado: 'Fim da rodada' };
 
@@ -141,11 +126,11 @@
     const eu = api.eu;
     const assistindo = () => !!(api.assistindo && api.assistindo());
     const palco = PL.criar({
-      altura: 270, centro: 0.711, disposicao: 'roda', eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'spk'],
+      altura: 256, centro: 0.586, meioX: 0.348, disposicao: 'roda', retratos: true, lugares: lugaresRetratos, mobis: MOBIS, eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'spk'],
       fundo: salaDeMisterio,
       aoClicar(nome) { if (v && v.fase === 'votacao' && v.joga && !assistindo()) { api.agir({ tipo: 'voto', alvo: nome }); api.som('imp-voto'); } },
     });
-    palco.centro(el('div', { class: 'vl-im-centro' }, [el('img', { alt: '', src: imgs().mesinha })]));
+    palco.mobi('mesa', MESA[0], 1, 1, MESA[1]);
     const fase = el('span', { class: 'fase', role: 'status', 'aria-live': 'polite' });
     const rodadaEl = el('span', { class: 'pilula' });
     const relogio = PL.relogio(api, 'imp-tique');
@@ -155,7 +140,7 @@
     const painel = el('div', { class: 'vl-pl-caixa vl-im-painel' }, [el('h4', null, [painelTitulo]), painelCorpo]);
     const placar = el('div', { class: 'vl-im-placar', 'aria-label': 'Placar' });
     const raizEl = el('div', { class: 'vl-pl-tela vl-im' }, [el('style', { texto: PL.CSS + CSS }), el('div', { class: 'vl-im-cena' }, [palco.el,
-      el('div', { class: 'vl-im-topo' }, [rodadaEl, fase, relogio.el]), carta, painel, el('div', { class: 'vl-im-suspeitos' }, [el('h5', { texto: 'Suspeitos' }), placar])])]);
+      el('div', { class: 'vl-im-lado' }, [el('div', { class: 'vl-im-topo' }, [rodadaEl, fase, relogio.el]), carta, painel])])]);
 
     // campo da dica e do chute (o hotel não pega as teclas)
     const campo = el('input', { type: 'text', class: 'vl-pl-campo', maxlength: '24', autocomplete: 'off' });
@@ -256,7 +241,7 @@
         palco.marcar(n, {
           vez: v.fase === 'dicas' && v.vez === n,
           pode: votando && n !== eu, escolhido: v.meuVoto === n,
-          extra: v.fase === 'votacao' && (v.votaram || []).includes(n) ? '✓' : '',
+          extra: (v.fase === 'votacao' && (v.votaram || []).includes(n) ? '✓ ' : '') + (v.placar && v.placar[n] ? '★' + v.placar[n] : ''),
           selo: dicasDe[n] ? '💬 ' + dicasDe[n].join(' · ') : '',
           conta: conta[n] || 0,
           gesto: revelado ? (v.resultado && (v.resultado.tipo === 'chutou') ? 'sml' : 'srp') : v.fase === 'votacao' && conta[n] >= 2 ? 'srp' : 'std',

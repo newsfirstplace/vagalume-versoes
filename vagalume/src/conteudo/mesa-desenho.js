@@ -32,6 +32,8 @@
   .vl-dz-palavra i.nova { animation: vl-dz-letra .5s cubic-bezier(.2,1.6,.4,1); background: #ffe27a; }
   .vl-dz-palavra.certa i { background: #b8f28a; }
   .vl-dz-cena { position: relative; }
+  .vl-dz-cena > .vl-pl { z-index: auto; }
+  .vl-dz-cena .vl-pl-av.falando { z-index: 970 !important; }
   .vl-dz-meio { position: absolute; left: 0; right: 0; top: 12px; z-index: 960; display: grid; grid-template-columns: 112px ${LARG + 28}px 196px; gap: 14px; align-items: start; justify-content: center; }
   .vl-dz-ferr { grid-column: 1; display: grid; grid-template-columns: 40px 40px; justify-content: center; align-content: start; gap: 7px; padding: 18px 10px 46px; border: 2px solid #000; border-radius: 50% 50% 46% 54% / 14% 14% 20% 20%;
     background: radial-gradient(circle at 50% calc(100% - 22px), #3a2414 0 9px, #000 9.5px 11.5px, transparent 12px), linear-gradient(160deg, #e0b070, #c08a4c 60%, #a8763e);
@@ -85,7 +87,8 @@
   `;
 
   // ---------- cenário: ateliê de pintura visto de frente (quadros na parede, prateleira de tintas, cavaletes, respingos no chão) ----------
-  const cavaleteCanto = (k, chao, x, cor) => { k.ret(x + 4, chao - 34, 2, 34, '#6b4428'); k.ret(x + 26, chao - 34, 2, 34, '#6b4428'); k.ret(x + 15, chao - 38, 2, 30, '#5a3a1d'); k.ret(x, chao - 30, 32, 22, '#2a1a0c'); k.ret(x + 1, chao - 29, 30, 20, '#ffffff'); k.ret(x + 4, chao - 24, 12, 8, cor); k.circ(x + 22, chao - 21, 4, '#ffd23a'); k.ret(x - 1, chao - 8, 34, 2, '#5a3a1d'); };
+  // Mobis de verdade do Habblet no ateliê: estante e cavaletes de arte à esquerda, mesa de pintura à direita, respingos no chão.
+  const DECOR = [['rec26_paintshelf', { dir: 2 }], ['school_c22_paintings', { dir: 2 }], ['school_c22_arttable', { dir: 4 }], ['rec26_paintsplatter', { dir: 2 }]];
   function atelie(g, I, W, H, k) {
     const chao = H - 32;
     k.ret(0, 0, W, chao, '#f6dfb8');
@@ -93,22 +96,10 @@
     k.ret(0, chao - 4, W, 4, '#c08a50'); k.ret(0, chao - 5, W, 1, '#8c5a30');
     k.ret(0, chao, W, H - chao, '#d3a86f');
     for (let y = chao + 5, n = 0; y < H; y += 5, n++) { k.ret(0, y, W, 1, '#bf9058'); for (let x = (n % 2) * 16; x < W; x += 32) k.ret(x, y - 4, 1, 4, '#bf9058'); }
-    const tintas = ['#e3342f', '#2a5bd7', '#ffd23a', '#38c172', '#7b4fd0', '#f6993f', '#f66d9b', '#4dc0f5'];
-    for (let q = 0; q < 26; q++) { const x = (q * 97) % W, y = chao + 3 + ((q * 13) % (H - chao - 5)); k.ret(x, y, 3 + (q % 3), 2, tintas[q % tintas.length]); k.ret(x + 1, y - 1, 1 + (q % 2), 1, tintas[q % tintas.length]); }
-    if (H > 200) { cavaleteCanto(k, chao, 4, '#e3342f'); cavaleteCanto(k, chao, W - 36, '#4dc0f5'); return; }
-    // quadros pendurados (cada um com um desenho)
-    const quadro = (x, y, w, h, pintar) => { k.ret(x - 3, y - 3, w + 6, h + 6, '#8c5a30'); k.ret(x - 3, y - 3, w + 6, 1, '#c79a3a'); k.ret(x, y, w, h, '#ffffff'); pintar(x, y, w, h); k.ret(x + w / 2 - 1, y - 9, 2, 6, '#6b4428'); };
-    quadro(Math.round(W * 0.05), 10, 46, 30, (x, y, w, h) => { k.ret(x, y, w, h, '#9fd4ff'); k.circ(x + w - 10, y + 9, 5, '#ffd23a'); k.poli([[x, y + h], [x + 14, y + 12], [x + 28, y + h]], '#38c172'); k.poli([[x + 16, y + h], [x + 32, y + 15], [x + w, y + h]], '#2f8a3a'); });
-    quadro(Math.round(W * 0.21), 16, 26, 34, (x, y, w, h) => { k.ret(x, y, w, h, '#fff6e0'); k.circ(x + 9, y + 12, 6, '#e3342f'); k.ret(x + 12, y + 16, 11, 11, '#2a5bd7'); k.poli([[x + 4, y + h - 2], [x + 13, y + 20], [x + 22, y + h - 2]], '#ffd23a'); });
-    quadro(Math.round(W * 0.62), 12, 40, 26, (x, y, w, h) => { k.ret(x, y, w, h, '#1d2a55'); k.circ(x + 10, y + 9, 5, '#fff6c8'); k.circ(x + 13, y + 7, 4, '#1d2a55'); for (let q = 0; q < 6; q++) k.ret(x + 18 + q * 3, y + 4 + (q * 5) % 14, 1, 1, '#fff'); k.ret(x, y + h - 5, w, 5, '#0f1630'); });
-    quadro(Math.round(W * 0.81), 10, 30, 32, (x, y, w, h) => { k.ret(x, y, w, h, '#fde7ef'); k.ret(x + 11, y + 18, 8, 12, '#8a5a2b'); k.circ(x + 10, y + 12, 4, '#f66d9b'); k.circ(x + 20, y + 11, 4, '#ffd23a'); k.circ(x + 15, y + 7, 4, '#7b4fd0'); });
-    // prateleira de tintas e potinho de pincéis
-    const px = Math.round(W * 0.4), pw = Math.round(W * 0.17);
-    k.ret(px, 32, pw, 3, '#8c5a30'); k.ret(px + 2, 35, 2, 4, '#6b4428'); k.ret(px + pw - 4, 35, 2, 4, '#6b4428');
-    for (let q = 0; q < 6; q++) { const x = px + 3 + q * ((pw - 8) / 6); k.ret(x, 24, 6, 8, '#2a1a0c'); k.ret(x + 1, 25, 4, 6, tintas[q]); k.ret(x + 1, 23, 4, 2, '#e8e8e8'); }
-    k.ret(px + pw / 2 - 4, 10, 8, 8, '#8fb7d9'); for (let q = 0; q < 3; q++) k.ret(px + pw / 2 - 3 + q * 3, 2 + q, 1, 8, '#8a5a2b');
-    // cavaletes nos cantos
-    cavaleteCanto(k, chao, 4, '#e3342f'); cavaleteCanto(k, chao, W - 36, '#4dc0f5');
+    k.mobiEm('rec26_paintshelf', 36, chao + 6, DECOR[0][1]);
+    k.mobiEm('school_c22_paintings', 84, chao + 20, DECOR[1][1]);
+    k.mobiEm('school_c22_arttable', W - 70, chao + 20, DECOR[2][1]);
+    k.mobiEm('rec26_paintsplatter', Math.round(W * 0.3), H - 9, DECOR[3][1]); k.mobiEm('rec26_paintsplatter', Math.round(W * 0.7), H - 7, DECOR[3][1]);
   }
   // ---------- o quadro: pixels, traços e balde, igual em todas as telas ----------
   const RGB = D.CORES.map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
@@ -241,7 +232,7 @@
     const eu = api.eu;
     const assistindo = () => !!(api.assistindo && api.assistindo());
     let v = null;
-    const palco = PL.criar({ altura: 325, pe: 15, disposicao: 'fila', eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'spk'], fundo: atelie });
+    const palco = PL.criar({ altura: 325, pe: 15, disposicao: 'fila', mobis: DECOR, eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'spk'], fundo: atelie });
     const turnoEl = el('span', { class: 'pilula' });
     const palavraEl = el('div', { class: 'vl-dz-palavra', role: 'status', 'aria-live': 'polite' });
     const relogio = PL.relogio(api, 'des-tique');

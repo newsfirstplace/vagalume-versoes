@@ -373,31 +373,15 @@
     --hub-sup: #161a24; --hub-sup2: #1b2030; --hub-linha: rgba(255,255,255,.08); box-shadow: 0 30px 90px rgba(0,0,0,.7); }
   .vl-jg.vl-nativo.tema-hub .vl-jg-cab b { letter-spacing: .4px; text-transform: none; font-size: 16px; }
   .vl-jg.vl-nativo.tema-hub .vl-jg-corpo { padding: 18px 20px 22px; }
-  .vl-jg.vl-nativo.tema-hub .vl-jg-hub { display: flex; flex-direction: column; gap: 24px; container-type: inline-size; }
-  .vl-hub-dest, .vl-hub-card { font: inherit; color: inherit; text-align: left; cursor: pointer; padding: 0; margin: 0; -webkit-appearance: none; appearance: none; }
-  .vl-hub-dest { position: relative; display: flex; align-items: stretch; min-height: 228px; border-radius: 18px; overflow: hidden; background: var(--hub-sup); border: 1px solid var(--hub-linha);
-    transition: border-color .2s, box-shadow .2s; }
-  .vl-hub-dest > img { position: absolute; inset: 0 0 0 auto; width: 74%; height: 100%; object-fit: cover; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 34%); mask-image: linear-gradient(90deg, transparent 0, #000 34%); transition: transform .5s ease; }
-  .vl-hub-dest .txt { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 26px 30px; max-width: 46%; }
-  .vl-hub-dest .chip { align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; font: 700 10.5px/1 var(--hub-fonte); letter-spacing: 1.6px; text-transform: uppercase; color: #FACC15; }
-  .vl-hub-dest .chip i { width: 7px; height: 7px; border-radius: 50%; background: #FACC15; box-shadow: 0 0 10px #FACC15; }
-  .vl-hub-dest h2 { margin: 0; font: 800 34px/1.05 var(--hub-fonte); letter-spacing: -.5px; color: #fff; }
-  .vl-hub-dest p { margin: 0; font: 400 13.5px/1.45 system-ui, 'Segoe UI', sans-serif; color: var(--n-suave); }
-  .vl-hub-dest .vl-hub-tags { position: static; }
-  .vl-hub-dest .cta { align-self: flex-start; margin-top: 4px; display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 12px; background: #FACC15; color: #1a1400;
-    font: 700 14px/1 var(--hub-fonte); box-shadow: 0 8px 24px rgba(250,204,21,.22); transition: transform .15s, box-shadow .15s; }
-  .vl-hub-dest:hover, .vl-hub-dest:focus-visible { border-color: rgba(255,255,255,.16); box-shadow: 0 18px 40px rgba(0,0,0,.45); }
-  .vl-hub-dest:hover > img, .vl-hub-dest:focus-visible > img { transform: scale(1.03); }
-  .vl-hub-dest:hover .cta, .vl-hub-dest:focus-visible .cta { transform: translateY(-1px); box-shadow: 0 12px 28px rgba(250,204,21,.32); }
+  .vl-jg.vl-nativo.tema-hub .vl-jg-hub { display: flex; flex-direction: column; gap: 26px; container-type: inline-size; }
+  .vl-hub-card { font: inherit; color: inherit; text-align: left; cursor: pointer; padding: 0; margin: 0; -webkit-appearance: none; appearance: none; }
   .vl-hub-sec { display: flex; flex-direction: column; gap: 12px; }
   .vl-hub-sec > header { display: flex; align-items: baseline; gap: 10px; }
   .vl-hub-sec h3 { margin: 0; font: 700 12px/1 var(--hub-fonte); letter-spacing: 2px; text-transform: uppercase; color: #fff; }
   .vl-hub-sec header small { font: 400 12px/1 system-ui, sans-serif; color: var(--n-suave); }
   .vl-hub-sec header em { margin-left: auto; font: 600 11px/1 var(--hub-fonte); font-style: normal; color: var(--n-suave); padding: 4px 8px; border-radius: 999px; border: 1px solid var(--hub-linha); }
   .vl-hub-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-  .vl-hub-grade.grupo { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  @container (max-width: 760px) { .vl-hub-grade.grupo { grid-template-columns: repeat(3, minmax(0, 1fr)); } .vl-hub-dest .txt { max-width: 60%; } }
-  @container (max-width: 520px) { .vl-hub-grade, .vl-hub-grade.grupo { grid-template-columns: repeat(2, minmax(0, 1fr)); } .vl-hub-dest > img { width: 100%; opacity: .45; } .vl-hub-dest .txt { max-width: none; } }
+  @container (max-width: 520px) { .vl-hub-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .vl-hub-card { display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; background: var(--hub-sup); border: 1px solid var(--hub-linha);
     transition: transform .2s ease, border-color .2s, background .2s, box-shadow .2s; }
   .vl-hub-capa { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; background: #0b0d13; }
@@ -407,7 +391,6 @@
   .vl-hub-tags span { font: 600 10px/1 var(--hub-fonte); letter-spacing: .2px; padding: 4px 7px; border-radius: 999px; color: #e9ebf0; background: rgba(15,17,23,.74);
     border: 1px solid rgba(255,255,255,.12); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); white-space: nowrap; }
   .vl-hub-tags span.rapido { color: #FACC15; }
-  .vl-hub-grade.grupo .vl-hub-tags span:nth-child(n+3) { display: none; } /* cartão estreito: no máximo duas etiquetas */
   .vl-hub-card .play { position: absolute; z-index: 1; right: 9px; bottom: 9px; display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 999px;
     background: #FACC15; color: #1a1400; font: 700 11.5px/1 var(--hub-fonte); box-shadow: 0 6px 16px rgba(0,0,0,.4); opacity: 0; transform: translateY(6px); transition: opacity .2s, transform .2s; }
   .vl-hub-info { display: flex; flex-direction: column; gap: 5px; padding: 11px 13px 14px; }
@@ -416,7 +399,7 @@
   .vl-hub-card:hover, .vl-hub-card:focus-visible { transform: translateY(-4px); background: var(--hub-sup2); border-color: rgba(255,255,255,.16); box-shadow: 0 16px 32px rgba(0,0,0,.45); }
   .vl-hub-card:hover .play, .vl-hub-card:focus-visible .play { opacity: 1; transform: none; }
   .vl-hub-card:hover .vl-hub-capa img, .vl-hub-card:focus-visible .vl-hub-capa img { transform: scale(1.06); }
-  .vl-hub-card:focus-visible, .vl-hub-dest:focus-visible { outline: 2px solid #FACC15; outline-offset: 2px; }
+  .vl-hub-card:focus-visible { outline: 2px solid #FACC15; outline-offset: 2px; }
   .vl-hub-card:active { transform: translateY(-1px); }
   /* Xadrez: clube de madeira e dourado. */
   .vl-jg.vl-nativo.tema-xadrez { --n-fundo: radial-gradient(ellipse at 50% 0%, #4a2f1a 0%, #24160c 55%, #140c06 100%); --n-barra: linear-gradient(180deg, #5a3a22, #2e1d10); --n-borda: #7a5634;
@@ -527,7 +510,7 @@
   .vl-jg.vl-nativo:is(.tema-impostor, .tema-cidade, .tema-adedonha, .tema-desenho) .vl-jg-botao.forte { border: 2px solid #000; box-shadow: inset 0 -4px 0 rgba(0,0,0,.18), 0 3px 0 #000; text-transform: none; }
   .vl-jg.vl-nativo:is(.tema-impostor, .tema-cidade, .tema-adedonha, .tema-desenho) .vl-jg-bloco { border: 2px solid #000; box-shadow: inset 0 0 0 2px rgba(255,255,255,.06); }
   .vl-jg.vl-nativo:is(.tema-impostor, .tema-cidade, .tema-adedonha, .tema-desenho) .vl-jg-heroi h2 { letter-spacing: 2px; }
-  @media (prefers-reduced-motion: reduce) { .vl-hub-card, .vl-hub-card:hover, .vl-hub-card:focus-visible, .vl-hub-card .play, .vl-hub-capa img, .vl-hub-dest > img, .vl-hub-dest .cta { transition: none; transform: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .vl-hub-card, .vl-hub-card:hover, .vl-hub-card:focus-visible, .vl-hub-card .play, .vl-hub-capa img { transition: none; transform: none !important; } }
   `;
 
 
@@ -919,25 +902,21 @@
         ]);
         const doisJogadores = JOGOS.map((j) => ({ id: j.id, nome: NOMES[j.id], min: 2, max: 2, bot: true, abrir() { escolha.jogo = j.id; desenhar(); } }));
         const emGrupo = mesaApi ? Object.entries(VL.mesa.JOGOS).map(([id, j]) => ({ id, nome: j.nome, min: j.min || 2, max: j.max || j.min || 2, bot: !!(j.bots && j.bots.length), abrir() { fechar(); mesaApi.abrir(id); } })) : [];
-        const destaque = emGrupo.find((j) => j.id === 'sinuca') || doisJogadores[0];
-        const secao = (titulo, sub, lista, classe) => el('section', { class: 'vl-hub-sec' }, [
-          el('header', null, [el('h3', { texto: titulo }), el('small', { texto: sub }), el('em', { texto: lista.length + ' jogos' })]),
-          el('div', { class: 'vl-hub-grade' + (classe ? ' ' + classe : '') }, lista.map(cartao)),
+        const secao = (titulo, sub, lista) => el('section', { class: 'vl-hub-sec' }, [
+          el('header', null, [el('h3', { texto: titulo }), el('small', { texto: sub }), el('em', { texto: lista.length + (lista.length === 1 ? ' jogo' : ' jogos') })]),
+          el('div', { class: 'vl-hub-grade' }, lista.map(cartao)),
         ]);
+        // Os jogos da mesa em grupos de três, por tipo; algum jogo novo fora da lista vai para "Mais jogos".
+        const TIPOS = [['Cartas e mesa', 'Com a galera do quarto ou com bots', ['cartas', 'ludo', 'sinuca']],
+          ['Palavras', 'Escreva rápido e pense rápido', ['corrida', 'adedonha', 'pistas']],
+          ['Mistério e desenho', 'Descubra quem é quem e adivinhe o desenho', ['impostor', 'cidade', 'desenho']]];
+        const usados = new Set(TIPOS.flatMap((t) => t[2]));
+        const grupos = TIPOS.map(([t, sub, ids]) => [t, sub, ids.map((id) => emGrupo.find((j) => j.id === id)).filter(Boolean)])
+          .concat([['Mais jogos', 'Para jogar com quem está no quarto', emGrupo.filter((j) => !usados.has(j.id))]]).filter((g) => g[2].length);
         return [el('div', { class: 'vl-jg-hub' }, [
-          el('button', { type: 'button', class: 'vl-hub-dest', 'aria-label': 'Jogar ' + destaque.nome + ' (em destaque)', 'data-foco': 'hub-destaque', onclick: destaque.abrir }, [
-            capa(destaque.id, 720),
-            el('span', { class: 'txt' }, [
-              el('span', { class: 'chip' }, [el('i'), el('span', { texto: 'Em destaque' })]),
-              el('h2', { texto: destaque.nome }),
-              el('p', { texto: destaque.id === 'sinuca' ? 'Bola 8 ou bola 9 numa mesa de verdade: mire, puxe o taco, use efeito na branca e encare o bot ou alguém do quarto.' : CURTOS[destaque.id] }),
-              etiquetas(destaque),
-              el('span', { class: 'cta', 'aria-hidden': 'true', texto: '▶  Jogar agora' }),
-            ]),
-          ]),
           aoVivoNoQuarto(),
           secao('Um contra um', 'Contra o bot, no quarto ou com um amigo', doisJogadores),
-          emGrupo.length ? secao('Em grupo', 'Para jogar com quem está no quarto', emGrupo, 'grupo') : null,
+          ...grupos.map(([t, sub, lista]) => secao(t, sub, lista)),
         ])];
       }
       const fotoDe = (visual) => 'https://imaging.habblet.city/avatarimage?figure=' + encodeURIComponent(visual) + '&headonly=1&direction=2&head_direction=3';

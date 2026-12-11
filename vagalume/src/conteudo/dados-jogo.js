@@ -112,8 +112,44 @@
     pedidoBiblioteca = fetch(ENDERECO_BIBLIOTECA, { credentials: 'omit', cache: 'no-cache',signal:AbortSignal.timeout(10000) })
       .then(async r=>{if(!r.ok)throw Error('Listagem indisponível');const html=await r.text();if(html.length>4000000)throw Error('Listagem grande demais');const lista=new Map();for(const m of html.matchAll(/href=["']([^"']+\.nitro(?:\?[^"']*)?)["']/gi)){const u=new URL(m[1],ENDERECO_BIBLIOTECA);if(u.origin!=='https://images.habblet.city'||!u.pathname.startsWith('/habblet-asset-bundles/libraries/furniture/'))continue;const classe=decodeURIComponent(u.pathname.split('/').pop()).replace(/\.nitro$/i,'');if(/^[a-z0-9_.*-]{1,150}$/i.test(classe))lista.set(classe,{classe,arquivo:u.href});}if(!lista.size)throw Error('A pasta não permite listagem');return [...lista.values()];})
       .catch(e=>{pedidoBiblioteca=null;throw e;});}return pedidoBiblioteca;}
+  // Arquivo de um mobi (.nitro, o mesmo que o jogo baixa para desenhá-lo no quarto): a lista das imagens e a folha
+  // com os desenhos. Público, sem cookies; fica só na memória da aba.
+  const nitros = new Map();
+  async function inflar(bytes) {
+    const fluxo = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
+    return new Uint8Array(await new Response(fluxo).arrayBuffer());
+  }
+  function mobiNitro(classe) {
+    const nome = String(classe || '').split('*')[0];
+    if (!/^[\w.-]{1,90}$/.test(nome)) return Promise.reject(new Error('Mobi inválido'));
+    if (!nitros.has(nome)) {
+      const pedidoNitro = fetch(ENDERECO_BIBLIOTECA + encodeURIComponent(nome) + '.nitro', { credentials: 'omit', cache: 'force-cache' })
+        .then(async (r) => {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          const b = new Uint8Array(await r.arrayBuffer());
+          if (b.length > 5e6) throw new Error('Mobi grande demais');
+          const dv = new DataView(b.buffer, b.byteOffset, b.byteLength), texto = new TextDecoder();
+          const arq = {};
+          let o = 2;
+          for (let i = 0, n = dv.getUint16(0); i < n && o + 2 <= b.length; i++) {
+            const t = dv.getUint16(o); o += 2;
+            const nomeArq = texto.decode(b.subarray(o, o + t)); o += t;
+            const tam = dv.getUint32(o); o += 4;
+            arq[nomeArq] = b.subarray(o, o + tam); o += tam;
+          }
+          const chave = (fim) => Object.keys(arq).find((k) => k.endsWith(fim));
+          if (!chave('.json') || !chave('.png')) throw new Error('Mobi incompleto');
+          const dados = JSON.parse(texto.decode(await inflar(arq[chave('.json')])));
+          const folha = await createImageBitmap(new Blob([await inflar(arq[chave('.png')])], { type: 'image/png' }));
+          return { dados, folha };
+        });
+      nitros.set(nome, pedidoNitro);
+      pedidoNitro.catch(() => nitros.delete(nome));
+    }
+    return nitros.get(nome);
+  }
   function efeitos() { return listaVisual('efeitos', /^fx_(\d+)$/, 'Efeito'); }
   function itensDeMao() { return listaVisual('itens', /^handitem(\d+)$/, 'Item'); }
 
-  VL.dadosJogo = { textos, biblioteca, efeitos, itensDeMao, mobis, figuras, iconeDe, ENDERECO_TEXTOS, ENDERECO_MOBIS, ENDERECO_FIGURAS };
+  VL.dadosJogo = { textos, biblioteca, efeitos, itensDeMao, mobis, figuras, iconeDe, mobiNitro, ENDERECO_TEXTOS, ENDERECO_MOBIS, ENDERECO_FIGURAS };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -12,6 +12,7 @@
   const CSS = `
   .vl-ad { --pl-barra: linear-gradient(#2f8a4a, #1b5c2e); }
   .vl-ad .vl-pl { --pl-moldura: #6b4428; }
+  .vl-ad .vl-pl-nome { top: auto; bottom: -10px; z-index: 3; }
   .vl-ad-topo { display: flex; align-items: center; gap: 10px; }
   .vl-ad-topo .fase { flex: 1; text-align: center; font: 700 22px/1 ${FONTE}; color: #fff; text-shadow: ${CONTORNO}, 0 4px 0 rgba(0,0,0,.35); }
   .vl-ad-topo .pilula { padding: 5px 10px 6px; border-radius: 6px; border: 2px solid #000; background: linear-gradient(#2f8a4a, #1b5c2e); color: #fff; font: 700 15px/1 ${FONTE}; box-shadow: 0 2px 0 #000; }
@@ -32,11 +33,15 @@
   .vl-ad-lousa .vl-pl-relogio.pouco { background: linear-gradient(#e2564f, #a3221c); }
   .vl-ad-painel .vl-pl-corpo { display: flex; flex-direction: column; gap: 10px; }
   .vl-ad-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
-  .vl-ad-form label { display: flex; flex-direction: column; gap: 3px; font: 700 13px/1.1 ${FONTE}; color: #1d4d2c; }
-  .vl-ad-form .vl-pl-campo { font-size: 15px; padding: 7px 9px; }
-  .vl-ad-form .vl-pl-campo.ok { box-shadow: inset 0 3px 0 #d6d6d6, 0 0 0 2px #3fa82a; background: #f3fff0; }
-  .vl-ad-form .vl-pl-campo.ruim { box-shadow: inset 0 3px 0 #f0b8b4, 0 0 0 2px #e5484d; }
-  .vl-ad-form .vl-pl-campo:disabled { background: #e3e3dc; color: #555; }
+  .vl-ad-form label { display: flex; flex-direction: column; gap: 0; font: 700 13px/1.1 ${FONTE}; color: #1d4d2c; }
+  /* escrito à mão na folha: sem caixa, só a linha do caderno */
+  .vl-ad-form .vl-pl-campo { padding: 1px 4px 0; border: 0; border-bottom: 2px dashed rgba(42,91,215,.3); border-radius: 0; background: transparent; box-shadow: none; color: #1c3fa8;
+    font: 22px/1.15 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; }
+  .vl-ad-form .vl-pl-campo:focus { outline: none; border-bottom: 2px solid #2a5bd7; background: rgba(255,236,120,.22); }
+  .vl-ad-form .vl-pl-campo::placeholder { color: rgba(28,63,168,.3); font-style: italic; }
+  .vl-ad-form .vl-pl-campo.ok { border-bottom: 2px solid #3fa82a; box-shadow: none; background: transparent; }
+  .vl-ad-form .vl-pl-campo.ruim { border-bottom: 2px solid #e5484d; box-shadow: none; color: #b3233a; }
+  .vl-ad-form .vl-pl-campo:disabled { background: transparent; color: #4a5a8a; }
   .vl-ad-acoes { display: flex; align-items: center; gap: 10px; justify-content: center; flex-wrap: wrap; }
   .vl-ad-stop { all: unset; cursor: pointer; display: grid; place-items: center; width: 92px; height: 92px; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
     background: #000; transition: transform .1s, filter .15s; }
@@ -80,11 +85,20 @@
   @media (prefers-reduced-motion: reduce) { .vl-ad-letra.pousa, .vl-ad-stop.pronto, .vl-ad-parou { animation: none; } }
   `;
   // ---------- cenário: sala de aula vista de frente (lousa, varal de letras, janela, mapa, relógio, carteiras) ----------
-  let CARTEIRA = null;
-  const carteira = () => CARTEIRA || (CARTEIRA = PL.sprite([
-    '########################', '#tttttttttttttttttttttt#', '#TTTTTTTTTTTTTTTTTTTTTT#', '########################', '..#ffffffffffffffffff#..', '..#ffffffffffffffffff#..',
-    '..#FFFFFFFFFFFFFFFFFF#..', '..####################..', '..#p#..............#p#..', '..#p#..............#p#..', '..#p#..............#p#..', '..###..............###..',
-  ], { '#': '#2a1a0c', t: '#d8a35f', T: '#b47c3e', f: '#7fa8d0', F: '#5d86b0', p: '#8a8f99' }));
+  // Carteiras de verdade do Habblet (azul, verde e roxa), uma na frente de cada aluno sentado.
+  const CARTEIRAS = ['school_console_g1', 'school_console_g2', 'school_console_g3'], OP_CARTEIRA = { dir: 2 };
+  function carteiraDe(nome) {
+    const qual = CARTEIRAS[[...String(nome)].reduce((t, c) => t + c.charCodeAt(0), 0) % CARTEIRAS.length];
+    const r = VL.mobisArte && VL.mobisArte.pronto(qual, OP_CARTEIRA);
+    if (!r) return null;
+    if (!r.url) r.url = r.c.toDataURL();
+    return { src: r.url, w: r.c.width * 2, h: r.c.height * 2, ox: r.ox * 2, oy: r.oy * 2, dy: -14 };
+  }
+  // Fila de alunos sentados, virados para a frente (os da esquerda olham para a direita e vice-versa).
+  function filaSentada(n, c) {
+    const passo = Math.min(92, (c.W - 40) / Math.max(1, n)), x0 = c.OX - passo * (n - 1) / 2;
+    return Array.from({ length: n }, (_, i) => ({ x: x0 + passo * i, y: c.H - 16, dir: i < (n - 1) / 2 ? 2 : 4 }));
+  }
   function salaDeAula(g, I, W, H, k) {
     const chao = H - 36;
     k.ret(0, 0, W, chao, '#f1e3c4');
@@ -122,7 +136,7 @@
     const assistindo = () => !!(api.assistindo && api.assistindo());
     let v = null;
     const palco = PL.criar({ altura: 170, pe: 16, disposicao: 'fila', eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'spk'],
-      fundo: salaDeAula, movel: () => ({ src: carteira(), w: 80, h: 40, dy: -10 }) });
+      fundo: salaDeAula, acao: 'sit', lugares: filaSentada, mobis: CARTEIRAS.map((c) => [c, OP_CARTEIRA]), movel: carteiraDe });
     const fase = el('span', { class: 'fase', role: 'status', 'aria-live': 'polite' });
     const rodadaEl = el('span', { class: 'pilula' });
     const relogio = PL.relogio(api, 'ade-tique');

@@ -71,7 +71,7 @@
   .vl-pl-estrela { position: absolute; width: 2px; height: 2px; background: #fff; opacity: 0; pointer-events: none; }
   .vl-pl.noite .vl-pl-estrela { animation: vl-pl-brilha 2.4s steps(2) infinite; }
   .vl-pl-av { all: unset; position: absolute; width: 72px; height: 188px; transform: translate(-50%, -100%); transition: left .55s cubic-bezier(.3,.8,.3,1), top .55s cubic-bezier(.3,.8,.3,1), opacity .6s, filter .6s; cursor: default; -webkit-tap-highlight-color: transparent; }
-  .vl-pl-av img.vl-pl-img { position: absolute; left: 50%; bottom: -14px; width: 180px; height: 260px; margin-left: -90px; image-rendering: pixelated; pointer-events: none; transition: transform .2s; }
+  .vl-pl-av img.vl-pl-img { position: absolute; left: 50%; bottom: -22px; width: 180px; height: 260px; margin-left: -90px; image-rendering: pixelated; pointer-events: none; transition: transform .2s; }
   .vl-pl-av.pula img.vl-pl-img { animation: vl-pl-pula .5s cubic-bezier(.3,1.6,.5,1); }
   .vl-pl-anel { position: absolute; left: 50%; bottom: -14px; width: 84px; height: 30px; margin-left: -42px; border-radius: 50%; opacity: 0; transition: opacity .25s, box-shadow .25s; pointer-events: none; }
   .vl-pl-av.vez .vl-pl-anel { opacity: 1; background: radial-gradient(ellipse, rgba(255,204,0,.55), rgba(255,204,0,0) 70%); box-shadow: 0 0 0 2px #ffcc00; animation: vl-pl-anel 1s ease-in-out infinite alternate; }
@@ -86,6 +86,20 @@
   .vl-pl-av.apagado img.vl-pl-img { filter: brightness(.55) saturate(.6); }
   .vl-pl-seta { position: absolute; left: 50%; top: -22px; width: 0; height: 0; margin-left: -8px; border: 8px solid transparent; border-top: 10px solid #ffcc00; filter: drop-shadow(0 2px 0 #000) drop-shadow(0 -1px 0 #000); opacity: 0; transition: opacity .2s; pointer-events: none; }
   .vl-pl-av.vez .vl-pl-seta { opacity: 1; animation: vl-pl-seta .55s ease-in-out infinite alternate; }
+  .vl-pl.retratos .vl-pl-av { width: 90px; height: 132px; }
+  .vl-pl.retratos .vl-pl-av::before { content: ''; position: absolute; left: 0; top: 0; width: 90px; height: 90px; box-sizing: border-box; border-radius: 10px; border: 5px solid #c79a3a;
+    background: radial-gradient(circle at 50% 40%, #6d4c92, #2b1840 74%); box-shadow: inset 0 0 0 2px #7a5418, inset 0 -6px 0 rgba(0,0,0,.25), 0 0 0 2px #000, 0 6px 0 rgba(0,0,0,.4); }
+  .vl-pl.retratos .vl-pl-av::after { content: ''; position: absolute; left: 50%; bottom: 2px; width: 8px; height: 44px; margin-left: -4px; box-sizing: border-box; border: 2px solid #000; border-top: 0;
+    background: linear-gradient(90deg, #8a5a30, #5a3a1d); z-index: -1; }
+  .vl-pl.retratos .vl-pl-av img.vl-pl-img { left: 5px; top: 5px; bottom: auto; width: 80px; height: 80px; margin: 0; object-fit: fill; object-view-box: inset(24.6% 26.7% 44.6% 28.9%); border-radius: 5px; }
+  .vl-pl.retratos .vl-pl-av.eu::before { border-color: #ffcc00; }
+  .vl-pl.retratos .vl-pl-nome { top: auto; bottom: -24px; }
+  .vl-pl.retratos .vl-pl-balao { bottom: calc(100% + 10px); }
+  .vl-pl.retratos .vl-pl-seta { top: -26px; }
+  .vl-pl.retratos .vl-pl-anel { bottom: -10px; }
+  .vl-pl.retratos .vl-pl-av.fora::before { filter: grayscale(1); }
+  .vl-pl-peca { position: absolute; image-rendering: pixelated; pointer-events: none; }
+  .vl-pl.noite .vl-pl-peca:not(.brilha) { filter: brightness(.5) saturate(.6); }
   .vl-pl-sombra { position: absolute; left: 50%; bottom: -10px; width: 72px; height: 22px; margin-left: -36px; border-radius: 50%; background: radial-gradient(ellipse, rgba(0,0,0,.4), rgba(0,0,0,0) 70%); pointer-events: none; }
   .vl-pl-nome { position: absolute; left: 50%; top: calc(100% + 12px); transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 0 5px 1px; border-radius: 3px; font-size: 14px !important; background: rgba(0,0,0,.6) !important;
     background: rgba(0,0,0,.72); color: #fff; font: 13px/1.15 ${FONTE}; white-space: nowrap; max-width: 120px; pointer-events: none; box-shadow: 0 2px 0 rgba(0,0,0,.4); }
@@ -194,7 +208,10 @@
         cx += 4 * e;
       }
     };
-    return { g, I, ret, poli, linha, piso, naEsq, naDir, caixa, circ, brilho, texto };
+    // Mobi de verdade (já desenhado por VL.mobisArte): num ponto da tela ou no piso (tx, ty), com a origem no centro do piso.
+    const mobiEm = (classe, x, y, o) => { const r = VL.mobisArte && VL.mobisArte.pronto(classe, o); if (!r) return false; g.drawImage(r.c, Math.round(x - r.ox), Math.round(y - r.oy)); return true; };
+    const mobi = (classe, tx, ty, o) => { const [x, y] = I(tx + 0.5, ty + 0.5, (o && o.z) || 0); return mobiEm(classe, x, y, o); };
+    return { g, I, ret, poli, linha, piso, naEsq, naDir, caixa, circ, brilho, texto, mobi, mobiEm };
   }
   // Habbo: 0 cima-direita, 1 direita, 2 baixo-direita, 3 de frente, 4 baixo-esquerda, 5 esquerda, 6 cima-esquerda, 7 de costas.
   const direcaoPara = (dx, dy) => (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 1 + 8) % 8;
@@ -204,7 +221,7 @@
   function criar(op) {
     const H = op.altura || 200;
     // O quarto (fundo, noite, lua e estrelas) fica recortado; avatares e balões ficam livres por cima (o balão pode passar do topo).
-    const raizEl = el('div', { class: 'vl-pl', style: 'height:' + H * ESC + 'px' + (op.filtro ? ';--pl-filtro:' + op.filtro : '') + (op.moldura ? ';--pl-moldura:' + op.moldura : '') });
+    const raizEl = el('div', { class: 'vl-pl' + (op.retratos ? ' retratos' : ''), style: 'height:' + H * ESC + 'px' + (op.filtro ? ';--pl-filtro:' + op.filtro : '') + (op.moldura ? ';--pl-moldura:' + op.moldura : '') });
     const fundo = el('canvas', { 'aria-hidden': 'true' });
     const gente = el('div', { class: 'vl-pl-gente' });
     const sobre = el('div', { class: 'vl-pl-sobre' });
@@ -244,6 +261,7 @@
     }
     // Lugares: na roda, um arco por trás do meio (ninguém fica de costas para a câmera); na fila, lado a lado.
     function lugares(n) {
+      if (op.lugares) return op.lugares(n, { I, W, H, OX, OY, centro: centroTela(), direcaoPara });
       if (op.disposicao === 'fila') {
         const passo = Math.min(92, (W - 40) / Math.max(1, n));
         const x0 = OX - passo * (n - 1) / 2;
@@ -254,7 +272,11 @@
       const pisos = n <= ANEL.length ? Array.from({ length: n }, (_, i) => ANEL[Math.round((i + 0.5) * ANEL.length / n - 0.5)]) : ANEL.concat(FRENTE.slice(0, n - ANEL.length));
       return pisos.map(([tx, ty]) => { const [x, y] = I(tx + 0.5, ty + 0.5, 0); return { x, y, dir: direcaoPara(cx - x, cy - y) }; });
     }
-    function urlDe(a) { return urlAvatar(figura(a.nome), a.dir, a.temp ? a.temp.gesto : noite && !a.acordado ? 'eyb' : a.gesto, a.temp ? a.temp.acao : a.acao); }
+    function urlDe(a) {
+      const gesto = a.temp ? a.temp.gesto : noite && !a.acordado ? 'eyb' : a.gesto;
+      if (op.retratos) return IMAGER + encodeURIComponent(figura(a.nome) || VISUAL_PADRAO) + '&headonly=1&direction=' + a.dir + '&head_direction=' + a.dir + '&gesture=' + (gesto || 'std') + '&size=m';
+      return urlAvatar(figura(a.nome), a.dir, gesto, a.temp ? a.temp.acao : a.acao);
+    }
     function trocarImagem(a) {
       const url = urlDe(a);
       if (a.img.dataset.url === url) return;
@@ -275,14 +297,20 @@
       const nomeEl = el('span', { class: 'vl-pl-nome' }, [nomeTxt, extra]);
       const selo = el('span', { class: 'vl-pl-selo', hidden: true });
       const conta = el('span', { class: 'vl-pl-conta', hidden: true });
-      const m = op.movel ? op.movel(nome) : null;
-      const movel = m && m.src ? el('img', { class: 'vl-pl-movel', alt: '', draggable: 'false', src: m.src, style: 'width:' + m.w + 'px;height:' + m.h + 'px;bottom:' + (m.dy || 0) + 'px' }) : null;
+      const movel = op.movel ? el('img', { class: 'vl-pl-movel', alt: '', draggable: 'false', hidden: true }) : null;
       const box = el('button', { type: 'button', class: 'vl-pl-av' + (nome === op.eu ? ' eu' : ''), tabindex: '-1', 'aria-label': nome === op.eu ? 'Você' : nome },
         [el('i', { class: 'vl-pl-sombra' }), el('i', { class: 'vl-pl-anel' }), img, movel, el('i', { class: 'vl-pl-seta' }), nomeEl, selo, conta]);
       box.addEventListener('click', function () { if (box.classList.contains('pode') && op.aoClicar) op.aoClicar(nome); });
       box.addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && box.classList.contains('pode')) { ev.preventDefault(); ev.stopPropagation(); if (op.aoClicar) op.aoClicar(nome); } });
       gente.appendChild(box);
-      return { nome, box, img, nomeEl, extra, selo, conta, dir: 3, gesto: 'std', acao: '', temp: null, balao: null, acordado: false };
+      return { nome, box, img, movel, nomeEl, extra, selo, conta, dir: 3, gesto: 'std', acao: op.acao || '', temp: null, balao: null, acordado: false };
+    }
+    function pintarMovel(a) {
+      const m = op.movel(a.nome);
+      if (!m || !m.src) { a.movel.hidden = true; return; }
+      if (a.movel.dataset.src !== m.src) { a.movel.src = m.src; a.movel.dataset.src = m.src; }
+      a.movel.hidden = false;
+      a.movel.style.cssText = 'width:' + m.w + 'px;height:' + m.h + 'px;' + (m.ox != null ? 'left:calc(50% - ' + m.ox + 'px);transform:none;bottom:' + ((m.dy || 0) - (m.h - m.oy)) + 'px' : 'bottom:' + (m.dy || 0) + 'px');
     }
     function posicionar() {
       const ls = lugares(lista.length);
@@ -294,6 +322,7 @@
         a.box.style.left = l.x * ESC + 'px'; a.box.style.top = l.y * ESC + 'px';
         a.box.style.zIndex = String(Math.round(l.y));
         if (mudouDir || !a.img.dataset.url) { preparar(a); trocarImagem(a); }
+        if (a.movel) pintarMovel(a);
       });
     }
     function jogadores(nomes) {
@@ -376,11 +405,42 @@
       const c = el('div', { class: 'vl-pl-centro', style: 'left:' + x * ESC + 'px;top:' + (y + 8) * ESC + 'px;z-index:' + Math.round(y) }, [no]);
       gente.appendChild(c);
     }
+    // Mobi de verdade como peça do palco, na frente ou atrás das pessoas pela profundidade; anima os quadros do estado.
+    const pecas = new Map();
+    function mobiDom(chave, classe, tx, ty, o) {
+      o = o || {};
+      let p = pecas.get(chave);
+      if (!classe || !VL.mobisArte) { if (p) { clearInterval(p.relogio); p.no.remove(); pecas.delete(chave); } return; }
+      if (!p) { p = { no: el('canvas', { class: 'vl-pl-peca' + (o.brilha ? ' brilha' : ''), 'aria-hidden': 'true' }), relogio: 0 }; pecas.set(chave, p); gente.appendChild(p.no); }
+      p.args = [classe, tx, ty, o];
+      if (!W) medir();
+      const [x, y] = I(tx + 0.5, ty + 0.5, o.z || 0);
+      const pintar = (r) => {
+        if (!r || pecas.get(chave) !== p) return;
+        if (p.no.width !== r.c.width || p.no.height !== r.c.height) { p.no.width = r.c.width; p.no.height = r.c.height; }
+        const g = p.no.getContext('2d'); g.clearRect(0, 0, r.c.width, r.c.height); g.drawImage(r.c, 0, 0);
+        Object.assign(p.no.style, { left: (x - r.ox) * ESC + 'px', top: (y - r.oy) * ESC + 'px', width: r.c.width * ESC + 'px', height: r.c.height * ESC + 'px', zIndex: String(Math.round(y + (o.frente || 0))) });
+      };
+      const quadro = (k) => VL.mobisArte.desenhar(classe, Object.assign({}, o, { quadro: k })).then(pintar, () => {});
+      quadro(0);
+      clearInterval(p.relogio);
+      if ((o.quadros || 1) > 1) { let q = 0; p.relogio = setInterval(() => { if (!p.no.isConnected) { clearInterval(p.relogio); return; } if (document.hidden) return; q = (q + 1) % o.quadros; quadro(q); }, o.ms || 125); }
+    }
+    function redesenhar() {
+      W = 0; medir(); posicionar();
+      const c = gente.querySelector(':scope > .vl-pl-centro'); if (c) centro(c.firstChild);
+      for (const [k, p] of pecas) if (p.args) mobiDom(k, ...p.args);
+    }
+    // Mobis do cenário: desenha de novo quando cada um chega (o arquivo vem do servidor do hotel).
+    if (op.mobis && VL.mobisArte) {
+      let pedido = 0;
+      for (const [classe, o] of op.mobis) VL.mobisArte.desenhar(classe, o).then(() => { clearTimeout(pedido); pedido = setTimeout(redesenhar, 60); }, () => {});
+    }
     if (typeof ResizeObserver === 'function') {
       let espera = 0;
-      new ResizeObserver(function () { clearTimeout(espera); espera = setTimeout(function () { if (raizEl.isConnected && medir()) { posicionar(); const c = gente.querySelector(':scope > .vl-pl-centro'); if (c) centro(c.firstChild); } }, 80); }).observe(raizEl);
+      new ResizeObserver(function () { clearTimeout(espera); espera = setTimeout(function () { if (raizEl.isConnected && medir()) { posicionar(); const c = gente.querySelector(':scope > .vl-pl-centro'); if (c) centro(c.firstChild); for (const [k, p] of pecas) if (p.args) mobiDom(k, ...p.args); } }, 80); }).observe(raizEl);
     }
-    return { el: raizEl, jogadores, marcar, gesto, pular, falar, faiscas, anunciar, noite: definirNoite, centro, ponto, medir: () => { medir(); posicionar(); } };
+    return { el: raizEl, jogadores, marcar, gesto, pular, falar, faiscas, anunciar, noite: definirNoite, centro, ponto, mobi: mobiDom, redesenhar, medir: () => { medir(); posicionar(); } };
   }
 
   // Relógio que conta sozinho a partir do "falta" (ms) da visão; avisa os últimos segundos (tique).
@@ -410,7 +470,19 @@
       resta: () => Math.max(0, ate - Date.now()),
     };
   }
+  // n pontos espaçados por igual (pelo comprimento) numa elipse da tela, de g0 a g1 graus (270 = atrás); cheia = volta inteira.
+  // Na elipse do chão, ângulos iguais amontoam as pontas; o comprimento igual deixa todo mundo à mesma distância.
+  function arco(n, cx, cy, rx, ry, g0, g1, cheia) {
+    const passos = 720, pts = [], soma = [0];
+    for (let i = 0; i <= passos; i++) { const a = (g0 + (g1 - g0) * i / passos) * Math.PI / 180; pts.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); if (i) soma.push(soma[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); }
+    const total = soma[passos];
+    return Array.from({ length: n }, (_, k) => {
+      const alvo = n === 1 ? total / 2 : cheia ? total * k / n : total * k / (n - 1);
+      let i = 0; while (i < passos && soma[i] < alvo) i++;
+      return pts[i];
+    });
+  }
   const textoVisual = (x) => (typeof x === 'string' ? x : x && typeof x.visual === 'string' ? x.visual : '') || null;
 
-  VL.mesaPalco = { criar, relogio, imagem, urlAvatar, urlCabeca, sprite, CSS, FONTE, CONTORNO, VISUAL_PADRAO, textoVisual };
+  VL.mesaPalco = { criar, relogio, imagem, urlAvatar, urlCabeca, sprite, arco, CSS, FONTE, CONTORNO, VISUAL_PADRAO, textoVisual };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -129,6 +129,11 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'Jogos de grupo com mobis de verdade do Habblet: a mesa redonda, estantes e poltronas no Impostor; casinhas, postes, árvores e a fogueira acesa no Cidade dorme; carteiras escolares na Adedonha; estante de tintas, cavalete e mesa de artes no Desenha e adivinha.',
+    'Impostor com retratos: a cabeça de cada um numa moldura em volta da mesa, sem ninguém amontoado; o dossiê, a vez e o relógio ficam na coluna da direita.',
+    'Cidade dorme: a roda cresce com o número de pessoas e fica igual de espaçada; fases mais rápidas e sem a lista de moradores que precisava rolar.',
+    'Adedonha: todos sentados de frente nas carteiras e as respostas escritas à mão na folha, sem caixinhas.',
+    'Lista de jogos sem o destaque, em seções de três (Um contra um, Cartas e mesa, Palavras, Mistério e desenho); efeitos e itens de mão com fundo claro.',
     'Mesa cheia nos jogos de grupo: com 10 a 12 jogadores, todo mundo aparece inteiro, sem ficar atrás dos quadros, da placa ou da barra.',
     'Jogos de grupo com avatares de verdade, como no ZERA!: inteiros, grandes e nítidos (antes saíam espremidos), cada um num piso em volta da mesa ou da fogueira, e o balão de fala em cima da cabeça.',
     'Cada jogo de grupo com o seu jeito: Impostor com dossiê, quadro de suspeitos e a mesinha no meio da roda; Cidade dorme com o quadro de avisos da vila e o jornal da manhã; Adedonha com caderno, carimbo da letra e boletim na carteira; Desenha e adivinha com o cavalete dentro do ateliê e a paleta de pintor.',
@@ -146,7 +151,7 @@
     'Acompanhar: se a pessoa for para outro quarto, volta a acompanhar quando você entrar no mesmo quarto.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.70' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.71' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
