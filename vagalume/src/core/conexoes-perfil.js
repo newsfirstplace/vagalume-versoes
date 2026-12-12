@@ -138,7 +138,11 @@
     if (!p || typeof p.jg !== 'string') return null;
     const nome = p.jg.replace(/&amp;/g, '&').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
     if (!nome) return null;
-    return { nome, appid: /^\d{1,8}$/.test(String(p.ja || '')) ? String(p.ja) : '' };
+    const jogo = { nome, appid: /^\d{1,8}$/.test(String(p.ja || '')) ? String(p.ja) : '' };
+    // Há quanto tempo está jogando, em segundos (até 2 dias), na hora em que o perfil foi mandado.
+    const tempo = Number(p.jt);
+    if (Number.isInteger(tempo) && tempo >= 0 && tempo <= 172800) jogo.tempo = tempo;
+    return jogo;
   }
   function steamConfere(dadosXml, codigo) {
     return !!(dadosXml && !dadosXml.erro && codigoValido(codigo) && dadosXml.resumo.includes(codigo));

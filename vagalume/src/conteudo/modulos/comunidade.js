@@ -32,12 +32,20 @@
     + '.vl-pensamento-frase { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; white-space:normal; overflow-wrap:anywhere; }'
     + '@keyframes vl-pens-entra { from { opacity:0; margin-bottom:-4px; } to { opacity:1; margin-bottom:0; } }'
     + '@media (prefers-reduced-motion: reduce) { .vl-pensamento { animation:none; } }';
-  const CSS_JOGO = '.vl-perfil-jogo { box-sizing:border-box; width:100%; display:flex; align-items:center; gap:7px; margin:0 0 4px; padding:4px 7px; border-radius:8px; border:1px solid rgba(102,192,244,.35); background:linear-gradient(90deg, rgba(27,40,56,.9), rgba(42,71,94,.55)); color:#e6eaf1; font:12px system-ui,sans-serif; text-align:left; }'
-    + 'button.vl-perfil-jogo { cursor:pointer; } button.vl-perfil-jogo:hover { border-color:#66c0f4; background:linear-gradient(90deg, rgba(27,40,56,.95), rgba(42,71,94,.85)); }'
-    + '.vl-perfil-jogo .vl-app-icone { width:20px; height:20px; }'
-    + '.vl-perfil-jogo-texto { min-width:0; display:flex; flex-direction:column; line-height:1.15; }'
-    + '.vl-perfil-jogo-texto small { font-size:9.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#66c0f4; }'
-    + '.vl-perfil-jogo-texto b { font-size:11.5px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }';
+  // "Jogando" no jeito do Discord (pedido de 2026-12-12): capa do jogo, nome e há quanto tempo, logo acima do
+  // cartão da música e com o mesmo desenho dele.
+  const CONTROLE_JOGO = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 16"><path fill-rule="evenodd" d="M6.5 1h11a6 6 0 0 1 5.7 7.9l-1.4 4.2a2.8 2.8 0 0 1-4.9.8L15 11.5H9l-1.9 2.4a2.8 2.8 0 0 1-4.9-.8L.8 8.9A6 6 0 0 1 6.5 1zM6.3 4v2.2H4.1v1.6h2.2V10h1.6V7.8h2.2V6.2H7.9V4H6.3zm10.9.4a1.3 1.3 0 1 0 0 2.6a1.3 1.3 0 0 0 0-2.6zm2.4 2.6a1.3 1.3 0 1 0 0 2.6a1.3 1.3 0 0 0 0-2.6z"/></svg>') + '")';
+  const CSS_JOGO = '.vl-jogo-cartao { box-sizing:border-box; display:flex; align-items:center; gap:8px; width:calc(100% - 12px); min-width:0; margin:2px 6px 4px; padding:6px; border-radius:8px; border:1px solid color-mix(in srgb,var(--vl-acento,#9cd9ef) 35%,transparent); background:var(--vl-f1,#1b2330); color:var(--vl-texto,#e8edf5); font:inherit; text-align:left; appearance:none; }'
+    + 'button.vl-jogo-cartao { cursor:pointer; } button.vl-jogo-cartao:hover { border-color:var(--vl-acento,#9cd9ef); }'
+    + '.vl-jogo-capa { position:relative; flex:none; width:40px; height:40px; border-radius:8px; background:#10151d center top / cover no-repeat; box-shadow:inset 0 0 0 1px rgba(255,255,255,.08); }'
+    + '.vl-jogo-capa.sem::before { content:""; position:absolute; inset:11px 8px; background:var(--vl-suave,#a9b4c7); -webkit-mask:' + CONTROLE_JOGO + ' center / contain no-repeat; mask:' + CONTROLE_JOGO + ' center / contain no-repeat; }'
+    + '.vl-jogo-texto { min-width:0; display:flex; flex-direction:column; gap:1px; }'
+    + '.vl-jogo-estado { font:700 9.5px/1.2 system-ui,sans-serif; letter-spacing:.04em; text-transform:uppercase; color:var(--vl-suave,#a9b4c7); }'
+    + '.vl-jogo-nome { font:700 11.5px/1.25 system-ui,sans-serif; color:var(--vl-texto,#e8edf5); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }'
+    + '.vl-jogo-tempo { display:flex; align-items:center; gap:4px; font:600 10.5px/1.25 system-ui,sans-serif; color:#3ba55d; font-variant-numeric:tabular-nums; }'
+    + '.vl-jogo-tempo[hidden] { display:none; }'
+    + '.vl-jogo-tempo::before { content:""; flex:none; width:14px; height:10px; background:currentColor; -webkit-mask:' + CONTROLE_JOGO + ' center / contain no-repeat; mask:' + CONTROLE_JOGO + ' center / contain no-repeat; }'
+    + '.vl-pf-jogo .vl-jogo-cartao { width:auto; margin:6px 12px 2px; }';
   const CSS_PERFIL = CSS_JOGO + CSS_PENSAMENTO + '.nitro-infostand .vl-conexoes-perfil { display:block; margin:0; padding:0; border:0; background:transparent; }'
     + '.vl-perfil-abrir { box-sizing:border-box; width:100%; display:flex; align-items:center; gap:6px; min-height:26px; padding:3px 8px; border:1px solid rgba(214,242,74,.22); border-radius:8px; background:rgba(214,242,74,.06); color:#c8d0dc; cursor:pointer; font:600 11px/1 system-ui,sans-serif; text-align:left; }'
     + '.vl-perfil-abrir:hover,.vl-perfil-abrir:focus-visible { background:rgba(214,242,74,.14); border-color:rgba(214,242,74,.6); outline:none; color:#d6f24a; }'
@@ -235,7 +243,11 @@
       // O que vai para os outros Vagalumes: as conexões, o status e o jogo do Steam.
       function meuCompacto() {
         const p = P.compactar(meuPerfil);
-        if (meuJogo) { p.jg = meuJogo.nome; if (meuJogo.appid) p.ja = meuJogo.appid; }
+        if (meuJogo) {
+          p.jg = meuJogo.nome;
+          if (meuJogo.appid) p.ja = meuJogo.appid;
+          if (meuJogo.desde) p.jt = Math.max(0, Math.min(172800, Math.round((Date.now() - meuJogo.desde) / 1000)));
+        }
         return p;
       }
       const temoAlgo = () => P.temAlgo(meuPerfil) || !!meuJogo;
@@ -245,6 +257,16 @@
       // perfil (para os outros Vagalumes do quarto também). Só o nome do jogo e o número dele na loja.
       let meuJogo = null;
       let olhandoJogo = false;
+      const mesmoJogo = (a, b) => !!a && !!b && a.nome === b.nome && a.appid === b.appid;
+      // Quando o jogo começou: o guardado vale se for o mesmo jogo e de menos de 12 h (recarregar a página).
+      async function inicioDoJogo(jogo) {
+        const r = await chrome.storage.local.get('vl.jogoInicio').catch(function () { return {}; });
+        const g = r['vl.jogoInicio'];
+        const agora = Date.now();
+        if (g && mesmoJogo(g, jogo) && g.desde <= agora && agora - g.desde < 43200000) return g.desde;
+        chrome.storage.local.set({ 'vl.jogoInicio': { nome: jogo.nome, appid: jogo.appid, desde: agora } }).catch(function () {});
+        return agora;
+      }
       async function verMeuJogo() {
         if (olhandoJogo || !P) return;
         const id64 = perfilCarregado && meuPerfil.publicado && meuPerfil.confirmados ? meuPerfil.confirmados.steam : '';
@@ -257,7 +279,10 @@
           // Falha de rede ou do Steam: fica o que já estava.
           novo = r && r.ok ? r.jogo || null : r && r.erro === 'sem-permissao' ? null : meuJogo;
         }
-        if (JSON.stringify(novo) === JSON.stringify(meuJogo)) return;
+        if (!novo && !meuJogo) return;
+        if (mesmoJogo(novo, meuJogo)) return;
+        if (novo) novo.desde = await inicioDoJogo(novo);
+        else chrome.storage.local.remove('vl.jogoInicio').catch(function () {});
         meuJogo = novo;
         marcarQuadros();
         ctx.emitir('perfil:jogo', {});
@@ -282,19 +307,18 @@
         if (!jogo) return null;
         const caixa = document.createElement('div');
         caixa.className = 'vl-pf-jogo';
-        caixa.title = 'Jogo aberto no Steam agora';
         const estilo = document.createElement('style');
-        estilo.textContent = '.vl-pf-jogo { display:flex; align-items:center; gap:6px; margin:6px 12px 2px; padding:4px 9px; border-radius:8px; background:linear-gradient(90deg, #1b2838, #2a475e); border:1px solid rgba(102,192,244,.45); color:#e6eaf1; font:12px system-ui, sans-serif; } .vl-pf-jogo small { color:#66c0f4; font-weight:700; text-transform:uppercase; letter-spacing:.04em; font-size:10px; } .vl-pf-jogo b { font-weight:700; }';
-        const rotulo = document.createElement('small'); rotulo.textContent = '🎮 Jogando';
-        const nome = document.createElement('b'); nome.textContent = jogo.nome;
-        caixa.append(estilo, rotulo, nome);
+        estilo.textContent = CSS_JOGO;
+        caixa.append(estilo, cartaoJogo(jogo));
         return { el: caixa };
       };
       VL.comunidade.jogoDe = function (nome) {
         if (!P || !nome) return null;
         if (chave(nome) === chave(meuNome())) return meuJogo;
         const salvo = usaVagalume(nome) ? perfisDe.get(chave(nome)) : null;
-        return salvo && Date.now() - salvo.quando < 600000 ? P.lerJogo(salvo.publico) : null;
+        const jogo = salvo && Date.now() - salvo.quando < 600000 ? P.lerJogo(salvo.publico) : null;
+        if (jogo && jogo.tempo != null) jogo.desde = salvo.quando - jogo.tempo * 1000;
+        return jogo;
       };
       function pedirPerfil(nome) {
         if (!P || !comServidor() || !usaVagalume(nome)) return;
@@ -349,15 +373,14 @@
           const ativos = P.publicos(dados);
           const status = dados && dados.publicado === true ? dados.status || '' : '';
           const emoji = status ? dados.statusEmoji || '' : '';
-          const jogo = proprio ? meuJogo : salvo && Date.now() - salvo.quando < 600000 ? P.lerJogo(salvo.publico) : null;
           // No próprio miniperfil o status se edita ali mesmo (pedido do usuário em 2026-12-11, como no Discord).
           const editavel = proprio && perfilCarregado;
           if (antigo && antigo.querySelector('.vl-perfil-status-campo')) { posicionar(antigo); return; } // editando agora
-          if ((!ativos.length && !status && !editavel && !jogo) || !nome || !quadro.querySelector('.body-image .avatar-image')) {
+          if ((!ativos.length && !status && !editavel) || !nome || !quadro.querySelector('.body-image .avatar-image')) {
             if (antigo) { if (gatilhoDetalhes && antigo.contains(gatilhoDetalhes)) fecharDetalhes(); antigo.remove(); }
             return;
           }
-          const assinatura = nome + '|' + (editavel ? 'e' : '') + emoji + status + '|' + (jogo ? jogo.nome + '#' + jogo.appid : '') + '|' + JSON.stringify(ativos.map((s) => [s.id, dados[s.id]]));
+          const assinatura = nome + '|' + (editavel ? 'e' : '') + emoji + status + '|' + JSON.stringify(ativos.map((s) => [s.id, dados[s.id]]));
           if (antigo && antigo.dataset.chave === assinatura) { posicionar(antigo); return; }
           const linha = document.createElement('div');
           linha.className = 'vl-conexoes-perfil';
@@ -395,30 +418,101 @@
             st.title = 'Status de ' + nome;
             linha.appendChild(st);
           }
-          if (jogo) linha.appendChild(linhaJogo(jogo));
           if (ativos.length) linha.appendChild(abrir);
           if (antigo) { if (gatilhoDetalhes && antigo.contains(gatilhoDetalhes)) fecharDetalhes(); antigo.remove(); }
           posicionar(linha);
         });
       }
 
-      // "Jogando …" com o ícone do Steam; clicar abre o jogo na loja do Steam (quando se sabe o número dele).
-      function linhaJogo(jogo) {
+      // Cartão "Jogando": capa do jogo (da loja do Steam, pelo fundo), nome e tempo de jogo que conta a cada
+      // segundo. Clicar abre o jogo na loja do Steam (quando se sabe o número dele).
+      const capasJogo = new Map(); // appid → { capa, vertical } | null (sem capa) | 'pedindo'
+      const temposJogo = new Set();
+      function pintarCapa(el, appid) {
+        const c = appid ? capasJogo.get(appid) : null;
+        if (c && c !== 'pedindo') {
+          el.classList.remove('sem');
+          el.style.backgroundImage = 'url("' + c.capa + '")';
+          el.style.backgroundPosition = c.vertical ? 'center top' : 'center';
+          return;
+        }
+        el.classList.add('sem');
+        if (!appid || capasJogo.has(appid)) return;
+        capasJogo.set(appid, 'pedindo');
+        chrome.runtime.sendMessage({ tipo: 'steam:capa', appid }).catch(function () { return null; }).then(function (r) {
+          if (r && r.ok && /^data:image\/(jpeg|png|webp);base64,/.test(r.capa)) capasJogo.set(appid, { capa: r.capa, vertical: !!r.vertical });
+          else {
+            capasJogo.set(appid, null);
+            // Falha de rede: tenta de novo daqui a um minuto (sem capa na loja fica sem).
+            if (!r || r.erro !== 'sem-capa') setTimeout(function () { if (capasJogo.get(appid) === null) capasJogo.delete(appid); }, 60000);
+          }
+          document.querySelectorAll('.vl-jogo-capa[data-appid="' + appid + '"]').forEach(function (e) { pintarCapa(e, appid); });
+          for (const t of temposJogo) { const capa = t.closest && t.closest('.vl-jogo-cartao'); const e = capa && capa.querySelector('.vl-jogo-capa'); if (e && e.dataset.appid === appid) pintarCapa(e, appid); }
+        });
+      }
+      function textoTempo(desde) {
+        const s = Math.max(0, Math.floor((Date.now() - desde) / 1000));
+        const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, seg = String(s % 60).padStart(2, '0');
+        return h ? h + ':' + String(m).padStart(2, '0') + ':' + seg : m + ':' + seg;
+      }
+      function cartaoJogo(jogo) {
         const item = document.createElement(jogo.appid ? 'button' : 'div');
-        item.className = 'vl-perfil-jogo';
+        item.className = 'vl-jogo-cartao';
+        item.title = jogo.appid ? 'Ver ' + jogo.nome + ' na loja do Steam' : 'Jogando no Steam agora';
         if (jogo.appid) {
           item.type = 'button';
-          item.title = 'Ver ' + jogo.nome + ' na loja do Steam';
           item.addEventListener('click', function (ev) { ev.stopPropagation(); window.open('https://store.steampowered.com/app/' + jogo.appid + '/', '_blank', 'noopener,noreferrer'); });
         }
-        const icone = iconeServico('steam');
+        const capa = document.createElement('span');
+        capa.className = 'vl-jogo-capa';
+        capa.dataset.appid = jogo.appid;
+        pintarCapa(capa, jogo.appid);
         const texto = document.createElement('span');
-        texto.className = 'vl-perfil-jogo-texto';
-        const rotulo = document.createElement('small'); rotulo.textContent = 'Jogando';
-        const nome = document.createElement('b'); nome.textContent = jogo.nome;
-        texto.append(rotulo, nome);
-        item.append(icone, texto);
+        texto.className = 'vl-jogo-texto';
+        const estado = document.createElement('span'); estado.className = 'vl-jogo-estado'; estado.textContent = 'Jogando';
+        const nome = document.createElement('span'); nome.className = 'vl-jogo-nome'; nome.textContent = jogo.nome;
+        const tempo = document.createElement('span'); tempo.className = 'vl-jogo-tempo';
+        definirTempo(tempo, jogo.desde);
+        texto.append(estado, nome, tempo);
+        item.append(capa, texto);
         return item;
+      }
+      function definirTempo(tempo, desde) {
+        tempo.hidden = !desde;
+        if (!desde) { temposJogo.delete(tempo); return; }
+        tempo.dataset.desde = String(desde);
+        tempo.textContent = textoTempo(desde);
+        temposJogo.add(tempo);
+      }
+      const relogioTempo = setInterval(function () {
+        for (const t of temposJogo) {
+          if (!t.isConnected) { temposJogo.delete(t); continue; }
+          t.textContent = textoTempo(Number(t.dataset.desde));
+        }
+      }, 1000);
+      if (relogioTempo && relogioTempo.unref) relogioTempo.unref();
+      ctx.aoParar(function () { clearInterval(relogioTempo); temposJogo.clear(); document.querySelectorAll('.vl-jogo-cartao').forEach(function (e) { if (!e.closest('.vl-pf-jogo')) e.remove(); }); });
+      // No miniperfil: logo acima do cartão da música; sem ela, antes dos atalhos; senão no fim do quadro.
+      function marcarJogos() {
+        document.querySelectorAll('.nitro-infostand').forEach(function (quadro) {
+          let cartao = quadro.querySelector(':scope > .vl-jogo-cartao');
+          const nomeEl = quadro.querySelector('.goldfish.fw-bold');
+          const nome = nomeEl ? nomeEl.textContent.trim() : '';
+          const jogo = nome && quadro.querySelector('.body-image .avatar-image') ? VL.comunidade.jogoDe(nome) : null;
+          if (!jogo) { if (cartao) cartao.remove(); return; }
+          const sinal = nome + '|' + jogo.nome + '#' + jogo.appid;
+          if (!cartao || cartao.dataset.sinal !== sinal) {
+            const novo = cartaoJogo(jogo);
+            novo.dataset.sinal = sinal;
+            if (cartao) cartao.replaceWith(novo);
+            cartao = novo;
+          } else {
+            const tempo = cartao.querySelector('.vl-jogo-tempo');
+            if (tempo && String(jogo.desde || '') !== (tempo.hidden ? '' : tempo.dataset.desde)) definirTempo(tempo, jogo.desde);
+          }
+          const ref = quadro.querySelector(':scope > .vl-musica') || quadro.querySelector(':scope > .vl-atalhos-quadro');
+          if (ref ? cartao.nextElementSibling !== ref : cartao !== quadro.lastElementChild) quadro.insertBefore(cartao, ref);
+        });
       }
       function preencherStatus(alvo, status, emoji) {
         alvo.textContent = '';
@@ -623,6 +717,7 @@
           else if (!quer && n.hasAttribute('data-vl-usa')) n.removeAttribute('data-vl-usa');
         });
         marcarPerfis();
+        marcarJogos();
         marcarPensamentos();
       }
       // Status em balão de pensamento ao passar o mouse na pessoa (pedido do usuário em 2026-12-12): o jogo

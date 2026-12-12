@@ -204,6 +204,28 @@ async function steamJogo(id64) {
   if (d.erro || d.id64 !== id64) return { ok: false, erro: d.erro || 'resposta' };
   return { ok: true, jogo: P.lerSteamJogo(x.texto) };
 }
+// Capa do jogo na loja do Steam, para o ícone do "Jogando" (pedido de 2026-12-12). A página do hotel não
+// carrega imagens de fora: vai como data:. O CDN da loja responde com CORS aberto, sem permissão de site.
+const capasSteam = new Map();
+async function steamCapa(appid) {
+  if (!/^\d{1,8}$/.test(appid)) return { ok: false, erro: 'dados' };
+  if (capasSteam.has(appid)) return capasSteam.get(appid);
+  let resposta = { ok: false, erro: 'rede' };
+  for (const arquivo of ['library_600x900.jpg', 'header.jpg']) {
+    try {
+      const capaSteam = 'https://cdn.cloudflare.steamstatic.com/steam/apps/' + appid + '/' + arquivo;
+      const r = await fetch(capaSteam, { credentials: 'omit', signal: AbortSignal.timeout(8000) });
+      const tipo = r.headers.get('content-type') || '';
+      if (!r.ok || !/^image\/(jpeg|png|webp)$/.test(tipo)) { resposta = { ok: false, erro: 'sem-capa' }; continue; }
+      const buf = await r.arrayBuffer();
+      if (buf.byteLength > 600000) { resposta = { ok: false, erro: 'grande' }; continue; }
+      resposta = { ok: true, capa: 'data:' + tipo + ';base64,' + bytesParaBase64(buf), vertical: arquivo !== 'header.jpg' };
+      break;
+    } catch (erro) { resposta = { ok: false, erro: 'rede' }; }
+  }
+  if (resposta.ok || resposta.erro === 'sem-capa') { if (capasSteam.size > 40) capasSteam.clear(); capasSteam.set(appid, resposta); }
+  return resposta;
+}
 async function steamVerificar(valor, codigo) {
   const P = self.VL.conexoesPerfil;
   const enderecoSteam = P.enderecoSteam(valor);
@@ -549,6 +571,11 @@ chrome.runtime.onMessage.addListener(function (mensagem, remetente, responder) {
   if (mensagem.tipo === 'steam:jogo') {
     if (!remetente.tab || !/^https?:\/\/(?:[a-z\d-]+\.)*habblet\.city\/hotel(?:[/?#]|$)/i.test(remetente.url || '')) return undefined;
     steamJogo(String(mensagem.id64 || '')).then(responder, function () { responder({ ok: false, erro: 'rede' }); });
+    return true;
+  }
+  if (mensagem.tipo === 'steam:capa') {
+    if (!remetente.tab || !/^https?:\/\/(?:[a-z\d-]+\.)*habblet\.city\/hotel(?:[/?#]|$)/i.test(remetente.url || '')) return undefined;
+    steamCapa(String(mensagem.appid || '')).then(responder, function () { responder({ ok: false, erro: 'rede' }); });
     return true;
   }
   if (mensagem.tipo === 'discord:entrar') {
