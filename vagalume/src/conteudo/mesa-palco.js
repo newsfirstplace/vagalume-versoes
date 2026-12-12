@@ -272,10 +272,15 @@
       const pisos = n <= ANEL.length ? Array.from({ length: n }, (_, i) => ANEL[Math.round((i + 0.5) * ANEL.length / n - 0.5)]) : ANEL.concat(FRENTE.slice(0, n - ANEL.length));
       return pisos.map(([tx, ty]) => { const [x, y] = I(tx + 0.5, ty + 0.5, 0); return { x, y, dir: direcaoPara(cx - x, cy - y) }; });
     }
+    // Quem está sentado continua sentado no gesto (acenar sentado = 'sit,wav').
+    function juntarAcao(a, extra) {
+      if (!extra) return a.acao || '';
+      return a.acao && extra !== a.acao && !/^(sit|lay)/.test(extra) ? a.acao + ',' + extra : extra;
+    }
     function urlDe(a) {
       const gesto = a.temp ? a.temp.gesto : noite && !a.acordado ? 'eyb' : a.gesto;
       if (op.retratos) return IMAGER + encodeURIComponent(figura(a.nome) || VISUAL_PADRAO) + '&headonly=1&direction=' + a.dir + '&head_direction=' + a.dir + '&gesture=' + (gesto || 'std') + '&size=m';
-      return urlAvatar(figura(a.nome), a.dir, gesto, a.temp ? a.temp.acao : a.acao);
+      return urlAvatar(figura(a.nome), a.dir, gesto, a.temp ? juntarAcao(a, a.temp.acao) : a.acao);
     }
     function trocarImagem(a) {
       const url = urlDe(a);
@@ -288,7 +293,7 @@
     // Pede de antemão as caras que o jogo usa, para a troca ser na hora.
     function preparar(a) {
       for (const g of op.caras || ['std', 'sml', 'sad', 'srp', 'agr', 'eyb']) imagem(urlAvatar(figura(a.nome), a.dir, g));
-      imagem(urlAvatar(figura(a.nome), a.dir, 'sml', 'wav'));
+      imagem(urlAvatar(figura(a.nome), a.dir, 'sml', juntarAcao(a, 'wav')));
     }
     function criarAvatar(nome) {
       const img = el('img', { class: 'vl-pl-img', alt: '', draggable: 'false' });
