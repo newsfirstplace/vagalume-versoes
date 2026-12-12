@@ -202,7 +202,23 @@ async function steamJogo(id64) {
   if (x.erro) return { ok: false, erro: x.erro };
   const d = P.lerSteamXml(x.texto);
   if (d.erro || d.id64 !== id64) return { ok: false, erro: d.erro || 'resposta' };
-  return { ok: true, jogo: P.lerSteamJogo(x.texto) };
+  const jogo = P.lerSteamJogo(x.texto);
+  if (jogo && !jogo.appid) jogo.appid = await steamAppDoNome(jogo.nome);
+  return { ok: true, jogo };
+}
+// Sem o número do jogo no perfil, procura pelo nome na busca de jogos do Steam (mesma permissão).
+const appsSteam = new Map();
+async function steamAppDoNome(nome) {
+  if (appsSteam.has(nome)) return appsSteam.get(nome);
+  let appid = '';
+  try {
+    const buscaSteam = 'https://steamcommunity.com/actions/SearchApps/' + encodeURIComponent(nome);
+    const r = await fetch(buscaSteam, { credentials: 'omit', signal: AbortSignal.timeout(8000) });
+    if (r.ok) appid = self.VL.conexoesPerfil.appDoNome(await r.json(), nome);
+  } catch (erro) { return ''; }
+  if (appsSteam.size > 100) appsSteam.clear();
+  appsSteam.set(nome, appid);
+  return appid;
 }
 // Capa do jogo na loja do Steam, para o ícone do "Jogando" (pedido de 2026-12-12). A página do hotel não
 // carrega imagens de fora: vai como data:. O CDN da loja responde com CORS aberto, sem permissão de site.

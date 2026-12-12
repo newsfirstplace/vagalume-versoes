@@ -257,7 +257,8 @@
       // perfil (para os outros Vagalumes do quarto também). Só o nome do jogo e o número dele na loja.
       let meuJogo = null;
       let olhandoJogo = false;
-      const mesmoJogo = (a, b) => !!a && !!b && a.nome === b.nome && a.appid === b.appid;
+      // Mesmo jogo: mesmo nome e mesmo número (ou um dos dois ainda sem o número, que pode chegar depois).
+      const mesmoJogo = (a, b) => !!a && !!b && a.nome === b.nome && (a.appid === b.appid || !a.appid || !b.appid);
       // Quando o jogo começou: o guardado vale se for o mesmo jogo e de menos de 12 h (recarregar a página).
       async function inicioDoJogo(jogo) {
         const r = await chrome.storage.local.get('vl.jogoInicio').catch(function () { return {}; });
@@ -280,9 +281,11 @@
           novo = r && r.ok ? r.jogo || null : r && r.erro === 'sem-permissao' ? null : meuJogo;
         }
         if (!novo && !meuJogo) return;
-        if (mesmoJogo(novo, meuJogo)) return;
-        if (novo) novo.desde = await inicioDoJogo(novo);
-        else chrome.storage.local.remove('vl.jogoInicio').catch(function () {});
+        if (mesmoJogo(novo, meuJogo)) {
+          if (novo === meuJogo || !novo.appid || novo.appid === meuJogo.appid) return;
+          novo.desde = meuJogo.desde; // achou o número do jogo depois: o tempo continua
+        } else if (novo) novo.desde = await inicioDoJogo(novo);
+        if (!novo) chrome.storage.local.remove('vl.jogoInicio').catch(function () {});
         meuJogo = novo;
         marcarQuadros();
         ctx.emitir('perfil:jogo', {});

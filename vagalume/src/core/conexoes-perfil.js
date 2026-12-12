@@ -130,7 +130,9 @@
     if (campoXml(t, 'onlineState') !== 'in-game') return null;
     let nome = campoXml(t, 'gameName');
     if (!nome) { const m = campoXml(t, 'stateMessage').match(/<br\s*\/?>\s*([^<]+)/i); nome = m ? m[1] : ''; }
-    const app = campoXml(t, 'gameLink').match(/\/app\/(\d{1,8})\b/);
+    // Número do jogo na loja: do link do jogo ou, sem ele, do endereço do ícone ou do logo.
+    const app = campoXml(t, 'gameLink').match(/\/app\/(\d{1,8})\b/)
+      || (campoXml(t, 'gameIcon') + ' ' + campoXml(t, 'gameLogo')).match(/\/apps\/(\d{1,8})\//);
     return lerJogo({ jg: nome, ja: app ? app[1] : '' });
   }
   // O jogo no formato curto que vai para os outros Vagalumes ({ jg: nome, ja: número na loja }).
@@ -143,6 +145,13 @@
     const tempo = Number(p.jt);
     if (Number.isInteger(tempo) && tempo >= 0 && tempo <= 172800) jogo.tempo = tempo;
     return jogo;
+  }
+  // Número do jogo pela busca de jogos do Steam ([{ appid, name }]): só o de nome igual (sem ™ ® ©).
+  function appDoNome(lista, nome) {
+    const limpo = (s) => String(s || '').replace(/[™®©]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const alvo = limpo(nome);
+    const achado = Array.isArray(lista) && alvo ? lista.find((i) => i && limpo(i.name) === alvo) : null;
+    return achado && /^\d{1,8}$/.test(String(achado.appid)) ? String(achado.appid) : '';
   }
   function steamConfere(dadosXml, codigo) {
     return !!(dadosXml && !dadosXml.erro && codigoValido(codigo) && dadosXml.resumo.includes(codigo));
@@ -165,7 +174,7 @@
     '.vl-app-icone[data-servico=lastfm] { background:#D51007; }',
     '.vl-app-icone[data-servico=lastfm] .vl-app-logo { inset:14% !important; }',
   ].join('\n');
-  const api = { SERVICOS, CONFIRMAVEIS, CSS_ICONE, EMOJIS_STATUS, limparEmoji, normalizar, compactar, expandir, publicos, temAlgo, limparStatus, destino, alvoSteam, enderecoSteam, codigoValido, lerSteamXml, lerSteamJogo, lerJogo, steamConfere, linkSteam };
+  const api = { SERVICOS, CONFIRMAVEIS, CSS_ICONE, EMOJIS_STATUS, limparEmoji, normalizar, compactar, expandir, publicos, temAlgo, limparStatus, destino, alvoSteam, enderecoSteam, codigoValido, lerSteamXml, lerSteamJogo, lerJogo, appDoNome, steamConfere, linkSteam };
   raiz.VL = raiz.VL || {};
   raiz.VL.conexoesPerfil = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
