@@ -23,11 +23,15 @@
   // Conexões logo abaixo da missão (2026-11-21, pedido do usuário: no fim do quadro ficava solto e
   // baixo demais): uma faixa no jeito da caixa da missão, com o rótulo à esquerda e os ícones à direita.
   // Balão de pensamento com o status, preso à etiqueta de nome que o jogo mostra ao passar o mouse no avatar.
-  // Pílula pequena, no tom da etiqueta do nome, com o ponto de status (pedido do usuário: menor e sem bolinhas).
-  const CSS_PENSAMENTO = '.vl-pensamento { position:absolute; left:50%; bottom:calc(100% + 5px); transform:translateX(-50%); pointer-events:none; z-index:2; animation:vl-pens-entra .22s ease-out both; }'
-    + '.vl-pensamento-texto { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; box-sizing:border-box; width:max-content; max-width:160px; padding:2px 9px 3px; border-radius:9px; background:linear-gradient(180deg, rgba(40,46,60,.94), rgba(22,26,35,.94)); border:1px solid rgba(255,255,255,.2); box-shadow:0 2px 6px rgba(0,0,0,.4); color:#f1f4f8; font:italic 600 10.5px/1.35 Ubuntu, system-ui, sans-serif; text-align:center; text-shadow:none; white-space:normal; overflow-wrap:anywhere; }'
-    + '.vl-pensamento-texto::before { content:""; display:inline-block; width:6px; height:6px; margin:0 5px 1px 0; border-radius:50%; background:var(--vl-acento, #d6f24a); box-shadow:0 0 5px var(--vl-acento, #d6f24a); vertical-align:middle; }'
-    + '@keyframes vl-pens-entra { from { opacity:0; transform:translate(-50%,4px) scale(.92); } to { opacity:1; transform:translateX(-50%) scale(1); } }'
+  // Pílula pequena, no tom da etiqueta do nome, com um ícone de balão de pensamento (pedido do usuário).
+  // Nítida: centralizada por flex (sem transform, que deixava o texto entre pixels e embaçado), letra reta
+  // um pouco maior e entrada só com opacidade e margem.
+  const ICONE_PENSAMENTO = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 14"><circle cx="5.6" cy="5.6" r="3.2"/><circle cx="9.4" cy="4.2" r="3.6"/><circle cx="12.6" cy="6.4" r="2.6"/><rect x="4.2" y="5" width="9.6" height="4.4" rx="2.2"/><circle cx="4.1" cy="11.2" r="1.35"/><circle cx="1.9" cy="13" r=".85"/></svg>') + '")';
+  const CSS_PENSAMENTO = '.vl-pensamento { position:absolute; left:0; right:0; bottom:calc(100% + 5px); display:flex; justify-content:center; pointer-events:none; z-index:2; animation:vl-pens-entra .2s ease-out backwards; }'
+    + '.vl-pensamento-texto { position:relative; flex:none; display:flex; align-items:center; gap:5px; box-sizing:border-box; max-width:170px; padding:2px 9px 3px 7px; border-radius:9px; background:rgba(22,26,35,.96); border:1px solid rgba(255,255,255,.24); box-shadow:0 2px 6px rgba(0,0,0,.4); color:#fff; font:600 11px/1.35 Ubuntu, system-ui, sans-serif; -webkit-font-smoothing:antialiased; text-shadow:none; }'
+    + '.vl-pensamento-icone { flex:none; width:14px; height:12px; background:var(--vl-acento, #d6f24a); -webkit-mask:' + ICONE_PENSAMENTO + ' center / contain no-repeat; mask:' + ICONE_PENSAMENTO + ' center / contain no-repeat; }'
+    + '.vl-pensamento-frase { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; white-space:normal; overflow-wrap:anywhere; }'
+    + '@keyframes vl-pens-entra { from { opacity:0; margin-bottom:-4px; } to { opacity:1; margin-bottom:0; } }'
     + '@media (prefers-reduced-motion: reduce) { .vl-pensamento { animation:none; } }';
   const CSS_JOGO = '.vl-perfil-jogo { box-sizing:border-box; width:100%; display:flex; align-items:center; gap:7px; margin:0 0 4px; padding:4px 7px; border-radius:8px; border:1px solid rgba(102,192,244,.35); background:linear-gradient(90deg, rgba(27,40,56,.9), rgba(42,71,94,.55)); color:#e6eaf1; font:12px system-ui,sans-serif; text-align:left; }'
     + 'button.vl-perfil-jogo { cursor:pointer; } button.vl-perfil-jogo:hover { border-color:#66c0f4; background:linear-gradient(90deg, rgba(27,40,56,.95), rgba(42,71,94,.85)); }'
@@ -599,11 +603,24 @@
             balao.setAttribute('aria-hidden', 'true');
             const texto = document.createElement('span');
             texto.className = 'vl-pensamento-texto';
+            const icone = document.createElement('span');
+            icone.className = 'vl-pensamento-icone';
+            const frase = document.createElement('span');
+            frase.className = 'vl-pensamento-frase';
+            texto.append(icone, frase);
             balao.append(texto);
             menu.appendChild(balao);
           }
           balao.dataset.texto = status;
-          balao.firstChild.textContent = status;
+          balao.querySelector('.vl-pensamento-frase').textContent = status;
+          // Centralizar pode deixar a pílula em meio pixel (texto embaçado): encaixa no pixel inteiro.
+          const pilula = balao.firstChild;
+          requestAnimationFrame(function () {
+            pilula.style.left = '0px';
+            const x = pilula.getBoundingClientRect().left;
+            const resto = x - Math.round(x);
+            if (Math.abs(resto) > 0.01) pilula.style.left = (-resto).toFixed(3) + 'px';
+          });
         });
       }
       let pendente = false;
