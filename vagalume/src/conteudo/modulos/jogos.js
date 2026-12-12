@@ -381,45 +381,32 @@
   .vl-hub-sec h3 { margin: 0; font: 700 11px/1 var(--hub-fonte); letter-spacing: 1.6px; text-transform: uppercase; color: #fff; }
   .vl-hub-sec header small { display: none; }
   .vl-hub-sec header em { margin-left: auto; font: 600 11px/1 var(--hub-fonte); font-style: normal; color: var(--n-suave); padding: 4px 8px; border-radius: 999px; border: 1px solid var(--hub-linha); }
-  /* Lista de jogos: categorias numa coluna à esquerda e os jogos em ladrilhos com a capa inteira. */
+  /* Lista de jogos: uma grade só, cada jogo com a capa, o nome e quantas pessoas jogam bem à vista. */
+  .vl-hub-grade { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+  .vl-hub-card { position: relative; display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; background: var(--hub-sup); border: 1px solid var(--hub-linha);
+    box-shadow: 0 4px 0 rgba(0,0,0,.35); transition: transform .18s ease, border-color .18s, box-shadow .18s; }
+  .vl-hub-capa { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: #0b0d13; }
+  .vl-hub-capa img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .4s ease; }
+  .vl-hub-bot { position: absolute; top: 6px; right: 6px; font: 700 9px/1 var(--hub-fonte); padding: 3px 6px; border-radius: 999px; color: #e9ebf0; background: rgba(15,17,23,.78); border: 1px solid rgba(255,255,255,.14); }
+  .vl-hub-info { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; padding: 8px 9px 10px; flex: 1; }
+  .vl-hub-info b { font: 700 13px/1.15 var(--hub-fonte); color: #fff; min-height: 2.3em; display: flex; align-items: center; }
+  .vl-hub-pessoas { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px 5px 8px; border-radius: 999px; font: 800 13px/1 var(--hub-fonte);
+    color: #1a1400; background: var(--hub-cor, #FACC15); box-shadow: 0 2px 0 rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.45); white-space: nowrap; }
+  .vl-hub-pessoas svg { width: 15px; height: 15px; flex: none; }
+  .vl-hub-card.dupla { --hub-cor: #7dd3fc; }
+  .vl-hub-card:hover, .vl-hub-card:focus-visible { transform: translateY(-3px); border-color: var(--hub-cor, #FACC15); box-shadow: 0 7px 0 rgba(0,0,0,.35), 0 14px 26px rgba(0,0,0,.45); }
+  .vl-hub-card:hover .vl-hub-capa img, .vl-hub-card:focus-visible .vl-hub-capa img { transform: scale(1.08); }
+  .vl-hub-card:focus-visible { outline: 2px solid var(--hub-cor, #FACC15); outline-offset: 2px; }
+  .vl-hub-card:active { transform: translateY(-1px); }
+  .vl-hub-legenda { display: flex; gap: 14px; justify-content: flex-end; font: 600 11px/1 var(--hub-fonte); color: var(--n-suave); }
+  .vl-hub-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+  .vl-hub-legenda i { width: 10px; height: 10px; border-radius: 3px; background: #FACC15; }
+  .vl-hub-legenda i.dupla { background: #7dd3fc; }
+  .vl-hub-legenda .quantos { margin-right: auto; }
+  .vl-hub-legenda svg { width: 14px; height: 14px; color: #FACC15; }
   .vl-hub-palco { container-type: inline-size; }
-  .vl-hub-mesa { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 14px; min-height: calc((100cqw - 206px) * .5625 + 16px); /* altura de 3 fileiras: a janela não pula ao trocar de categoria */ }
-  .vl-hub-cats { display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 12px; background: var(--hub-sup); border: 1px solid var(--hub-linha); }
-  .vl-hub-cat { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: 0; border-radius: 8px; background: none; color: var(--n-suave); cursor: pointer; text-align: left;
-    font: 600 12.5px/1.15 var(--hub-fonte); transition: background .15s, color .15s; }
-  .vl-hub-cat i { width: 7px; height: 7px; border-radius: 50%; background: var(--c, #FACC15); flex: none; opacity: .55; }
-  .vl-hub-cat span { flex: 1; }
-  .vl-hub-cat em { font: 700 10px/1 var(--hub-fonte); font-style: normal; padding: 3px 6px; border-radius: 999px; background: rgba(255,255,255,.06); color: var(--n-suave); }
-  .vl-hub-cat:hover { background: rgba(255,255,255,.05); color: #eef0f4; }
-  .vl-hub-cat[aria-pressed="true"] { background: var(--hub-sup2); color: #fff; box-shadow: inset 3px 0 0 var(--c, #FACC15); }
-  .vl-hub-cat[aria-pressed="true"] i { opacity: 1; box-shadow: 0 0 8px var(--c, #FACC15); }
-  .vl-hub-cat[aria-pressed="true"] em { background: var(--c, #FACC15); color: #12151c; }
-  .vl-hub-cat:focus-visible { outline: 2px solid #FACC15; outline-offset: -2px; }
-  .vl-hub-cats p { margin: auto 4px 2px; padding-top: 10px; font: 400 10.5px/1.35 system-ui, 'Segoe UI', sans-serif; color: var(--n-suave); }
-  .vl-hub-grade { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start; }
-  .vl-hub-card { position: relative; display: block; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: #0b0d13; border: 1px solid var(--hub-linha);
-    transition: transform .2s ease, border-color .2s, box-shadow .2s; }
-  .vl-hub-capa { position: absolute; inset: 0; display: block; }
-  .vl-hub-capa img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .45s ease, filter .3s; }
-  .vl-hub-card::after { content: ''; position: absolute; inset: 35% 0 0 0; background: linear-gradient(180deg, transparent, rgba(10,12,18,.92) 70%); pointer-events: none; }
-  .vl-hub-tags { position: absolute; z-index: 1; top: 5px; left: 5px; display: flex; gap: 3px; }
-  .vl-hub-tags span:nth-child(n+2) { display: none; }
-  .vl-hub-tags span { font: 600 9px/1 var(--hub-fonte); padding: 3px 6px; border-radius: 999px; color: #e9ebf0; background: rgba(15,17,23,.74); border: 1px solid rgba(255,255,255,.12); white-space: nowrap; }
-  .vl-hub-info { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 3px; padding: 0 9px 8px; }
-  .vl-hub-info b { font: 700 13px/1.15 var(--hub-fonte); color: #fff; text-shadow: 0 1px 2px #000; }
-  .vl-hub-info small { font: 400 10.5px/1.3 system-ui, 'Segoe UI', sans-serif; color: rgba(238,240,244,.82); max-height: 0; opacity: 0; overflow: hidden; transition: max-height .25s ease, opacity .2s; }
-  .vl-hub-card:hover, .vl-hub-card:focus-visible { transform: translateY(-2px); border-color: rgba(250,204,21,.6); box-shadow: 0 12px 26px rgba(0,0,0,.5); }
-  .vl-hub-card:hover .vl-hub-capa img, .vl-hub-card:focus-visible .vl-hub-capa img { transform: scale(1.07); filter: brightness(.7); }
-  .vl-hub-card:hover .vl-hub-info small, .vl-hub-card:focus-visible .vl-hub-info small { max-height: 4em; opacity: 1; }
-  .vl-hub-card:focus-visible { outline: 2px solid #FACC15; outline-offset: 2px; }
-  .vl-hub-card:active { transform: none; }
-  @container (max-width: 600px) {
-    .vl-hub-mesa { grid-template-columns: 1fr; min-height: 0; }
-    .vl-hub-cats { flex-direction: row; flex-wrap: wrap; }
-    .vl-hub-cat { padding: 7px 9px; }
-    .vl-hub-cats p { display: none; }
-    .vl-hub-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  }
+  @container (max-width: 640px) { .vl-hub-grade { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @container (max-width: 440px) { .vl-hub-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   /* Xadrez: clube de madeira e dourado. */
   .vl-jg.vl-nativo.tema-xadrez { --n-fundo: radial-gradient(ellipse at 50% 0%, #4a2f1a 0%, #24160c 55%, #140c06 100%); --n-barra: linear-gradient(180deg, #5a3a22, #2e1d10); --n-borda: #7a5634;
     --n-acento: #e0b65a; --n-acento-texto: #2a1806; --n-acento-sombra: #8f6a22; --n-texto: #f6ead2; --n-suave: #c9b48f; --n-cartao: rgba(0,0,0,.28); --n-cartao-borda: rgba(224,182,90,.22);
@@ -529,7 +516,7 @@
   .vl-jg.vl-nativo:is(.tema-impostor, .tema-cidade, .tema-adedonha, .tema-desenho) .vl-jg-botao.forte { border: 2px solid #000; box-shadow: inset 0 -4px 0 rgba(0,0,0,.18), 0 3px 0 #000; text-transform: none; }
   .vl-jg.vl-nativo:is(.tema-impostor, .tema-cidade, .tema-adedonha, .tema-desenho) .vl-jg-bloco { border: 2px solid #000; box-shadow: inset 0 0 0 2px rgba(255,255,255,.06); }
   .vl-jg.vl-nativo:is(.tema-impostor, .tema-cidade, .tema-adedonha, .tema-desenho) .vl-jg-heroi h2 { letter-spacing: 2px; }
-  @media (prefers-reduced-motion: reduce) { .vl-hub-card, .vl-hub-card:hover, .vl-hub-card:focus-visible, .vl-hub-info small, .vl-hub-capa img { transition: none; transform: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .vl-hub-card, .vl-hub-card:hover, .vl-hub-card:focus-visible, .vl-hub-capa img { transition: none; transform: none !important; } }
   `;
 
 
@@ -905,42 +892,32 @@
         cidade: 'Assassinos, detetive e anjo: quem sai da cidade?',
       };
       const RAPIDOS = { pingpong: 1, corrida: 1 };
-      let abaHub = 'todos';
       function telaHub() {
         const capa = (id, largura) => {
           const src = VL.capasJogos ? VL.capasJogos.url(id, largura) : '';
           return src ? el('img', { alt: '', src, draggable: 'false' }) : null;
         };
-        const etiquetas = (j) => el('span', { class: 'vl-hub-tags' }, [
-          el('span', { texto: j.min === j.max ? j.min + ' jogadores' : j.min + '–' + j.max + ' jogadores' }),
-          RAPIDOS[j.id] ? el('span', { class: 'rapido', texto: 'Rápido' }) : null,
-          j.bot ? el('span', { texto: 'Bot' }) : null,
-        ]);
-        const cartao = (j) => el('button', { type: 'button', class: 'vl-hub-card', 'aria-label': 'Jogar ' + j.nome, 'data-foco': 'hub-' + j.id, onclick: j.abrir }, [
-          el('span', { class: 'vl-hub-capa', 'aria-hidden': 'true' }, [capa(j.id, 300)]), etiquetas(j),
-          el('span', { class: 'vl-hub-info' }, [el('b', { texto: j.nome }), el('small', { texto: CURTOS[j.id] || '' })]),
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const iconePessoas = () => {
+          const svg = document.createElementNS(svgNS, 'svg'); svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('aria-hidden', 'true');
+          [['circle', { cx: 6, cy: 5, r: 2.6 }], ['path', { d: 'M1.5 14c0-2.8 2-4.6 4.5-4.6s4.5 1.8 4.5 4.6z' }], ['circle', { cx: 11.4, cy: 5.6, r: 2.1, opacity: '.6' }], ['path', { d: 'M11 9.6c2 0 3.6 1.5 3.6 4.1h-2.8c0-1.6-.4-2.9-1.4-3.9z', opacity: '.6' }]]
+            .forEach(([t, at]) => { const n = document.createElementNS(svgNS, t); Object.entries(at).forEach(([k, v]) => n.setAttribute(k, v)); n.setAttribute('fill', 'currentColor'); svg.appendChild(n); });
+          return svg;
+        };
+        const cartao = (j) => el('button', { type: 'button', class: 'vl-hub-card' + (j.max === 2 ? ' dupla' : ''), title: CURTOS[j.id] || '', 'aria-label': 'Jogar ' + j.nome + ', ' + (j.min === j.max ? j.min : j.min + ' a ' + j.max) + ' jogadores', 'data-foco': 'hub-' + j.id, onclick: j.abrir }, [
+          el('span', { class: 'vl-hub-capa', 'aria-hidden': 'true' }, [capa(j.id, 300), j.bot ? el('span', { class: 'vl-hub-bot', texto: '+ Bot' }) : null]),
+          el('span', { class: 'vl-hub-info' }, [el('b', { texto: j.nome }),
+            el('span', { class: 'vl-hub-pessoas', 'aria-hidden': 'true' }, [iconePessoas(), el('span', { texto: j.min === j.max ? String(j.min) : j.min + '–' + j.max })])]),
         ]);
         const doisJogadores = JOGOS.map((j) => ({ id: j.id, nome: NOMES[j.id], min: 2, max: 2, bot: true, abrir() { escolha.jogo = j.id; desenhar(); } }));
         const emGrupo = mesaApi ? Object.entries(VL.mesa.JOGOS).map(([id, j]) => ({ id, nome: j.nome, min: j.min || 2, max: j.max || j.min || 2, bot: !!(j.bots && j.bots.length), abrir() { fechar(); mesaApi.abrir(id); } })) : [];
-        // Os jogos da mesa por tipo; algum jogo novo fora da lista vai para "Mais jogos".
-        const TIPOS = [['cartas', 'Cartas e mesa', '#4ade80', ['cartas', 'ludo', 'sinuca']],
-          ['palavras', 'Palavras', '#60a5fa', ['corrida', 'adedonha', 'pistas']],
-          ['misterio', 'Mistério e desenho', '#c084fc', ['impostor', 'cidade', 'desenho']]];
-        const usados = new Set(TIPOS.flatMap((t) => t[3]));
-        const cats = [['dois', 'Um contra um', '#f87171', doisJogadores]]
-          .concat(TIPOS.map(([id, t, c, ids]) => [id, t, c, ids.map((x) => emGrupo.find((j) => j.id === x)).filter(Boolean)]))
-          .concat([['mais', 'Mais jogos', '#fbbf24', emGrupo.filter((j) => !usados.has(j.id))]]).filter((g) => g[3].length);
-        const todos = cats.flatMap((g) => g[3]);
-        const atual = cats.find((g) => g[0] === abaHub) || ['todos', 'Todos', '#FACC15', todos];
-        const botaoCat = ([id, t, c, lista]) => el('button', { type: 'button', class: 'vl-hub-cat', style: '--c:' + c, 'aria-pressed': String(atual[0] === id), 'data-foco': 'cat-' + id,
-          onclick() { abaHub = id; desenhar(); } }, [el('i'), el('span', { texto: t }), el('em', { texto: String(lista.length) })]);
+        // Ordem: os de dois primeiro, depois os de grupo por tipo; algum jogo novo vai para o fim.
+        const ORDEM = ['cartas', 'ludo', 'sinuca', 'corrida', 'adedonha', 'pistas', 'impostor', 'cidade', 'desenho'];
+        const grupo = emGrupo.slice().sort((a, b) => (ORDEM.indexOf(a.id) + 1 || 99) - (ORDEM.indexOf(b.id) + 1 || 99));
         return [el('div', { class: 'vl-jg-hub' }, [
           aoVivoNoQuarto(),
-          el('div', { class: 'vl-hub-palco' }, [el('div', { class: 'vl-hub-mesa' }, [
-            el('nav', { class: 'vl-hub-cats', 'aria-label': 'Categorias de jogos' }, [botaoCat(['todos', 'Todos', '#FACC15', todos]), ...cats.map(botaoCat),
-              el('p', { texto: 'Contra bots, com quem está no quarto ou chamando amigos de outros quartos.' })]),
-            el('div', { class: 'vl-hub-grade' }, atual[3].map(cartao)),
-          ])]),
+          el('div', { class: 'vl-hub-palco' }, [el('div', { class: 'vl-hub-grade' }, doisJogadores.concat(grupo).map(cartao))]),
+          el('div', { class: 'vl-hub-legenda' }, [el('span', { class: 'quantos' }, [iconePessoas(), el('span', { texto: 'quantas pessoas jogam' })]), el('span', null, [el('i', { class: 'dupla' }), el('span', { texto: 'Um contra um' })]), el('span', null, [el('i'), el('span', { texto: 'Em grupo' })])]),
         ])];
       }
       const fotoDe = (visual) => 'https://imaging.habblet.city/avatarimage?figure=' + encodeURIComponent(visual) + '&headonly=1&direction=2&head_direction=3';
