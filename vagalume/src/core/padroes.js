@@ -55,7 +55,7 @@
     jogos: { som: true, velocidade: 'lenta', icones: true },
     wired: { copiarAoSalvar: true, enterSalva: true, naoAndarAoClicar: false, avancadasAbertas: false },
     loja: { repor: false, reporLimite: 2, reporQuantidade: 10, reporSoWired: false, reporSemTeleporte: true, quantidadePadrao: 1, pularConfirmacao: true, confirmarOutraMoeda: true, marcarCustom: true },
-    comunidade: { entrarNoGrupo: true, selo: true, aparecer: true, pensamento: true },
+    comunidade: { entrarNoGrupo: true, selo: true, aparecer: true, pensamento: true, jogoSteam: true },
     musica: { mostrar: true, usuario: '', compartilhar: true, chave: '' },
     midia: { volume: 80, bloqueados: [] },
     visual: { manterEfeito: true, manterHanditem: false, sempreManterEfeito: false, sempreManterHanditem: false },
@@ -131,6 +131,7 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'Jogando agora pelo Steam: com o Steam confirmado em Conexões, o seu miniperfil e o seu perfil mostram "Jogando Counter-Strike 2" (ou o jogo que estiver aberto no Steam), também para os outros Vagalumes do quarto.',
     'Status em balão de pensamento: passe o mouse num Vagalume que tenha status no miniperfil e ele aparece num balão de pensamento em cima do avatar, sem precisar clicar.',
     'Nível do Vagalume: ganhe XP usando a extensão (dias de uso, falas, quartos novos, partidas, visuais guardados) e suba de nível. O selo de nível aparece no seu miniperfil e no perfil, para os outros Vagalumes do quarto.',
     'Conquistas: 24 conquistas para desbloquear, com aviso na tela. Destaque até 3 no miniperfil e no perfil. Veja tudo na aba Conquistas do painel ou com /conquistas.',

@@ -30,7 +30,13 @@
     + '.vl-pensamento i.p2 { width:8px; height:8px; left:calc(50% - 17px); bottom:-23px; }'
     + '@keyframes vl-pens-entra { from { opacity:0; transform:translate(-50%,8px) scale(.6); } to { opacity:1; transform:translateX(-50%) scale(1); } }'
     + '@media (prefers-reduced-motion: reduce) { .vl-pensamento { animation:none; } }';
-  const CSS_PERFIL = CSS_PENSAMENTO + '.nitro-infostand .vl-conexoes-perfil { display:block; margin:0; padding:0; border:0; background:transparent; }'
+  const CSS_JOGO = '.vl-perfil-jogo { box-sizing:border-box; width:100%; display:flex; align-items:center; gap:7px; margin:0 0 4px; padding:4px 7px; border-radius:8px; border:1px solid rgba(102,192,244,.35); background:linear-gradient(90deg, rgba(27,40,56,.9), rgba(42,71,94,.55)); color:#e6eaf1; font:12px system-ui,sans-serif; text-align:left; }'
+    + 'button.vl-perfil-jogo { cursor:pointer; } button.vl-perfil-jogo:hover { border-color:#66c0f4; background:linear-gradient(90deg, rgba(27,40,56,.95), rgba(42,71,94,.85)); }'
+    + '.vl-perfil-jogo .vl-app-icone { width:20px; height:20px; }'
+    + '.vl-perfil-jogo-texto { min-width:0; display:flex; flex-direction:column; line-height:1.15; }'
+    + '.vl-perfil-jogo-texto small { font-size:9.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#66c0f4; }'
+    + '.vl-perfil-jogo-texto b { font-size:11.5px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }';
+  const CSS_PERFIL = CSS_JOGO + CSS_PENSAMENTO + '.nitro-infostand .vl-conexoes-perfil { display:block; margin:0; padding:0; border:0; background:transparent; }'
     + '.vl-perfil-abrir { box-sizing:border-box; width:100%; display:flex; align-items:center; gap:6px; min-height:26px; padding:3px 8px; border:1px solid rgba(214,242,74,.22); border-radius:8px; background:rgba(214,242,74,.06); color:#c8d0dc; cursor:pointer; font:600 11px/1 system-ui,sans-serif; text-align:left; }'
     + '.vl-perfil-abrir:hover,.vl-perfil-abrir:focus-visible { background:rgba(214,242,74,.14); border-color:rgba(214,242,74,.6); outline:none; color:#d6f24a; }'
     + '.vl-perfil-rotulo { flex:1 1 auto; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:.2px; }'
@@ -199,6 +205,7 @@
           perfilCarregado = true;
           ctx.emitir('perfil:estado', {});
           marcarQuadros();
+          setTimeout(verMeuJogo, 3000);
         } catch (erro) { perfilCarregado = false; }
       }
       async function salvarPerfil(dados) {
@@ -212,6 +219,7 @@
         marcarQuadros();
         if (novo.status) ctx.emitir('progresso', { evento: 'status' });
         publicouEm = 0; publicarPerfil();
+        verMeuJogo();
         return novo;
       }
       // O que vai para os outros: as conexões e, com o módulo Conquistas, nível, moldura, cor, frase e
@@ -219,10 +227,38 @@
       function extraMeu() { const c = VL.conquistas; return c && c.publicoMeu ? c.publicoMeu() : null; }
       function meuCompacto(para) {
         const p = Object.assign({}, P.compactar(meuPerfil), extraMeu() || {});
+        if (meuJogo) { p.jg = meuJogo.nome; if (meuJogo.appid) p.ja = meuJogo.appid; }
         for (const k of ['bi', 'cq']) if (JSON.stringify({ t: 'perfil:resposta', para, p }).length > 590) delete p[k];
         return p;
       }
-      const temoAlgo = () => P.temAlgo(meuPerfil) || !!extraMeu();
+      const temoAlgo = () => P.temAlgo(meuPerfil) || !!extraMeu() || !!meuJogo;
+
+      // Rich Presence pelo Steam (pedido de 2026-12-12): com o Steam confirmado em Conexões, olha a cada
+      // minuto o perfil público do Steam e, quando está num jogo, mostra "Jogando …" no miniperfil e no
+      // perfil (para os outros Vagalumes do quarto também). Só o nome do jogo e o número dele na loja.
+      let meuJogo = null;
+      let olhandoJogo = false;
+      async function verMeuJogo() {
+        if (olhandoJogo || !P) return;
+        const id64 = perfilCarregado && meuPerfil.publicado && meuPerfil.confirmados ? meuPerfil.confirmados.steam : '';
+        const ligado = ctx.secao().jogoSteam !== false;
+        let novo = null;
+        if (id64 && ligado) {
+          olhandoJogo = true;
+          const r = await chrome.runtime.sendMessage({ tipo: 'steam:jogo', id64 }).catch(function () { return null; });
+          olhandoJogo = false;
+          // Falha de rede ou do Steam: fica o que já estava.
+          novo = r && r.ok ? r.jogo || null : r && r.erro === 'sem-permissao' ? null : meuJogo;
+        }
+        if (JSON.stringify(novo) === JSON.stringify(meuJogo)) return;
+        meuJogo = novo;
+        marcarQuadros();
+        ctx.emitir('progresso:perfil', {});
+        publicarPerfil();
+      }
+      const relogioJogo = setInterval(verMeuJogo, 60000);
+      if (relogioJogo && relogioJogo.unref) relogioJogo.unref();
+      ctx.aoParar(function () { clearInterval(relogioJogo); });
       let publicouEm = 0, publicarDepois = 0;
       function publicarPerfil() {
         if (!P || !perfilCarregado || !comServidor()) return;
@@ -243,6 +279,12 @@
         return salvo.publico || null;
       };
       VL.comunidade.publicarPerfil = publicarPerfil;
+      VL.comunidade.jogoDe = function (nome) {
+        if (!P || !nome) return null;
+        if (chave(nome) === chave(meuNome())) return meuJogo;
+        const salvo = usaVagalume(nome) ? perfisDe.get(chave(nome)) : null;
+        return salvo && Date.now() - salvo.quando < 600000 ? P.lerJogo(salvo.publico) : null;
+      };
       function pedirPerfil(nome) {
         if (!P || !comServidor() || !usaVagalume(nome)) return;
         const chaveNome = chave(nome);
@@ -265,7 +307,7 @@
           const remoto = P.expandir(d.p);
           if (!/^[1-9]\d{0,14}$/.test(String(m.autorId || ''))) return;
           const progresso = VL.progresso ? VL.progresso.lerPublico(d.p) : null;
-          if (!P.temAlgo(remoto) && !progresso) return;
+          if (!P.temAlgo(remoto) && !progresso && !P.lerJogo(d.p)) return;
           if (perfisDe.size > 200) perfisDe.clear();
           perfisDe.set(chave(m.nome), { dados: remoto, publico: d.p, quando: Date.now() });
         } else return;
@@ -296,14 +338,15 @@
           if (!dados && nome && !proprio) pedirPerfil(nome);
           const ativos = P.publicos(dados);
           const status = dados && dados.publicado === true ? dados.status || '' : '';
+          const jogo = proprio ? meuJogo : salvo && Date.now() - salvo.quando < 600000 ? P.lerJogo(salvo.publico) : null;
           // No próprio miniperfil o status se edita ali mesmo (pedido do usuário em 2026-12-11, como no Discord).
           const editavel = proprio && perfilCarregado;
           if (antigo && antigo.querySelector('.vl-perfil-status-campo')) { posicionar(antigo); return; } // editando agora
-          if ((!ativos.length && !status && !editavel) || !nome || !quadro.querySelector('.body-image .avatar-image')) {
+          if ((!ativos.length && !status && !editavel && !jogo) || !nome || !quadro.querySelector('.body-image .avatar-image')) {
             if (antigo) { if (gatilhoDetalhes && antigo.contains(gatilhoDetalhes)) fecharDetalhes(); antigo.remove(); }
             return;
           }
-          const assinatura = nome + '|' + (editavel ? 'e' : '') + status + '|' + JSON.stringify(ativos.map((s) => [s.id, dados[s.id]]));
+          const assinatura = nome + '|' + (editavel ? 'e' : '') + status + '|' + (jogo ? jogo.nome + '#' + jogo.appid : '') + '|' + JSON.stringify(ativos.map((s) => [s.id, dados[s.id]]));
           if (antigo && antigo.dataset.chave === assinatura) { posicionar(antigo); return; }
           const linha = document.createElement('div');
           linha.className = 'vl-conexoes-perfil';
@@ -341,12 +384,31 @@
             st.title = 'Status de ' + nome;
             linha.appendChild(st);
           }
+          if (jogo) linha.appendChild(linhaJogo(jogo));
           if (ativos.length) linha.appendChild(abrir);
           if (antigo) { if (gatilhoDetalhes && antigo.contains(gatilhoDetalhes)) fecharDetalhes(); antigo.remove(); }
           posicionar(linha);
         });
       }
 
+      // "Jogando …" com o ícone do Steam; clicar abre o jogo na loja do Steam (quando se sabe o número dele).
+      function linhaJogo(jogo) {
+        const item = document.createElement(jogo.appid ? 'button' : 'div');
+        item.className = 'vl-perfil-jogo';
+        if (jogo.appid) {
+          item.type = 'button';
+          item.title = 'Ver ' + jogo.nome + ' na loja do Steam';
+          item.addEventListener('click', function (ev) { ev.stopPropagation(); window.open('https://store.steampowered.com/app/' + jogo.appid + '/', '_blank', 'noopener,noreferrer'); });
+        }
+        const icone = iconeServico('steam');
+        const texto = document.createElement('span');
+        texto.className = 'vl-perfil-jogo-texto';
+        const rotulo = document.createElement('small'); rotulo.textContent = 'Jogando';
+        const nome = document.createElement('b'); nome.textContent = jogo.nome;
+        texto.append(rotulo, nome);
+        item.append(icone, texto);
+        return item;
+      }
       // Status no próprio miniperfil: clicar abre a caixa de texto; Enter salva, Esc cancela.
       function statusEditavel(status) {
         const st = document.createElement('button');

@@ -185,17 +185,32 @@ async function musicaVerificar(usuario, codigo) {
 // Confirmação do perfil Steam (miniperfil): lê o XML público do perfil, sem cookies, e procura o
 // código que a pessoa pôs no resumo. Só com a permissão de steamcommunity.com, pedida num clique.
 const ORIGENS_STEAM = ['https://steamcommunity.com/*'];
+// XML público do perfil Steam (permissão opcional do steamcommunity.com, sem cookies).
+async function steamXml(enderecoSteam) {
+  if (!(await chrome.permissions.contains({ origins: ORIGENS_STEAM }))) return { erro: 'sem-permissao' };
+  try {
+    const r = await fetch(enderecoSteam, { credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(10000) });
+    if (!r.ok) return { erro: 'steam' };
+    return { texto: (await r.text()).slice(0, 200000) };
+  } catch (erro) { return { erro: 'rede' }; }
+}
+// Jogo que a pessoa está jogando no Steam agora (Rich Presence do miniperfil, pedido de 2026-12-12).
+async function steamJogo(id64) {
+  const P = self.VL.conexoesPerfil;
+  if (!/^7656\d{13}$/.test(id64)) return { ok: false, erro: 'dados' };
+  const x = await steamXml(P.enderecoSteam(P.linkSteam(id64)));
+  if (x.erro) return { ok: false, erro: x.erro };
+  const d = P.lerSteamXml(x.texto);
+  if (d.erro || d.id64 !== id64) return { ok: false, erro: d.erro || 'resposta' };
+  return { ok: true, jogo: P.lerSteamJogo(x.texto) };
+}
 async function steamVerificar(valor, codigo) {
   const P = self.VL.conexoesPerfil;
   const enderecoSteam = P.enderecoSteam(valor);
   if (!enderecoSteam || !P.codigoValido(codigo)) return { ok: false, erro: 'dados' };
-  if (!(await chrome.permissions.contains({ origins: ORIGENS_STEAM }))) return { ok: false, erro: 'sem-permissao' };
-  let texto;
-  try {
-    const r = await fetch(enderecoSteam, { credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(10000) });
-    if (!r.ok) return { ok: false, erro: 'steam' };
-    texto = (await r.text()).slice(0, 200000);
-  } catch (erro) { return { ok: false, erro: 'rede' }; }
+  const x = await steamXml(enderecoSteam);
+  if (x.erro) return { ok: false, erro: x.erro };
+  const texto = x.texto;
   const d = P.lerSteamXml(texto);
   if (d.erro) return { ok: false, erro: d.erro };
   return { ok: true, id64: d.id64, nome: d.nome, publico: d.publico, confere: P.steamConfere(d, codigo) };
@@ -529,6 +544,11 @@ chrome.runtime.onMessage.addListener(function (mensagem, remetente, responder) {
 
   if (mensagem.tipo === 'steam:verificar') {
     steamVerificar(String(mensagem.valor || ''), String(mensagem.codigo || '')).then(responder, function () { responder({ ok: false, erro: 'rede' }); });
+    return true;
+  }
+  if (mensagem.tipo === 'steam:jogo') {
+    if (!remetente.tab || !/^https?:\/\/(?:[a-z\d-]+\.)*habblet\.city\/hotel(?:[/?#]|$)/i.test(remetente.url || '')) return undefined;
+    steamJogo(String(mensagem.id64 || '')).then(responder, function () { responder({ ok: false, erro: 'rede' }); });
     return true;
   }
   if (mensagem.tipo === 'discord:entrar') {

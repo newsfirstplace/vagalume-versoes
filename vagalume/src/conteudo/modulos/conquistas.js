@@ -59,6 +59,7 @@
     + '.vl-pfv { box-sizing: border-box; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 10px; margin: 6px 12px 2px; padding: 7px 10px; border-radius: 10px; background: rgba(0,0,0,.18); border: 1px solid color-mix(in srgb, var(--vl-pc, #d6f24a) 55%, transparent); box-shadow: inset 3px 0 0 var(--vl-pc, #d6f24a); font: 12px system-ui, sans-serif; color: inherit; }'
     + '.vl-pfv-barra { height: 6px; border-radius: 6px; background: rgba(255,255,255,.12); overflow: hidden; } .vl-pfv-barra i { display: block; height: 100%; border-radius: 6px; background: var(--vl-pc, #d6f24a); }'
     + '.vl-pfv-meio { min-width: 0; display: flex; flex-direction: column; gap: 3px; } .vl-pfv-meio small { opacity: .72; font-size: 10.5px; }'
+    + '.vl-pfv-jogo { align-self: flex-start; display: inline-flex; align-items: baseline; gap: 4px; padding: 2px 8px; border-radius: 6px; background: linear-gradient(90deg, #1b2838, #2a475e); border: 1px solid rgba(102,192,244,.45); color: #e6eaf1; font-size: 11px; } .vl-pfv-jogo small { color: #66c0f4; font-weight: 700; } .vl-pfv-jogo b { font-weight: 700; }'
     + '.vl-pfv-bio { margin: 0; font-style: italic; overflow-wrap: anywhere; } .vl-pfv-bio::before { content: "“"; } .vl-pfv-bio::after { content: "”"; }'
     + '.vl-pfv-cq { display: flex; gap: 4px; } .vl-pfv-cq span { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 7px; background: rgba(0,0,0,.25); border: 1px solid color-mix(in srgb, var(--vl-pc, #d6f24a) 45%, transparent); font-size: 15px; line-height: 1; }'
     + '.vl-pfv button { grid-column: 1 / -1; justify-self: start; border: 1px solid color-mix(in srgb, var(--vl-pc, #d6f24a) 60%, transparent); background: transparent; color: inherit; border-radius: 7px; padding: 2px 9px; font: 600 11px system-ui, sans-serif; cursor: pointer; }'
@@ -278,6 +279,7 @@
         if (!info) return null;
         const nv = P.nivelDe(estado.xp);
         const cor = COR[info.cor] || COR.limao;
+        const jogo = VL.comunidade && VL.comunidade.jogoDe ? VL.comunidade.jogoDe(dado && dado.nome) : null;
         const caixa = el('section', { class: 'vl-pfv', 'aria-label': 'Vagalume', style: '--vl-pc:' + cor }, [
           el('style', { texto: CSS_PERFIL }),
           selo(info.nivel),
@@ -286,6 +288,7 @@
             meu ? el('small', { texto: 'Faltam ' + nv.falta + ' XP para o nível ' + (nv.nivel + 1) + ' · ' + info.total + ' de ' + P.CONQUISTAS.length + ' conquistas' })
               : el('small', { texto: info.total + ' de ' + P.CONQUISTAS.length + ' conquistas no Vagalume' }),
             info.bio ? el('p', { class: 'vl-pfv-bio', texto: info.bio }) : null,
+            jogo ? el('span', { class: 'vl-pfv-jogo', title: 'Jogo aberto no Steam agora' }, [el('small', { texto: '🎮 Jogando ' }), el('b', { texto: jogo.nome })]) : null,
           ]),
           el('div', { class: 'vl-pfv-cq' }, info.destaques.map(function (id) { const c = P.PORID.get(id); return el('span', { title: c.nome + ': ' + c.desc, texto: c.icone }); })),
           meu ? el('button', { type: 'button', texto: 'Personalizar perfil e ver conquistas', onclick() { abrirAba(); } }) : null,

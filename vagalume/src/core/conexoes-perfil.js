@@ -103,6 +103,23 @@
     if (!/^7656\d{13}$/.test(id64)) return { erro: 'resposta' };
     return { id64, nome: limpar(campoXml(t, 'steamID')), resumo: campoXml(t, 'summary'), publico: campoXml(t, 'privacyState') === 'public' };
   }
+  // Jogo que a pessoa está jogando agora no Steam (perfil e detalhes de jogo públicos): o XML traz
+  // onlineState "in-game" e inGameInfo com o nome e o link da loja. Sem jogo (ou privado), null.
+  function lerSteamJogo(texto) {
+    const t = String(texto || '');
+    if (campoXml(t, 'onlineState') !== 'in-game') return null;
+    let nome = campoXml(t, 'gameName');
+    if (!nome) { const m = campoXml(t, 'stateMessage').match(/<br\s*\/?>\s*([^<]+)/i); nome = m ? m[1] : ''; }
+    const app = campoXml(t, 'gameLink').match(/\/app\/(\d{1,8})\b/);
+    return lerJogo({ jg: nome, ja: app ? app[1] : '' });
+  }
+  // O jogo no formato curto que vai para os outros Vagalumes ({ jg: nome, ja: número na loja }).
+  function lerJogo(p) {
+    if (!p || typeof p.jg !== 'string') return null;
+    const nome = p.jg.replace(/&amp;/g, '&').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (!nome) return null;
+    return { nome, appid: /^\d{1,8}$/.test(String(p.ja || '')) ? String(p.ja) : '' };
+  }
   function steamConfere(dadosXml, codigo) {
     return !!(dadosXml && !dadosXml.erro && codigoValido(codigo) && dadosXml.resumo.includes(codigo));
   }
@@ -124,7 +141,7 @@
     '.vl-app-icone[data-servico=lastfm] { background:#D51007; }',
     '.vl-app-icone[data-servico=lastfm] .vl-app-logo { inset:14% !important; }',
   ].join('\n');
-  const api = { SERVICOS, CONFIRMAVEIS, CSS_ICONE, normalizar, compactar, expandir, publicos, temAlgo, limparStatus, destino, alvoSteam, enderecoSteam, codigoValido, lerSteamXml, steamConfere, linkSteam };
+  const api = { SERVICOS, CONFIRMAVEIS, CSS_ICONE, normalizar, compactar, expandir, publicos, temAlgo, limparStatus, destino, alvoSteam, enderecoSteam, codigoValido, lerSteamXml, lerSteamJogo, lerJogo, steamConfere, linkSteam };
   raiz.VL = raiz.VL || {};
   raiz.VL.conexoesPerfil = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
