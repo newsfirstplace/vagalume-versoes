@@ -8,11 +8,12 @@
   const LIMAO = [214, 242, 74];
 
   // dados: Uint8ClampedArray (ou array) RGBA de largura x altura; é alterado no lugar e devolvido.
-  // opcoes.luz: força da luz limão nas bordas (0 a 1); opcoes.escuro: quanto escurece (0 a 1).
+  // opcoes.cor: [r, g, b] da luz (limão de fábrica); opcoes.luz: força da luz nas bordas (0 a 1); opcoes.escuro: quanto escurece (0 a 1).
   function pintar(dados, largura, altura, opcoes) {
     const o = opcoes || {};
     const luz = o.luz == null ? 0.6 : o.luz;
     const escuro = o.escuro == null ? 0.5 : o.escuro;
+    const COR = Array.isArray(o.cor) && o.cor.length === 3 ? o.cor : LIMAO; // a cor de destaque do tema
     const alfa = (x, y) => (x < 0 || y < 0 || x >= largura || y >= altura ? 0 : dados[(y * largura + x) * 4 + 3]);
     // Distância (0 a 3) até o transparente mais próximo acima ou ao lado, calculada antes de pintar.
     const borda = new Uint8Array(largura * altura);
@@ -42,9 +43,9 @@
       const d = borda[p];
       if (d) {
         const t = luz * (d / 3) * (0.55 + 0.45 * (lum / 255));
-        nr += (LIMAO[0] - nr) * t;
-        ng += (LIMAO[1] - ng) * t;
-        nb += (LIMAO[2] - nb) * t;
+        nr += (COR[0] - nr) * t;
+        ng += (COR[1] - ng) * t;
+        nb += (COR[2] - nb) * t;
       }
       dados[i] = nr < 0 ? 0 : nr > 255 ? 255 : nr;
       dados[i + 1] = ng < 0 ? 0 : ng > 255 ? 255 : ng;

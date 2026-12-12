@@ -163,9 +163,9 @@
   }
   const VISTA = H + '.nitro-hotel-view';
   const VISTA_HOTEL = [
-    VISTA + ' { background: radial-gradient(ellipse 70% 55% at 50% 112%, rgba(120, 160, 30, .28) 0%, rgba(60, 90, 20, .12) 45%, transparent 75%),'
-      + ' radial-gradient(circle 70px at 82% 16%, rgba(233, 255, 122, .55) 0, color-mix(in srgb, var(--vl-acento) 16%, transparent) 45px, transparent 70px),'
-      + ' linear-gradient(180deg, #060910 0%, #0b1220 35%, #101a26 68%, #16200f 100%) !important; }',
+    VISTA + ' { background: radial-gradient(ellipse 70% 55% at 50% 112%, color-mix(in srgb, var(--vl-acento) 28%, transparent) 0%, color-mix(in srgb, var(--vl-acento) 12%, transparent) 45%, transparent 75%),'
+      + ' radial-gradient(circle 70px at 82% 16%, color-mix(in srgb, color-mix(in srgb, var(--vl-acento) 70%, #fff) 55%, transparent) 0, color-mix(in srgb, var(--vl-acento) 16%, transparent) 45px, transparent 70px),'
+      + ' linear-gradient(180deg, #060910 0%, #0b1220 35%, #101a26 68%, color-mix(in srgb, var(--vl-acento) 12%, #0b1220) 100%) !important; }',
     VISTA + ' > .background, ' + VISTA + ' > .sun { display: none !important; }',
     VISTA + ' > .drape:not([data-vl-noite]) { filter: brightness(.7) saturate(.8) !important; }',
     // Enquanto a imagem repintada (vistaNoturna) não fica pronta, ou se ela falhar, um filtro parecido.
@@ -173,10 +173,10 @@
     VISTA + ' > :is(.left, .right, .right-repeat)[data-vl-noite] { filter: drop-shadow(0 0 14px color-mix(in srgb, var(--vl-acento) 12%, transparent)) !important; }',
     // Lua limão no lugar do sol, estrelas paradas que piscam (::before) e vagalumes que sobem (::after).
     VISTA + '::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: '
-      + 'radial-gradient(circle 34px at 82% 16%, #f3ffb8 0, var(--vl-acento) 26px, color-mix(in srgb, var(--vl-acento) 0%, transparent) 34px), '
+      + 'radial-gradient(circle 34px at 82% 16%, color-mix(in srgb, var(--vl-acento) 35%, #fff) 0, var(--vl-acento) 26px, color-mix(in srgb, var(--vl-acento) 0%, transparent) 34px), '
       + pontos(46, 7, 1.1, 'rgba(235, 242, 255, .9)', 'rgba(235, 242, 255, .35)') + '; animation: vl-hv-estrelas 5s ease-in-out infinite alternate; }',
     VISTA + '::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1; background: '
-      + pontos(22, 31, 2.2, 'rgba(243, 255, 170, 1)', 'color-mix(in srgb, var(--vl-acento) 55%, transparent)') + '; animation: vl-hv-subir 14s ease-in-out infinite alternate, vl-hv-piscar 2.6s ease-in-out infinite alternate; }',
+      + pontos(22, 31, 2.2, 'color-mix(in srgb, var(--vl-acento) 40%, #fff)', 'color-mix(in srgb, var(--vl-acento) 55%, transparent)') + '; animation: vl-hv-subir 14s ease-in-out infinite alternate, vl-hv-piscar 2.6s ease-in-out infinite alternate; }',
     '@keyframes vl-hv-estrelas { from { opacity: .55; } to { opacity: 1; } }',
     '@keyframes vl-hv-subir { from { transform: translate(0, 10px); } to { transform: translate(-14px, -22px); } }',
     '@keyframes vl-hv-piscar { 0% { opacity: .35; } 60% { opacity: .95; } 100% { opacity: .6; } }',
@@ -476,7 +476,10 @@
   const PARTES_VISTA = { left: { luz: 0.9, escuro: 0.42 }, right: { luz: 0.9, escuro: 0.42 }, 'right-repeat': { luz: 0.9, escuro: 0.42 }, drape: { luz: 0.5, escuro: 0.4 } };
   function vistaNoturna(ctx) {
     if (!VL.noite) return;
-    const prontas = new Map(); // url original -> Promise<data URL>
+    const prontas = new Map(); // url original + cor -> Promise<data URL>
+    const hex = (VL.temas && VL.temas.paleta && VL.temas.paleta(ctx.secao()).acento) || '#d6f24a';
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+    const cor = m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : null; // luz das bordas na cor do tema
     const regras = new Map(); // classe -> data URL
     let removerEstilo = null;
     let relogio = null;
@@ -486,8 +489,9 @@
       return m && /^https:\/\//.test(m[1]) ? m[1] : '';
     }
     function repintar(url, opcoes) {
-      if (!prontas.has(url)) {
-        prontas.set(url, new Promise(function (resolver, rejeitar) {
+      const chave = url + '|' + hex;
+      if (!prontas.has(chave)) {
+        prontas.set(chave, new Promise(function (resolver, rejeitar) {
           const img = new Image();
           img.crossOrigin = 'anonymous';
           img.onload = function () {
@@ -498,7 +502,7 @@
               const g = c.getContext('2d');
               g.drawImage(img, 0, 0);
               const d = g.getImageData(0, 0, c.width, c.height);
-              VL.noite.pintar(d.data, c.width, c.height, opcoes);
+              VL.noite.pintar(d.data, c.width, c.height, Object.assign({ cor }, opcoes));
               g.putImageData(d, 0, 0);
               resolver(c.toDataURL('image/png'));
             } catch (erro) { rejeitar(erro); }
@@ -507,7 +511,7 @@
           img.src = url;
         }));
       }
-      return prontas.get(url);
+      return prontas.get(chave);
     }
     function aplicar() {
       const css = [...regras].map(([classe, dado]) => VISTA + ' > .' + classe + '[data-vl-noite] { background-image: url("' + dado + '") !important; }').join('\n');
