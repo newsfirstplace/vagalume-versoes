@@ -468,6 +468,11 @@
 .vl-conexoes-aba:hover { color: var(--texto); background: var(--superficie-2); }
 .vl-conexoes-aba.ativa { color: var(--fundo); background: var(--brilho); }
 .vl-conexoes-cartao { margin-bottom: 14px; }
+.vl-status-emoji { flex: none; width: 34px; min-width: 34px; padding: 0; font-size: 16px; }
+.vl-status-emojis { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; margin-top: 6px; padding: 6px; border-radius: 10px; background: var(--vl-f2, #1a2130); border: 1px solid var(--vl-borda, rgba(255,255,255,.12)); }
+.vl-status-emojis button { height: 26px; padding: 0; border: 0; border-radius: 6px; background: transparent; font-size: 15px; cursor: pointer; }
+.vl-status-emojis button:hover, .vl-status-emojis button.escolhido { background: color-mix(in srgb, var(--vl-acento, #d6f24a) 22%, transparent); }
+.vl-status-emojis .sem { grid-column: span 12; height: 24px; color: var(--vl-texto-fraco, #9aa4b5); font: 600 11px system-ui, sans-serif; }
 .vl-conexoes-cartao .vl-modulo-texto { flex-direction: column; align-items: flex-start; gap: 3px; }
 .vl-conexoes-estado { color: var(--suave); font-size: 11px; font-weight: 650; }
 .vl-conexoes-estado.ativa { color: var(--brilho); }

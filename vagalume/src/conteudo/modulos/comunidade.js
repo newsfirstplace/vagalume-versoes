@@ -23,13 +23,12 @@
   // Conexões logo abaixo da missão (2026-11-21, pedido do usuário: no fim do quadro ficava solto e
   // baixo demais): uma faixa no jeito da caixa da missão, com o rótulo à esquerda e os ícones à direita.
   // Balão de pensamento com o status, preso à etiqueta de nome que o jogo mostra ao passar o mouse no avatar.
-  // Pílula pequena, no tom da etiqueta do nome, com um ícone de balão de pensamento (pedido do usuário).
-  // Nítida: centralizada por flex (sem transform, que deixava o texto entre pixels e embaçado), letra reta
-  // um pouco maior e entrada só com opacidade e margem.
-  const ICONE_PENSAMENTO = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 14"><circle cx="5.6" cy="5.6" r="3.2"/><circle cx="9.4" cy="4.2" r="3.6"/><circle cx="12.6" cy="6.4" r="2.6"/><rect x="4.2" y="5" width="9.6" height="4.4" rx="2.2"/><circle cx="4.1" cy="11.2" r="1.35"/><circle cx="1.9" cy="13" r=".85"/></svg>') + '")';
+  // Pílula pequena, no tom da etiqueta do nome, com o emoji que a pessoa escolheu (como no Discord; sem
+  // emoji, só a frase). Nítida: centralizada por flex (sem transform, que deixava o texto entre pixels e
+  // embaçado), letra reta e entrada só com opacidade e margem.
   const CSS_PENSAMENTO = '.vl-pensamento { position:absolute; left:0; right:0; bottom:calc(100% + 5px); display:flex; justify-content:center; pointer-events:none; z-index:2; animation:vl-pens-entra .2s ease-out backwards; }'
-    + '.vl-pensamento-texto { position:relative; flex:none; display:flex; align-items:center; gap:5px; box-sizing:border-box; max-width:170px; padding:2px 9px 3px 7px; border-radius:9px; background:rgba(22,26,35,.96); border:1px solid rgba(255,255,255,.24); box-shadow:0 2px 6px rgba(0,0,0,.4); color:#fff; font:600 11px/1.35 Ubuntu, system-ui, sans-serif; -webkit-font-smoothing:antialiased; text-shadow:none; }'
-    + '.vl-pensamento-icone { flex:none; width:14px; height:12px; background:var(--vl-acento, #d6f24a); -webkit-mask:' + ICONE_PENSAMENTO + ' center / contain no-repeat; mask:' + ICONE_PENSAMENTO + ' center / contain no-repeat; }'
+    + '.vl-pensamento-texto { position:relative; flex:none; display:flex; align-items:center; gap:5px; box-sizing:border-box; max-width:170px; padding:2px 9px 3px; border-radius:9px; background:rgba(22,26,35,.96); border:1px solid rgba(255,255,255,.24); box-shadow:0 2px 6px rgba(0,0,0,.4); color:#fff; font:600 11px/1.35 Ubuntu, system-ui, sans-serif; -webkit-font-smoothing:antialiased; text-shadow:none; }'
+    + '.vl-pensamento-emoji { flex:none; margin-left:-2px; font-size:12px; line-height:1; }'
     + '.vl-pensamento-frase { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; white-space:normal; overflow-wrap:anywhere; }'
     + '@keyframes vl-pens-entra { from { opacity:0; margin-bottom:-4px; } to { opacity:1; margin-bottom:0; } }'
     + '@media (prefers-reduced-motion: reduce) { .vl-pensamento { animation:none; } }';
@@ -49,11 +48,19 @@
     + ((VL.conexoesPerfil && VL.conexoesPerfil.CSS_ICONE) || '')
     + '.vl-perfil-mais { font:700 11px system-ui,sans-serif; color:#d6f24a; }'
     + '.vl-perfil-status { box-sizing:border-box; display:flex; align-items:center; gap:6px; margin:0 0 4px; padding:4px 8px; border-radius:8px; background:rgba(255,255,255,.06); color:#e6eaf1; font:italic 600 11px/1.25 system-ui,sans-serif; overflow-wrap:anywhere; }'
-    + '.vl-perfil-status::before { content:""; flex:none; width:7px; height:7px; border-radius:50%; background:#d6f24a; box-shadow:0 0 6px #d6f24a; }'
+    + '.vl-perfil-status-emoji { flex:none; font-size:13px; font-style:normal; line-height:1; }'
     + 'button.vl-perfil-status { width:100%; border:1px dashed transparent; text-align:left; cursor:text; }'
     + 'button.vl-perfil-status:hover, button.vl-perfil-status:focus-visible { border-color:rgba(214,242,74,.55); background:rgba(214,242,74,.1); outline:none; }'
     + 'button.vl-perfil-status.vazio { color:#9aa4b5; font-style:normal; font-weight:500; }'
-    + 'button.vl-perfil-status.vazio::before { background:transparent; box-shadow:none; border:1px solid #9aa4b5; box-sizing:border-box; }'
+    + 'button.vl-perfil-status.vazio::before { content:""; flex:none; width:7px; height:7px; border-radius:50%; border:1px solid #9aa4b5; box-sizing:border-box; }'
+    + '.vl-perfil-status-linha { display:flex; gap:4px; }'
+    + '.vl-perfil-emoji-botao { flex:none; width:26px; height:26px; padding:0; border-radius:8px; border:1px solid #d6f24a; background:#141a24; color:#9aa4b5; font:14px/1 system-ui,sans-serif; cursor:pointer; }'
+    + '.vl-perfil-emoji-botao:hover { background:#1f2836; }'
+    + '.vl-perfil-emojis { display:grid; grid-template-columns:repeat(8, 1fr); gap:1px; padding:4px; border-radius:8px; background:#141a24; border:1px solid rgba(255,255,255,.14); }'
+    + '.vl-perfil-emojis[hidden] { display:none; }'
+    + '.vl-perfil-emojis button { height:21px; padding:0; border:0; border-radius:5px; background:transparent; font:13px/1 system-ui,sans-serif; cursor:pointer; }'
+    + '.vl-perfil-emojis button:hover, .vl-perfil-emojis button.escolhido { background:rgba(214,242,74,.2); }'
+    + '.vl-perfil-emojis .sem { grid-column:span 8; height:20px; color:#9aa4b5; font:600 10px system-ui,sans-serif; }'
     + '.vl-perfil-status-edicao { display:flex; flex-direction:column; gap:3px; margin:0 0 4px; }'
     + '.vl-perfil-status-campo { box-sizing:border-box; width:100%; height:26px; padding:3px 8px; border-radius:8px; border:1px solid #d6f24a; background:#141a24; color:#e6eaf1; font:600 11px system-ui,sans-serif; outline:none; box-shadow:0 0 0 2px rgba(214,242,74,.18); }'
     + '.vl-perfil-status-dica { font:10px system-ui,sans-serif; color:#9aa4b5; padding-left:2px; }'
@@ -341,6 +348,7 @@
           if (!dados && nome && !proprio) pedirPerfil(nome);
           const ativos = P.publicos(dados);
           const status = dados && dados.publicado === true ? dados.status || '' : '';
+          const emoji = status ? dados.statusEmoji || '' : '';
           const jogo = proprio ? meuJogo : salvo && Date.now() - salvo.quando < 600000 ? P.lerJogo(salvo.publico) : null;
           // No próprio miniperfil o status se edita ali mesmo (pedido do usuário em 2026-12-11, como no Discord).
           const editavel = proprio && perfilCarregado;
@@ -349,7 +357,7 @@
             if (antigo) { if (gatilhoDetalhes && antigo.contains(gatilhoDetalhes)) fecharDetalhes(); antigo.remove(); }
             return;
           }
-          const assinatura = nome + '|' + (editavel ? 'e' : '') + status + '|' + (jogo ? jogo.nome + '#' + jogo.appid : '') + '|' + JSON.stringify(ativos.map((s) => [s.id, dados[s.id]]));
+          const assinatura = nome + '|' + (editavel ? 'e' : '') + emoji + status + '|' + (jogo ? jogo.nome + '#' + jogo.appid : '') + '|' + JSON.stringify(ativos.map((s) => [s.id, dados[s.id]]));
           if (antigo && antigo.dataset.chave === assinatura) { posicionar(antigo); return; }
           const linha = document.createElement('div');
           linha.className = 'vl-conexoes-perfil';
@@ -379,11 +387,11 @@
           }
           abrir.append(rotulo, icones);
           abrir.addEventListener('click', function (ev) { ev.stopPropagation(); abrirDetalhes(abrir, nome, ativos, dados); });
-          if (editavel) linha.appendChild(statusEditavel(status));
+          if (editavel) linha.appendChild(statusEditavel(status, emoji));
           else if (status) {
             const st = document.createElement('div');
             st.className = 'vl-perfil-status';
-            st.textContent = status;
+            preencherStatus(st, status, emoji);
             st.title = 'Status de ' + nome;
             linha.appendChild(st);
           }
@@ -412,12 +420,17 @@
         item.append(icone, texto);
         return item;
       }
-      // Status no próprio miniperfil: clicar abre a caixa de texto; Enter salva, Esc cancela.
-      function statusEditavel(status) {
+      function preencherStatus(alvo, status, emoji) {
+        alvo.textContent = '';
+        if (emoji) { const e = document.createElement('span'); e.className = 'vl-perfil-status-emoji'; e.textContent = emoji; alvo.appendChild(e); }
+        alvo.appendChild(document.createTextNode(status));
+      }
+      // Status no próprio miniperfil: clicar abre a caixa de texto com o botão do emoji; Enter salva, Esc cancela.
+      function statusEditavel(status, emoji) {
         const st = document.createElement('button');
         st.type = 'button';
         st.className = 'vl-perfil-status editavel' + (status ? '' : ' vazio');
-        st.textContent = status || 'Definir um status…';
+        if (status) preencherStatus(st, status, emoji); else st.textContent = 'Definir um status…';
         st.title = 'Clique para ' + (status ? 'mudar' : 'definir') + ' o seu status (outros Vagalumes do quarto veem)';
         st.addEventListener('click', function (ev) {
           ev.stopPropagation();
@@ -430,7 +443,40 @@
           const dica = document.createElement('span');
           dica.className = 'vl-perfil-status-dica';
           dica.textContent = 'Enter salva · Esc cancela' + (status ? ' · vazio apaga' : '');
-          caixa.append(campo, dica);
+          // Emoji, como no Discord: o botão abre a grade; sem escolher, o status fica sem emoji.
+          let novoEmoji = emoji;
+          const botaoEmoji = document.createElement('button');
+          botaoEmoji.type = 'button'; botaoEmoji.className = 'vl-perfil-emoji-botao';
+          botaoEmoji.setAttribute('aria-label', 'Escolher emoji do status');
+          const grade = document.createElement('div');
+          grade.className = 'vl-perfil-emojis'; grade.hidden = true;
+          const mostrarEmoji = function () { botaoEmoji.textContent = novoEmoji || '☺'; botaoEmoji.title = novoEmoji ? 'Emoji: ' + novoEmoji : 'Escolher um emoji'; };
+          mostrarEmoji();
+          const escolher = function (valor) {
+            novoEmoji = valor;
+            mostrarEmoji();
+            grade.hidden = true;
+            for (const b of grade.children) b.classList.toggle('escolhido', !!valor && b.textContent === valor);
+          };
+          for (const e of P.EMOJIS_STATUS) {
+            const b = document.createElement('button');
+            b.type = 'button'; b.textContent = e; b.title = e;
+            if (e === emoji) b.classList.add('escolhido');
+            b.addEventListener('click', function () { escolher(e); });
+            grade.appendChild(b);
+          }
+          const sem = document.createElement('button');
+          sem.type = 'button'; sem.className = 'sem'; sem.textContent = 'Sem emoji';
+          sem.addEventListener('click', function () { escolher(''); });
+          grade.appendChild(sem);
+          botaoEmoji.addEventListener('click', function () { grade.hidden = !grade.hidden; });
+          // mousedown sem padrão: o campo não perde o foco (perder o foco salva e fecha a caixa).
+          for (const alvo of [botaoEmoji, grade]) alvo.addEventListener('mousedown', function (e) { e.preventDefault(); e.stopPropagation(); });
+          for (const alvo of [botaoEmoji, grade]) alvo.addEventListener('click', function (e) { e.stopPropagation(); });
+          const linhaCampo = document.createElement('div');
+          linhaCampo.className = 'vl-perfil-status-linha';
+          linhaCampo.append(botaoEmoji, campo);
+          caixa.append(linhaCampo, grade, dica);
           let feito = false;
           const terminar = function (salvar) {
             if (feito) return;
@@ -440,9 +486,9 @@
             // (sem isso, ao sair sem mudar o texto, o status sumia do miniperfil).
             if (caixa.parentNode && caixa.parentNode.dataset) caixa.parentNode.dataset.chave = '';
             caixa.remove();
-            if (salvar && novo !== status) {
-              salvarPerfil({ ...meuPerfil, status: novo }).then(
-                function () { camada.aviso(novo ? 'Status: ' + novo : 'Status apagado.'); },
+            if (salvar && (novo !== status || (novo && novoEmoji !== emoji))) {
+              salvarPerfil({ ...meuPerfil, status: novo, statusEmoji: novoEmoji }).then(
+                function () { camada.aviso(novo ? 'Status: ' + (novoEmoji ? novoEmoji + ' ' : '') + novo : 'Status apagado.'); },
                 function (erro) { camada.aviso(erro.message || 'Não deu para salvar o status.', { tipo: 'erro' }); marcarQuadros(); });
             } else marcarQuadros();
           };
@@ -581,22 +627,27 @@
       }
       // Status em balão de pensamento ao passar o mouse na pessoa (pedido do usuário em 2026-12-12): o jogo
       // mostra a etiqueta do nome (.nitro-context-menu.name-only) e o balão vai dentro dela, acompanhando.
+      // Devolve { t: frase, e: emoji } ou null.
       function statusDe(nome) {
-        if (!P || !nome) return '';
-        if (chave(nome) === chave(meuNome())) return perfilCarregado && meuPerfil.publicado ? meuPerfil.status || '' : '';
-        if (!usaVagalume(nome)) return '';
-        const salvo = perfisDe.get(chave(nome));
-        if (!salvo || Date.now() - salvo.quando > 600000) { pedirPerfil(nome); return ''; }
-        return salvo.dados && salvo.dados.publicado === true ? salvo.dados.status || '' : '';
+        if (!P || !nome) return null;
+        let dados = null;
+        if (chave(nome) === chave(meuNome())) dados = perfilCarregado ? meuPerfil : null;
+        else if (usaVagalume(nome)) {
+          const salvo = perfisDe.get(chave(nome));
+          if (!salvo || Date.now() - salvo.quando > 600000) { pedirPerfil(nome); return null; }
+          dados = salvo.dados;
+        }
+        return dados && dados.publicado === true && dados.status ? { t: dados.status, e: dados.statusEmoji || '' } : null;
       }
       function marcarPensamentos() {
         const ligado = ctx.secao().pensamento !== false;
         document.querySelectorAll('.nitro-context-menu.name-only').forEach(function (menu) {
           const nomeEl = menu.querySelector('.text-shadow');
-          const status = ligado && nomeEl ? statusDe(nomeEl.textContent.trim()) : '';
+          const st = ligado && nomeEl ? statusDe(nomeEl.textContent.trim()) : null;
           let balao = menu.querySelector(':scope > .vl-pensamento');
-          if (!status) { if (balao) balao.remove(); return; }
-          if (balao && balao.dataset.texto === status) return;
+          if (!st) { if (balao) balao.remove(); return; }
+          const sinal = st.e + '|' + st.t;
+          if (balao && balao.dataset.texto === sinal) return;
           if (!balao) {
             balao = document.createElement('div');
             balao.className = 'vl-pensamento';
@@ -604,15 +655,18 @@
             const texto = document.createElement('span');
             texto.className = 'vl-pensamento-texto';
             const icone = document.createElement('span');
-            icone.className = 'vl-pensamento-icone';
+            icone.className = 'vl-pensamento-emoji';
             const frase = document.createElement('span');
             frase.className = 'vl-pensamento-frase';
             texto.append(icone, frase);
             balao.append(texto);
             menu.appendChild(balao);
           }
-          balao.dataset.texto = status;
-          balao.querySelector('.vl-pensamento-frase').textContent = status;
+          balao.dataset.texto = sinal;
+          const icone = balao.querySelector('.vl-pensamento-emoji');
+          icone.textContent = st.e;
+          icone.hidden = !st.e;
+          balao.querySelector('.vl-pensamento-frase').textContent = st.t;
           // Centralizar pode deixar a pílula em meio pixel (texto embaçado): encaixa no pixel inteiro.
           const pilula = balao.firstChild;
           requestAnimationFrame(function () {
@@ -641,12 +695,14 @@
 
       ctx.comando({
         nome: 'status',
-        uso: 'status [texto]',
-        descricao: 'Põe uma frase curta no seu miniperfil (vista por outros Vagalumes do quarto). Sem texto, apaga.',
+        uso: 'status [emoji] [texto]',
+        descricao: 'Põe uma frase curta no seu miniperfil (vista por outros Vagalumes do quarto), com um emoji no começo se quiser. Sem texto, apaga.',
         executar(pedido) {
-          const texto = P ? P.limparStatus(pedido.args.join(' ')) : '';
-          salvarPerfil({ ...meuPerfil, status: texto }).then(
-            function () { camada.aviso(texto ? 'Status: ' + texto : 'Status apagado.'); },
+          const args = pedido.args.slice();
+          const emoji = P && args.length > 1 && P.limparEmoji(args[0]) === args[0] ? args.shift() : '';
+          const texto = P ? P.limparStatus(args.join(' ')) : '';
+          salvarPerfil({ ...meuPerfil, status: texto, statusEmoji: emoji }).then(
+            function () { camada.aviso(texto ? 'Status: ' + (emoji ? emoji + ' ' : '') + texto : 'Status apagado.'); },
             function (erro) { camada.aviso(erro.message || 'Não deu para salvar o status.', { tipo: 'erro' }); });
         },
       });

@@ -30,7 +30,25 @@
     for (const id of Object.keys(conf)) if (!saida[id]) delete conf[id];
     saida.confirmados = conf;
     saida.status = limparStatus(dados && dados.status);
+    // Emoji do status, como no Discord (2026-12-12): só com texto; sem escolher, fica sem nada.
+    saida.statusEmoji = saida.status ? limparEmoji(dados && dados.statusEmoji) : '';
     return saida;
+  }
+  // Emojis para escolher no status (qualquer emoji vale; esta é a grade do seletor).
+  const EMOJIS_STATUS = ['😀', '😂', '😍', '😎', '🤔', '😴', '🥳', '😭', '😡', '🥺', '😇', '🤩', '❤️', '💔', '✨', '🔥',
+    '⭐', '🌙', '☀️', '🌈', '🎮', '🎧', '🎵', '📚', '💻', '🏗️', '🎨', '⚽', '🍕', '☕', '🍔', '🏖️',
+    '✈️', '🏠', '💼', '💤', '🎉', '👀', '💬', '⏳', '👑', '🐱', '🐶', '🦋', '🌸', '🍀', '💎', '🚫'];
+  // Um emoji só (o primeiro grafema); qualquer outra coisa vira vazio.
+  function limparEmoji(valor) {
+    const s = String(valor || '').trim();
+    if (!s) return '';
+    let primeiro;
+    if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+      const it = new Intl.Segmenter('pt', { granularity: 'grapheme' }).segment(s)[Symbol.iterator]().next();
+      primeiro = it.done ? '' : it.value.segment;
+    } else primeiro = Array.from(s).slice(0, 2).join('');
+    if (!primeiro || primeiro.length > 16 || /[\u0000-\u001f<>]/.test(primeiro) || !/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(primeiro)) return '';
+    return primeiro;
   }
   // Status do miniperfil ("jogando ZERA!", "ausente"): uma linha curta, emoji vale.
   function limparStatus(valor) { return Array.from(String(valor || '').replace(/\s+/g, ' ').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f]/g, '').trim()).slice(0, 60).join(''); }
@@ -46,6 +64,7 @@
     for (const s of publicos(d)) { saida[s.curto] = d[s.id]; if (d.confirmados[s.id]) marcas += s.curto; }
     if (marcas) saida.k = marcas;
     if (d.publicado && d.status) saida.t = d.status;
+    if (d.publicado && d.status && d.statusEmoji) saida.te = d.statusEmoji;
     return saida;
   }
   function expandir(dados) {
@@ -55,6 +74,7 @@
     valores.confirmados = {};
     for (const s of SERVICOS) if (marcas.includes(s.curto)) valores.confirmados[s.id] = '1';
     valores.status = dados && dados.t;
+    valores.statusEmoji = dados && dados.te;
     return normalizar(valores);
   }
   function urlConhecida(valor, hosts) {
@@ -141,7 +161,7 @@
     '.vl-app-icone[data-servico=lastfm] { background:#D51007; }',
     '.vl-app-icone[data-servico=lastfm] .vl-app-logo { inset:14% !important; }',
   ].join('\n');
-  const api = { SERVICOS, CONFIRMAVEIS, CSS_ICONE, normalizar, compactar, expandir, publicos, temAlgo, limparStatus, destino, alvoSteam, enderecoSteam, codigoValido, lerSteamXml, lerSteamJogo, lerJogo, steamConfere, linkSteam };
+  const api = { SERVICOS, CONFIRMAVEIS, CSS_ICONE, EMOJIS_STATUS, limparEmoji, normalizar, compactar, expandir, publicos, temAlgo, limparStatus, destino, alvoSteam, enderecoSteam, codigoValido, lerSteamXml, lerSteamJogo, lerJogo, steamConfere, linkSteam };
   raiz.VL = raiz.VL || {};
   raiz.VL.conexoesPerfil = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
