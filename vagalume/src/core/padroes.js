@@ -36,6 +36,7 @@
       visual: true,
       wired: true,
       comunidade: true,
+      conquistas: true,
       musica: true,
       midia: true,
       jogos: true,
@@ -109,6 +110,7 @@
     { id: 'construcao', nome: 'Construção', grupo: 'avancado', resumo: 'Mova, gire e mude a altura dos mobis com atalhos e com a aba Construção; copie e cole quartos.' },
     { id: 'musica', nome: 'Música (Last.fm)', grupo: 'chat', resumo: 'Mostra no quadro de quem usa o Vagalume a música que a pessoa está ouvindo agora (ou ouviu por último) pelo Last.fm, com capa, como um rich presence. Sem mexer na missão.' },
     { id: 'midia', nome: 'Imagens, áudios e voz', grupo: 'chat', resumo: 'Mande imagens, GIFs e áudios no chat e entre em chamadas de voz com quem usa o Vagalume.' },
+    { id: 'conquistas', nome: 'Conquistas e nível', grupo: 'chat', resumo: 'Ganhe XP e conquistas usando o Vagalume, suba de nível e libere molduras e cores para o seu miniperfil e perfil.' },
     { id: 'comunidade', nome: 'Comunidade Vagalume', grupo: 'chat', resumo: 'Mostra um ponto verde ao lado de quem também usa o Vagalume (entra no grupo Vagalume uma vez).' },
     { id: 'amigos', nome: 'Amigos e console', grupo: 'avancado', resumo: 'Avisos de mensagens e de amigos online, só amigos no quarto e amigos no navegador de quartos.' },
     { id: 'loja', nome: 'Loja e inventário', grupo: 'avancado', resumo: 'Compra mais rápida, repor mobis que acabam, carrinho, Feira Livre e excluir mobis em massa (sempre com confirmação).' },
@@ -129,6 +131,9 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'Nível do Vagalume: ganhe XP usando a extensão (dias de uso, falas, quartos novos, partidas, visuais guardados) e suba de nível. O selo de nível aparece no seu miniperfil e no perfil, para os outros Vagalumes do quarto.',
+    'Conquistas: 24 conquistas para desbloquear, com aviso na tela. Destaque até 3 no miniperfil e no perfil. Veja tudo na aba Conquistas do painel ou com /conquistas.',
+    'Molduras e perfil personalizado: molduras para o miniperfil e o retrato do perfil (liberadas por nível e conquistas), cor do perfil e uma frase sobre você.',
     'Meu Guarda-Roupa com mais espaços: depois dos espaços do jogo vêm até 500 espaços do Vagalume, iguais aos do jogo, com pastas por tema. Aba "Histórico" com os últimos 60 visuais que você vestiu.',
     'Favoritar peças: passe o mouse numa peça do guarda-roupa e clique na estrela; as favoritas ficam no começo da lista, e o botão "Só favoritas" esconde as outras.',
     'Status no miniperfil: clique em "Definir um status…" no seu próprio miniperfil e escreva (Enter salva). Fala fixada agora mostra o balão do jogo.',
@@ -158,7 +163,7 @@
     'Acompanhar: se a pessoa for para outro quarto, volta a acompanhar quando você entrar no mesmo quarto.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.75' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.76' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

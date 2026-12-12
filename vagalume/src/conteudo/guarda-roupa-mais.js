@@ -113,10 +113,15 @@
     const chave = () => 'vl.guardaRoupaMais.' + conta;
     let imgs = {}; // imagens prontas dos visuais: 'M:figura' -> data:image/png
     const chaveImgs = () => 'vl.guardaRoupaMais.img.' + conta;
+    let carregando = '';
     async function carregar() {
       const id = contaAtual();
-      if (!id || (id === conta && carregado)) return;
-      conta = id; carregado = false;
+      // Uma leitura por vez: a segunda apagaria um visual guardado enquanto a primeira chegava.
+      if (!id || (id === conta && carregado) || carregando === id) return;
+      conta = id; carregado = false; carregando = id;
+      try { await carregarDe(id); } finally { if (carregando === id) carregando = ''; }
+    }
+    async function carregarDe(id) {
       try {
         const r = await chrome.storage.local.get([chave(), chaveImgs()]);
         if (conta !== id) return;
@@ -335,7 +340,7 @@
         const p = pasta === 'todos' ? '' : pasta;
         if (dados.looks.some((l) => l.f === v.f && l.p === p)) { camada.aviso('Esse visual já está salvo aqui.'); return; }
         if (dados.looks.length >= MAX_LOOKS) { camada.aviso('Os ' + MAX_LOOKS + ' espaços extras estão cheios. Apague alguns.', { tipo: 'erro' }); return; }
-        dados.looks.push({ id: novoId(), f: v.f, g: v.g, p, quando: Date.now() });
+        dados.looks.push({ id: novoId(), f: v.f, g: v.g, p, quando: Date.now() }); ctx.emitir('progresso', { evento: 'visual' });
       }
       await gravar(); mudou();
       camada.aviso('Visual salvo' + (pasta !== 'todos' ? ' na pasta ' + nomePasta(pasta) : '') + '.');
@@ -494,7 +499,7 @@
             botao('Guardar', async function () {
               if (dados.looks.some((l) => l.f === h.f)) { camada.aviso('Esse visual já está guardado.'); return; }
               if (dados.looks.length >= MAX_LOOKS) { camada.aviso('Os espaços extras estão cheios.', { tipo: 'erro' }); return; }
-              dados.looks.push({ id: novoId(), f: h.f, g: h.g, p: '', quando: Date.now() }); await gravar(); mudou(); camada.aviso('Visual guardado no Meu Guarda-Roupa.');
+              dados.looks.push({ id: novoId(), f: h.f, g: h.g, p: '', quando: Date.now() }); ctx.emitir('progresso', { evento: 'visual' }); await gravar(); mudou(); camada.aviso('Visual guardado no Meu Guarda-Roupa.');
             }),
             botao('Usar', function () { usar(h.f, h.g); }),
           ])]));

@@ -202,11 +202,39 @@
         meuPerfil = novo;
         ctx.emitir('perfil:estado', {});
         marcarQuadros();
-        if (comServidor()) acao({ t: P.temAlgo(novo) ? 'perfil:resposta' : 'perfil:limpar', para: '*', p: P.compactar(novo) });
+        if (novo.status) ctx.emitir('progresso', { evento: 'status' });
+        publicouEm = 0; publicarPerfil();
         return novo;
+      }
+      // O que vai para os outros: as conexões e, com o módulo Conquistas, nível, moldura, cor, frase e
+      // destaques. A ação do servidor aceita até 600 caracteres: sem caber, sai a frase, depois os destaques.
+      function extraMeu() { const c = VL.conquistas; return c && c.publicoMeu ? c.publicoMeu() : null; }
+      function meuCompacto(para) {
+        const p = Object.assign({}, P.compactar(meuPerfil), extraMeu() || {});
+        for (const k of ['bi', 'cq']) if (JSON.stringify({ t: 'perfil:resposta', para, p }).length > 590) delete p[k];
+        return p;
+      }
+      const temoAlgo = () => P.temAlgo(meuPerfil) || !!extraMeu();
+      let publicouEm = 0, publicarDepois = 0;
+      function publicarPerfil() {
+        if (!P || !perfilCarregado || !comServidor()) return;
+        const espera = 1600 - (Date.now() - publicouEm);
+        // O servidor aceita uma ação a cada 1,5 s: a mudança que chega antes sai logo depois.
+        if (espera > 0) { if (!publicarDepois) publicarDepois = setTimeout(function () { publicarDepois = 0; publicarPerfil(); }, espera + 50); return; }
+        publicouEm = Date.now();
+        acao({ t: temoAlgo() ? 'perfil:resposta' : 'perfil:limpar', para: '*', p: meuCompacto('*') });
       }
       VL.comunidade.perfil = { estado: () => ({ conta: perfilConta, carregado: perfilCarregado, dados: P ? P.normalizar(meuPerfil) : null }), salvar: salvarPerfil };
       carregarPerfil();
+      // Dados públicos (formato curto) de quem está no quarto, para o módulo Conquistas; null sem dados.
+      VL.comunidade.publicoDe = function (nome) {
+        if (!nome) return null;
+        if (chave(nome) === chave(meuNome())) return perfilCarregado ? meuCompacto('*') : null;
+        const salvo = usaVagalume(nome) ? perfisDe.get(chave(nome)) : null;
+        if (!salvo || Date.now() - salvo.quando > 600000) { pedirPerfil(nome); return null; }
+        return salvo.publico || null;
+      };
+      VL.comunidade.publicarPerfil = publicarPerfil;
       function pedirPerfil(nome) {
         if (!P || !comServidor() || !usaVagalume(nome)) return;
         const chaveNome = chave(nome);
@@ -218,9 +246,9 @@
         if (!P || !m || !m.dado || !m.nome || !comServidor()) return;
         const d = m.dado;
         if (d.t === 'perfil:pedido' && chave(d.para) === chave(meuNome())) {
-          if (!perfilCarregado || !P.temAlgo(meuPerfil) || Date.now() - (respondeuPerfil.get(chave(m.nome)) || 0) < 15000) return;
+          if (!perfilCarregado || !temoAlgo() || Date.now() - (respondeuPerfil.get(chave(m.nome)) || 0) < 15000) return;
           respondeuPerfil.set(chave(m.nome), Date.now());
-          acao({ t: 'perfil:resposta', para: m.nome, p: P.compactar(meuPerfil) });
+          acao({ t: 'perfil:resposta', para: m.nome, p: meuCompacto(m.nome) });
           return;
         }
         if (chave(d.para) !== chave(meuNome()) && d.para !== '*') return;
@@ -228,11 +256,13 @@
         else if (d.t === 'perfil:resposta' && d.p && typeof d.p === 'object') {
           const remoto = P.expandir(d.p);
           if (!/^[1-9]\d{0,14}$/.test(String(m.autorId || ''))) return;
-          if (!P.temAlgo(remoto)) return;
+          const progresso = VL.progresso ? VL.progresso.lerPublico(d.p) : null;
+          if (!P.temAlgo(remoto) && !progresso) return;
           if (perfisDe.size > 200) perfisDe.clear();
-          perfisDe.set(chave(m.nome), { dados: remoto, quando: Date.now() });
+          perfisDe.set(chave(m.nome), { dados: remoto, publico: d.p, quando: Date.now() });
         } else return;
         marcarQuadros();
+        ctx.emitir('perfil:remoto', { nome: m.nome });
       }
       function marcarPerfis() {
         if (!P) return;

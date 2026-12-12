@@ -647,7 +647,7 @@
           const vencedores = fim.vencedores || (fim.ordem || []).slice(0, 1);
           const venci = vencedores.some((n) => mesmo(n, eu()));
           const pos = (fim.ordem || []).findIndex((n) => mesmo(n, eu()));
-          if (op.festa) op.festa(null, venci ? 'venceu' : 'perdeu', venci ? 'Vitória!' : pos > 0 && !fim.vencedores ? (pos + 1) + 'º lugar' : 'Fim de jogo', String(fim.texto || ''));
+          if (op.festa) op.festa(null, venci ? 'venceu' : 'perdeu', venci ? 'Vitória!' : pos > 0 && !fim.vencedores ? (pos + 1) + 'º lugar' : 'Fim de jogo', String(fim.texto || ''), { jogo: mesa.jogo, bot: !mesa.jogadores.some((p) => !p.bot && !mesmo(p.nome, eu())) });
         }
       }
     }
