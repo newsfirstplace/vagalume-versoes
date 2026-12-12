@@ -949,12 +949,14 @@
             ]);
             function usar() {
               if (!exigir()) return;
-              if (tipo === 'efeitos') ultimoEfeito = x.id; else ultimoHanditem = x.id;
-              mandarComando((tipo === 'efeitos' ? ':enable ' : ':handitem ') + x.id);
+              // Clicar de novo no que está em uso desliga (manda o 0, como o cartão Remover).
+              const desligar = x.id > 0 && cartaoEl.classList.contains('selecionado'), id = desligar ? 0 : x.id;
+              if (tipo === 'efeitos') ultimoEfeito = id; else ultimoHanditem = id;
+              mandarComando((tipo === 'efeitos' ? ':enable ' : ':handitem ') + id);
               for (const outro of grade.querySelectorAll('.vl-efeito')) { outro.classList.remove('selecionado'); outro.setAttribute('aria-pressed', 'false'); }
-              if (x.id > 0) { cartaoEl.classList.add('selecionado'); cartaoEl.setAttribute('aria-pressed', 'true'); }
+              if (id > 0) { cartaoEl.classList.add('selecionado'); cartaoEl.setAttribute('aria-pressed', 'true'); }
               atualizarEstado();
-              camada.aviso((tipo === 'efeitos' ? 'Efeito: ' : 'Item de mão: ') + x.nome + ' (' + x.id + ').');
+              camada.aviso(desligar ? (tipo === 'efeitos' ? 'Efeito desligado: ' : 'Item de mão guardado: ') + x.nome + '.' : (tipo === 'efeitos' ? 'Efeito: ' : 'Item de mão: ') + x.nome + ' (' + x.id + ').');
             }
             cartaoEl.addEventListener('click', usar);
             cartaoEl.addEventListener('keydown', function (ev) { if (ev.target === cartaoEl && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); usar(); } });
