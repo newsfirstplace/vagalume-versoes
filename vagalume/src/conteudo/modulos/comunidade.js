@@ -31,6 +31,8 @@
     + '.vl-perfil-detalhe .vl-app-icone { width:24px; height:24px; }'
     + ((VL.conexoesPerfil && VL.conexoesPerfil.CSS_ICONE) || '')
     + '.vl-perfil-mais { font:700 11px system-ui,sans-serif; color:#d6f24a; }'
+    + '.vl-perfil-status { box-sizing:border-box; display:flex; align-items:center; gap:6px; margin:0 0 4px; padding:4px 8px; border-radius:8px; background:rgba(255,255,255,.06); color:#e6eaf1; font:italic 600 11px/1.25 system-ui,sans-serif; overflow-wrap:anywhere; }'
+    + '.vl-perfil-status::before { content:""; flex:none; width:7px; height:7px; border-radius:50%; background:#d6f24a; box-shadow:0 0 6px #d6f24a; }'
     + '.vl-perfil-detalhes { position:fixed; z-index:2147483640; width:286px; max-height:min(410px,calc(100vh - 16px)); overflow-y:auto; box-sizing:border-box; padding:11px; border:1px solid #52673a; border-radius:11px; background:#1b2330; color:#edf2e2; box-shadow:0 14px 38px #000a; font:12px system-ui,sans-serif; }'
     + '.vl-perfil-detalhes-cabecalho { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:9px; font-weight:700; color:#d6f24a; }'
     + '.vl-perfil-detalhes-fechar { border:0; background:transparent; color:#d2d9c7; cursor:pointer; font-size:18px; }'
@@ -193,7 +195,7 @@
         meuPerfil = novo;
         ctx.emitir('perfil:estado', {});
         marcarQuadros();
-        if (comServidor()) acao({ t: P.publicos(novo).length ? 'perfil:resposta' : 'perfil:limpar', para: '*', p: P.compactar(novo) });
+        if (comServidor()) acao({ t: P.temAlgo(novo) ? 'perfil:resposta' : 'perfil:limpar', para: '*', p: P.compactar(novo) });
         return novo;
       }
       VL.comunidade.perfil = { estado: () => ({ conta: perfilConta, carregado: perfilCarregado, dados: P ? P.normalizar(meuPerfil) : null }), salvar: salvarPerfil };
@@ -209,7 +211,7 @@
         if (!P || !m || !m.dado || !m.nome || !comServidor()) return;
         const d = m.dado;
         if (d.t === 'perfil:pedido' && chave(d.para) === chave(meuNome())) {
-          if (!perfilCarregado || !P.publicos(meuPerfil).length || Date.now() - (respondeuPerfil.get(chave(m.nome)) || 0) < 15000) return;
+          if (!perfilCarregado || !P.temAlgo(meuPerfil) || Date.now() - (respondeuPerfil.get(chave(m.nome)) || 0) < 15000) return;
           respondeuPerfil.set(chave(m.nome), Date.now());
           acao({ t: 'perfil:resposta', para: m.nome, p: P.compactar(meuPerfil) });
           return;
@@ -219,7 +221,7 @@
         else if (d.t === 'perfil:resposta' && d.p && typeof d.p === 'object') {
           const remoto = P.expandir(d.p);
           if (!/^[1-9]\d{0,14}$/.test(String(m.autorId || ''))) return;
-          if (!P.publicos(remoto).length) return;
+          if (!P.temAlgo(remoto)) return;
           if (perfisDe.size > 200) perfisDe.clear();
           perfisDe.set(chave(m.nome), { dados: remoto, quando: Date.now() });
         } else return;
@@ -248,11 +250,12 @@
           const dados = proprio ? (perfilCarregado ? meuPerfil : null) : salvo && Date.now() - salvo.quando < 600000 ? salvo.dados : null;
           if (!dados && nome && !proprio) pedirPerfil(nome);
           const ativos = P.publicos(dados);
-          if (!ativos.length || !nome || !quadro.querySelector('.body-image .avatar-image')) {
+          const status = dados && dados.publicado === true ? dados.status || '' : '';
+          if ((!ativos.length && !status) || !nome || !quadro.querySelector('.body-image .avatar-image')) {
             if (antigo) { if (gatilhoDetalhes && antigo.contains(gatilhoDetalhes)) fecharDetalhes(); antigo.remove(); }
             return;
           }
-          const assinatura = nome + '|' + JSON.stringify(ativos.map((s) => [s.id, dados[s.id]]));
+          const assinatura = nome + '|' + status + '|' + JSON.stringify(ativos.map((s) => [s.id, dados[s.id]]));
           if (antigo && antigo.dataset.chave === assinatura) { posicionar(antigo); return; }
           const linha = document.createElement('div');
           linha.className = 'vl-conexoes-perfil';
@@ -282,7 +285,14 @@
           }
           abrir.append(rotulo, icones);
           abrir.addEventListener('click', function (ev) { ev.stopPropagation(); abrirDetalhes(abrir, nome, ativos, dados); });
-          linha.appendChild(abrir);
+          if (status) {
+            const st = document.createElement('div');
+            st.className = 'vl-perfil-status';
+            st.textContent = status;
+            st.title = 'Status de ' + nome;
+            linha.appendChild(st);
+          }
+          if (ativos.length) linha.appendChild(abrir);
           if (antigo) { if (gatilhoDetalhes && antigo.contains(gatilhoDetalhes)) fecharDetalhes(); antigo.remove(); }
           posicionar(linha);
         });
@@ -421,6 +431,17 @@
       });
       ctx.aoConfig(function (secao) { if (secao === 'comunidade') { estilo(); marcarQuadros(); } });
 
+      ctx.comando({
+        nome: 'status',
+        uso: 'status [texto]',
+        descricao: 'Põe uma frase curta no seu miniperfil (vista por outros Vagalumes do quarto). Sem texto, apaga.',
+        executar(pedido) {
+          const texto = P ? P.limparStatus(pedido.args.join(' ')) : '';
+          salvarPerfil({ ...meuPerfil, status: texto }).then(
+            function () { camada.aviso(texto ? 'Status: ' + texto : 'Status apagado.'); },
+            function (erro) { camada.aviso(erro.message || 'Não deu para salvar o status.', { tipo: 'erro' }); });
+        },
+      });
       ctx.comando({
         nome: 'vagalumes',
         uso: 'vagalumes',

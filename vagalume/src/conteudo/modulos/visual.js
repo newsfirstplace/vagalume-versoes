@@ -90,6 +90,9 @@
         conexao.enviar(SAIDA.FALAR, [['s', texto], ['i', 0]]);
       }
 
+      // Guarda-roupa sem limite, com pastas e histórico (conteudo/guarda-roupa-mais.js), numa aba do editor do jogo.
+      if (VL.guardaRoupaMais) VL.guardaRoupaMais.iniciar(ctx, { vestir(f, g) { if (exigir()) vestir(f, g); }, visuaisDoJogo() { return exigir() ? pedirVisuais() : Promise.resolve(null); } });
+
       ctx.comando({
         nome: 'vestir',
         uso: 'vestir <código> [M|F]',
@@ -196,6 +199,7 @@
           el('option', { value: '', texto: 'Meu estilo' }),
           ...Object.keys(temas).map((k) => el('option', { value: 'tema:' + k, texto: 'Tema: ' + temas[k].nome })),
           el('option', { value: 'combinar', texto: 'Combinar com alguém do quarto…' }),
+          el('option', { value: 'par', texto: 'Visual de par (para os dois)…' }),
         ]);
         let base=Number.isInteger(estilo.base)&&lista[estilo.base]?estilo.base:null;
         const nomeBase=i=>lista[i].nome||'Visual '+(lista[i].posicao>0?lista[i].posicao:i+1);
@@ -226,8 +230,9 @@
         escolha.value = estilo.combinar ? 'combinar' : (estilo.tema ? 'tema:' + estilo.tema : '');
         quem.value = estilo.combinar || '';
         quem.hidden = escolha.value !== 'combinar';
-        escolha.addEventListener('change', function () { quem.hidden = escolha.value !== 'combinar'; if (!quem.hidden) quem.focus(); });
+        escolha.addEventListener('change', function () { quem.hidden = escolha.value !== 'combinar' && escolha.value !== 'par'; if (!quem.hidden) quem.focus(); });
         const lerEstilo = function () {
+          if (escolha.value === 'par') return quem.value.trim() ? { par: quem.value.trim().replace(/^@/, '') } : {};
           if (escolha.value === 'combinar') return quem.value.trim() ? { combinar: quem.value.trim().replace(/^@/, '') } : {};
           if (escolha.value.indexOf('tema:') === 0) return { tema: escolha.value.slice(5) };
           return {};
@@ -290,6 +295,7 @@
         }).then(function (valor) {
           const escolha = escolhida || valor;
           const seguir = Object.assign(controles.ler(), { fixos, evitados, coresEvitadas });
+          if (escolha === 'outro' && seguir.par) { gerarPar(seguir.par); return; }
           if (escolha === 'outro') { anteriores.push(r); if (anteriores.length > 30) anteriores.shift(); mostrarGerado(lista, genero, catalogo, seguir); }
           else if (escolha === 'voltar') mostrarGerado(lista, genero, catalogo, seguir, anteriores.pop());
           else if (escolha === 'vestir') vestir(final(), r.genero, 'gerado');
@@ -741,6 +747,109 @@
         setTimeout(preCarregar, 400);
         return caixa;
       }
+      // ---------- visual de par (pedido do usuário em 2026-12-11) ----------
+      // Dois visuais que combinam entre si: o seu (no seu estilo, com as cores e às vezes peças da outra pessoa)
+      // e um para a outra pessoa (a partir do visual atual dela, combinando com o seu novo). Quem usa o Vagalume
+      // no quarto pode receber a sugestão e vestir com um clique.
+      function visualDoAmigo(nome) {
+        const a = VL.amigos && VL.amigos.lista ? VL.amigos.lista().find((x) => String(x.nome).toLowerCase() === String(nome).toLowerCase()) : null;
+        return a && a.visual ? { nome: a.nome, visual: a.visual, genero: a.genero || (/\bhd-6\d\d/.test(a.visual) ? 'F' : 'M') } : null;
+      }
+      function gerarPar(nome) {
+        if (!exigir()) return;
+        if (!VL.geradorVisual) { camada.aviso('O gerador de visual não carregou.', { tipo: 'erro' }); return; }
+        const outro = acharVisual(nome) || visualDoAmigo(nome);
+        if (!outro) { camada.aviso('Não achei o visual de ' + (nome || 'ninguém') + '. A pessoa precisa estar no quarto (ou ser sua amiga, online).', { tipo: 'erro' }); return; }
+        const catalogo = VL.dadosJogo && VL.dadosJogo.figuras ? VL.dadosJogo.figuras().catch(function () { return null; }) : Promise.resolve(null);
+        Promise.all([pedirVisuais(), catalogo]).then(function ([lista, cat]) {
+          if (!lista || !lista.length) { camada.aviso('Nenhum visual salvo em "Meu guarda-roupa". Salve alguns visuais seus para o Vagalume conhecer o seu estilo.', { tipo: 'erro', duracaoMs: 8000 }); return; }
+          mostrarPar(lista, outro, cat);
+        });
+      }
+      function mostrarPar(lista, outro, cat) {
+        const eu = (VL.pessoas && VL.pessoas.eu && VL.pessoas.eu()) || 'você';
+        const meu = acharVisual(eu);
+        const gerarDois = function () {
+          const a = VL.geradorVisual.gerar(lista, { genero: meu ? meu.genero : null, catalogo: cat, combinar: { nome: outro.nome, visual: outro.visual } });
+          if (!a) return null;
+          const b = VL.geradorVisual.gerar([{ visual: outro.visual, genero: outro.genero }], { genero: outro.genero, catalogo: cat, combinar: { nome: eu, visual: a.visual } });
+          return b ? { a, b } : null;
+        };
+        let par = gerarDois();
+        if (!par) { camada.aviso('Não deu para criar o par agora. Salve mais visuais em "Meu guarda-roupa" e tente de novo.', { tipo: 'erro' }); return; }
+        const corpo = el('div', { class: 'vl-par' });
+        const podeEnviar = () => !!(VL.comunidade && VL.comunidade.usaVagalume && VL.comunidade.usaVagalume(outro.nome) && VL.pessoas.indiceDe && VL.pessoas.indiceDe(outro.nome) != null);
+        const lado = function (titulo, r, botoes) {
+          return el('div', { class: 'vl-par-lado' }, [el('strong', { texto: titulo }), imagemDoVisual(r.visual, r.genero),
+            el('ul', { class: 'vl-par-mudancas' }, r.mudancas.slice(0, 4).map((m) => el('li', { texto: m }))), el('div', { class: 'vl-par-botoes' }, botoes)]);
+        };
+        const botaoPar = (texto, fn, destaque) => el('button', { type: 'button', class: 'vl-botao' + (destaque ? ' primario' : ''), texto, onclick: fn });
+        function desenharPar() {
+          corpo.textContent = '';
+          corpo.append(
+            lado('Você', par.a, [botaoPar('Vestir', function () { vestir(par.a.visual, par.a.genero, 'de par'); }, true)]),
+            el('span', { class: 'vl-par-coracao', 'aria-hidden': 'true', texto: '♥' }),
+            lado(outro.nome, par.b, [
+              podeEnviar() ? botaoPar('Enviar para ' + outro.nome, function () {
+                VL.comunidade.direto(outro.nome, { t: 'visual:par', f: par.b.visual, g: par.b.genero });
+                camada.aviso('Sugestão enviada para ' + outro.nome + '.');
+              }, true) : null,
+              botaoPar('Copiar código', function () { camada.copiar(par.b.visual).then(function (ok) { camada.aviso(ok ? 'Código do visual de ' + outro.nome + ' copiado.' : par.b.visual); }); }),
+            ].filter(Boolean)),
+          );
+        }
+        desenharPar();
+        const outroPar = el('button', { type: 'button', class: 'vl-botao', texto: 'Gerar outro par', onclick() { const novo = gerarDois(); if (novo) { par = novo; desenharPar(); } else camada.aviso('Não deu para criar outro par diferente.', { tipo: 'erro' }); } });
+        camada.dialogo({
+          titulo: 'Visual de par', acimaDoHotel: true, fecharNoTopo: true, largo: true, fecharFora: false,
+          texto: 'Um visual novo para você e um para ' + outro.nome + ', que combinam entre si.' + (podeEnviar() ? '' : ' ' + outro.nome + ' precisa usar o Vagalume e estar no quarto para receber a sugestão; senão, copie o código.'),
+          conteudo: el('div', null, [corpo, el('div', { class: 'vl-par-rodape' }, [outroPar])]),
+        });
+      }
+      const estiloPar = camada.el('style', { texto: ''
+        + '.vl-par { display: flex; align-items: flex-start; justify-content: center; gap: 14px; }'
+        + '.vl-par-lado { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 210px; }'
+        + '.vl-par-lado .vl-visual-gerado { width: 180px; height: 260px; image-rendering: pixelated; }'
+        + '.vl-par-mudancas { margin: 0; padding-left: 16px; font-size: 12px; opacity: .85; align-self: stretch; }'
+        + '.vl-par-botoes { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }'
+        + '.vl-par-coracao { align-self: center; font-size: 28px; color: #ff6b9a; text-shadow: 0 0 10px rgba(255,107,154,.6); }'
+        + '.vl-par-rodape { display: flex; justify-content: center; margin-top: 10px; }' });
+      camada.area().appendChild(estiloPar);
+      ctx.aoParar(function () { estiloPar.remove(); });
+      // Sugestão de par que chega de outro Vagalume do quarto.
+      let sugestaoAberta = false;
+      function aoSugestao(m) {
+        const d = m && m.tipo === 'presenca:direto' && m.dado;
+        if (!d || d.t !== 'visual:par' || !m.nome || sugestaoAberta) return;
+        const f = codigos.visualValido(d.f), g = d.g === 'F' ? 'F' : 'M';
+        if (!f) return;
+        sugestaoAberta = true;
+        const nome = String(m.nome).slice(0, 30);
+        camada.dialogo({
+          titulo: 'Visual de par', acimaDoHotel: true,
+          texto: nome + ' criou um visual de par e sugeriu este para você.',
+          conteudo: el('div', { class: 'vl-par' }, [el('div', { class: 'vl-par-lado' }, [imagemDoVisual(f, g)])]),
+          botoes: [{ rotulo: 'Agora não', valor: false }, { rotulo: 'Vestir', valor: true, foco: true }],
+        }).then(function (sim) { sugestaoAberta = false; if (sim && exigir()) vestir(f, g, nome); });
+      }
+      function ligarSugestoes() {
+        if (VL.comunidade && VL.comunidade.aoAcao) { ctx.aoParar(VL.comunidade.aoAcao(aoSugestao)); return true; }
+        return false;
+      }
+      if (!ligarSugestoes()) {
+        const esperaSug = setInterval(function () { if (ligarSugestoes()) clearInterval(esperaSug); }, 1000);
+        if (esperaSug.unref) esperaSug.unref();
+        ctx.aoParar(function () { clearInterval(esperaSug); });
+      }
+      ctx.comando({
+        nome: 'visualdepar',
+        apelidos: ['par'],
+        alvoX: true,
+        uso: 'visualdepar <apelido>',
+        descricao: 'Cria dois visuais que combinam: um para você e um para a outra pessoa (que pode receber a sugestão se usar o Vagalume).',
+        executar(pedido) { gerarPar(String(pedido.args[0] || '').replace(/^@/, '')); },
+      });
+
       function gerarVisual(estilo) {
         if (!exigir()) return;
         if (!VL.geradorVisual) { camada.aviso('O gerador de visual não carregou.', { tipo: 'erro' }); return; }

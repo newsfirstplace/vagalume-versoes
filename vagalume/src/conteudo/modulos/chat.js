@@ -749,6 +749,116 @@
       ctx.aoParar(function () {
         document.querySelectorAll('[' + ORIGINAL + ']').forEach(restaurarEstilo);
       });
+
+      // ---------- Fixar uma fala (pedido do usuário em 2026-12-11) ----------
+      // Botão de alfinete ao lado do balão: a fala fica numa faixa no alto da tela, para quem usa o Vagalume
+      // no quarto (vai pela presença da Comunidade). Quem fixou repete o aviso a cada 45 s, para quem chega
+      // depois; uma fala nova fixada troca a anterior. Some ao trocar de quarto. Quem fixou pode desafixar para
+      // todos; os outros só escondem na própria tela.
+      const meuNome = () => (VL.pessoas && VL.pessoas.eu ? String(VL.pessoas.eu() || '') : '');
+      let fixada = null; // { a: autor, x: texto, por }
+      let escondida = '';
+      let repetir = null;
+      const chaveFix = (f) => f ? f.por + '|' + f.a + '|' + f.x : '';
+      const faixa = document.createElement('div');
+      faixa.className = 'vl-fixada';
+      faixa.setAttribute('role', 'status');
+      faixa.hidden = true;
+      const fTexto = document.createElement('div'); fTexto.className = 'vl-fixada-texto';
+      const fPor = document.createElement('div'); fPor.className = 'vl-fixada-por';
+      const fFechar = document.createElement('button'); fFechar.type = 'button'; fFechar.className = 'vl-fixada-fechar'; fFechar.textContent = '×';
+      const fCorpo = document.createElement('div'); fCorpo.className = 'vl-fixada-corpo'; fCorpo.append(fTexto, fPor);
+      const fPino = document.createElement('span'); fPino.className = 'vl-fixada-pino'; fPino.textContent = '📌'; fPino.setAttribute('aria-hidden', 'true');
+      faixa.append(fPino, fCorpo, fFechar);
+      if (document.body) document.body.appendChild(faixa);
+      ctx.aoParar(function () { faixa.remove(); clearInterval(repetir); });
+      function desenharFixada() {
+        const ver = !!fixada && escondida !== chaveFix(fixada);
+        faixa.hidden = !ver;
+        if (!ver) return;
+        fTexto.textContent = '';
+        const b = document.createElement('b'); b.textContent = fixada.a + ': ';
+        fTexto.append(b, document.createTextNode(fixada.x));
+        const minha = fixada.por.toLowerCase() === meuNome().toLowerCase();
+        fPor.textContent = minha ? 'Fixada por você' : 'Fixada por ' + fixada.por;
+        fFechar.title = minha ? 'Desafixar para todos' : 'Esconder (só na sua tela)';
+        fFechar.setAttribute('aria-label', fFechar.title);
+      }
+      function avisarFixada() { if (fixada && fixada.por.toLowerCase() === meuNome().toLowerCase() && VL.comunidade && VL.comunidade.acao) VL.comunidade.acao({ t: 'fixar', a: fixada.a, x: fixada.x }); }
+      function fixar(autor, txt) {
+        const eu = meuNome();
+        if (!eu) { camada.aviso('Espere o hotel carregar para fixar uma fala.', { tipo: 'erro' }); return; }
+        fixada = { a: String(autor).slice(0, 30), x: String(txt).slice(0, 300), por: eu };
+        escondida = '';
+        desenharFixada();
+        clearInterval(repetir);
+        if (VL.comunidade && VL.comunidade.acao) { VL.comunidade.acao({ t: 'fixar', a: fixada.a, x: fixada.x }); repetir = setInterval(avisarFixada, 45000); }
+        camada.aviso('Fala fixada para quem usa o Vagalume no quarto.');
+      }
+      fFechar.addEventListener('click', function () {
+        if (!fixada) return;
+        if (fixada.por.toLowerCase() === meuNome().toLowerCase()) {
+          fixada = null; clearInterval(repetir);
+          if (VL.comunidade && VL.comunidade.acao) VL.comunidade.acao({ t: 'fixar', limpar: 1 });
+        } else escondida = chaveFix(fixada);
+        desenharFixada();
+      });
+      function botaoFixar(fala) {
+        if (!ctx.secao().botaoFixar || !fala || !fala.el || !fala.autor || typeof document.createElement !== 'function' || !fala.el.querySelector || fala.el.querySelector('.vl-fixar-fala')) return;
+        const b = document.createElement('span');
+        b.className = 'vl-fixar-fala';
+        b.title = 'Fixar esta fala no alto da tela';
+        b.textContent = '📌';
+        fileiraDe(fala.el).appendChild(b);
+      }
+      ctx.aoParar(jogo.observarFalas(botaoFixar));
+      ctx.escutar(window, 'click', function (ev) {
+        const pino = ev.isTrusted && ev.target && ev.target.closest ? ev.target.closest('.vl-fixar-fala') : null;
+        if (!pino) return;
+        const balao = jogo.balaoDe(pino);
+        const fala = balao && jogo.lerFala(balao);
+        if (!fala || !fala.autor) return;
+        ev.preventDefault(); ev.stopPropagation();
+        fixar(fala.autor, fala.texto);
+      }, true);
+      function aoFixar(m) {
+        const d = m && m.dado;
+        if (!d || d.t !== 'fixar' || !m.nome) return;
+        const por = String(m.nome).slice(0, 30);
+        if (d.limpar) { if (fixada && fixada.por.toLowerCase() === por.toLowerCase()) { fixada = null; desenharFixada(); } return; }
+        if (typeof d.a !== 'string' || typeof d.x !== 'string' || !d.a.trim() || !d.x.trim()) return;
+        const nova = { a: d.a.slice(0, 30), x: d.x.slice(0, 300), por };
+        if (chaveFix(nova) === chaveFix(fixada)) return;
+        if (fixada && fixada.por.toLowerCase() === meuNome().toLowerCase()) clearInterval(repetir); // outra pessoa fixou por cima
+        fixada = nova;
+        desenharFixada();
+      }
+      function ligarFixar() {
+        if (VL.comunidade && VL.comunidade.aoAcao) { ctx.aoParar(VL.comunidade.aoAcao(aoFixar)); return true; }
+        return false;
+      }
+      if (!ligarFixar()) {
+        const esperaFix = setInterval(function () { if (ligarFixar()) clearInterval(esperaFix); }, 1000);
+        if (esperaFix.unref) esperaFix.unref();
+        ctx.aoParar(function () { clearInterval(esperaFix); });
+      }
+      if (VL.conexao && VL.conexao.ouvir && VL.codigos && VL.codigos.ENTRADA && VL.codigos.ENTRADA.QUARTO_PRONTO) {
+        ctx.aoParar(VL.conexao.ouvir('entrada', VL.codigos.ENTRADA.QUARTO_PRONTO, function () { fixada = null; escondida = ''; clearInterval(repetir); desenharFixada(); }));
+      }
+      ctx.aoParar(camada.estiloPagina('chat-fixar', ''
+        + ' .vl-fixar-fala { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 5px; background: #1b2230; border: 1px solid #36435c; cursor: pointer; font-size: 10px; line-height: 1; }'
+        + ' .vl-fixar-fala:hover { border-color: #d6f24a; background: #263042; }'
+        + ' .vl-fixada { position: fixed; z-index: 400; top: 10px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: max-content; max-width: min(560px, calc(100vw - 340px));'
+        + ' padding: 8px 10px 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--vl-f1, #151a24) 92%, transparent); border: 1px solid color-mix(in srgb, var(--vl-acento, #d6f24a) 55%, transparent);'
+        + ' box-shadow: 0 6px 20px rgba(0,0,0,.45), 0 0 12px color-mix(in srgb, var(--vl-acento, #d6f24a) 18%, transparent); color: var(--vl-texto, #e6eaf1); font: 12.5px/1.3 system-ui, \'Segoe UI\', sans-serif; pointer-events: auto; }'
+        + ' .vl-fixada[hidden] { display: none !important; }'
+        + ' .vl-fixada-pino { font-size: 16px; flex: none; }'
+        + ' .vl-fixada-corpo { min-width: 0; }'
+        + ' .vl-fixada-texto { overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }'
+        + ' .vl-fixada-texto b { color: var(--vl-acento, #d6f24a); }'
+        + ' .vl-fixada-por { margin-top: 2px; font-size: 10.5px; color: var(--vl-suave, #9aa4b5); }'
+        + ' .vl-fixada-fechar { flex: none; width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--vl-borda, #2c3445); background: transparent; color: var(--vl-suave, #9aa4b5); cursor: pointer; font-size: 15px; line-height: 1; }'
+        + ' .vl-fixada-fechar:hover { color: var(--vl-texto, #e6eaf1); border-color: var(--vl-acento, #d6f24a); }'));
     },
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

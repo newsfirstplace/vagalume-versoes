@@ -1016,6 +1016,7 @@
           const api = VL.comunidade && VL.comunidade.perfil;
           const e = api && api.estado();
           perfilEstado.textContent = perfilAviso || (!e ? 'Ligue a Comunidade Vagalume para usar o miniperfil.' : !e.carregado ? 'Entre no hotel e aguarde seu perfil carregar.' : 'Adicione os serviços que quer mostrar no próprio miniperfil e para outros Vagalumes do quarto.');
+          if (e && e.carregado && camada.foco() !== campoStatus) campoStatus.value = e.dados.status || '';
           if (!e || !e.carregado) return;
           for (const s of VL.conexoesPerfil.SERVICOS) {
             const ui = perfilCampos[s.id], valor = e.dados[s.id] || '';
@@ -1039,10 +1040,34 @@
             perfilLista,
           ]),
         ]);
+        // Status do miniperfil (2026-12-11): uma linha curta que aparece em cima das conexões.
+        const campoStatus = el('input', { type: 'text', class: 'vl-campo', maxlength: '60', placeholder: 'Ex.: jogando ZERA! 🎴, ausente, construindo…', 'aria-label': 'Seu status' });
+        const avisoStatus = el('span', { class: 'vl-nota' });
+        async function gravarStatus(texto) {
+          const api = VL.comunidade && VL.comunidade.perfil;
+          if (!api) { avisoStatus.textContent = 'Ligue a Comunidade Vagalume para usar o status.'; return; }
+          try {
+            await api.salvar({ ...api.estado().dados, status: texto });
+            avisoStatus.textContent = texto ? 'Status no miniperfil.' : 'Status apagado.';
+          } catch (erro) { avisoStatus.textContent = erro.message || 'Não deu para salvar o status.'; }
+        }
+        campoStatus.addEventListener('keydown', function (ev) { ev.stopPropagation(); if (ev.key === 'Enter') gravarStatus(campoStatus.value); });
+        const secaoStatus = el('section', { class: 'vl-modulo vl-conexoes-cartao' }, [
+          el('div', { class: 'vl-modulo-topo' }, [el('div', { class: 'vl-modulo-texto' }, [el('strong', { texto: 'Status' }), el('span', { class: 'vl-modulo-resumo', texto: 'Uma frase curta no seu miniperfil, vista por outros Vagalumes do quarto. Até 60 caracteres, emoji vale.' })])]),
+          el('div', { class: 'vl-conexoes-corpo' }, [
+            campoStatus,
+            el('div', { class: 'vl-acoes-linha', style: 'display:flex;gap:8px;align-items:center;margin-top:8px' }, [
+              el('button', { type: 'button', class: 'vl-botao primario', texto: 'Salvar', onclick() { gravarStatus(campoStatus.value); } }),
+              el('button', { type: 'button', class: 'vl-botao discreto', texto: 'Apagar', onclick() { campoStatus.value = ''; gravarStatus(''); } }),
+              avisoStatus,
+            ]),
+          ]),
+        ]);
         // Sem abas (2026-11-19): a aba Habblet ficou oculta e o Last.fm abre dentro da linha dele.
         alvo.append(
           el('h2', { class: 'vl-acoes-titulo', texto: 'Conexões' }),
           el('p', { class: 'vl-nota', texto: 'Escolha o que aparece no seu miniperfil para outros Vagalumes.' }),
+          secaoStatus,
           secaoPerfil,
         );
         alvo.classList.add('vl-conexoes-pagina', 'perfil-ativa');

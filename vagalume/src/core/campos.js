@@ -57,6 +57,7 @@
     chat: [
       { tipo: 'chave', chave: 'arrastarBaloes', rotulo: 'Arrastar os balões de fala', nota: 'Segure um balão e arraste para mudar de lugar. Duplo clique devolve ao lugar.' },
       { tipo: 'chave', chave: 'botaoCopiar', rotulo: 'Botão de copiar ao lado de cada fala', nota: 'Aparece ao passar o mouse no balão.' },
+      { tipo: 'chave', chave: 'botaoFixar', rotulo: 'Botão de fixar ao lado de cada fala', nota: 'A fala fica numa faixa no alto da tela para quem usa o Vagalume no quarto. Quem fixou desafixa para todos no ×.' },
       { tipo: 'chave', chave: 'botaoResponder', rotulo: 'Botão de responder ao lado de cada fala', nota: 'Quem usa o Vagalume vê a fala respondida em cima do balão; os outros veem "@apelido mensagem".' },
       { tipo: 'chave', chave: 'linksClicaveis', rotulo: 'Links das falas em azul, abrindo numa aba nova com um clique', nota: 'Só endereços http, https e www. A aba abre sem perguntar: confira o endereço passando o mouse antes de clicar.' },
       { tipo: 'chave', chave: 'responderComDireito', rotulo: 'Botão direito num balão responde a quem falou', nota: 'Escreve @apelido no chat.' },

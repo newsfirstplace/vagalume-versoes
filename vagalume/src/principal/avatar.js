@@ -186,4 +186,37 @@
     const direcao = Number.isInteger(p.direcao) && p.direcao >= 0 && p.direcao <= 7 ? p.direcao : 2;
     try { desenhar(p.figura, genero, direcao); } catch (e) { responder('vl:avatar:falhou', { motivo: 'erro' }); }
   });
+
+  // Editor de visual do jogo (pedido de 2026-12-11, guarda-roupa ilimitado): ler o visual que está no editor e
+  // carregar um visual nele, como o botão "Usar" do guarda-roupa nativo (o jogador ainda aperta "Salvar").
+  //   'vl:editor:pedir'    { id, acao: 'ler' | 'carregar', figura, genero }   (extensão -> página)
+  //   'vl:editor:resposta' { id, ok, figura, genero, motivo }                (página -> extensão)
+  // O dado do editor é o "figureData" que o jogo passa para a prévia do avatar (".figure-preview-container").
+  function dadosDoEditor() {
+    const el = document.querySelector('.nitro-avatar-editor .figure-preview-container');
+    if (!el) return null;
+    const k = Object.keys(el).find((x) => x.startsWith('__reactFiber$'));
+    for (let f = k ? el[k] : null, n = 0; f && n < 30; f = f.return, n++) {
+      const d = f.memoizedProps && f.memoizedProps.figureData;
+      if (d && typeof d.getFigureString === 'function' && typeof d.loadAvatarData === 'function') return d;
+    }
+    return null;
+  }
+  document.addEventListener('vl:editor:pedir', function (ev) {
+    let p = null;
+    try { p = JSON.parse(String(ev.detail || '')); } catch (e) { return; }
+    if (!p || typeof p.id !== 'string') return;
+    const r = { id: p.id, ok: false };
+    try {
+      const d = dadosDoEditor();
+      if (!d) r.motivo = 'sem-editor';
+      else if (p.acao === 'ler') { r.ok = true; r.figura = String(d.getFigureString() || ''); r.genero = String(d.gender || '').toUpperCase() === 'F' ? 'F' : 'M'; }
+      else if (p.acao === 'carregar' && typeof p.figura === 'string' && FIGURA_VALIDA.test(p.figura)) {
+        const g = String(d.gender || '').toUpperCase() === 'F' ? 'F' : 'M';
+        if ((p.genero === 'F' ? 'F' : 'M') !== g) r.motivo = 'genero';
+        else { d.loadAvatarData(p.figura, d.gender); if (typeof d.notify === 'function') d.notify(); r.ok = true; }
+      } else r.motivo = 'pedido';
+    } catch (e) { r.motivo = 'erro'; }
+    responder('vl:editor:resposta', r);
+  });
 })();

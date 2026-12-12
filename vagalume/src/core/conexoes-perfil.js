@@ -29,8 +29,13 @@
     const conf = limparConfirmados(dados && dados.confirmados);
     for (const id of Object.keys(conf)) if (!saida[id]) delete conf[id];
     saida.confirmados = conf;
+    saida.status = limparStatus(dados && dados.status);
     return saida;
   }
+  // Status do miniperfil ("jogando ZERA!", "ausente"): uma linha curta, emoji vale.
+  function limparStatus(valor) { return Array.from(String(valor || '').replace(/\s+/g, ' ').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f]/g, '').trim()).slice(0, 60).join(''); }
+  // Tem algo para mostrar no miniperfil: conexões ou status.
+  function temAlgo(dados) { return !!dados && dados.publicado === true && (publicos(dados).length > 0 || !!dados.status); }
   function publicos(dados) {
     if (!dados || dados.publicado !== true) return [];
     return SERVICOS.filter((s) => !!dados[s.id] && (!CONFIRMAVEIS.includes(s.id) || !!(dados.confirmados && dados.confirmados[s.id])));
@@ -40,6 +45,7 @@
     let marcas = '';
     for (const s of publicos(d)) { saida[s.curto] = d[s.id]; if (d.confirmados[s.id]) marcas += s.curto; }
     if (marcas) saida.k = marcas;
+    if (d.publicado && d.status) saida.t = d.status;
     return saida;
   }
   function expandir(dados) {
@@ -48,6 +54,7 @@
     const marcas = typeof (dados && dados.k) === 'string' ? dados.k : '';
     valores.confirmados = {};
     for (const s of SERVICOS) if (marcas.includes(s.curto)) valores.confirmados[s.id] = '1';
+    valores.status = dados && dados.t;
     return normalizar(valores);
   }
   function urlConhecida(valor, hosts) {
@@ -117,7 +124,7 @@
     '.vl-app-icone[data-servico=lastfm] { background:#D51007; }',
     '.vl-app-icone[data-servico=lastfm] .vl-app-logo { inset:14% !important; }',
   ].join('\n');
-  const api = { SERVICOS, CONFIRMAVEIS, CSS_ICONE, normalizar, compactar, expandir, publicos, destino, alvoSteam, enderecoSteam, codigoValido, lerSteamXml, steamConfere, linkSteam };
+  const api = { SERVICOS, CONFIRMAVEIS, CSS_ICONE, normalizar, compactar, expandir, publicos, temAlgo, limparStatus, destino, alvoSteam, enderecoSteam, codigoValido, lerSteamXml, steamConfere, linkSteam };
   raiz.VL = raiz.VL || {};
   raiz.VL.conexoesPerfil = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
