@@ -55,9 +55,13 @@
     + '.vl-gr-estrela[hidden] { display: none; }'
     // filtro "Só favoritas" em cima da grade de peças (a peça "nenhuma" continua, para poder tirar o item)
     + '.nitro-avatar-editor [data-vl-so-fav] .layout-grid-item[data-vl-peca]:not([data-vl-fav]):not([data-vl-peca$="-x"]) { display: none !important; }'
-    + '.vl-gr-favbarra { display: flex; align-items: center; gap: 6px; flex: none; min-height: 22px; }'
+    + '.vl-gr-favbarra { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; flex: none; }'
     + '.vl-gr-favbarra .btn { padding: 1px 8px; font-size: 12px; white-space: nowrap; }'
-    + '.vl-gr-favbarra small { font-size: 10px; line-height: 1.15; opacity: .8; }';
+    + '.vl-gr-favdica { display: flex; align-items: center; gap: 6px; width: 100%; box-sizing: border-box; padding: 4px 7px; border-radius: 6px;'
+    + ' border: 1px dashed color-mix(in srgb, currentColor 35%, transparent); background: color-mix(in srgb, currentColor 7%, transparent); font-size: 10px; line-height: 1.25; }'
+    + '.vl-gr-favdica b { flex: none; color: #f5c518; font: 14px/1 system-ui, sans-serif; text-shadow: 0 1px 0 rgba(0,0,0,.5); }'
+    + '.vl-gr-favdica span { opacity: .85; }'
+    + '.vl-gr-favdica[hidden] { display: none; }';
 
   function el(tag, atrs, filhos) {
     const e = document.createElement(tag);
@@ -335,7 +339,7 @@
       if (soFavs !== grade.hasAttribute('data-vl-so-fav')) { if (soFavs) grade.setAttribute('data-vl-so-fav', ''); else grade.removeAttribute('data-vl-so-fav'); }
       let barra = grade.previousElementSibling;
       if (!barra || !barra.classList.contains('vl-gr-favbarra')) {
-        barra = el('div', { class: 'vl-gr-favbarra' }, [el('div', { class: 'btn btn-secondary', role: 'button', tabindex: '0' }), el('small')]);
+        barra = el('div', { class: 'vl-gr-favbarra' }, [el('div', { class: 'btn btn-secondary', role: 'button', tabindex: '0' }), el('div', { class: 'vl-gr-favdica', hidden: true }, [el('b'), el('span')])]);
         const alternar = function () { soFavs = !soFavs; aplicarFavs(); };
         barra.firstChild.addEventListener('click', alternar);
         barra.firstChild.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alternar(); } });
@@ -348,8 +352,12 @@
       botao.classList.toggle('active', soFavs);
       botao.setAttribute('aria-pressed', String(soFavs));
       botao.title = soFavs ? 'Mostrar todas as peças' : 'Mostrar só as peças favoritas';
-      const dica = soFavs && !n ? 'Nenhuma favorita aqui. Desligue o filtro e clique na ☆ de uma peça.' : (!n ? 'Passe o mouse numa peça e clique na ☆ para favoritar.' : '');
-      if (barra.lastChild.textContent !== dica) barra.lastChild.textContent = dica;
+      // dica só enquanto a parte não tem favoritas
+      const dica = barra.lastChild;
+      const texto2 = n ? '' : soFavs ? 'Nenhuma peça favorita nesta parte ainda.' : 'Passe o mouse numa peça e clique na estrela para favoritar.';
+      dica.hidden = !texto2;
+      dica.firstChild.textContent = soFavs ? '☆' : '★';
+      if (dica.lastChild.textContent !== texto2) dica.lastChild.textContent = texto2;
     }
     const estrela = el('button', { type: 'button', class: 'vl-gr-estrela', hidden: true });
     let pecaSob = null;
