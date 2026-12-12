@@ -327,6 +327,10 @@
           }
           iconeBarra.title = 'Vagalume' + (ctx.secao().atalho ? ' (' + ctx.secao().atalho + ')' : '');
           if (camera.nextElementSibling !== iconeBarra) camera.after(iconeBarra);
+          // Os jogos vão logo depois do painel; o painel os leva junto para não depender da corrida entre
+          // os dois observadores quando o jogo redesenha a barra (no hotel ficavam antes da câmera).
+          const jogos = document.querySelector('.nitro-toolbar .vl-icone-jogos');
+          if (jogos && iconeBarra.nextElementSibling !== jogos) iconeBarra.after(jogos);
         }
         const naBarra = !!(iconeBarra && iconeBarra.isConnected);
         if (botao) botao.hidden = naBarra;
