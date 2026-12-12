@@ -382,9 +382,12 @@
   .vl-hub-sec header small { font: 400 12px/1 system-ui, sans-serif; color: var(--n-suave); }
   .vl-hub-sec header em { margin-left: auto; font: 600 11px/1 var(--hub-fonte); font-style: normal; color: var(--n-suave); padding: 4px 8px; border-radius: 999px; border: 1px solid var(--hub-linha); }
   .vl-hub-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-  .vl-hub-grade.grupo { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  @container (max-width: 760px) { .vl-hub-grade.grupo { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  @container (max-width: 520px) { .vl-hub-grade, .vl-hub-grade.grupo { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  /* Em grupo: 5 por fileira; a última fileira estica para não sobrar buraco (capas na altura da 1ª fileira). */
+  .vl-hub-grade.grupo { display: flex; flex-wrap: wrap; --por: 5; }
+  .vl-hub-grade.grupo > .vl-hub-card { flex: 1 1 calc((100% - (var(--por) - 1) * 14px) / var(--por)); min-width: 0; }
+  .vl-hub-grade.grupo .vl-hub-capa { aspect-ratio: auto; height: calc((100cqw - (var(--por) - 1) * 14px) / var(--por) * 9 / 16); }
+  @container (max-width: 760px) { .vl-hub-grade.grupo { --por: 3; } }
+  @container (max-width: 520px) { .vl-hub-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } .vl-hub-grade.grupo { --por: 2; } }
   .vl-hub-card { display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; background: var(--hub-sup); border: 1px solid var(--hub-linha);
     transition: transform .2s ease, border-color .2s, background .2s, box-shadow .2s; }
   .vl-hub-capa { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; background: #0b0d13; }
