@@ -23,12 +23,11 @@
   // Conexões logo abaixo da missão (2026-11-21, pedido do usuário: no fim do quadro ficava solto e
   // baixo demais): uma faixa no jeito da caixa da missão, com o rótulo à esquerda e os ícones à direita.
   // Balão de pensamento com o status, preso à etiqueta de nome que o jogo mostra ao passar o mouse no avatar.
-  const CSS_PENSAMENTO = '.vl-pensamento { position:absolute; left:50%; bottom:calc(100% + 22px); transform:translateX(-50%); pointer-events:none; z-index:2; animation:vl-pens-entra .3s cubic-bezier(.2,1.5,.4,1) both; }'
-    + '.vl-pensamento-texto { display:block; box-sizing:border-box; width:max-content; max-width:190px; padding:6px 12px; border-radius:18px; background:#fff; color:#1b1f27; border:2px solid #1b1f27; box-shadow:0 2px 0 rgba(0,0,0,.3), inset 0 -3px 0 rgba(0,0,0,.07); font:600 12px/1.3 Ubuntu, system-ui, sans-serif; text-align:center; text-shadow:none; white-space:normal; overflow-wrap:anywhere; }'
-    + '.vl-pensamento i { position:absolute; box-sizing:border-box; border-radius:50%; background:#fff; border:2px solid #1b1f27; box-shadow:0 1px 0 rgba(0,0,0,.3); }'
-    + '.vl-pensamento i.p1 { width:13px; height:13px; left:calc(50% - 10px); bottom:-14px; }'
-    + '.vl-pensamento i.p2 { width:8px; height:8px; left:calc(50% - 17px); bottom:-23px; }'
-    + '@keyframes vl-pens-entra { from { opacity:0; transform:translate(-50%,8px) scale(.6); } to { opacity:1; transform:translateX(-50%) scale(1); } }'
+  // Pílula pequena, no tom da etiqueta do nome, com o ponto de status (pedido do usuário: menor e sem bolinhas).
+  const CSS_PENSAMENTO = '.vl-pensamento { position:absolute; left:50%; bottom:calc(100% + 5px); transform:translateX(-50%); pointer-events:none; z-index:2; animation:vl-pens-entra .22s ease-out both; }'
+    + '.vl-pensamento-texto { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; box-sizing:border-box; width:max-content; max-width:160px; padding:2px 9px 3px; border-radius:9px; background:linear-gradient(180deg, rgba(40,46,60,.94), rgba(22,26,35,.94)); border:1px solid rgba(255,255,255,.2); box-shadow:0 2px 6px rgba(0,0,0,.4); color:#f1f4f8; font:italic 600 10.5px/1.35 Ubuntu, system-ui, sans-serif; text-align:center; text-shadow:none; white-space:normal; overflow-wrap:anywhere; }'
+    + '.vl-pensamento-texto::before { content:""; display:inline-block; width:6px; height:6px; margin:0 5px 1px 0; border-radius:50%; background:var(--vl-acento, #d6f24a); box-shadow:0 0 5px var(--vl-acento, #d6f24a); vertical-align:middle; }'
+    + '@keyframes vl-pens-entra { from { opacity:0; transform:translate(-50%,4px) scale(.92); } to { opacity:1; transform:translateX(-50%) scale(1); } }'
     + '@media (prefers-reduced-motion: reduce) { .vl-pensamento { animation:none; } }';
   const CSS_JOGO = '.vl-perfil-jogo { box-sizing:border-box; width:100%; display:flex; align-items:center; gap:7px; margin:0 0 4px; padding:4px 7px; border-radius:8px; border:1px solid rgba(102,192,244,.35); background:linear-gradient(90deg, rgba(27,40,56,.9), rgba(42,71,94,.55)); color:#e6eaf1; font:12px system-ui,sans-serif; text-align:left; }'
     + 'button.vl-perfil-jogo { cursor:pointer; } button.vl-perfil-jogo:hover { border-color:#66c0f4; background:linear-gradient(90deg, rgba(27,40,56,.95), rgba(42,71,94,.85)); }'
@@ -600,9 +599,7 @@
             balao.setAttribute('aria-hidden', 'true');
             const texto = document.createElement('span');
             texto.className = 'vl-pensamento-texto';
-            const p1 = document.createElement('i'); p1.className = 'p1';
-            const p2 = document.createElement('i'); p2.className = 'p2';
-            balao.append(texto, p1, p2);
+            balao.append(texto);
             menu.appendChild(balao);
           }
           balao.dataset.texto = status;
