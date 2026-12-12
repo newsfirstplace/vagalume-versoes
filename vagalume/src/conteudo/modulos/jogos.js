@@ -374,36 +374,52 @@
   .vl-jg.vl-nativo.tema-hub .vl-jg-cab b { letter-spacing: .4px; text-transform: none; font-size: 16px; }
   .vl-jg.vl-nativo.tema-hub { width: min(860px, calc((100vw - 24px) / var(--jg-z, 1))); }
   .vl-jg.vl-nativo.tema-hub .vl-jg-corpo { padding: 14px 16px 16px; }
-  .vl-jg.vl-nativo.tema-hub .vl-jg-hub { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 18px; container-type: inline-size; }
-  .vl-jg.vl-nativo.tema-hub .vl-jg-hub > :not(.vl-hub-sec) { grid-column: 1 / -1; }
+  .vl-jg.vl-nativo.tema-hub .vl-jg-hub { display: flex; flex-direction: column; gap: 14px; }
   .vl-hub-card { font: inherit; color: inherit; text-align: left; cursor: pointer; padding: 0; margin: 0; -webkit-appearance: none; appearance: none; }
   .vl-hub-sec { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .vl-hub-sec > header { display: flex; align-items: baseline; gap: 10px; }
   .vl-hub-sec h3 { margin: 0; font: 700 11px/1 var(--hub-fonte); letter-spacing: 1.6px; text-transform: uppercase; color: #fff; }
   .vl-hub-sec header small { display: none; }
   .vl-hub-sec header em { margin-left: auto; font: 600 11px/1 var(--hub-fonte); font-style: normal; color: var(--n-suave); padding: 4px 8px; border-radius: 999px; border: 1px solid var(--hub-linha); }
-  .vl-hub-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-
-  .vl-hub-card { display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; background: var(--hub-sup); border: 1px solid var(--hub-linha);
-    transition: transform .2s ease, border-color .2s, background .2s, box-shadow .2s; }
-  .vl-hub-capa { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; background: #0b0d13; }
-  .vl-hub-capa img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .45s ease; }
-  .vl-hub-capa::after { content: ''; position: absolute; inset: auto 0 0 0; height: 40%; background: linear-gradient(180deg, transparent, rgba(15,17,23,.55)); pointer-events: none; }
-  .vl-hub-tags { position: absolute; z-index: 1; top: 5px; left: 5px; right: 5px; display: flex; flex-wrap: wrap; gap: 3px; }
+  /* Lista de jogos: categorias numa coluna à esquerda e os jogos em ladrilhos com a capa inteira. */
+  .vl-hub-palco { container-type: inline-size; }
+  .vl-hub-mesa { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 14px; min-height: calc((100cqw - 206px) * .5625 + 16px); /* altura de 3 fileiras: a janela não pula ao trocar de categoria */ }
+  .vl-hub-cats { display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 12px; background: var(--hub-sup); border: 1px solid var(--hub-linha); }
+  .vl-hub-cat { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: 0; border-radius: 8px; background: none; color: var(--n-suave); cursor: pointer; text-align: left;
+    font: 600 12.5px/1.15 var(--hub-fonte); transition: background .15s, color .15s; }
+  .vl-hub-cat i { width: 7px; height: 7px; border-radius: 50%; background: var(--c, #FACC15); flex: none; opacity: .55; }
+  .vl-hub-cat span { flex: 1; }
+  .vl-hub-cat em { font: 700 10px/1 var(--hub-fonte); font-style: normal; padding: 3px 6px; border-radius: 999px; background: rgba(255,255,255,.06); color: var(--n-suave); }
+  .vl-hub-cat:hover { background: rgba(255,255,255,.05); color: #eef0f4; }
+  .vl-hub-cat[aria-pressed="true"] { background: var(--hub-sup2); color: #fff; box-shadow: inset 3px 0 0 var(--c, #FACC15); }
+  .vl-hub-cat[aria-pressed="true"] i { opacity: 1; box-shadow: 0 0 8px var(--c, #FACC15); }
+  .vl-hub-cat[aria-pressed="true"] em { background: var(--c, #FACC15); color: #12151c; }
+  .vl-hub-cat:focus-visible { outline: 2px solid #FACC15; outline-offset: -2px; }
+  .vl-hub-cats p { margin: auto 4px 2px; padding-top: 10px; font: 400 10.5px/1.35 system-ui, 'Segoe UI', sans-serif; color: var(--n-suave); }
+  .vl-hub-grade { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start; }
+  .vl-hub-card { position: relative; display: block; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: #0b0d13; border: 1px solid var(--hub-linha);
+    transition: transform .2s ease, border-color .2s, box-shadow .2s; }
+  .vl-hub-capa { position: absolute; inset: 0; display: block; }
+  .vl-hub-capa img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .45s ease, filter .3s; }
+  .vl-hub-card::after { content: ''; position: absolute; inset: 35% 0 0 0; background: linear-gradient(180deg, transparent, rgba(10,12,18,.92) 70%); pointer-events: none; }
+  .vl-hub-tags { position: absolute; z-index: 1; top: 5px; left: 5px; display: flex; gap: 3px; }
   .vl-hub-tags span:nth-child(n+2) { display: none; }
-  .vl-hub-tags span { font: 600 9px/1 var(--hub-fonte); letter-spacing: .2px; padding: 3px 6px; border-radius: 999px; color: #e9ebf0; background: rgba(15,17,23,.74);
-    border: 1px solid rgba(255,255,255,.12); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); white-space: nowrap; }
-  .vl-hub-tags span.rapido { color: #FACC15; }
-  .vl-hub-card .play { position: absolute; z-index: 1; right: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 999px;
-    background: #FACC15; color: #1a1400; font: 700 10px/1 var(--hub-fonte); box-shadow: 0 6px 16px rgba(0,0,0,.4); opacity: 0; transform: translateY(6px); transition: opacity .2s, transform .2s; }
-  .vl-hub-info { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px 8px; }
-  .vl-hub-info b { font: 700 12.5px/1.2 var(--hub-fonte); color: #f4f5f8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .vl-hub-info small { font: 400 10.5px/1.3 system-ui, 'Segoe UI', sans-serif; color: var(--n-suave); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; }
-  .vl-hub-card:hover, .vl-hub-card:focus-visible { transform: translateY(-3px); background: var(--hub-sup2); border-color: rgba(255,255,255,.16); box-shadow: 0 16px 32px rgba(0,0,0,.45); }
-  .vl-hub-card:hover .play, .vl-hub-card:focus-visible .play { opacity: 1; transform: none; }
-  .vl-hub-card:hover .vl-hub-capa img, .vl-hub-card:focus-visible .vl-hub-capa img { transform: scale(1.06); }
+  .vl-hub-tags span { font: 600 9px/1 var(--hub-fonte); padding: 3px 6px; border-radius: 999px; color: #e9ebf0; background: rgba(15,17,23,.74); border: 1px solid rgba(255,255,255,.12); white-space: nowrap; }
+  .vl-hub-info { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 3px; padding: 0 9px 8px; }
+  .vl-hub-info b { font: 700 13px/1.15 var(--hub-fonte); color: #fff; text-shadow: 0 1px 2px #000; }
+  .vl-hub-info small { font: 400 10.5px/1.3 system-ui, 'Segoe UI', sans-serif; color: rgba(238,240,244,.82); max-height: 0; opacity: 0; overflow: hidden; transition: max-height .25s ease, opacity .2s; }
+  .vl-hub-card:hover, .vl-hub-card:focus-visible { transform: translateY(-2px); border-color: rgba(250,204,21,.6); box-shadow: 0 12px 26px rgba(0,0,0,.5); }
+  .vl-hub-card:hover .vl-hub-capa img, .vl-hub-card:focus-visible .vl-hub-capa img { transform: scale(1.07); filter: brightness(.7); }
+  .vl-hub-card:hover .vl-hub-info small, .vl-hub-card:focus-visible .vl-hub-info small { max-height: 4em; opacity: 1; }
   .vl-hub-card:focus-visible { outline: 2px solid #FACC15; outline-offset: 2px; }
-  .vl-hub-card:active { transform: translateY(-1px); }
+  .vl-hub-card:active { transform: none; }
+  @container (max-width: 600px) {
+    .vl-hub-mesa { grid-template-columns: 1fr; min-height: 0; }
+    .vl-hub-cats { flex-direction: row; flex-wrap: wrap; }
+    .vl-hub-cat { padding: 7px 9px; }
+    .vl-hub-cats p { display: none; }
+    .vl-hub-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
   /* Xadrez: clube de madeira e dourado. */
   .vl-jg.vl-nativo.tema-xadrez { --n-fundo: radial-gradient(ellipse at 50% 0%, #4a2f1a 0%, #24160c 55%, #140c06 100%); --n-barra: linear-gradient(180deg, #5a3a22, #2e1d10); --n-borda: #7a5634;
     --n-acento: #e0b65a; --n-acento-texto: #2a1806; --n-acento-sombra: #8f6a22; --n-texto: #f6ead2; --n-suave: #c9b48f; --n-cartao: rgba(0,0,0,.28); --n-cartao-borda: rgba(224,182,90,.22);
@@ -513,7 +529,7 @@
   .vl-jg.vl-nativo:is(.tema-impostor, .tema-cidade, .tema-adedonha, .tema-desenho) .vl-jg-botao.forte { border: 2px solid #000; box-shadow: inset 0 -4px 0 rgba(0,0,0,.18), 0 3px 0 #000; text-transform: none; }
   .vl-jg.vl-nativo:is(.tema-impostor, .tema-cidade, .tema-adedonha, .tema-desenho) .vl-jg-bloco { border: 2px solid #000; box-shadow: inset 0 0 0 2px rgba(255,255,255,.06); }
   .vl-jg.vl-nativo:is(.tema-impostor, .tema-cidade, .tema-adedonha, .tema-desenho) .vl-jg-heroi h2 { letter-spacing: 2px; }
-  @media (prefers-reduced-motion: reduce) { .vl-hub-card, .vl-hub-card:hover, .vl-hub-card:focus-visible, .vl-hub-card .play, .vl-hub-capa img { transition: none; transform: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .vl-hub-card, .vl-hub-card:hover, .vl-hub-card:focus-visible, .vl-hub-info small, .vl-hub-capa img { transition: none; transform: none !important; } }
   `;
 
 
@@ -889,6 +905,7 @@
         cidade: 'Assassinos, detetive e anjo: quem sai da cidade?',
       };
       const RAPIDOS = { pingpong: 1, corrida: 1 };
+      let abaHub = 'todos';
       function telaHub() {
         const capa = (id, largura) => {
           const src = VL.capasJogos ? VL.capasJogos.url(id, largura) : '';
@@ -900,26 +917,30 @@
           j.bot ? el('span', { texto: 'Bot' }) : null,
         ]);
         const cartao = (j) => el('button', { type: 'button', class: 'vl-hub-card', 'aria-label': 'Jogar ' + j.nome, 'data-foco': 'hub-' + j.id, onclick: j.abrir }, [
-          el('span', { class: 'vl-hub-capa', 'aria-hidden': 'true' }, [capa(j.id, 300), etiquetas(j), el('span', { class: 'play', texto: '▶ Jogar' })]),
+          el('span', { class: 'vl-hub-capa', 'aria-hidden': 'true' }, [capa(j.id, 300)]), etiquetas(j),
           el('span', { class: 'vl-hub-info' }, [el('b', { texto: j.nome }), el('small', { texto: CURTOS[j.id] || '' })]),
         ]);
         const doisJogadores = JOGOS.map((j) => ({ id: j.id, nome: NOMES[j.id], min: 2, max: 2, bot: true, abrir() { escolha.jogo = j.id; desenhar(); } }));
         const emGrupo = mesaApi ? Object.entries(VL.mesa.JOGOS).map(([id, j]) => ({ id, nome: j.nome, min: j.min || 2, max: j.max || j.min || 2, bot: !!(j.bots && j.bots.length), abrir() { fechar(); mesaApi.abrir(id); } })) : [];
-        const secao = (titulo, sub, lista) => el('section', { class: 'vl-hub-sec' }, [
-          el('header', null, [el('h3', { texto: titulo }), el('small', { texto: sub }), el('em', { texto: lista.length + (lista.length === 1 ? ' jogo' : ' jogos') })]),
-          el('div', { class: 'vl-hub-grade' }, lista.map(cartao)),
-        ]);
-        // Os jogos da mesa em grupos de três, por tipo; algum jogo novo fora da lista vai para "Mais jogos".
-        const TIPOS = [['Cartas e mesa', 'Com a galera do quarto ou com bots', ['cartas', 'ludo', 'sinuca']],
-          ['Palavras', 'Escreva rápido e pense rápido', ['corrida', 'adedonha', 'pistas']],
-          ['Mistério e desenho', 'Descubra quem é quem e adivinhe o desenho', ['impostor', 'cidade', 'desenho']]];
-        const usados = new Set(TIPOS.flatMap((t) => t[2]));
-        const grupos = TIPOS.map(([t, sub, ids]) => [t, sub, ids.map((id) => emGrupo.find((j) => j.id === id)).filter(Boolean)])
-          .concat([['Mais jogos', 'Para jogar com quem está no quarto', emGrupo.filter((j) => !usados.has(j.id))]]).filter((g) => g[2].length);
+        // Os jogos da mesa por tipo; algum jogo novo fora da lista vai para "Mais jogos".
+        const TIPOS = [['cartas', 'Cartas e mesa', '#4ade80', ['cartas', 'ludo', 'sinuca']],
+          ['palavras', 'Palavras', '#60a5fa', ['corrida', 'adedonha', 'pistas']],
+          ['misterio', 'Mistério e desenho', '#c084fc', ['impostor', 'cidade', 'desenho']]];
+        const usados = new Set(TIPOS.flatMap((t) => t[3]));
+        const cats = [['dois', 'Um contra um', '#f87171', doisJogadores]]
+          .concat(TIPOS.map(([id, t, c, ids]) => [id, t, c, ids.map((x) => emGrupo.find((j) => j.id === x)).filter(Boolean)]))
+          .concat([['mais', 'Mais jogos', '#fbbf24', emGrupo.filter((j) => !usados.has(j.id))]]).filter((g) => g[3].length);
+        const todos = cats.flatMap((g) => g[3]);
+        const atual = cats.find((g) => g[0] === abaHub) || ['todos', 'Todos', '#FACC15', todos];
+        const botaoCat = ([id, t, c, lista]) => el('button', { type: 'button', class: 'vl-hub-cat', style: '--c:' + c, 'aria-pressed': String(atual[0] === id), 'data-foco': 'cat-' + id,
+          onclick() { abaHub = id; desenhar(); } }, [el('i'), el('span', { texto: t }), el('em', { texto: String(lista.length) })]);
         return [el('div', { class: 'vl-jg-hub' }, [
           aoVivoNoQuarto(),
-          secao('Um contra um', 'Contra o bot, no quarto ou com um amigo', doisJogadores),
-          ...grupos.map(([t, sub, lista]) => secao(t, sub, lista)),
+          el('div', { class: 'vl-hub-palco' }, [el('div', { class: 'vl-hub-mesa' }, [
+            el('nav', { class: 'vl-hub-cats', 'aria-label': 'Categorias de jogos' }, [botaoCat(['todos', 'Todos', '#FACC15', todos]), ...cats.map(botaoCat),
+              el('p', { texto: 'Contra bots, com quem está no quarto ou chamando amigos de outros quartos.' })]),
+            el('div', { class: 'vl-hub-grade' }, atual[3].map(cartao)),
+          ])]),
         ])];
       }
       const fotoDe = (visual) => 'https://imaging.habblet.city/avatarimage?figure=' + encodeURIComponent(visual) + '&headonly=1&direction=2&head_direction=3';
