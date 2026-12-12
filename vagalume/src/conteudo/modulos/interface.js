@@ -442,7 +442,7 @@
         for (const el of area.querySelectorAll('*')) {
           if(el.closest('.nitro-avatar-editor')&&el.style.backgroundColor){const r=el.getBoundingClientRect();if(r.width<=64&&r.height<=64){const cor=el.style.backgroundColor;if(el.style.getPropertyValue('--vl-cor-roupa')!==cor)el.style.setProperty('--vl-cor-roupa',cor);el.setAttribute('data-vl-cor-roupa','');}continue;}
           if(el.closest('.nitro-avatar-editor .color-palette,.nitro-avatar-editor .color-picker,.nitro-avatar-editor .color-container'))continue;
-          if (el.closest('.nitro-purse-container, .nitro-purse, .nitro-purse-seasonal-currency, .radio-item') || el.closest('.nitro-notification-bubble')?.querySelector('.radio-item')) { el.classList.remove('vl-fundo-claro', 'vl-texto-escuro'); continue; }
+          if (el.closest('.nitro-purse-container, .nitro-purse, .nitro-purse-seasonal-currency, .radio-item, .vl-pensamento') || el.closest('.nitro-notification-bubble')?.querySelector('.radio-item')) { el.classList.remove('vl-fundo-claro', 'vl-texto-escuro'); continue; }
           if (el.classList.contains('vl-fundo-claro')) continue;
           const r = el.getBoundingClientRect();
           if (r.width < 6 || r.height < 6) continue;

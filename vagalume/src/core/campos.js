@@ -117,6 +117,7 @@
     comunidade: [
       { tipo: 'chave', chave: 'entrarNoGrupo', rotulo: 'Entrar no grupo Vagalume e deixá-lo como favorito', nota: 'Feito uma vez por conta, com aviso. É assim que os outros usuários do Vagalume reconhecem você: o grupo favorito aparece para todos no Habblet. Se você favoritar outro grupo depois, o Vagalume não troca de novo.' },
       { tipo: 'chave', chave: 'selo', rotulo: 'Ponto verde ao lado do apelido de quem usa o Vagalume', nota: 'Nos balões de fala e no quadro de informações.' },
+      { tipo: 'chave', chave: 'pensamento', rotulo: 'Status em balão de pensamento ao passar o mouse na pessoa', nota: 'Quando outro Vagalume do quarto tem um status no miniperfil, ele aparece num balão de pensamento em cima do avatar quando você passa o mouse, sem precisar clicar.' },
       { tipo: 'chave', chave: 'aparecer', rotulo: 'Aparecer para as outros Vagalumes do quarto', nota: 'Avisa ao servidor do Vagalume o quarto em que você está (só o número do quarto, o seu id e o apelido do Habblet), para o ponto verde e para beijar e socar aparecerem para os outros. Desligado, você também não vê quem usa.' },
     ],
     amigos: [

@@ -22,7 +22,15 @@
     + ' background: radial-gradient(circle at 35% 35%, #f4ffc2 0, #d6f24a 45%, #8fb11a 100%); box-shadow: 0 0 4px 1px rgba(214, 242, 74, .85), 0 0 9px rgba(214, 242, 74, .55); }';
   // Conexões logo abaixo da missão (2026-11-21, pedido do usuário: no fim do quadro ficava solto e
   // baixo demais): uma faixa no jeito da caixa da missão, com o rótulo à esquerda e os ícones à direita.
-  const CSS_PERFIL = '.nitro-infostand .vl-conexoes-perfil { display:block; margin:0; padding:0; border:0; background:transparent; }'
+  // Balão de pensamento com o status, preso à etiqueta de nome que o jogo mostra ao passar o mouse no avatar.
+  const CSS_PENSAMENTO = '.vl-pensamento { position:absolute; left:50%; bottom:calc(100% + 22px); transform:translateX(-50%); pointer-events:none; z-index:2; animation:vl-pens-entra .3s cubic-bezier(.2,1.5,.4,1) both; }'
+    + '.vl-pensamento-texto { display:block; box-sizing:border-box; width:max-content; max-width:190px; padding:6px 12px; border-radius:18px; background:#fff; color:#1b1f27; border:2px solid #1b1f27; box-shadow:0 2px 0 rgba(0,0,0,.3), inset 0 -3px 0 rgba(0,0,0,.07); font:600 12px/1.3 Ubuntu, system-ui, sans-serif; text-align:center; text-shadow:none; white-space:normal; overflow-wrap:anywhere; }'
+    + '.vl-pensamento i { position:absolute; box-sizing:border-box; border-radius:50%; background:#fff; border:2px solid #1b1f27; box-shadow:0 1px 0 rgba(0,0,0,.3); }'
+    + '.vl-pensamento i.p1 { width:13px; height:13px; left:calc(50% - 10px); bottom:-14px; }'
+    + '.vl-pensamento i.p2 { width:8px; height:8px; left:calc(50% - 17px); bottom:-23px; }'
+    + '@keyframes vl-pens-entra { from { opacity:0; transform:translate(-50%,8px) scale(.6); } to { opacity:1; transform:translateX(-50%) scale(1); } }'
+    + '@media (prefers-reduced-motion: reduce) { .vl-pensamento { animation:none; } }';
+  const CSS_PERFIL = CSS_PENSAMENTO + '.nitro-infostand .vl-conexoes-perfil { display:block; margin:0; padding:0; border:0; background:transparent; }'
     + '.vl-perfil-abrir { box-sizing:border-box; width:100%; display:flex; align-items:center; gap:6px; min-height:26px; padding:3px 8px; border:1px solid rgba(214,242,74,.22); border-radius:8px; background:rgba(214,242,74,.06); color:#c8d0dc; cursor:pointer; font:600 11px/1 system-ui,sans-serif; text-align:left; }'
     + '.vl-perfil-abrir:hover,.vl-perfil-abrir:focus-visible { background:rgba(214,242,74,.14); border-color:rgba(214,242,74,.6); outline:none; color:#d6f24a; }'
     + '.vl-perfil-rotulo { flex:1 1 auto; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:.2px; }'
@@ -504,6 +512,40 @@
           else if (!quer && n.hasAttribute('data-vl-usa')) n.removeAttribute('data-vl-usa');
         });
         marcarPerfis();
+        marcarPensamentos();
+      }
+      // Status em balão de pensamento ao passar o mouse na pessoa (pedido do usuário em 2026-12-12): o jogo
+      // mostra a etiqueta do nome (.nitro-context-menu.name-only) e o balão vai dentro dela, acompanhando.
+      function statusDe(nome) {
+        if (!P || !nome) return '';
+        if (chave(nome) === chave(meuNome())) return perfilCarregado && meuPerfil.publicado ? meuPerfil.status || '' : '';
+        if (!usaVagalume(nome)) return '';
+        const salvo = perfisDe.get(chave(nome));
+        if (!salvo || Date.now() - salvo.quando > 600000) { pedirPerfil(nome); return ''; }
+        return salvo.dados && salvo.dados.publicado === true ? salvo.dados.status || '' : '';
+      }
+      function marcarPensamentos() {
+        const ligado = ctx.secao().pensamento !== false;
+        document.querySelectorAll('.nitro-context-menu.name-only').forEach(function (menu) {
+          const nomeEl = menu.querySelector('.text-shadow');
+          const status = ligado && nomeEl ? statusDe(nomeEl.textContent.trim()) : '';
+          let balao = menu.querySelector(':scope > .vl-pensamento');
+          if (!status) { if (balao) balao.remove(); return; }
+          if (balao && balao.dataset.texto === status) return;
+          if (!balao) {
+            balao = document.createElement('div');
+            balao.className = 'vl-pensamento';
+            balao.setAttribute('aria-hidden', 'true');
+            const texto = document.createElement('span');
+            texto.className = 'vl-pensamento-texto';
+            const p1 = document.createElement('i'); p1.className = 'p1';
+            const p2 = document.createElement('i'); p2.className = 'p2';
+            balao.append(texto, p1, p2);
+            menu.appendChild(balao);
+          }
+          balao.dataset.texto = status;
+          balao.firstChild.textContent = status;
+        });
       }
       let pendente = false;
       const observador = new MutationObserver(function () {
