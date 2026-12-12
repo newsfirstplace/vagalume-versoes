@@ -1022,7 +1022,6 @@
           perfilEstado.textContent = perfilAviso || (!e ? 'Ligue a Comunidade Vagalume para usar o miniperfil.' : !e.carregado ? 'Entre no hotel e aguarde seu perfil carregar.' : 'Adicione os serviços que quer mostrar no próprio miniperfil e para outros Vagalumes do quarto.');
           if (e && e.carregado && camada.foco() !== campoStatus) campoStatus.value = e.dados.status || '';
           if (e && e.carregado && !emojiMudado) { emojiStatus = e.dados.statusEmoji || ''; mostrarEmojiStatus(); }
-          if (e && e.carregado) marcarFundoEscolhido(e.dados.fundo);
           if (!e || !e.carregado) return;
           for (const s of VL.conexoesPerfil.SERVICOS) {
             const ui = perfilCampos[s.id], valor = e.dados[s.id] || '';
@@ -1085,35 +1084,11 @@
             ]),
           ]),
         ]);
-        // Fundo temático atrás do avatar no miniperfil (2026-12-12).
-        const avisoFundo = el('span', { class: 'vl-nota' });
-        const opcoesFundo = [{ id: '', nome: 'Sem fundo' }].concat(VL.conexoesPerfil.FUNDOS).map(function (f) {
-          const botao = el('button', { type: 'button', class: 'vl-fundo-opcao', 'data-fundo': f.id, 'aria-pressed': 'false', title: f.nome, onclick() { gravarFundo(f.id, f.nome); } }, [
-            el('span', { class: 'vl-fundo-amostra', style: f.id && VL.fundosPerfil ? 'background-image:' + VL.fundosPerfil.url(f.id) : '' }),
-            el('span', { class: 'vl-fundo-nome', texto: f.nome }),
-          ]);
-          return botao;
-        });
-        function marcarFundoEscolhido(id) { for (const b of opcoesFundo) { const sim = b.getAttribute('data-fundo') === (id || ''); b.classList.toggle('escolhido', sim); b.setAttribute('aria-pressed', String(sim)); } }
-        async function gravarFundo(id, nome) {
-          const api = VL.comunidade && VL.comunidade.perfil;
-          if (!api) { avisoFundo.textContent = 'Ligue a Comunidade Vagalume para usar o fundo.'; return; }
-          try {
-            await api.salvar({ ...api.estado().dados, fundo: id });
-            marcarFundoEscolhido(id);
-            avisoFundo.textContent = id ? 'Fundo: ' + nome + '.' : 'Sem fundo.';
-          } catch (erro) { avisoFundo.textContent = erro.message || 'Não deu para salvar o fundo.'; }
-        }
-        const secaoFundo = el('section', { class: 'vl-modulo vl-conexoes-cartao' }, [
-          el('div', { class: 'vl-modulo-topo' }, [el('div', { class: 'vl-modulo-texto' }, [el('strong', { texto: 'Fundo do miniperfil' }), el('span', { class: 'vl-modulo-resumo', texto: 'Um cenário atrás do seu avatar no miniperfil, visto por outros Vagalumes do quarto.' })])]),
-          el('div', { class: 'vl-conexoes-corpo' }, [el('div', { class: 'vl-fundos' }, opcoesFundo), avisoFundo]),
-        ]);
         // Sem abas (2026-11-19): a aba Habblet ficou oculta e o Last.fm abre dentro da linha dele.
         alvo.append(
           el('h2', { class: 'vl-acoes-titulo', texto: 'Conexões' }),
           el('p', { class: 'vl-nota', texto: 'Escolha o que aparece no seu miniperfil para outros Vagalumes.' }),
           secaoStatus,
-          secaoFundo,
           secaoPerfil,
         );
         alvo.classList.add('vl-conexoes-pagina', 'perfil-ativa');

@@ -52,8 +52,7 @@
     + '.vl-jogo-tempo.ultimo { font-size:9.5px; }'
     + '.vl-jogo-tempo::before { content:""; flex:none; width:12px; height:9px; background:currentColor; -webkit-mask:' + CONTROLE_JOGO + ' center / contain no-repeat; mask:' + CONTROLE_JOGO + ' center / contain no-repeat; }'
     + '.vl-pf-jogo .vl-jogo-cartao { width:auto; margin:6px 12px 2px; }';
-  const CSS_FUNDOS = VL.fundosPerfil ? VL.fundosPerfil.css('.nitro-infostand-container .nitro-infostand .body-image') : '';
-  const CSS_PERFIL = CSS_JOGO + CSS_PENSAMENTO + CSS_FUNDOS + '.nitro-infostand .vl-conexoes-perfil { display:flex; flex-wrap:wrap; align-items:center; column-gap:4px; margin:0; padding:0; border:0; background:transparent; }'
+  const CSS_PERFIL = CSS_JOGO + CSS_PENSAMENTO + '.nitro-infostand .vl-conexoes-perfil { display:flex; flex-wrap:wrap; align-items:center; column-gap:4px; margin:0; padding:0; border:0; background:transparent; }'
     + '.vl-conexoes-perfil > .vl-perfil-status { flex:1 1 0; min-width:0; }'
     + '.vl-conexoes-perfil > .vl-perfil-status-edicao { flex:1 1 100%; }'
     + '.vl-conexoes-perfil > .vl-perfil-abrir { margin-left:auto; } .vl-conexoes-perfil > .vl-perfil-abrir:only-child { margin-left:0; }'
@@ -548,24 +547,6 @@
       }, 1000);
       if (relogioTempo && relogioTempo.unref) relogioTempo.unref();
       ctx.aoParar(function () { clearInterval(relogioTempo); temposJogo.clear(); document.querySelectorAll('.vl-jogo-cartao').forEach(function (e) { if (!e.closest('.vl-pf-jogo')) e.remove(); }); });
-      // Fundo temático atrás do avatar (escolhido em Conexões; o dos outros vem com o perfil deles).
-      function marcarFundos() {
-        document.querySelectorAll('.nitro-infostand').forEach(function (quadro) {
-          const area = quadro.querySelector('.body-image:not(.pet):not(.bot):not(.furni)');
-          if (!area) return;
-          const nomeEl = quadro.querySelector('.goldfish.fw-bold');
-          const nome = nomeEl ? nomeEl.textContent.trim() : '';
-          let dados = null;
-          if (nome && chave(nome) === chave(meuNome())) dados = perfilCarregado ? meuPerfil : null;
-          else if (nome && usaVagalume(nome)) {
-            const salvo = perfisDe.get(chave(nome));
-            dados = salvo && Date.now() - salvo.quando < 600000 ? salvo.dados : null;
-          }
-          const fundo = dados && dados.publicado === true ? dados.fundo || '' : '';
-          if (fundo) { if (area.getAttribute('data-vl-fundo') !== fundo) area.setAttribute('data-vl-fundo', fundo); }
-          else if (area.hasAttribute('data-vl-fundo')) area.removeAttribute('data-vl-fundo');
-        });
-      }
       // No miniperfil: logo acima do cartão da música; sem ela, antes dos atalhos; senão no fim do quadro.
       function marcarJogos() {
         document.querySelectorAll('.nitro-infostand').forEach(function (quadro) {
@@ -794,7 +775,6 @@
         });
         marcarPerfis();
         marcarJogos();
-        marcarFundos();
         marcarPensamentos();
       }
       // Status em balão de pensamento ao passar o mouse na pessoa (pedido do usuário em 2026-12-12): o jogo

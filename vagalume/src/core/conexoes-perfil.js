@@ -32,16 +32,8 @@
     saida.status = limparStatus(dados && dados.status);
     // Emoji do status, como no Discord (2026-12-12): só com texto; sem escolher, fica sem nada.
     saida.statusEmoji = saida.status ? limparEmoji(dados && dados.statusEmoji) : '';
-    saida.fundo = FUNDOS.some((f) => f.id === (dados && dados.fundo)) ? dados.fundo : '';
     return saida;
   }
-  // Fundos temáticos atrás do avatar no miniperfil (2026-12-12; os desenhos ficam em fundos-perfil.js).
-  const FUNDOS = [
-    { id: 'ceu', nome: 'Céu' }, { id: 'noite', nome: 'Noite estrelada' }, { id: 'piso', nome: 'Quarto' },
-    { id: 'floresta', nome: 'Floresta' }, { id: 'praia', nome: 'Praia' }, { id: 'por-do-sol', nome: 'Pôr do sol' },
-    { id: 'neve', nome: 'Neve' }, { id: 'cidade', nome: 'Cidade' }, { id: 'espaco', nome: 'Espaço' },
-    { id: 'mar', nome: 'Fundo do mar' }, { id: 'flores', nome: 'Campo de flores' }, { id: 'vagalumes', nome: 'Vagalumes' },
-  ];
   // Emojis para escolher no status (qualquer emoji vale; esta é a grade do seletor).
   const EMOJIS_STATUS = ['😀', '😂', '😍', '😎', '🤔', '😴', '🥳', '😭', '😡', '🥺', '😇', '🤩', '❤️', '💔', '✨', '🔥',
     '⭐', '🌙', '☀️', '🌈', '🎮', '🎧', '🎵', '📚', '💻', '🏗️', '🎨', '⚽', '🍕', '☕', '🍔', '🏖️',
@@ -61,7 +53,7 @@
   // Status do miniperfil ("jogando ZERA!", "ausente"): uma linha curta, emoji vale.
   function limparStatus(valor) { return Array.from(String(valor || '').replace(/\s+/g, ' ').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f]/g, '').trim()).slice(0, 60).join(''); }
   // Tem algo para mostrar no miniperfil: conexões ou status.
-  function temAlgo(dados) { return !!dados && dados.publicado === true && (publicos(dados).length > 0 || !!dados.status || !!dados.fundo); }
+  function temAlgo(dados) { return !!dados && dados.publicado === true && (publicos(dados).length > 0 || !!dados.status); }
   function publicos(dados) {
     if (!dados || dados.publicado !== true) return [];
     return SERVICOS.filter((s) => !!dados[s.id] && (!CONFIRMAVEIS.includes(s.id) || !!(dados.confirmados && dados.confirmados[s.id])));
@@ -73,7 +65,6 @@
     if (marcas) saida.k = marcas;
     if (d.publicado && d.status) saida.t = d.status;
     if (d.publicado && d.status && d.statusEmoji) saida.te = d.statusEmoji;
-    if (d.publicado && d.fundo) saida.fd = d.fundo;
     return saida;
   }
   function expandir(dados) {
@@ -84,7 +75,6 @@
     for (const s of SERVICOS) if (marcas.includes(s.curto)) valores.confirmados[s.id] = '1';
     valores.status = dados && dados.t;
     valores.statusEmoji = dados && dados.te;
-    valores.fundo = dados && dados.fd;
     return normalizar(valores);
   }
   function urlConhecida(valor, hosts) {
@@ -192,7 +182,7 @@
     '.vl-app-icone[data-servico=lastfm] { background:#D51007; }',
     '.vl-app-icone[data-servico=lastfm] .vl-app-logo { inset:14% !important; }',
   ].join('\n');
-  const api = { SERVICOS, CONFIRMAVEIS, CSS_ICONE, EMOJIS_STATUS, FUNDOS, limparEmoji, normalizar, compactar, expandir, publicos, temAlgo, limparStatus, destino, alvoSteam, enderecoSteam, codigoValido, lerSteamXml, lerSteamJogo, lerJogo, lerUltimoJogo, appDoNome, steamConfere, linkSteam };
+  const api = { SERVICOS, CONFIRMAVEIS, CSS_ICONE, EMOJIS_STATUS, limparEmoji, normalizar, compactar, expandir, publicos, temAlgo, limparStatus, destino, alvoSteam, enderecoSteam, codigoValido, lerSteamXml, lerSteamJogo, lerJogo, lerUltimoJogo, appDoNome, steamConfere, linkSteam };
   raiz.VL = raiz.VL || {};
   raiz.VL.conexoesPerfil = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

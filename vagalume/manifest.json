@@ -165,7 +165,6 @@
         "src/core/logo-imagem.js",
         "src/core/youtube.js",
         "src/core/conexoes-perfil.js",
-        "src/core/fundos-perfil.js",
         "src/core/gerador-visual.js",
         "src/core/campos.js",
         "src/core/comandos.js",
