@@ -70,10 +70,10 @@
   .vl-pl.noite .vl-pl-lua { opacity: 1; transform: none; }
   .vl-pl-estrela { position: absolute; width: 2px; height: 2px; background: #fff; opacity: 0; pointer-events: none; }
   .vl-pl.noite .vl-pl-estrela { animation: vl-pl-brilha 2.4s steps(2) infinite; }
-  .vl-pl-av { all: unset; position: absolute; width: 72px; height: 188px; transform: translate(-50%, -100%); transition: left .55s cubic-bezier(.3,.8,.3,1), top .55s cubic-bezier(.3,.8,.3,1), opacity .6s, filter .6s; cursor: default; -webkit-tap-highlight-color: transparent; }
-  .vl-pl-av img.vl-pl-img { position: absolute; left: 50%; bottom: -22px; width: 180px; height: 260px; margin-left: -90px; image-rendering: pixelated; pointer-events: none; transition: transform .2s; }
+  .vl-pl-av { all: unset; position: absolute; width: calc(72px * var(--av, 1)); height: calc(188px * var(--av, 1)); transform: translate(-50%, -100%); transition: left .55s cubic-bezier(.3,.8,.3,1), top .55s cubic-bezier(.3,.8,.3,1), opacity .6s, filter .6s; cursor: default; -webkit-tap-highlight-color: transparent; }
+  .vl-pl-av img.vl-pl-img { position: absolute; left: 50%; bottom: calc(-22px * var(--av, 1)); width: calc(180px * var(--av, 1)); height: calc(260px * var(--av, 1)); margin-left: calc(-90px * var(--av, 1)); image-rendering: pixelated; pointer-events: none; transition: transform .2s; }
   .vl-pl-av.pula img.vl-pl-img { animation: vl-pl-pula .5s cubic-bezier(.3,1.6,.5,1); }
-  .vl-pl-anel { position: absolute; left: 50%; bottom: -14px; width: 84px; height: 30px; margin-left: -42px; border-radius: 50%; opacity: 0; transition: opacity .25s, box-shadow .25s; pointer-events: none; }
+  .vl-pl-anel { position: absolute; left: 50%; bottom: -14px; width: calc(84px * var(--av, 1)); height: calc(30px * var(--av, 1)); margin-left: calc(-42px * var(--av, 1)); border-radius: 50%; opacity: 0; transition: opacity .25s, box-shadow .25s; pointer-events: none; }
   .vl-pl-av.vez .vl-pl-anel { opacity: 1; background: radial-gradient(ellipse, rgba(255,204,0,.55), rgba(255,204,0,0) 70%); box-shadow: 0 0 0 2px #ffcc00; animation: vl-pl-anel 1s ease-in-out infinite alternate; }
   .vl-pl-av.pode { cursor: pointer; }
   .vl-pl-av.pode:hover .vl-pl-anel, .vl-pl-av.pode:focus-visible .vl-pl-anel { opacity: 1; box-shadow: 0 0 0 2px #fff; background: radial-gradient(ellipse, rgba(255,255,255,.35), rgba(255,255,255,0) 70%); }
@@ -100,7 +100,7 @@
   .vl-pl.retratos .vl-pl-av.fora::before { filter: grayscale(1); }
   .vl-pl-peca { position: absolute; image-rendering: pixelated; pointer-events: none; }
   .vl-pl.noite .vl-pl-peca:not(.brilha) { filter: brightness(.5) saturate(.6); }
-  .vl-pl-sombra { position: absolute; left: 50%; bottom: -10px; width: 72px; height: 22px; margin-left: -36px; border-radius: 50%; background: radial-gradient(ellipse, rgba(0,0,0,.4), rgba(0,0,0,0) 70%); pointer-events: none; }
+  .vl-pl-sombra { position: absolute; left: 50%; bottom: -10px; width: calc(72px * var(--av, 1)); height: calc(22px * var(--av, 1)); margin-left: calc(-36px * var(--av, 1)); border-radius: 50%; background: radial-gradient(ellipse, rgba(0,0,0,.4), rgba(0,0,0,0) 70%); pointer-events: none; }
   .vl-pl-nome { position: absolute; left: 50%; top: calc(100% + 12px); transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 0 5px 1px; border-radius: 3px; font-size: 14px !important; background: rgba(0,0,0,.6) !important;
     background: rgba(0,0,0,.72); color: #fff; font: 13px/1.15 ${FONTE}; white-space: nowrap; max-width: 120px; pointer-events: none; box-shadow: 0 2px 0 rgba(0,0,0,.4); }
   .vl-pl-nome span { overflow: hidden; text-overflow: ellipsis; }
@@ -114,7 +114,7 @@
     display: grid; place-items: center; font: 700 13px/1 ${FONTE}; text-shadow: 0 1px 0 #000; pointer-events: none; animation: vl-pl-surge .25s cubic-bezier(.2,1.6,.4,1); z-index: 2; }
   .vl-pl-conta[hidden] { display: none; }
   /* balão de fala no jeito do Habbo */
-  .vl-pl-balao { position: absolute; left: 50%; bottom: 196px; transform: translateX(-50%); width: max-content; max-width: 230px; padding: 5px 10px 6px; border-radius: 8px; border: 2px solid #111; font: 700 17px/1.15 ${FONTE} !important; text-align: center; color: #111; z-index: 5;
+  .vl-pl-balao { position: absolute; left: 50%; bottom: calc(196px * var(--av, 1)); transform: translateX(-50%); width: max-content; max-width: 230px; padding: 5px 10px 6px; border-radius: 8px; border: 2px solid #111; font: 700 17px/1.15 ${FONTE} !important; text-align: center; color: #111; z-index: 5;
     background: #fff; color: #111; font: 12.5px/1.3 system-ui, 'Segoe UI', sans-serif; text-align: left; box-shadow: 0 3px 0 rgba(0,0,0,.35); pointer-events: none; z-index: 5;
     overflow-wrap: anywhere; animation: vl-pl-balao .22s cubic-bezier(.2,1.6,.4,1); }
   .vl-pl-balao b { font-weight: 800; margin-right: 3px; }
@@ -221,7 +221,7 @@
   function criar(op) {
     const H = op.altura || 200;
     // O quarto (fundo, noite, lua e estrelas) fica recortado; avatares e balões ficam livres por cima (o balão pode passar do topo).
-    const raizEl = el('div', { class: 'vl-pl' + (op.retratos ? ' retratos' : ''), style: 'height:' + H * ESC + 'px' + (op.filtro ? ';--pl-filtro:' + op.filtro : '') + (op.moldura ? ';--pl-moldura:' + op.moldura : '') });
+    const raizEl = el('div', { class: 'vl-pl' + (op.retratos ? ' retratos' : ''), style: 'height:' + H * ESC + 'px' + (op.filtro ? ';--pl-filtro:' + op.filtro : '') + (op.moldura ? ';--pl-moldura:' + op.moldura : '') + (op.escala ? ';--av:' + op.escala : '') });
     const fundo = el('canvas', { 'aria-hidden': 'true' });
     const gente = el('div', { class: 'vl-pl-gente' });
     const sobre = el('div', { class: 'vl-pl-sobre' });
@@ -310,7 +310,7 @@
       if (!m || !m.src) { a.movel.hidden = true; return; }
       if (a.movel.dataset.src !== m.src) { a.movel.src = m.src; a.movel.dataset.src = m.src; }
       a.movel.hidden = false;
-      a.movel.style.cssText = 'width:' + m.w + 'px;height:' + m.h + 'px;' + (m.ox != null ? 'left:calc(50% - ' + m.ox + 'px);transform:none;bottom:' + ((m.dy || 0) - (m.h - m.oy)) + 'px' : 'bottom:' + (m.dy || 0) + 'px');
+      a.movel.style.cssText = 'width:' + m.w + 'px;height:' + m.h + 'px;' + (m.ox != null ? 'left:calc(50% - ' + m.ox + 'px);transform:none;bottom:' + ((m.dy || 0) - (m.h - m.oy)) + 'px' : 'bottom:' + (m.dy || 0) + 'px') + (m.atras ? ';z-index:-1' : '');
     }
     function posicionar() {
       const ls = lugares(lista.length);

@@ -91,6 +91,18 @@
   // ---------- cenário: ateliê de pintura visto de frente (quadros na parede, prateleira de tintas, cavaletes, respingos no chão) ----------
   // Mobis de verdade do Habblet no ateliê: estante e cavaletes de arte à esquerda, mesa de pintura à direita, respingos no chão.
   const DECOR = [['rec26_paintshelf', { dir: 2 }], ['school_c22_paintings', { dir: 2 }], ['school_c22_arttable', { dir: 4 }], ['rec26_paintsplatter', { dir: 2 }]];
+  // Cada um sentado num banquinho de madeira do Habblet, um pouco menor que o normal (os da esquerda olham para a direita e vice-versa).
+  const BANCO = 'origins_c25_stool_autumn', ESCALA = 1.5, ASSENTO = 9; // ESCALA: pixels de tela por pixel da imagem (o normal do palco é 2)
+  function bancoDe(nome, dir) {
+    const r = VL.mobisArte && VL.mobisArte.pronto(BANCO, { dir: dir === 4 ? 4 : 2 });
+    if (!r) return null;
+    if (!r.url) r.url = r.c.toDataURL();
+    return { src: r.url, w: r.c.width * ESCALA, h: r.c.height * ESCALA, ox: r.ox * ESCALA, oy: r.oy * ESCALA, dy: -ASSENTO * 2, atras: true };
+  }
+  function filaNosBancos(n, c) {
+    const passo = Math.min(64, (c.W - 40) / Math.max(1, n)), x0 = c.OX - passo * (n - 1) / 2;
+    return Array.from({ length: n }, (_, i) => ({ x: x0 + passo * i, y: c.H - 15 - ASSENTO, dir: i < (n - 1) / 2 ? 2 : 4 }));
+  }
   function atelie(g, I, W, H, k) {
     const chao = H - 32;
     k.ret(0, 0, W, chao, '#f6dfb8');
@@ -234,7 +246,7 @@
     const eu = api.eu;
     const assistindo = () => !!(api.assistindo && api.assistindo());
     let v = null;
-    const palco = PL.criar({ altura: 325, pe: 15, disposicao: 'fila', mobis: DECOR, eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'spk'], fundo: atelie });
+    const palco = PL.criar({ altura: 325, pe: 15, disposicao: 'fila', mobis: DECOR.concat([[BANCO, { dir: 2 }], [BANCO, { dir: 4 }]]), escala: ESCALA / 2, acao: 'sit', lugares: filaNosBancos, movel: bancoDe, eu, figura: (n) => api.figura(n), caras: ['std', 'sml', 'sad', 'srp', 'agr', 'spk'], fundo: atelie });
     const turnoEl = el('span', { class: 'pilula' });
     const palavraEl = el('div', { class: 'vl-dz-palavra', role: 'status', 'aria-live': 'polite' });
     const relogio = PL.relogio(api, 'des-tique');

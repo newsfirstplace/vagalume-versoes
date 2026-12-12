@@ -228,6 +228,7 @@
   .vl-ms-acoes .vl-jg-botao { min-width: 110px; }
   /* Tela de vitória (todos os jogos, menos Xadrez e Damas): no meio da janela, no jeito do hotel, com o pódio dos avatares. */
   .vl-jg-corpo.com-fim { position: relative; overflow: hidden !important; }
+  .vl-jg-corpo.com-fim > :not(.vl-ms-fim) { isolation: isolate; } /* o jogo (quadro, avatares) fica todo embaixo da tela de fim */
   .vl-ms-fim { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; overflow: auto; padding: 14px 0; background: rgba(6,10,18,.55); animation: vl-ms-surge .35s ease-out; }
   .vl-ms-fim-caixa { position: relative; width: min(680px, calc(100% - 28px)); background: #e9e9e1; color: #111; border: 2px solid #000; border-radius: 8px; box-shadow: 0 8px 0 rgba(0,0,0,.45);
     text-align: center; font: 18px/1.2 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; animation: vl-ms-balao .4s cubic-bezier(.2,1.4,.4,1); }
