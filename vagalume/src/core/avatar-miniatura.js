@@ -178,47 +178,53 @@
   // (alguns efeitos levantam o avatar: procura o deslocamento em que ele bate), o preto onde o avatar não está vira
   // transparente (e o quase preto fica translúcido, como luz), e o preto por cima do avatar volta a ser o avatar.
   // Se o efeito muda a pose do avatar (não bate em lugar nenhum), não mexe em nada.
+  // As luzes dos efeitos são desenhadas pelo jogo "somando" a cor ao que está atrás; o servidor de imagens as entrega
+  // em cima de um fundo preto. Aqui as manchas escuras grossas do efeito (o fundo dessas luzes) e tudo que está ligado a
+  // elas fora do avatar viram luz translúcida (alfa pelo brilho), como no jogo; contornos finos e o avatar ficam.
   function semPretoDeEfeito(px, base, largura) {
     if (!px || !base || px.length !== base.length || !largura) return false;
     const altura = base.length / 4 / largura, opacos = [];
     for (let i = 0; i < base.length; i += 4) if (base[i + 3] > 0) opacos.push(i);
     if (!opacos.length) return false;
-    const bate = (dx, dy) => {
+    const conta = (dx, dy, igualCor) => {
       let iguais = 0;
       for (const i of opacos) {
         const x = (i / 4) % largura + dx, y = Math.floor(i / 4 / largura) + dy;
         if (x < 0 || y < 0 || x >= largura || y >= altura) continue;
         const j = (y * largura + x) * 4;
-        if (px[j] === base[i] && px[j + 1] === base[i + 1] && px[j + 2] === base[i + 2] && px[j + 3] === base[i + 3]) iguais++;
+        if (igualCor ? px[j] === base[i] && px[j + 1] === base[i + 1] && px[j + 2] === base[i + 2] && px[j + 3] === base[i + 3] : px[j + 3] > 0) iguais++;
       }
       return iguais / opacos.length;
     };
-    let dx = 0, dy = 0, melhor = bate(0, 0);
-    if (melhor < 0.9) for (let y = -40; y <= 10; y++) for (let x = -10; x <= 10; x++) { const f = bate(x, y); if (f > melhor) { melhor = f; dx = x; dy = y; } }
-    if (melhor < 0.05) return false;
-    // Pose diferente (ex.: segurando uma tocha): o avatar não bate ponto a ponto; aí a silhueta dele (com 1 ponto de folga)
-    // fica protegida e só sai o escuro grosso de fora dela.
-    const silhueta = melhor < 0.6;
-    const naSilhueta = (x, y) => {
-      for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
-        const X = x + ox, Y = y + oy;
-        if (X >= 0 && Y >= 0 && X < largura && Y < altura && base[(Y * largura + X) * 4 + 3] > 0) return true;
-      }
-      return false;
+    const procurar = (igualCor, inicial) => {
+      let dx = 0, dy = 0, melhor = conta(0, 0, igualCor);
+      if (melhor < inicial) for (let y = -40; y <= 10; y++) for (let x = -10; x <= 10; x++) { const f = conta(x, y, igualCor); if (f > melhor) { melhor = f; dx = x; dy = y; } }
+      return { dx, dy, melhor };
     };
-    // Pontos escuros que são do efeito (fora do avatar, ou por cima dele com outra cor), juntados em manchas.
-    // Mancha grossa (muitos pontos com os 4 vizinhos escuros) é o fundo preto da luz; mancha fina é contorno e fica.
-    const n = largura * altura, escuro = new Uint8Array(n), baseEm = new Int32Array(n).fill(-1);
+    let { dx, dy, melhor } = procurar(true, 0.9);
+    // Avatar com outra cor (luz por cima, fantasma) ou outra pose: vale a silhueta dele (com 1 ponto de folga).
+    const silhueta = melhor < 0.6;
+    if (silhueta) { const s2 = procurar(false, 0.97); dx = s2.dx; dy = s2.dy; } // pela cor, um encaixe tão fraco é acaso
+    const n = largura * altura, doAvatar = new Uint8Array(n), baseEm = new Int32Array(n).fill(-1);
     for (let k = 0; k < n; k++) {
-      const i = k * 4;
-      if (px[i + 3] === 0 || Math.max(px[i], px[i + 1], px[i + 2]) >= 40) continue;
       const x = k % largura - dx, y = Math.floor(k / largura) - dy;
-      const j = x >= 0 && y >= 0 && x < largura && y < altura ? (y * largura + x) * 4 : -1;
-      if (silhueta) { if (naSilhueta(x, y)) continue; }
-      else if (j >= 0 && base[j + 3] > 0) { if (px[i] === base[j] && px[i + 1] === base[j + 1] && px[i + 2] === base[j + 2]) continue; baseEm[k] = j; }
-      escuro[k] = 1;
+      if (silhueta) {
+        for (let oy = -1; oy <= 1 && !doAvatar[k]; oy++) for (let ox = -1; ox <= 1; ox++) {
+          const X = x + ox, Y = y + oy;
+          if (X >= 0 && Y >= 0 && X < largura && Y < altura && base[(Y * largura + X) * 4 + 3] > 0) { doAvatar[k] = 1; break; }
+        }
+      } else if (x >= 0 && y >= 0 && x < largura && y < altura && base[(y * largura + x) * 4 + 3] > 0) {
+        const i = k * 4, j = (y * largura + x) * 4;
+        if (px[i] === base[j] && px[i + 1] === base[j + 1] && px[i + 2] === base[j + 2]) doAvatar[k] = 1; else baseEm[k] = j;
+      }
     }
-    const visto = new Uint8Array(n), pilha = [];
+    const brilho = (k) => Math.max(px[k * 4], px[k * 4 + 1], px[k * 4 + 2]);
+    // Avatar todo redesenhado pelo efeito (fantasma, brilho): nenhum ponto bate pela cor; o preto dentro da silhueta também é fundo.
+    if (melhor < 0.05) for (let k = 0; k < n; k++) if (doAvatar[k] && brilho(k) < 10) doAvatar[k] = 0;
+    const escuro = new Uint8Array(n);
+    for (let k = 0; k < n; k++) if (!doAvatar[k] && px[k * 4 + 3] > 0 && brilho(k) < 40) escuro[k] = 1;
+    // Sementes: manchas escuras grossas (muitos pontos com os 4 vizinhos escuros). Mancha fina é contorno e fica.
+    const visto = new Uint8Array(n), luz = new Uint8Array(n), pilha = [];
     for (let k0 = 0; k0 < n; k0++) {
       if (!escuro[k0] || visto[k0]) continue;
       const mancha = []; let miolo = 0;
@@ -239,11 +245,30 @@
         if (viz === 4) miolo++;
       }
       if (mancha.length < 20 || miolo / mancha.length < 0.25) continue;
-      for (const k of mancha) {
-        const i = k * 4, j = baseEm[k], brilho = Math.max(px[i], px[i + 1], px[i + 2]);
-        if (j >= 0) { if (brilho === 0) { px[i] = base[j]; px[i + 1] = base[j + 1]; px[i + 2] = base[j + 2]; px[i + 3] = base[j + 3]; } }
-        else px[i + 3] = Math.round(px[i + 3] * brilho / 40);
+      // A luz em volta do fundo preto (degradê) vai junto: tudo do efeito ligado à mancha, fora do avatar.
+      for (const k of mancha) luz[k] = 1;
+      const fila = mancha.slice();
+      while (fila.length) {
+        const k = fila.pop(), x = k % largura, y = (k - x) / largura;
+        for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const X = x + ox, Y = y + oy;
+          if (X < 0 || Y < 0 || X >= largura || Y >= altura) continue;
+          const v = Y * largura + X;
+          if (luz[v] || doAvatar[v] || baseEm[v] >= 0 || px[v * 4 + 3] === 0) continue;
+          luz[v] = 1; fila.push(v);
+        }
       }
+      for (const k of mancha) {
+        const j = baseEm[k], i = k * 4;
+        if (j >= 0 && brilho(k) === 0) { px[i] = base[j]; px[i + 1] = base[j + 1]; px[i + 2] = base[j + 2]; px[i + 3] = base[j + 3]; }
+      }
+    }
+    for (let k = 0; k < n; k++) {
+      if (!luz[k] || baseEm[k] >= 0) continue;
+      const i = k * 4, b = brilho(k);
+      if (!b) { px[i + 3] = 0; continue; }
+      px[i] = Math.round(px[i] * 255 / b); px[i + 1] = Math.round(px[i + 1] * 255 / b); px[i + 2] = Math.round(px[i + 2] * 255 / b);
+      px[i + 3] = Math.round(px[i + 3] * b / 255);
     }
     return true;
   }
