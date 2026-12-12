@@ -226,7 +226,8 @@
   function pecaDe(el) {
     const k = Object.keys(el).find((x) => x.startsWith('__reactFiber$'));
     let item = null, tipo = '';
-    for (let f = k ? el[k] : null, n = 0; f && n < 12; f = f.return, n++) {
+    // No cliente atual a parte (category) fica 12 níveis acima do quadradinho; folga para mudanças do jogo.
+    for (let f = k ? el[k] : null, n = 0; f && n < 30; f = f.return, n++) {
       const p = f.memoizedProps;
       if (!p) continue;
       if (!item && p.partItem && typeof p.partItem === 'object') item = p.partItem;
