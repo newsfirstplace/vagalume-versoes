@@ -61,7 +61,16 @@
       const caixa = el('div', { class: 'vl-contador', 'aria-hidden': 'true' }, [itemFps, divisor, itemPing]);
       camada.area().appendChild(caixa);
       // O canto de cima à direita cobria a carteira do Habblet: o padrão passou para cima, à esquerda.
-      function posicionar() { caixa.className = 'vl-contador ' + (ctx.secao().canto || 'sup-esq'); }
+      function posicionar() { caixa.className = 'vl-contador ' + (ctx.secao().canto || 'sup-esq'); desviar(); }
+      // Num canto da esquerda, com o histórico do chat aberto, vai para o lado dele (cobria a busca).
+      function desviar() {
+        const historico = /esq/.test(ctx.secao().canto || 'sup-esq') ? document.querySelector('.nitro-chat-history') : null;
+        const r = historico && historico.getClientRects().length ? historico.getBoundingClientRect() : null;
+        const esquerda = r && r.width > 0 ? Math.round(r.right + 24) + 'px' : '';
+        if (caixa.style.left !== esquerda) caixa.style.left = esquerda;
+      }
+      const relogioDesvio = setInterval(desviar, 250);
+      ctx.aoParar(function () { clearInterval(relogioDesvio); });
       posicionar();
       ctx.aoConfig(function (secao) { if (secao === 'contador') posicionar(); });
       html.setAttribute('data-vl-contador', ''); // pede ao limitador que publique a contagem

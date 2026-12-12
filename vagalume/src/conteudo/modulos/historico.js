@@ -37,7 +37,10 @@
     return r.dados;
   }
 
-  const CSS_NATIVO = '.nitro-chat-history > .vl-hn { flex:none; display:flex; flex-direction:column; gap:4px; padding:4px 4px 0; font:12px system-ui,sans-serif; pointer-events:auto; }'
+  // A janela do jogo é uma linha (flex): com a barra, vira coluna, a barra em cima e a lista embaixo.
+  const CSS_NATIVO = '.nitro-chat-history:has(> .vl-hn) { flex-direction:column !important; }'
+    + '.nitro-chat-history:has(> .vl-hn) > .chat-history-content { flex:1 1 auto; min-height:0; height:auto !important; }'
+    + '.nitro-chat-history > .vl-hn { flex:none; width:100%; box-sizing:border-box; display:flex; flex-direction:column; gap:4px; padding:6px 6px 0; font:12px system-ui,sans-serif; pointer-events:auto; }'
     + '.nitro-chat-history[data-vl-filtrando] > .vl-hn { flex:1 1 auto; min-height:0; }'
     + '.nitro-chat-history[data-vl-filtrando] > .chat-history-content { display:none !important; }'
     + '.vl-hn-topo { display:flex; gap:4px; }'
