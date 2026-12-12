@@ -14,7 +14,7 @@
   const { nucleo, camada, lastfm } = VL;
   const CSS = '.vl-musica { display: flex; align-items: center; gap: 8px; margin: 2px 6px 4px; padding: 6px; border-radius: 8px; border: 1px solid color-mix(in srgb,var(--vl-acento,#9cd9ef) 35%,transparent); background:var(--vl-f1,#1b2330); cursor: pointer; min-width: 0; }'
     + '.vl-musica:hover { border-color: var(--vl-acento,#9cd9ef); }'
-    + '.vl-musica-capa { flex: none; width: 38px; height: 38px; border-radius: 6px; background: var(--vl-f2,#1b2330) center / cover no-repeat; display: grid; place-items: center; color: var(--vl-acento,#9cd9ef); font: 700 16px/1 system-ui, sans-serif; }'
+    + '.vl-musica-capa { flex: none; width: 32px; height: 32px; border-radius: 6px; background: var(--vl-f2,#1b2330) center / cover no-repeat; display: grid; place-items: center; color: var(--vl-acento,#9cd9ef); font: 700 16px/1 system-ui, sans-serif; }'
     + '.vl-musica-texto { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }'
     + '.vl-musica-estado { display: flex; align-items: center; gap: 5px; font: 700 9.5px/1.2 system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; color: var(--vl-suave,#a9b4c7); }'
     + '.vl-musica.agora .vl-musica-estado { color: var(--vl-acento,#9cd9ef); }'
