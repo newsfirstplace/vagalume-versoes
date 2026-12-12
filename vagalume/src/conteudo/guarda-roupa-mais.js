@@ -14,7 +14,7 @@
   'use strict';
   const VL = raiz.VL;
   if (!VL) return;
-  const MAX_LOOKS = 500, MAX_PASTAS = 30, MAX_HIST = 60;
+  const MAX_LOOKS = 500, MAX_PASTAS = 30, MAX_HIST = 60, MAX_IMGS = 200;
   const FIGURA = /^[a-z]{2}-\d{1,6}(-\d{1,6}){0,3}(\.[a-z]{2}-\d{1,6}(-\d{1,6}){0,3}){0,20}$/;
   const CEL = 'nitro-avatar-editor-wardrobe-figure-preview';
   const IMAGER = 'https://imaging.habblet.city/avatarimage?figure=';
@@ -90,6 +90,15 @@
     return { pastas, looks, hist, fav };
   }
 
+  // Imagens guardadas: só PNG em data:, de visuais válidos, as MAX_IMGS mais recentes (as últimas da lista).
+  function limparImgs(d) {
+    const s = d && typeof d === 'object' ? d : {};
+    const ok = Object.keys(s).filter((k) => /^[MF]:/.test(k) && FIGURA.test(k.slice(2)) && typeof s[k] === 'string' && s[k].length < 60000 && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s[k]));
+    const r = {};
+    for (const k of ok.slice(-MAX_IMGS)) r[k] = s[k];
+    return r;
+  }
+
   function iniciar(ctx, api) {
     const { camada } = VL;
     if (!camada) return null;
@@ -102,11 +111,19 @@
     ctx.aoParar(camada.estiloPagina('guarda-roupa-mais', CSS));
     const contaAtual = () => { const id = VL.pessoas && VL.pessoas.meuId && VL.pessoas.meuId(); return /^[1-9]\d{0,14}$/.test(String(id || '')) ? String(id) : ''; };
     const chave = () => 'vl.guardaRoupaMais.' + conta;
+    let imgs = {}; // imagens prontas dos visuais: 'M:figura' -> data:image/png
+    const chaveImgs = () => 'vl.guardaRoupaMais.img.' + conta;
     async function carregar() {
       const id = contaAtual();
       if (!id || (id === conta && carregado)) return;
       conta = id; carregado = false;
-      try { const r = await chrome.storage.local.get(chave()); if (conta !== id) return; dados = normalizar(r[chave()]); carregado = true; mudou(); } catch (e) { /* tenta de novo depois */ }
+      try {
+        const r = await chrome.storage.local.get([chave(), chaveImgs()]);
+        if (conta !== id) return;
+        dados = normalizar(r[chave()]);
+        imgs = limparImgs(r[chaveImgs()]);
+        carregado = true; mudou();
+      } catch (e) { /* tenta de novo depois */ }
     }
     function gravar() {
       if (!conta || !carregado) return Promise.resolve();
@@ -141,11 +158,71 @@
       if (r.ok) { camada.aviso('Visual no editor. Clique em "Salvar mudanças" para vestir.'); return; }
       api.vestir(f, g);
     }
+    // Imagens prontas dos visuais (pedido de 2026-12-12): ficam guardadas para o cartão aparecer na hora, sem
+    // esperar o jogo baixar as roupas de novo. As mais antigas saem quando passa de MAX_IMGS.
+    let tImgs = 0;
+    function guardarImg(k, url) {
+      if (imgs[k] === url || !conta || !carregado) return;
+      delete imgs[k];
+      imgs[k] = url;
+      const ks = Object.keys(imgs);
+      for (let i = 0; i < ks.length - MAX_IMGS; i++) delete imgs[ks[i]];
+      gravarImgs();
+    }
+    function gravarImgs() {
+      clearTimeout(tImgs);
+      tImgs = setTimeout(function () { if (conta) chrome.storage.local.set({ [chaveImgs()]: imgs }).catch(function () {}); }, 1500);
+      if (tImgs && tImgs.unref) tImgs.unref();
+    }
+    ctx.aoParar(function () { clearTimeout(tImgs); });
+    // Enquanto as roupas não baixaram, o jogo desenha um boneco branco provisório, igual para qualquer visual:
+    // a mesma imagem vinda para dois visuais diferentes é esse boneco, e nunca é mostrada nem guardada.
+    const provisorias = new Set();
+    const viuEm = new Map(); // url -> chave do visual
+    function notar(url, k) {
+      const outra = viuEm.get(url);
+      if (outra === undefined) { viuEm.set(url, k); if (viuEm.size > 400) viuEm.delete(viuEm.keys().next().value); return; }
+      if (outra === k || provisorias.has(url)) return;
+      provisorias.add(url);
+      let tirou = false;
+      for (const x of Object.keys(imgs)) if (imgs[x] === url) { delete imgs[x]; tirou = true; }
+      if (tirou) gravarImgs();
+    }
+    let pediuProvisoria = false;
     // Avatar desenhado pelo motor do jogo (como os espaços do jogo); sem ele, o servidor de imagens.
     function pintarAvatar(div, f, g) {
-      const doServidor = () => { div.style.backgroundImage = 'url("' + IMAGER + encodeURIComponent(f) + '&gender=' + g + '&direction=2&head_direction=2&size=m")'; };
-      if (!api.desenhar) { doServidor(); return; }
-      api.desenhar(f, g).then(function (url) { if (url && /^data:image\//.test(url)) div.style.backgroundImage = 'url("' + url + '")'; else doServidor(); }, doServidor);
+      const k = g + ':' + f;
+      const pintar = (u) => { div.style.backgroundImage = 'url("' + u + '")'; };
+      const doServidor = () => pintar(IMAGER + encodeURIComponent(f) + '&gender=' + g + '&direction=2&head_direction=2&size=m');
+      let mostrando = imgs[k] || '';
+      if (mostrando) pintar(mostrando);
+      if (!api.desenhar) { if (!mostrando) doServidor(); return; }
+      if (!pediuProvisoria) {
+        // O boneco provisório desenhado de propósito, para reconhecê-lo já no primeiro cartão.
+        pediuProvisoria = true;
+        for (const gg of ['M', 'F']) api.desenhar('hd-99999-99999', gg, function (u) { if (/^data:image\//.test(String(u))) provisorias.add(u); return true; });
+      }
+      // Desenhar também quando já há imagem guardada: o jogo baixa as roupas e o "Usar" carrega na hora.
+      let tentativas = 0;
+      const pedir = function () {
+        tentativas++;
+        api.desenhar(f, g, function (url) {
+          if (!/^data:image\//.test(String(url))) return false;
+          if (provisorias.has(url)) { if (!mostrando && div.isConnected) doServidor(); return false; }
+          notar(url, k);
+          // Espera um instante: as imagens do mesmo lote chegam juntas e mostram se esta é o boneco provisório.
+          setTimeout(function () {
+            if (provisorias.has(url)) { if (!mostrando && div.isConnected) doServidor(); return; }
+            if (url !== mostrando) { mostrando = url; pintar(url); }
+            guardarImg(k, url);
+          }, 350);
+          return true;
+        }, function () {
+          if (!mostrando) doServidor();
+          if (tentativas < 2 && div.isConnected) setTimeout(pedir, 1500); // até lá as roupas devem ter baixado
+        }, div);
+      };
+      pedir();
     }
     const aVer = typeof IntersectionObserver === 'function' ? new IntersectionObserver(function (lista) {
       for (const it of lista) {
@@ -205,7 +282,8 @@
     const barra = el('div', { class: 'vl-gr-pastas', role: 'tablist', 'aria-label': 'Pastas do guarda-roupa' });
     barra.addEventListener('keydown', function (ev) { ev.stopPropagation(); });
     function gradeNativa() {
-      const c = document.querySelector('.nitro-avatar-editor .' + CEL + ':not(.vl-gr-slot)');
+      // Os cartões da aba Histórico usam a mesma classe: só vale a grade do jogo.
+      const c = [...document.querySelectorAll('.nitro-avatar-editor .' + CEL + ':not(.vl-gr-slot)')].find((x) => !x.closest('.vl-gr'));
       return c ? c.parentElement : null;
     }
     function espaco(grade, look) {
@@ -487,6 +565,6 @@
     return { historico: () => dados.hist.slice(), looks: () => dados.looks.slice() };
   }
 
-  VL.guardaRoupaMais = { iniciar, normalizar };
+  VL.guardaRoupaMais = { iniciar, normalizar, limparImgs };
   if (typeof module !== 'undefined' && module.exports) module.exports = VL.guardaRoupaMais;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

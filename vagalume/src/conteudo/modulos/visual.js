@@ -92,7 +92,19 @@
 
       // Guarda-roupa sem limite, com pastas e histórico (conteudo/guarda-roupa-mais.js), numa aba do editor do jogo.
       if (VL.guardaRoupaMais) VL.guardaRoupaMais.iniciar(ctx, { vestir(f, g) { if (exigir()) vestir(f, g); }, visuaisDoJogo() { return exigir() ? pedirVisuais() : Promise.resolve(null); },
-        desenhar(f, g) { return new Promise(function (resolver) { const alvo = { dataset: {}, isConnected: true }; Object.defineProperty(alvo, 'src', { set(v) { alvo.dataset.ok = '1'; resolver(v); } }); miniaturaPeloMotor(alvo, f, false, g, function () { resolver(null); }); }); } });
+        // Cada imagem que o jogo desenhar vai para aoImagem (primeiro pode vir o boneco provisório, depois o
+        // certo); aoImagem devolve true quando aceitou. Sem imagem aceita em 5 s, aoFalhar. Para de ouvir
+        // quando "dono" sai da página ou depois de 1 minuto.
+        desenhar(f, g, aoImagem, aoFalhar, dono) {
+          const t0 = Date.now();
+          let aceita = false;
+          const alvo = {
+            dataset: { get ok() { return aceita ? '1' : undefined; }, set ok(v) { /* só conta a imagem aceita */ } },
+            get isConnected() { return (!dono || dono.isConnected) && Date.now() - t0 < 60000; },
+          };
+          Object.defineProperty(alvo, 'src', { set(v) { if (aoImagem(v)) aceita = true; } });
+          miniaturaPeloMotor(alvo, f, false, g, aoFalhar || function () {});
+        } });
 
       ctx.comando({
         nome: 'vestir',
