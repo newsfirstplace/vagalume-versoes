@@ -32,22 +32,20 @@
     + '.vl-pensamento-frase { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; white-space:normal; overflow-wrap:anywhere; }'
     + '@keyframes vl-pens-entra { from { opacity:0; margin-bottom:-4px; } to { opacity:1; margin-bottom:0; } }'
     + '@media (prefers-reduced-motion: reduce) { .vl-pensamento { animation:none; } }';
-  // "Jogando" no jeito do Discord (pedido de 2026-12-12): capa do jogo, nome e há quanto tempo, logo acima do
-  // cartão da música e com o mesmo desenho dele.
+  // "Jogando" (pedido de 2026-12-12): capa do jogo, nome e há quanto tempo, logo acima do cartão da música.
   const CONTROLE_JOGO = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 16"><path fill-rule="evenodd" d="M6.5 1h11a6 6 0 0 1 5.7 7.9l-1.4 4.2a2.8 2.8 0 0 1-4.9.8L15 11.5H9l-1.9 2.4a2.8 2.8 0 0 1-4.9-.8L.8 8.9A6 6 0 0 1 6.5 1zM6.3 4v2.2H4.1v1.6h2.2V10h1.6V7.8h2.2V6.2H7.9V4H6.3zm10.9.4a1.3 1.3 0 1 0 0 2.6a1.3 1.3 0 0 0 0-2.6zm2.4 2.6a1.3 1.3 0 1 0 0 2.6a1.3 1.3 0 0 0 0-2.6z"/></svg>') + '")';
-  const CSS_JOGO = '.vl-jogo-cartao { box-sizing:border-box; display:flex; align-items:center; gap:8px; width:calc(100% - 12px); min-width:0; margin:2px 6px 4px; padding:6px; border-radius:8px; border:1px solid color-mix(in srgb,var(--vl-acento,#9cd9ef) 35%,transparent); background:var(--vl-f1,#1b2330); color:var(--vl-texto,#e8edf5); font:inherit; text-align:left; appearance:none; }'
+  // Caixa pequena de uma linha (pedido de 2026-12-12): capa pequena, nome e o tempo à direita.
+  const CSS_JOGO = '.vl-jogo-cartao { box-sizing:border-box; display:flex; align-items:center; gap:6px; width:calc(100% - 12px); min-width:0; margin:2px 6px 4px; padding:3px 7px 3px 4px; border-radius:7px; border:1px solid color-mix(in srgb,var(--vl-acento,#9cd9ef) 30%,transparent); background:var(--vl-f1,#1b2330); color:var(--vl-texto,#e8edf5); font:inherit; text-align:left; appearance:none; }'
     + 'button.vl-jogo-cartao { cursor:pointer; } button.vl-jogo-cartao:hover { border-color:var(--vl-acento,#9cd9ef); }'
-    + '.vl-jogo-capa { position:relative; flex:none; width:32px; height:32px; border-radius:8px; background:#10151d center top / cover no-repeat; box-shadow:inset 0 0 0 1px rgba(255,255,255,.08); }'
-    + '.vl-jogo-capa.sem::before { content:""; position:absolute; inset:11px 8px; background:var(--vl-suave,#a9b4c7); -webkit-mask:' + CONTROLE_JOGO + ' center / contain no-repeat; mask:' + CONTROLE_JOGO + ' center / contain no-repeat; }'
-    + '.vl-jogo-texto { min-width:0; display:flex; flex-direction:column; gap:1px; }'
-    + '.vl-jogo-estado { font:700 9.5px/1.2 system-ui,sans-serif; letter-spacing:.04em; text-transform:uppercase; color:var(--vl-suave,#a9b4c7); }'
-    + '.vl-jogo-nome { font:700 11.5px/1.25 system-ui,sans-serif; color:var(--vl-texto,#e8edf5); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }'
-    + '.vl-jogo-tempo { display:flex; align-items:center; gap:4px; font:600 10.5px/1.25 system-ui,sans-serif; color:#3ba55d; font-variant-numeric:tabular-nums; }'
+    + '.vl-jogo-capa { position:relative; flex:none; width:18px; height:18px; border-radius:4px; background:#10151d center top / cover no-repeat; box-shadow:inset 0 0 0 1px rgba(255,255,255,.08); }'
+    + '.vl-jogo-capa.sem::before { content:""; position:absolute; inset:5px 2px; background:var(--vl-suave,#a9b4c7); -webkit-mask:' + CONTROLE_JOGO + ' center / contain no-repeat; mask:' + CONTROLE_JOGO + ' center / contain no-repeat; }'
+    + '.vl-jogo-texto { flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:6px; }'
+    + '.vl-jogo-estado { display:none; }'
+    + '.vl-jogo-nome { flex:1 1 auto; min-width:0; font:700 11px/1.25 system-ui,sans-serif; color:var(--vl-texto,#e8edf5); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }'
+    + '.vl-jogo-tempo { flex:none; display:flex; align-items:center; gap:3px; font:600 10px/1.25 system-ui,sans-serif; color:#3ba55d; font-variant-numeric:tabular-nums; }'
     + '.vl-jogo-tempo[hidden] { display:none; }'
-    + '.vl-jogo-tempo::before { content:""; flex:none; width:14px; height:10px; background:currentColor; -webkit-mask:' + CONTROLE_JOGO + ' center / contain no-repeat; mask:' + CONTROLE_JOGO + ' center / contain no-repeat; }'
-    + '.vl-pf-jogo .vl-jogo-cartao { width:auto; margin:6px 12px 2px; }'
-    + '.nitro-infostand > .vl-jogo-cartao:has(+ .vl-musica) { margin-bottom:0; border-bottom:0; border-radius:8px 8px 0 0; }'
-    + '.nitro-infostand > .vl-jogo-cartao + .vl-musica { margin-top:0; border-top:1px solid color-mix(in srgb,var(--vl-acento,#9cd9ef) 14%,transparent); border-radius:0 0 8px 8px; }';
+    + '.vl-jogo-tempo::before { content:""; flex:none; width:12px; height:9px; background:currentColor; -webkit-mask:' + CONTROLE_JOGO + ' center / contain no-repeat; mask:' + CONTROLE_JOGO + ' center / contain no-repeat; }'
+    + '.vl-pf-jogo .vl-jogo-cartao { width:auto; margin:6px 12px 2px; }';
   const CSS_PERFIL = CSS_JOGO + CSS_PENSAMENTO + '.nitro-infostand .vl-conexoes-perfil { display:flex; flex-wrap:wrap; align-items:center; column-gap:4px; margin:0; padding:0; border:0; background:transparent; }'
     + '.vl-conexoes-perfil > .vl-perfil-status { flex:1 1 0; min-width:0; }'
     + '.vl-conexoes-perfil > .vl-perfil-status-edicao { flex:1 1 100%; }'
@@ -467,7 +465,7 @@
       function cartaoJogo(jogo) {
         const item = document.createElement(jogo.appid ? 'button' : 'div');
         item.className = 'vl-jogo-cartao';
-        item.title = jogo.appid ? 'Ver ' + jogo.nome + ' na loja do Steam' : 'Jogando no Steam agora';
+        item.title = 'Jogando ' + jogo.nome + (jogo.appid ? ' · ver na loja do Steam' : ' no Steam');
         if (jogo.appid) {
           item.type = 'button';
           item.addEventListener('click', function (ev) { ev.stopPropagation(); window.open('https://store.steampowered.com/app/' + jogo.appid + '/', '_blank', 'noopener,noreferrer'); });
