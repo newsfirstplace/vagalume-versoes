@@ -1,40 +1,63 @@
-// Vagalume — guarda-roupa ilimitado com pastas e histórico de visuais (pedido do usuário em 2026-12-11:
-// "exatamente igual ao guarda-roupa nativo, porém com mais espaços, e pastas para guardar por temas").
-// Uma aba "Meus visuais" ao lado da aba Guarda-roupa do editor de visual do jogo. Por dentro usa as mesmas
-// peças do guarda-roupa do jogo (".nitro-avatar-editor-wardrobe-figure-preview", botões "btn btn-secondary"),
-// então pega o mesmo visual, com a grade de 5 colunas. "Usar" põe o visual no editor (o jogador aperta
-// "Salvar mudanças", como no nativo); se o gênero for outro, veste direto.
-// Os visuais ficam no chrome.storage.local, por conta: { pastas: [{ id, nome }], looks: [{ id, f, g, p, quando }],
-// hist: [{ f, g, quando }] }. O histórico guarda os últimos 60 visuais que a pessoa vestiu.
-// Iniciado pelo módulo Visual (VL.guardaRoupaMais.iniciar(ctx, api)).
+// Vagalume — mais espaços no "Meu Guarda-Roupa" do jogo, com pastas, e o histórico de visuais numa aba à parte
+// (pedidos do usuário em 2026-12-11: "exatamente igual ao guarda-roupa nativo, porém com mais espaços e pastas";
+// depois: "algo dentro do próprio Meu Guarda-Roupa, mais fácil de entender e usar, e uma parte só do histórico").
+//
+// Dentro do Meu Guarda-Roupa: depois dos espaços do jogo entram mais espaços iguais a eles (cópia de um espaço
+// do jogo, com os mesmos botões Salvar e Usar), sempre com um vazio no fim para guardar mais. Em cima, uma
+// fileira de pastas: Todos (os do jogo e os extras), as pastas e "+ Pasta". Num espaço extra, 📁 muda de pasta
+// e × apaga. "Usar" põe o visual no editor (o jogador aperta "Salvar mudanças", como no nativo); se o gênero for
+// outro, veste direto. "Salvar" guarda o visual que está montado no editor.
+// Aba "Histórico" no editor: os últimos 60 visuais que a pessoa vestiu (olhado a cada 4 s), com Guardar e Usar.
+// Os dados ficam no chrome.storage.local, por conta: { pastas: [{ id, nome }], looks: [{ id, f, g, p, quando }],
+// hist: [{ f, g, quando }] }. Iniciado pelo módulo Visual (VL.guardaRoupaMais.iniciar(ctx, api)).
 (function (raiz) {
   'use strict';
   const VL = raiz.VL;
   if (!VL) return;
   const MAX_LOOKS = 500, MAX_PASTAS = 30, MAX_HIST = 60;
   const FIGURA = /^[a-z]{2}-\d{1,6}(-\d{1,6}){0,3}(\.[a-z]{2}-\d{1,6}(-\d{1,6}){0,3}){0,20}$/;
+  const CEL = 'nitro-avatar-editor-wardrobe-figure-preview';
+  const IMAGER = 'https://imaging.habblet.city/avatarimage?figure=';
   const CSS = ''
-    + '.nitro-avatar-editor [data-vl-gr] > :not(.vl-gr) { display: none !important; }'
-    + '.vl-gr { display: flex; flex-direction: column; gap: 6px; height: 100%; min-height: 0; }'
-    + '.vl-gr-pastas { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }'
+    // dentro do Meu Guarda-Roupa
+    + '.nitro-avatar-editor [data-vl-gr-pasta] > .' + CEL + ':not(.vl-gr-slot) { display: none !important; }'
+    + '.vl-gr-pastas { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 6px; flex: none; }'
     + '.vl-gr-pastas .btn { padding: 2px 8px; font-size: 12px; }'
     + '.vl-gr-pastas input { width: 110px; height: 24px; font-size: 12px; padding: 0 6px; border-radius: 4px; border: 1px solid #000; }'
-    + '.vl-gr-barra { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }'
-    + '.vl-gr-barra .btn { padding: 2px 8px; font-size: 12px; }'
-    + '.vl-gr-barra small { margin-left: auto; opacity: .75; font-size: 11px; }'
+    + '.vl-gr-pastas small { margin-left: auto; opacity: .75; font-size: 11px; }'
+    + '.vl-gr-slot .avatar-image { background-repeat: no-repeat; }'
+    + '.vl-gr-icone { position: absolute; top: 3px; z-index: 6; width: 18px; height: 18px; display: none; place-items: center; border-radius: 4px; border: 1px solid rgba(0,0,0,.6); background: rgba(255,255,255,.9); color: #111; font: 700 11px/1 system-ui, sans-serif; cursor: pointer; padding: 0; }'
+    + '.vl-gr-slot:hover .vl-gr-icone, .vl-gr-icone.confirma, .vl-gr-icone:focus-visible { display: grid; }'
+    + '.vl-gr-icone:hover { background: #fff; }'
+    + '.vl-gr-icone.apagar { right: 3px; } .vl-gr-icone.pasta { left: 3px; } .vl-gr-icone.confirma { background: #e34a3a; color: #fff; width: auto; padding: 0 4px; }'
+    + '.vl-gr-pasta-nome { position: absolute; left: 0; right: 0; top: 4px; z-index: 5; text-align: center; font-size: 10px; color: #fff; text-shadow: 0 1px 0 #000; pointer-events: none; }'
+    + '.vl-gr-slot:hover .vl-gr-pasta-nome { display: none; }'
+    + '.vl-gr-menu { position: fixed; z-index: 2147483000; min-width: 130px; max-height: 180px; overflow-y: auto; padding: 3px; border-radius: 6px; border: 1px solid #000; background: #fff; color: #111; box-shadow: 0 4px 12px rgba(0,0,0,.35); font: 12px system-ui, sans-serif; }'
+    + '.vl-gr-menu button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; color: inherit; }'
+    + '.vl-gr-menu button:hover { background: #e3e7ee; }'
+    // aba Histórico
+    + '.nitro-avatar-editor [data-vl-gr] > :not(.vl-gr) { display: none !important; }'
+    + '.vl-gr { display: flex; flex-direction: column; gap: 6px; height: 100%; min-height: 0; }'
+    + '.vl-gr > small { opacity: .8; font-size: 11px; }'
     + '.vl-gr-grade { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); grid-auto-rows: 170px; overflow-y: auto; min-height: 0; flex: 1; align-content: start; }'
-    + '.vl-gr-grade .nitro-avatar-editor-wardrobe-figure-preview { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; border-radius: .25rem; }'
+    + '.vl-gr-grade .' + CEL + ' { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; border-radius: .25rem; }'
     + '.vl-gr-grade .avatar-image { position: relative; left: auto; top: 0; flex: none; background-repeat: no-repeat; }'
     + '.vl-gr-grade .button-container { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; gap: 2px; padding: 0 2px 2px; }'
     + '.vl-gr-grade .button-container .btn { flex: 1; padding: 1px 2px; font-size: 11px; }'
-    + '.vl-gr-icone { position: absolute; top: 3px; z-index: 6; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 4px; border: 1px solid rgba(0,0,0,.6); background: rgba(255,255,255,.85); color: #111; font: 700 11px/1 system-ui, sans-serif; cursor: pointer; padding: 0; }'
-    + '.vl-gr-icone:hover { background: #fff; }'
-    + '.vl-gr-icone.apagar { right: 3px; } .vl-gr-icone.pasta { left: 3px; } .vl-gr-icone.confirma { background: #e34a3a; color: #fff; width: auto; padding: 0 4px; }'
     + '.vl-gr-data { position: absolute; left: 0; right: 0; bottom: 26px; z-index: 5; text-align: center; font-size: 10px; color: #fff; text-shadow: 0 1px 0 #000; }'
-    + '.vl-gr-menu { position: absolute; z-index: 20; min-width: 130px; max-height: 180px; overflow-y: auto; padding: 3px; border-radius: 6px; border: 1px solid #000; background: #fff; color: #111; box-shadow: 0 4px 12px rgba(0,0,0,.35); font-size: 12px; }'
-    + '.vl-gr-menu button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; color: inherit; }'
-    + '.vl-gr-menu button:hover { background: #e3e7ee; }'
-    + '.vl-gr-vazio { grid-column: 1 / -1; text-align: center; padding: 24px 8px; opacity: .8; font-size: 12px; }';
+    + '.vl-gr-vazio { grid-column: 1 / -1; text-align: center; padding: 24px 8px; opacity: .8; font-size: 12px; }'
+    // peças favoritas: no começo da grade, com uma estrela
+    + '.nitro-avatar-editor .layout-grid-item[data-vl-peca$="-x"] { order: -2; }'
+    + '.nitro-avatar-editor .layout-grid-item[data-vl-fav] { order: -1; position: relative; }'
+    + '.nitro-avatar-editor .layout-grid-item[data-vl-fav]::before { content: "★"; position: absolute; top: 0; left: 3px; z-index: 3; color: #f5c518; font: 12px/1 system-ui, sans-serif; text-shadow: 0 1px 0 #000, 0 0 2px #000; pointer-events: none; }'
+    + '.vl-gr-estrela { position: fixed; z-index: 2147483000; width: 18px; height: 18px; display: grid; place-items: center; padding: 0; border-radius: 4px; border: 1px solid rgba(0,0,0,.6); background: rgba(255,255,255,.92); color: #b8860b; font: 13px/1 system-ui, sans-serif; cursor: pointer; }'
+    + '.vl-gr-estrela:hover { background: #fff; color: #f5a000; }'
+    + '.vl-gr-estrela[hidden] { display: none; }'
+    // filtro "Só favoritas" em cima da grade de peças (a peça "nenhuma" continua, para poder tirar o item)
+    + '.nitro-avatar-editor [data-vl-so-fav] .layout-grid-item[data-vl-peca]:not([data-vl-fav]):not([data-vl-peca$="-x"]) { display: none !important; }'
+    + '.vl-gr-favbarra { display: flex; align-items: center; gap: 6px; flex: none; min-height: 22px; }'
+    + '.vl-gr-favbarra .btn { padding: 1px 8px; font-size: 12px; white-space: nowrap; }'
+    + '.vl-gr-favbarra small { font-size: 10px; line-height: 1.15; opacity: .8; }';
 
   function el(tag, atrs, filhos) {
     const e = document.createElement(tag);
@@ -59,30 +82,34 @@
       .map((l) => ({ id: String(l.id || novoId()).slice(0, 20), f: l.f, g: genero(l.g), p: ids.has(l.p) ? l.p : '', quando: Number(l.quando) || 0 }));
     const hist = (Array.isArray(s.hist) ? s.hist : []).filter((h) => h && FIGURA.test(String(h.f || ''))).slice(0, MAX_HIST)
       .map((h) => ({ f: h.f, g: genero(h.g), quando: Number(h.quando) || 0 }));
-    return { pastas, looks, hist };
+    const fav = [...new Set((Array.isArray(s.fav) ? s.fav : []).filter((x) => typeof x === 'string' && /^[a-z]{2}-\d{1,6}$/.test(x)))].slice(0, 300);
+    return { pastas, looks, hist, fav };
   }
 
   function iniciar(ctx, api) {
     const { camada } = VL;
     if (!camada) return null;
     let conta = '', dados = normalizar(null), carregado = false;
-    let aba = 'todos'; // 'todos' | 'hist' | 'sem' | id da pasta
-    let ativo = false, criandoPasta = false, renomeando = false;
+    let pasta = 'todos'; // 'todos' ou o id de uma pasta
+    let criandoPasta = false, renomeando = false;
     let ultimoVisto = '';
-    const tirarCss = camada.estiloPagina('guarda-roupa-mais', CSS);
-    ctx.aoParar(tirarCss);
+    let versao = 0; // muda a cada alteração: os espaços extras são refeitos
+    let histAtivo = false;
+    ctx.aoParar(camada.estiloPagina('guarda-roupa-mais', CSS));
     const contaAtual = () => { const id = VL.pessoas && VL.pessoas.meuId && VL.pessoas.meuId(); return /^[1-9]\d{0,14}$/.test(String(id || '')) ? String(id) : ''; };
     const chave = () => 'vl.guardaRoupaMais.' + conta;
     async function carregar() {
       const id = contaAtual();
       if (!id || (id === conta && carregado)) return;
       conta = id; carregado = false;
-      try { const r = await chrome.storage.local.get(chave()); if (conta !== id) return; dados = normalizar(r[chave()]); carregado = true; desenhar(); } catch (e) { /* tenta de novo depois */ }
+      try { const r = await chrome.storage.local.get(chave()); if (conta !== id) return; dados = normalizar(r[chave()]); carregado = true; mudou(); } catch (e) { /* tenta de novo depois */ }
     }
     function gravar() {
       if (!conta || !carregado) return Promise.resolve();
       return chrome.storage.local.set({ [chave()]: dados }).catch(function () { camada.aviso('Não deu para guardar o guarda-roupa.', { tipo: 'erro' }); });
     }
+    function mudou() { versao++; montar(); aplicarFavs(); if (histAtivo) desenharHist(); }
+    const nomePasta = (id) => { const p = dados.pastas.find((x) => x.id === id); return p ? p.nome : ''; };
 
     // Conversa com o editor do jogo (src/principal/avatar.js).
     let pedidos = 0;
@@ -101,39 +128,30 @@
       const v = eu && VL.pessoas.visualDe ? VL.pessoas.visualDe(eu) : null;
       return v && FIGURA.test(String(v.visual || '')) ? { f: v.visual, g: genero(v.genero) } : null;
     }
+    async function visualDoEditor() {
+      const r = await editor('ler');
+      return r.ok && FIGURA.test(r.figura || '') ? { f: r.figura, g: genero(r.genero) } : meuVisual();
+    }
     async function usar(f, g) {
       const r = await editor('carregar', f, g);
       if (r.ok) { camada.aviso('Visual no editor. Clique em "Salvar mudanças" para vestir.'); return; }
       api.vestir(f, g);
     }
-    async function salvarAtual() {
-      await carregar();
-      if (!carregado) { camada.aviso('Espere o hotel carregar.', { tipo: 'erro' }); return; }
-      const r = await editor('ler');
-      const v = r.ok && FIGURA.test(r.figura || '') ? { f: r.figura, g: genero(r.genero) } : meuVisual();
-      if (!v) { camada.aviso('Não achei o visual para salvar.', { tipo: 'erro' }); return; }
-      const pasta = aba !== 'todos' && aba !== 'hist' && aba !== 'sem' ? aba : '';
-      if (dados.looks.some((l) => l.f === v.f && l.p === pasta)) { camada.aviso('Esse visual já está salvo aqui.'); return; }
-      if (dados.looks.length >= MAX_LOOKS) { camada.aviso('O guarda-roupa está cheio (' + MAX_LOOKS + ' visuais). Apague alguns.', { tipo: 'erro' }); return; }
-      dados.looks.unshift({ id: novoId(), f: v.f, g: v.g, p: pasta, quando: Date.now() });
-      if (aba === 'hist') aba = 'todos';
-      await gravar(); desenhar();
-      camada.aviso('Visual salvo' + (pasta ? ' na pasta ' + nomePasta(pasta) : '') + '.');
+    // Avatar desenhado pelo motor do jogo (como os espaços do jogo); sem ele, o servidor de imagens.
+    function pintarAvatar(div, f, g) {
+      const doServidor = () => { div.style.backgroundImage = 'url("' + IMAGER + encodeURIComponent(f) + '&gender=' + g + '&direction=2&head_direction=2&size=m")'; };
+      if (!api.desenhar) { doServidor(); return; }
+      api.desenhar(f, g).then(function (url) { if (url && /^data:image\//.test(url)) div.style.backgroundImage = 'url("' + url + '")'; else doServidor(); }, doServidor);
     }
-    async function trazerDoJogo() {
-      await carregar();
-      const lista = api.visuaisDoJogo ? await api.visuaisDoJogo() : null;
-      if (!lista) { camada.aviso('O jogo não mandou os visuais salvos. Tente de novo.', { tipo: 'erro' }); return; }
-      const pasta = aba !== 'todos' && aba !== 'hist' && aba !== 'sem' ? aba : '';
-      let n = 0;
-      for (const v of lista) {
-        if (!FIGURA.test(String(v.visual || '')) || dados.looks.some((l) => l.f === v.visual) || dados.looks.length >= MAX_LOOKS) continue;
-        dados.looks.push({ id: novoId(), f: v.visual, g: genero(v.genero), p: pasta, quando: Date.now() }); n++;
+    const aVer = typeof IntersectionObserver === 'function' ? new IntersectionObserver(function (lista) {
+      for (const it of lista) {
+        if (!it.isIntersecting) continue;
+        aVer.unobserve(it.target);
+        pintarAvatar(it.target, it.target.dataset.f, it.target.dataset.g);
       }
-      await gravar(); desenhar();
-      camada.aviso(n ? n + ' visual(is) do guarda-roupa do jogo trazido(s).' : 'Os visuais do jogo já estão aqui.');
-    }
-    const nomePasta = (id) => { const p = dados.pastas.find((x) => x.id === id); return p ? p.nome : ''; };
+    }, { rootMargin: '200px' }) : null;
+    ctx.aoParar(function () { if (aVer) aVer.disconnect(); });
+    const avatarDe = (f, g) => { const d = el('div', { class: 'avatar-image', 'data-f': f, 'data-g': g }); if (aVer) aVer.observe(d); else pintarAvatar(d, f, g); return d; };
 
     // Histórico: a cada 4 s olha o visual que a pessoa está usando.
     const relogioHist = setInterval(function () {
@@ -144,162 +162,275 @@
       if (dados.hist[0] && dados.hist[0].f === v.f) return;
       dados.hist = [{ f: v.f, g: v.g, quando: Date.now() }].concat(dados.hist.filter((h) => h.f !== v.f)).slice(0, MAX_HIST);
       gravar();
-      if (aba === 'hist') desenhar();
+      if (histAtivo) desenharHist();
     }, 4000);
     if (relogioHist && relogioHist.unref) relogioHist.unref(); // nos testes (Node) não segura o processo
     ctx.aoParar(function () { clearInterval(relogioHist); });
 
-    // ---------- tela ----------
-    const painel = el('div', { class: 'vl-gr' });
-    const pastasEl = el('div', { class: 'vl-gr-pastas', role: 'tablist', 'aria-label': 'Pastas' });
-    const barra = el('div', { class: 'vl-gr-barra' });
-    const grade = el('div', { class: 'vl-gr-grade' });
-    painel.append(pastasEl, barra, grade);
     let menu = null;
     const fecharMenu = () => { if (menu) { menu.remove(); menu = null; } };
-    painel.addEventListener('keydown', function (ev) { ev.stopPropagation(); }); // o hotel não pega as teclas
     const foraDoMenu = function (ev) { if (menu && !menu.contains(ev.target)) fecharMenu(); };
     document.addEventListener('click', foraDoMenu, true);
-    ctx.aoParar(function () { document.removeEventListener('click', foraDoMenu, true); });
-
-    const imagens = typeof IntersectionObserver === 'function' ? new IntersectionObserver(function (lista) {
-      for (const it of lista) {
-        if (!it.isIntersecting) continue;
-        const d = it.target;
-        imagens.unobserve(d);
-        d.style.backgroundImage = 'url("https://imaging.habblet.city/avatarimage?figure=' + encodeURIComponent(d.dataset.f) + '&gender=' + d.dataset.g + '&direction=2&head_direction=2&size=m")';
-      }
-    }, { root: grade, rootMargin: '200px' }) : null;
-    ctx.aoParar(function () { if (imagens) imagens.disconnect(); });
-
-    function botao(texto, fn, extra) { return el('div', { class: 'btn btn-secondary ' + (extra || ''), role: 'button', tabindex: '0', texto, onclick: fn, onkeydown(ev) { if (ev.key === 'Enter') fn(ev); } }); }
-    function cartao(f, g, opcoes) {
-      const fig = el('div', { class: 'avatar-image', 'data-f': f, 'data-g': g });
-      if (imagens) imagens.observe(fig); else fig.dataset.f && (fig.style.backgroundImage = 'url("https://imaging.habblet.city/avatarimage?figure=' + encodeURIComponent(f) + '&gender=' + g + '&direction=2&head_direction=2&size=m")');
-      const c = el('div', { class: 'nitro-avatar-editor-wardrobe-figure-preview', title: opcoes.titulo || '' }, [fig, el('div', { class: 'avatar-shadow' })]);
-      if (opcoes.data) c.appendChild(el('div', { class: 'vl-gr-data', texto: opcoes.data }));
-      if (opcoes.apagar) {
-        const x = el('button', { type: 'button', class: 'vl-gr-icone apagar', title: 'Apagar', 'aria-label': 'Apagar visual', texto: '×' });
-        let armado = null;
-        x.addEventListener('click', function (ev) {
-          ev.stopPropagation();
-          if (!armado) { x.classList.add('confirma'); x.textContent = 'Apagar?'; armado = setTimeout(function () { armado = null; x.classList.remove('confirma'); x.textContent = '×'; }, 2500); return; }
-          clearTimeout(armado); opcoes.apagar();
-        });
-        c.appendChild(x);
-      }
-      if (opcoes.mover) {
-        const m = el('button', { type: 'button', class: 'vl-gr-icone pasta', title: 'Mover para uma pasta', 'aria-label': 'Mover para uma pasta', texto: '📁' });
-        m.addEventListener('click', function (ev) { ev.stopPropagation(); abrirMenuPastas(m, opcoes.mover); });
-        c.appendChild(m);
-      }
-      c.appendChild(el('div', { class: 'button-container' }, opcoes.botoes));
-      return c;
-    }
+    ctx.aoParar(function () { document.removeEventListener('click', foraDoMenu, true); fecharMenu(); });
     function abrirMenuPastas(alvo, mover) {
       fecharMenu();
       menu = el('div', { class: 'vl-gr-menu', role: 'menu' }, [
         el('button', { type: 'button', texto: 'Sem pasta', onclick() { mover(''); fecharMenu(); } }),
-        ...dados.pastas.map((p) => el('button', { type: 'button', texto: p.nome, onclick() { mover(p.id); fecharMenu(); } })),
+        ...dados.pastas.map((p) => el('button', { type: 'button', texto: '📁 ' + p.nome, onclick() { mover(p.id); fecharMenu(); } })),
       ]);
-      painel.appendChild(menu);
-      const a = alvo.getBoundingClientRect(), b = painel.getBoundingClientRect();
-      menu.style.left = Math.max(0, a.left - b.left) + 'px';
-      menu.style.top = (a.bottom - b.top + 2) + 'px';
+      if (!dados.pastas.length) menu.appendChild(el('button', { type: 'button', texto: '(crie uma pasta em "+ Pasta")', disabled: true }));
+      document.body.appendChild(menu);
+      const a = alvo.getBoundingClientRect();
+      menu.style.left = Math.max(4, Math.min(a.left, innerWidth - 150)) + 'px';
+      menu.style.top = Math.min(a.bottom + 2, innerHeight - 190) + 'px';
     }
-    function quando(t) { if (!t) return ''; const d = new Date(t); return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
+    function icone(classe, texto, titulo, fn) {
+      const b = el('button', { type: 'button', class: 'vl-gr-icone ' + classe, title: titulo, 'aria-label': titulo, texto });
+      b.addEventListener('click', function (ev) { ev.stopPropagation(); fn(b); });
+      return b;
+    }
+    function apagarComConfirmacao(fn) {
+      let armado = null;
+      return function (b) {
+        if (!armado) { b.classList.add('confirma'); b.textContent = 'Apagar?'; armado = setTimeout(function () { armado = null; b.classList.remove('confirma'); b.textContent = '×'; }, 2500); return; }
+        clearTimeout(armado); fn();
+      };
+    }
 
-    function desenhar() {
-      if (!ativo) return;
-      fecharMenu();
-      if (aba !== 'todos' && aba !== 'hist' && aba !== 'sem' && !dados.pastas.some((p) => p.id === aba)) aba = 'todos';
-      // pastas
-      pastasEl.textContent = '';
-      const chip = (id, texto) => el('div', { class: 'btn btn-secondary' + (aba === id ? ' active' : ''), role: 'tab', tabindex: '0', 'aria-selected': String(aba === id), texto, onclick() { aba = id; criandoPasta = renomeando = false; desenhar(); } });
-      pastasEl.append(chip('todos', 'Todos (' + dados.looks.length + ')'));
-      for (const p of dados.pastas) pastasEl.append(chip(p.id, '📁 ' + p.nome + ' (' + dados.looks.filter((l) => l.p === p.id).length + ')'));
-      if (dados.looks.some((l) => !l.p) && dados.pastas.length) pastasEl.append(chip('sem', 'Sem pasta'));
-      pastasEl.append(chip('hist', '🕘 Histórico'));
+    // ---------- dentro do "Meu Guarda-Roupa" do jogo ----------
+    const barra = el('div', { class: 'vl-gr-pastas', role: 'tablist', 'aria-label': 'Pastas do guarda-roupa' });
+    barra.addEventListener('keydown', function (ev) { ev.stopPropagation(); });
+    function gradeNativa() {
+      const c = document.querySelector('.nitro-avatar-editor .' + CEL + ':not(.vl-gr-slot)');
+      return c ? c.parentElement : null;
+    }
+    function espaco(grade, look) {
+      const modelo = grade.querySelector(':scope > .' + CEL + ':not(.vl-gr-slot)');
+      const bc = modelo && modelo.querySelector('.button-container');
+      const botaoModelo = bc && bc.querySelector('.btn');
+      const c = el('div', { class: (modelo ? modelo.className : CEL) + ' vl-gr-slot' });
+      if (modelo && modelo.getAttribute('style')) c.setAttribute('style', modelo.getAttribute('style'));
+      if (look) c.appendChild(avatarDe(look.f, look.g));
+      c.appendChild(el('div', { class: 'avatar-shadow' }));
+      const botao = function (texto, fn) {
+        const b = botaoModelo ? botaoModelo.cloneNode(false) : el('button', { class: 'btn btn-secondary w-100' });
+        b.textContent = texto; b.removeAttribute('disabled'); b.classList.remove('disabled');
+        b.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); fn(); });
+        return b;
+      };
+      const botoes = [botao('Salvar', function () { salvarEm(look); })];
+      if (look) botoes.push(botao(textoUsar(bc), function () { usar(look.f, look.g); }));
+      if (bc) {
+        const copia = bc.cloneNode(true);
+        const coluna = copia.querySelector('.btn') ? copia.querySelector('.btn').parentElement : copia;
+        coluna.textContent = '';
+        botoes.forEach((b) => coluna.appendChild(b));
+        c.appendChild(copia);
+      } else c.appendChild(el('div', { class: 'button-container' }, botoes));
+      if (look) {
+        if (look.p && pasta === 'todos') c.appendChild(el('div', { class: 'vl-gr-pasta-nome', texto: '📁 ' + nomePasta(look.p) }));
+        c.appendChild(icone('pasta', '📁', 'Mover para uma pasta', function (b) {
+          abrirMenuPastas(b, async function (p) { look.p = p; await gravar(); mudou(); camada.aviso(p ? 'Movido para ' + nomePasta(p) + '.' : 'Tirado da pasta.'); });
+        }));
+        c.appendChild(icone('apagar', '×', 'Apagar este visual', apagarComConfirmacao(async function () {
+          dados.looks = dados.looks.filter((x) => x.id !== look.id); await gravar(); mudou();
+        })));
+        c.title = look.p ? 'Pasta: ' + nomePasta(look.p) : '';
+      } else c.title = 'Espaço extra do Vagalume: monte o visual e clique em Salvar';
+      return c;
+    }
+    function textoUsar(bc) {
+      const bs = bc ? bc.querySelectorAll('.btn') : [];
+      return bs.length > 1 ? bs[bs.length - 1].textContent : 'Usar';
+    }
+    async function salvarEm(look) {
+      await carregar();
+      if (!carregado) { camada.aviso('Espere o hotel carregar.', { tipo: 'erro' }); return; }
+      const v = await visualDoEditor();
+      if (!v) { camada.aviso('Não achei o visual para salvar.', { tipo: 'erro' }); return; }
+      if (look) { look.f = v.f; look.g = v.g; look.quando = Date.now(); }
+      else {
+        const p = pasta === 'todos' ? '' : pasta;
+        if (dados.looks.some((l) => l.f === v.f && l.p === p)) { camada.aviso('Esse visual já está salvo aqui.'); return; }
+        if (dados.looks.length >= MAX_LOOKS) { camada.aviso('Os ' + MAX_LOOKS + ' espaços extras estão cheios. Apague alguns.', { tipo: 'erro' }); return; }
+        dados.looks.push({ id: novoId(), f: v.f, g: v.g, p, quando: Date.now() });
+      }
+      await gravar(); mudou();
+      camada.aviso('Visual salvo' + (pasta !== 'todos' ? ' na pasta ' + nomePasta(pasta) : '') + '.');
+    }
+    function desenharBarra() {
+      barra.textContent = '';
+      const chip = (id, texto) => el('div', { class: 'btn btn-secondary' + (pasta === id ? ' active' : ''), role: 'tab', tabindex: '0', 'aria-selected': String(pasta === id), texto,
+        onclick() { pasta = id; criandoPasta = renomeando = false; mudou(); } });
+      barra.appendChild(chip('todos', 'Todos'));
+      for (const p of dados.pastas) barra.appendChild(chip(p.id, '📁 ' + p.nome + ' (' + dados.looks.filter((l) => l.p === p.id).length + ')'));
+      const acao = (texto, fn) => el('div', { class: 'btn btn-secondary', role: 'button', tabindex: '0', texto, onclick: fn });
       if (criandoPasta || renomeando) {
         const campo = el('input', { type: 'text', maxlength: '24', placeholder: renomeando ? 'Novo nome' : 'Nome da pasta', 'aria-label': 'Nome da pasta' });
-        if (renomeando) campo.value = nomePasta(aba);
+        if (renomeando) campo.value = nomePasta(pasta);
         const ok = async function () {
           const nome = campo.value.trim().slice(0, 24);
-          if (!nome) { criandoPasta = renomeando = false; desenhar(); return; }
-          if (renomeando) { const p = dados.pastas.find((x) => x.id === aba); if (p) p.nome = nome; }
-          else { if (dados.pastas.length >= MAX_PASTAS) { camada.aviso('Limite de ' + MAX_PASTAS + ' pastas.', { tipo: 'erro' }); return; } const id = novoId(); dados.pastas.push({ id, nome }); aba = id; }
-          criandoPasta = renomeando = false; await gravar(); desenhar();
+          if (nome && renomeando) { const p = dados.pastas.find((x) => x.id === pasta); if (p) p.nome = nome; }
+          else if (nome) {
+            if (dados.pastas.length >= MAX_PASTAS) { camada.aviso('Limite de ' + MAX_PASTAS + ' pastas.', { tipo: 'erro' }); return; }
+            const id = novoId(); dados.pastas.push({ id, nome }); pasta = id;
+          }
+          criandoPasta = renomeando = false; await gravar(); mudou();
         };
-        campo.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') ok(); if (ev.key === 'Escape') { criandoPasta = renomeando = false; desenhar(); } });
-        pastasEl.append(campo, botao('OK', ok));
+        campo.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') ok(); if (ev.key === 'Escape') { criandoPasta = renomeando = false; mudou(); } });
+        barra.append(campo, acao('OK', ok));
         setTimeout(function () { campo.focus(); }, 0);
-      } else pastasEl.append(botao('+ Pasta', function () { criandoPasta = true; desenhar(); }));
-      // barra de ações
-      barra.textContent = '';
-      const daPasta = aba !== 'todos' && aba !== 'hist' && aba !== 'sem';
-      if (aba !== 'hist') barra.append(botao('Salvar visual atual', salvarAtual), botao('Trazer do jogo', trazerDoJogo));
-      if (daPasta) {
-        barra.append(botao('Renomear', function () { renomeando = true; desenhar(); }));
-        const apagar = botao('Apagar pasta', async function () {
-          const ok = await camada.confirmar('Apagar a pasta "' + nomePasta(aba) + '"? Os visuais dela ficam em "Todos".', { titulo: 'Apagar pasta', sim: 'Apagar' });
-          if (!ok) return;
-          for (const l of dados.looks) if (l.p === aba) l.p = '';
-          dados.pastas = dados.pastas.filter((p) => p.id !== aba); aba = 'todos';
-          await gravar(); desenhar();
-        });
-        barra.append(apagar);
-      }
-      barra.append(el('small', { texto: aba === 'hist' ? 'Os últimos ' + MAX_HIST + ' visuais que você vestiu' : dados.looks.length + ' de ' + MAX_LOOKS + ' espaços' }));
-      // grade
-      grade.textContent = '';
-      if (!carregado) { grade.append(el('div', { class: 'vl-gr-vazio', texto: conta ? 'Carregando…' : 'Entre num quarto para carregar o seu guarda-roupa.' })); return; }
-      if (aba === 'hist') {
-        if (!dados.hist.length) { grade.append(el('div', { class: 'vl-gr-vazio', texto: 'Os visuais que você vestir vão aparecer aqui.' })); return; }
-        for (const h of dados.hist) {
-          grade.append(cartao(h.f, h.g, { data: quando(h.quando), titulo: 'Vestido em ' + quando(h.quando), botoes: [
-            botao('Guardar', async function () {
-              if (dados.looks.some((l) => l.f === h.f)) { camada.aviso('Esse visual já está guardado.'); return; }
-              if (dados.looks.length >= MAX_LOOKS) { camada.aviso('O guarda-roupa está cheio.', { tipo: 'erro' }); return; }
-              dados.looks.unshift({ id: novoId(), f: h.f, g: h.g, p: '', quando: Date.now() }); await gravar(); camada.aviso('Visual guardado em "Todos".');
-            }),
-            botao('Usar', function () { usar(h.f, h.g); }),
-          ] }));
+      } else {
+        barra.appendChild(acao('+ Pasta', function () { criandoPasta = true; desenharBarra(); }));
+        if (pasta !== 'todos') {
+          barra.appendChild(acao('Renomear', function () { renomeando = true; desenharBarra(); }));
+          barra.appendChild(acao('Apagar pasta', async function () {
+            const sim = await camada.confirmar('Apagar a pasta "' + nomePasta(pasta) + '"? Os visuais dela continuam em "Todos".', { titulo: 'Apagar pasta', sim: 'Apagar' });
+            if (!sim) return;
+            for (const l of dados.looks) if (l.p === pasta) l.p = '';
+            dados.pastas = dados.pastas.filter((p) => p.id !== pasta); pasta = 'todos';
+            await gravar(); mudou();
+          }));
         }
-        return;
       }
-      const lista = dados.looks.filter((l) => aba === 'todos' || (aba === 'sem' ? !l.p : l.p === aba));
-      if (!lista.length) { grade.append(el('div', { class: 'vl-gr-vazio', texto: 'Nenhum visual aqui ainda. Monte o visual no editor e clique em "Salvar visual atual".' })); return; }
-      for (const l of lista) {
-        grade.append(cartao(l.f, l.g, {
-          titulo: (l.p ? 'Pasta: ' + nomePasta(l.p) : 'Sem pasta'),
-          apagar: async function () { dados.looks = dados.looks.filter((x) => x.id !== l.id); await gravar(); desenhar(); },
-          mover: async function (p) { l.p = p; await gravar(); desenhar(); camada.aviso(p ? 'Movido para ' + nomePasta(p) + '.' : 'Tirado da pasta.'); },
-          botoes: [botao('Usar', function () { usar(l.f, l.g); })],
-        }));
+      barra.appendChild(el('small', { texto: carregado ? '+' + dados.looks.length + ' de ' + MAX_LOOKS + ' espaços do Vagalume' : '' }));
+    }
+    function montar() {
+      const grade = gradeNativa();
+      if (!grade) { if (barra.isConnected) barra.remove(); return; }
+      carregar();
+      if (pasta !== 'todos' && !dados.pastas.some((p) => p.id === pasta)) pasta = 'todos';
+      const chaveAtual = conta + '|' + versao + '|' + pasta + '|' + carregado;
+      if (barra.nextElementSibling !== grade || barra.dataset.chave !== chaveAtual) {
+        barra.dataset.chave = chaveAtual;
+        if (barra.nextElementSibling !== grade) grade.parentNode.insertBefore(barra, grade);
+        if (!criandoPasta && !renomeando) desenharBarra();
       }
+      if (pasta === 'todos') grade.removeAttribute('data-vl-gr-pasta'); else grade.setAttribute('data-vl-gr-pasta', pasta);
+      if (grade.dataset.vlGrChave === chaveAtual && grade.querySelector(':scope > .vl-gr-slot')) return;
+      grade.dataset.vlGrChave = chaveAtual;
+      grade.querySelectorAll(':scope > .vl-gr-slot').forEach((e) => e.remove());
+      if (!carregado) return;
+      const lista = dados.looks.filter((l) => pasta === 'todos' || l.p === pasta);
+      for (const l of lista) grade.appendChild(espaco(grade, l));
+      if (dados.looks.length < MAX_LOOKS) grade.appendChild(espaco(grade, null));
     }
 
-    // ---------- aba no editor do jogo ----------
-    let estilosTrocados = [];
-    function abaDe(editorEl) { return editorEl.querySelector('.vl-gr-aba'); }
-    function coluna(editorEl) {
-      const grade = editorEl.querySelector('.content-area > .grid');
-      return grade ? grade.querySelector(':scope > .g-col-9') || grade.firstElementChild : null;
+    // ---------- peças favoritas (pedido do usuário em 2026-12-11) ----------
+    // O script da página marca cada peça do editor com data-vl-peca ("hr-115"); aqui as favoritas ganham
+    // data-vl-fav (vão para o começo da grade, com uma estrela). Uma estrela solta aparece no canto da peça
+    // sob o mouse e marca ou desmarca.
+    let soFavs = false; // filtro "Só favoritas", vale para todas as partes até ser desligado
+    function aplicarFavs() {
+      const favs = new Set(dados.fav);
+      const grades = new Set();
+      for (const it of document.querySelectorAll('.nitro-avatar-editor .layout-grid-item[data-vl-peca], .nitro-avatar-editor .layout-grid-item[data-vl-fav]')) {
+        const sim = favs.has(it.getAttribute('data-vl-peca'));
+        if (sim !== it.hasAttribute('data-vl-fav')) { if (sim) it.setAttribute('data-vl-fav', ''); else it.removeAttribute('data-vl-fav'); }
+        if (it.hasAttribute('data-vl-peca') && it.parentElement) grades.add(it.parentElement);
+      }
+      if (carregado) grades.forEach(barraFavs);
     }
-    function desligar(editorEl) {
-      ativo = false;
+    function barraFavs(grade) {
+      if (soFavs !== grade.hasAttribute('data-vl-so-fav')) { if (soFavs) grade.setAttribute('data-vl-so-fav', ''); else grade.removeAttribute('data-vl-so-fav'); }
+      let barra = grade.previousElementSibling;
+      if (!barra || !barra.classList.contains('vl-gr-favbarra')) {
+        barra = el('div', { class: 'vl-gr-favbarra' }, [el('div', { class: 'btn btn-secondary', role: 'button', tabindex: '0' }), el('small')]);
+        const alternar = function () { soFavs = !soFavs; aplicarFavs(); };
+        barra.firstChild.addEventListener('click', alternar);
+        barra.firstChild.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alternar(); } });
+        grade.parentNode.insertBefore(barra, grade);
+      }
+      const n = grade.querySelectorAll('.layout-grid-item[data-vl-fav]').length;
+      const botao = barra.firstChild;
+      const texto = '★ Só favoritas' + (n ? ' (' + n + ')' : '');
+      if (botao.textContent !== texto) botao.textContent = texto;
+      botao.classList.toggle('active', soFavs);
+      botao.setAttribute('aria-pressed', String(soFavs));
+      botao.title = soFavs ? 'Mostrar todas as peças' : 'Mostrar só as peças favoritas';
+      const dica = soFavs && !n ? 'Nenhuma favorita aqui. Desligue o filtro e clique na ☆ de uma peça.' : (!n ? 'Passe o mouse numa peça e clique na ☆ para favoritar.' : '');
+      if (barra.lastChild.textContent !== dica) barra.lastChild.textContent = dica;
+    }
+    const estrela = el('button', { type: 'button', class: 'vl-gr-estrela', hidden: true });
+    let pecaSob = null;
+    document.body && document.body.appendChild(estrela);
+    function mostrarEstrela(it) {
+      pecaSob = it;
+      const peca = it.getAttribute('data-vl-peca');
+      const fav = dados.fav.includes(peca);
+      estrela.textContent = fav ? '★' : '☆';
+      estrela.title = fav ? 'Tirar dos favoritos' : 'Favoritar esta peça (fica no começo da lista)';
+      estrela.setAttribute('aria-label', estrela.title);
+      const r = it.getBoundingClientRect();
+      estrela.style.left = (r.right - 20) + 'px';
+      estrela.style.top = (r.top + 2) + 'px';
+      estrela.hidden = false;
+    }
+    const sobrePeca = function (ev) {
+      const it = ev.target && ev.target.closest ? ev.target.closest('.nitro-avatar-editor .layout-grid-item[data-vl-peca]') : null;
+      if (it && !/-x$/.test(it.getAttribute('data-vl-peca'))) { if (carregado) mostrarEstrela(it); }
+      else if (ev.target !== estrela) estrela.hidden = true;
+    };
+    document.addEventListener('mouseover', sobrePeca, true);
+    estrela.addEventListener('click', async function (ev) {
+      ev.preventDefault(); ev.stopPropagation();
+      const peca = pecaSob && pecaSob.getAttribute('data-vl-peca');
+      if (!peca || !carregado) return;
+      if (dados.fav.includes(peca)) dados.fav = dados.fav.filter((x) => x !== peca);
+      else { if (dados.fav.length >= 300) { camada.aviso('Limite de 300 peças favoritas.', { tipo: 'erro' }); return; } dados.fav.push(peca); }
+      await gravar();
+      aplicarFavs();
+      if (pecaSob && pecaSob.isConnected) mostrarEstrela(pecaSob); else estrela.hidden = true;
+    });
+    const observaPecas = new MutationObserver(function () { aplicarFavs(); });
+    if (document.body) observaPecas.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-vl-peca'] });
+    ctx.aoParar(function () {
+      observaPecas.disconnect(); estrela.remove();
+      document.removeEventListener('mouseover', sobrePeca, true);
+      document.querySelectorAll('[data-vl-fav]').forEach((e) => e.removeAttribute('data-vl-fav'));
+      document.querySelectorAll('[data-vl-so-fav]').forEach((e) => e.removeAttribute('data-vl-so-fav'));
+      document.querySelectorAll('.vl-gr-favbarra').forEach((e) => e.remove());
+    });
+
+    // ---------- aba "Histórico" no editor ----------
+    const painel = el('div', { class: 'vl-gr' });
+    const gradeHist = el('div', { class: 'vl-gr-grade' });
+    painel.append(el('small', { texto: 'Os últimos ' + MAX_HIST + ' visuais que você vestiu. "Guardar" põe o visual nos espaços do Meu Guarda-Roupa.' }), gradeHist);
+    function quando(t) { if (!t) return ''; const d = new Date(t); return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
+    function desenharHist() {
+      gradeHist.textContent = '';
+      if (!carregado) { gradeHist.appendChild(el('div', { class: 'vl-gr-vazio', texto: conta ? 'Carregando…' : 'Entre num quarto para carregar o seu histórico.' })); return; }
+      if (!dados.hist.length) { gradeHist.appendChild(el('div', { class: 'vl-gr-vazio', texto: 'Os visuais que você vestir vão aparecer aqui.' })); return; }
+      const botao = (texto, fn) => el('div', { class: 'btn btn-secondary', role: 'button', tabindex: '0', texto, onclick: fn });
+      for (const h of dados.hist) {
+        gradeHist.appendChild(el('div', { class: CEL, title: 'Vestido em ' + quando(h.quando) }, [avatarDe(h.f, h.g), el('div', { class: 'avatar-shadow' }), el('div', { class: 'vl-gr-data', texto: quando(h.quando) }),
+          el('div', { class: 'button-container' }, [
+            botao('Guardar', async function () {
+              if (dados.looks.some((l) => l.f === h.f)) { camada.aviso('Esse visual já está guardado.'); return; }
+              if (dados.looks.length >= MAX_LOOKS) { camada.aviso('Os espaços extras estão cheios.', { tipo: 'erro' }); return; }
+              dados.looks.push({ id: novoId(), f: h.f, g: h.g, p: '', quando: Date.now() }); await gravar(); mudou(); camada.aviso('Visual guardado no Meu Guarda-Roupa.');
+            }),
+            botao('Usar', function () { usar(h.f, h.g); }),
+          ])]));
+      }
+    }
+    let estilosTrocados = [];
+    const abaHist = (ed) => ed.querySelector('.vl-gr-aba');
+    function colunaEsquerda(ed) {
+      const g = ed.querySelector('.content-area > .grid');
+      return g ? g.querySelector(':scope > .g-col-9') || g.firstElementChild : null;
+    }
+    function desligarHist(ed) {
+      histAtivo = false;
       for (const [e, s] of estilosTrocados) e.setAttribute('style', s || '');
       estilosTrocados = [];
-      if (editorEl) {
-        const a = abaDe(editorEl); if (a) a.classList.remove('active');
-        editorEl.querySelectorAll('[data-vl-gr]').forEach((e) => e.removeAttribute('data-vl-gr'));
-      }
-      painel.remove(); fecharMenu();
+      if (ed) { const a = abaHist(ed); if (a) a.classList.remove('active'); ed.querySelectorAll('[data-vl-gr]').forEach((e) => e.removeAttribute('data-vl-gr')); }
+      painel.remove();
     }
-    function ligar(editorEl) {
-      const col = coluna(editorEl), a = abaDe(editorEl);
+    function ligarHist(ed) {
+      const col = colunaEsquerda(ed), a = abaHist(ed);
       if (!col || !a) return;
-      ativo = true;
+      histAtivo = true;
       col.setAttribute('data-vl-gr', '');
       if (painel.parentNode !== col) col.appendChild(painel);
       a.classList.add('active');
@@ -312,38 +443,38 @@
         for (const [k, v] of [['background', cs.background], ['color', cs.color], ['box-shadow', cs.boxShadow], ['border-color', cs.borderColor]]) x.style.setProperty(k, v, 'important');
       }
       carregar();
-      desenhar();
+      desenharHist();
     }
-    function montar() {
-      const editorEl = document.querySelector('.nitro-avatar-editor');
-      if (!editorEl) { if (ativo) desligar(null); return; }
-      const menuAbas = editorEl.querySelector(':scope > .menu') || editorEl.querySelector('.menu');
+    function montarAba() {
+      const ed = document.querySelector('.nitro-avatar-editor');
+      if (!ed) { if (histAtivo) desligarHist(null); return; }
+      const menuAbas = ed.querySelector(':scope > .menu') || ed.querySelector('.menu');
       if (!menuAbas) return;
-      if (!abaDe(editorEl)) {
+      if (!abaHist(ed)) {
         const modelo = [...menuAbas.children].find((x) => !x.classList.contains('active')) || menuAbas.firstElementChild;
-        const nova = el('div', { class: ((modelo && modelo.className) || 'btn btn-secondary').replace(/\bactive\b/, '').trim() + ' vl-gr-aba', role: 'button', tabindex: '0', title: 'Guarda-roupa sem limite, com pastas e histórico (Vagalume)' }, [el('div', { texto: 'Meus visuais' })]);
-        nova.addEventListener('click', function (ev) { ev.stopPropagation(); ligar(editorEl); });
+        const nova = el('div', { class: ((modelo && modelo.className) || 'btn btn-secondary').replace(/\bactive\b/, '').trim() + ' vl-gr-aba', role: 'button', tabindex: '0', title: 'Os últimos visuais que você vestiu (Vagalume)' }, [el('div', { texto: 'Histórico' })]);
+        nova.addEventListener('click', function (ev) { ev.stopPropagation(); ligarHist(ed); });
         menuAbas.appendChild(nova);
         // Clicar numa aba do jogo volta para ela.
-        menuAbas.addEventListener('click', function (ev) { if (ativo && !ev.target.closest('.vl-gr-aba')) desligar(editorEl); }, true);
+        menuAbas.addEventListener('click', function (ev) { if (histAtivo && !ev.target.closest('.vl-gr-aba')) desligarHist(ed); }, true);
       }
-      if (ativo) {
-        const col = coluna(editorEl);
-        if (col && (painel.parentNode !== col || !col.hasAttribute('data-vl-gr'))) ligar(editorEl);
-      }
+      if (histAtivo) { const col = colunaEsquerda(ed); if (col && (painel.parentNode !== col || !col.hasAttribute('data-vl-gr'))) ligarHist(ed); }
     }
+
     let pendente = false;
     const observador = new MutationObserver(function () {
       if (pendente) return;
       pendente = true;
-      queueMicrotask(function () { pendente = false; montar(); });
+      queueMicrotask(function () { pendente = false; montarAba(); montar(); });
     });
     if (document.body) observador.observe(document.body, { childList: true, subtree: true });
-    montar();
+    montarAba(); montar();
     ctx.aoParar(function () {
       observador.disconnect();
-      desligar(document.querySelector('.nitro-avatar-editor'));
-      document.querySelectorAll('.vl-gr-aba').forEach((e) => e.remove());
+      desligarHist(document.querySelector('.nitro-avatar-editor'));
+      document.querySelectorAll('.vl-gr-aba, .vl-gr-slot').forEach((e) => e.remove());
+      document.querySelectorAll('[data-vl-gr-pasta]').forEach((e) => e.removeAttribute('data-vl-gr-pasta'));
+      barra.remove();
     });
     return { historico: () => dados.hist.slice(), looks: () => dados.looks.slice() };
   }

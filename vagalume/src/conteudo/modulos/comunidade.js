@@ -33,6 +33,13 @@
     + '.vl-perfil-mais { font:700 11px system-ui,sans-serif; color:#d6f24a; }'
     + '.vl-perfil-status { box-sizing:border-box; display:flex; align-items:center; gap:6px; margin:0 0 4px; padding:4px 8px; border-radius:8px; background:rgba(255,255,255,.06); color:#e6eaf1; font:italic 600 11px/1.25 system-ui,sans-serif; overflow-wrap:anywhere; }'
     + '.vl-perfil-status::before { content:""; flex:none; width:7px; height:7px; border-radius:50%; background:#d6f24a; box-shadow:0 0 6px #d6f24a; }'
+    + 'button.vl-perfil-status { width:100%; border:1px dashed transparent; text-align:left; cursor:text; }'
+    + 'button.vl-perfil-status:hover, button.vl-perfil-status:focus-visible { border-color:rgba(214,242,74,.55); background:rgba(214,242,74,.1); outline:none; }'
+    + 'button.vl-perfil-status.vazio { color:#9aa4b5; font-style:normal; font-weight:500; }'
+    + 'button.vl-perfil-status.vazio::before { background:transparent; box-shadow:none; border:1px solid #9aa4b5; box-sizing:border-box; }'
+    + '.vl-perfil-status-edicao { display:flex; flex-direction:column; gap:3px; margin:0 0 4px; }'
+    + '.vl-perfil-status-campo { box-sizing:border-box; width:100%; height:26px; padding:3px 8px; border-radius:8px; border:1px solid #d6f24a; background:#141a24; color:#e6eaf1; font:600 11px system-ui,sans-serif; outline:none; box-shadow:0 0 0 2px rgba(214,242,74,.18); }'
+    + '.vl-perfil-status-dica { font:10px system-ui,sans-serif; color:#9aa4b5; padding-left:2px; }'
     + '.vl-perfil-detalhes { position:fixed; z-index:2147483640; width:286px; max-height:min(410px,calc(100vh - 16px)); overflow-y:auto; box-sizing:border-box; padding:11px; border:1px solid #52673a; border-radius:11px; background:#1b2330; color:#edf2e2; box-shadow:0 14px 38px #000a; font:12px system-ui,sans-serif; }'
     + '.vl-perfil-detalhes-cabecalho { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:9px; font-weight:700; color:#d6f24a; }'
     + '.vl-perfil-detalhes-fechar { border:0; background:transparent; color:#d2d9c7; cursor:pointer; font-size:18px; }'
@@ -251,11 +258,14 @@
           if (!dados && nome && !proprio) pedirPerfil(nome);
           const ativos = P.publicos(dados);
           const status = dados && dados.publicado === true ? dados.status || '' : '';
-          if ((!ativos.length && !status) || !nome || !quadro.querySelector('.body-image .avatar-image')) {
+          // No próprio miniperfil o status se edita ali mesmo (pedido do usuário em 2026-12-11, como no Discord).
+          const editavel = proprio && perfilCarregado;
+          if (antigo && antigo.querySelector('.vl-perfil-status-campo')) { posicionar(antigo); return; } // editando agora
+          if ((!ativos.length && !status && !editavel) || !nome || !quadro.querySelector('.body-image .avatar-image')) {
             if (antigo) { if (gatilhoDetalhes && antigo.contains(gatilhoDetalhes)) fecharDetalhes(); antigo.remove(); }
             return;
           }
-          const assinatura = nome + '|' + status + '|' + JSON.stringify(ativos.map((s) => [s.id, dados[s.id]]));
+          const assinatura = nome + '|' + (editavel ? 'e' : '') + status + '|' + JSON.stringify(ativos.map((s) => [s.id, dados[s.id]]));
           if (antigo && antigo.dataset.chave === assinatura) { posicionar(antigo); return; }
           const linha = document.createElement('div');
           linha.className = 'vl-conexoes-perfil';
@@ -285,7 +295,8 @@
           }
           abrir.append(rotulo, icones);
           abrir.addEventListener('click', function (ev) { ev.stopPropagation(); abrirDetalhes(abrir, nome, ativos, dados); });
-          if (status) {
+          if (editavel) linha.appendChild(statusEditavel(status));
+          else if (status) {
             const st = document.createElement('div');
             st.className = 'vl-perfil-status';
             st.textContent = status;
@@ -296,6 +307,52 @@
           if (antigo) { if (gatilhoDetalhes && antigo.contains(gatilhoDetalhes)) fecharDetalhes(); antigo.remove(); }
           posicionar(linha);
         });
+      }
+
+      // Status no próprio miniperfil: clicar abre a caixa de texto; Enter salva, Esc cancela.
+      function statusEditavel(status) {
+        const st = document.createElement('button');
+        st.type = 'button';
+        st.className = 'vl-perfil-status editavel' + (status ? '' : ' vazio');
+        st.textContent = status || 'Definir um status…';
+        st.title = 'Clique para ' + (status ? 'mudar' : 'definir') + ' o seu status (outros Vagalumes do quarto veem)';
+        st.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          const caixa = document.createElement('div');
+          caixa.className = 'vl-perfil-status-edicao';
+          const campo = document.createElement('input');
+          campo.type = 'text'; campo.maxLength = 60; campo.className = 'vl-perfil-status-campo';
+          campo.value = status; campo.placeholder = 'O que você está fazendo?';
+          campo.setAttribute('aria-label', 'Seu status');
+          const dica = document.createElement('span');
+          dica.className = 'vl-perfil-status-dica';
+          dica.textContent = 'Enter salva · Esc cancela' + (status ? ' · vazio apaga' : '');
+          caixa.append(campo, dica);
+          let feito = false;
+          const terminar = function (salvar) {
+            if (feito) return;
+            feito = true;
+            const novo = P.limparStatus(campo.value);
+            caixa.remove();
+            if (salvar && novo !== status) {
+              salvarPerfil({ ...meuPerfil, status: novo }).then(
+                function () { camada.aviso(novo ? 'Status: ' + novo : 'Status apagado.'); },
+                function (erro) { camada.aviso(erro.message || 'Não deu para salvar o status.', { tipo: 'erro' }); marcarQuadros(); });
+            } else marcarQuadros();
+          };
+          for (const tipo of ['keydown', 'keyup', 'keypress']) campo.addEventListener(tipo, function (e) {
+            e.stopPropagation();
+            if (tipo !== 'keydown') return;
+            if (e.key === 'Enter') { e.preventDefault(); terminar(true); }
+            else if (e.key === 'Escape') { e.preventDefault(); terminar(false); }
+          });
+          campo.addEventListener('blur', function () { terminar(true); });
+          campo.addEventListener('mousedown', function (e) { e.stopPropagation(); });
+          st.replaceWith(caixa);
+          campo.focus();
+          campo.select();
+        });
+        return st;
       }
 
       // Presença: entra na sala do quarto atual; repete a cada 30 s (se a página escondida da extensão

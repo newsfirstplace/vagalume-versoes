@@ -129,9 +129,10 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
-    'Guarda-roupa sem limite: no editor de visual, a aba "Meus visuais" guarda até 500 visuais, com pastas por tema e o histórico dos últimos 60 visuais que você vestiu.',
-    'Status no miniperfil: uma frase curta (em Conexões ou com /status) que outros Vagalumes do quarto veem. Fixar uma fala: o alfinete ao lado do balão deixa a fala no alto da tela para quem usa o Vagalume.',
-    'Visual de par: no gerador de visual (ou /visualdepar apelido), dois visuais que combinam, um para você e um para a outra pessoa, que pode receber a sugestão e vestir com um clique.',
+    'Meu Guarda-Roupa com mais espaços: depois dos espaços do jogo vêm até 500 espaços do Vagalume, iguais aos do jogo, com pastas por tema. Aba "Histórico" com os últimos 60 visuais que você vestiu.',
+    'Favoritar peças: passe o mouse numa peça do guarda-roupa e clique na estrela; as favoritas ficam no começo da lista, e o botão "Só favoritas" esconde as outras.',
+    'Status no miniperfil: clique em "Definir um status…" no seu próprio miniperfil e escreva (Enter salva). Fala fixada agora mostra o balão do jogo.',
+    'Gerar visual com o guarda-roupa igual ao do jogo: abas Rosto, Cabeça, Tronco e Pernas, os mesmos ícones e a mesma ordem das peças, sem as marcas de VIP.',
     'Impostor: quem abre a mesa escolhe o tema das palavras (Famosos, Famosos internacionais, Cantores, Times de futebol, Desenhos animados, Super-heróis, Filmes, Videogames, Países, Marcas e os de antes) ou deixa sortear; o impostor descoberto na votação perde na hora, sem chute. Adedonha: cada aluno sentado atrás da própria carteira.',
     'Desenha e adivinha: ferramenta de reta (arraste do começo ao fim). Adedonha: respostas em cima das linhas do caderno, depois da margem, e alunos sentados à carteira.',
     'Impostor com todas as dicas à vista; Cidade dorme sem os balões de cada voto e com a fogueira sem borda; lista de jogos menor, sem rolar; efeitos e itens de mão com fundo escuro na cor do seu tema.',
@@ -157,7 +158,7 @@
     'Acompanhar: se a pessoa for para outro quarto, volta a acompanhar quando você entrar no mesmo quarto.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.74' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.75' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

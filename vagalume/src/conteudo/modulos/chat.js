@@ -756,7 +756,7 @@
       // depois; uma fala nova fixada troca a anterior. Some ao trocar de quarto. Quem fixou pode desafixar para
       // todos; os outros só escondem na própria tela.
       const meuNome = () => (VL.pessoas && VL.pessoas.eu ? String(VL.pessoas.eu() || '') : '');
-      let fixada = null; // { a: autor, x: texto, por }
+      let fixada = null; // { a: autor, x: texto, por, b: nº do balão do jogo, k: tipo, v: tema de balão do Vagalume, img }
       let escondida = '';
       let repetir = null;
       const chaveFix = (f) => f ? f.por + '|' + f.a + '|' + f.x : '';
@@ -777,22 +777,49 @@
         faixa.hidden = !ver;
         if (!ver) return;
         fTexto.textContent = '';
-        const b = document.createElement('b'); b.textContent = fixada.a + ': ';
-        fTexto.append(b, document.createTextNode(fixada.x));
+        fTexto.appendChild(balaoFixado(fixada));
         const minha = fixada.por.toLowerCase() === meuNome().toLowerCase();
         fPor.textContent = minha ? 'Fixada por você' : 'Fixada por ' + fixada.por;
         fFechar.title = minha ? 'Desafixar para todos' : 'Esconder (só na sua tela)';
         fFechar.setAttribute('aria-label', fFechar.title);
       }
-      function avisarFixada() { if (fixada && fixada.por.toLowerCase() === meuNome().toLowerCase() && VL.comunidade && VL.comunidade.acao) VL.comunidade.acao({ t: 'fixar', a: fixada.a, x: fixada.x }); }
-      function fixar(autor, txt) {
+      // O balão do jogo dentro da faixa (pedido do usuário em 2026-12-11), com a mesma estrutura que o jogo usa
+      // no histórico do chat: .bubble-container > .chat-bubble.bubble-N.type-T > .user-container + .chat-content.
+      const IMAGER = 'https://imaging.habblet.city/avatarimage?figure=';
+      function balaoFixado(f) {
+        const div = (classe) => { const d = document.createElement('div'); d.className = classe; return d; };
+        const caixa = div('bubble-container vl-fixada-balao');
+        if (!f.b) { const fundo = div('user-container-bg'); if (f.cor) fundo.style.backgroundColor = f.cor; caixa.appendChild(fundo); }
+        const bolha = div('ubuntu-leet chat-bubble bubble-' + (f.b || 0) + ' type-' + (f.k || 0));
+        if (f.v) bolha.setAttribute('data-vl-bolha', f.v);
+        const usuario = div('user-container');
+        let img = f.img || '';
+        if (!img) { const v = VL.pessoas && VL.pessoas.visualDe ? VL.pessoas.visualDe(f.a) : null; if (v && v.visual) img = 'url("' + IMAGER + encodeURIComponent(v.visual) + '&direction=2&head_direction=2&size=m")'; }
+        if (img) { const im = div('user-image'); im.style.backgroundImage = img; usuario.appendChild(im); }
+        const conteudo = div('chat-content');
+        const nome = document.createElement('b'); nome.className = 'username mr-1'; nome.textContent = f.a + ': ';
+        const msg = document.createElement('span'); msg.className = 'message'; msg.textContent = f.x;
+        conteudo.append(nome, msg);
+        bolha.append(usuario, conteudo);
+        caixa.appendChild(bolha);
+        return caixa;
+      }
+      const dadoFixada = (f) => { const d = { t: 'fixar', a: f.a, x: f.x }; if (f.b) d.b = f.b; if (f.k) d.k = f.k; if (f.v) d.v = f.v; if (f.cor) d.c = f.cor; return d; };
+      function avisarFixada() { if (fixada && fixada.por.toLowerCase() === meuNome().toLowerCase() && VL.comunidade && VL.comunidade.acao) VL.comunidade.acao(dadoFixada(fixada)); }
+      function fixar(autor, txt, balao) {
         const eu = meuNome();
         if (!eu) { camada.aviso('Espere o hotel carregar para fixar uma fala.', { tipo: 'erro' }); return; }
-        fixada = { a: String(autor).slice(0, 30), x: String(txt).slice(0, 300), por: eu };
+        const bolha = balao && balao.querySelector ? (balao.matches('.chat-bubble') ? balao : balao.querySelector('.chat-bubble')) : null;
+        const cls = bolha ? bolha.className : '';
+        const num = (re) => { const m = re.exec(cls); return m ? Number(m[1]) : 0; };
+        const fundo = balao && balao.querySelector ? balao.querySelector('.user-container-bg') : null;
+        const im = bolha ? bolha.querySelector('.user-image') : null;
+        fixada = { a: String(autor).slice(0, 30), x: String(txt).slice(0, 300), por: eu, b: num(/\bbubble-(\d+)/), k: num(/\btype-(\d+)/),
+          v: (bolha && bolha.getAttribute('data-vl-bolha')) || '', cor: fundo ? fundo.style.backgroundColor || '' : '', img: im ? im.style.backgroundImage || '' : '' };
         escondida = '';
         desenharFixada();
         clearInterval(repetir);
-        if (VL.comunidade && VL.comunidade.acao) { VL.comunidade.acao({ t: 'fixar', a: fixada.a, x: fixada.x }); repetir = setInterval(avisarFixada, 45000); }
+        if (VL.comunidade && VL.comunidade.acao) { VL.comunidade.acao(dadoFixada(fixada)); repetir = setInterval(avisarFixada, 45000); }
         camada.aviso('Fala fixada para quem usa o Vagalume no quarto.');
       }
       fFechar.addEventListener('click', function () {
@@ -819,7 +846,7 @@
         const fala = balao && jogo.lerFala(balao);
         if (!fala || !fala.autor) return;
         ev.preventDefault(); ev.stopPropagation();
-        fixar(fala.autor, fala.texto);
+        fixar(fala.autor, fala.texto, balao);
       }, true);
       function aoFixar(m) {
         const d = m && m.dado;
@@ -827,7 +854,9 @@
         const por = String(m.nome).slice(0, 30);
         if (d.limpar) { if (fixada && fixada.por.toLowerCase() === por.toLowerCase()) { fixada = null; desenharFixada(); } return; }
         if (typeof d.a !== 'string' || typeof d.x !== 'string' || !d.a.trim() || !d.x.trim()) return;
-        const nova = { a: d.a.slice(0, 30), x: d.x.slice(0, 300), por };
+        const inteiro = (n, max) => (Number.isInteger(n) && n >= 0 && n <= max ? n : 0);
+        const nova = { a: d.a.slice(0, 30), x: d.x.slice(0, 300), por, b: inteiro(d.b, 300), k: inteiro(d.k, 9),
+          v: typeof d.v === 'string' && /^[a-z0-9-]{1,16}$/.test(d.v) ? d.v : '', cor: typeof d.c === 'string' && /^(rgb\(\d{1,3}, \d{1,3}, \d{1,3}\)|#[0-9a-f]{3,8})$/i.test(d.c) ? d.c : '' };
         if (chaveFix(nova) === chaveFix(fixada)) return;
         if (fixada && fixada.por.toLowerCase() === meuNome().toLowerCase()) clearInterval(repetir); // outra pessoa fixou por cima
         fixada = nova;
@@ -854,8 +883,9 @@
         + ' .vl-fixada[hidden] { display: none !important; }'
         + ' .vl-fixada-pino { font-size: 16px; flex: none; }'
         + ' .vl-fixada-corpo { min-width: 0; }'
-        + ' .vl-fixada-texto { overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }'
-        + ' .vl-fixada-texto b { color: var(--vl-acento, #d6f24a); }'
+        + ' .vl-fixada-texto { position: static !important; overflow: hidden; max-height: 120px; }'
+        + ' .vl-fixada .vl-fixada-balao { position: relative !important; top: auto !important; left: auto !important; transform: none !important; translate: none !important; pointer-events: none; }'
+        + ' .vl-fixada .vl-fixada-balao .chat-bubble { max-width: min(420px, calc(100vw - 420px)); }'
         + ' .vl-fixada-por { margin-top: 2px; font-size: 10.5px; color: var(--vl-suave, #9aa4b5); }'
         + ' .vl-fixada-fechar { flex: none; width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--vl-borda, #2c3445); background: transparent; color: var(--vl-suave, #9aa4b5); cursor: pointer; font-size: 15px; line-height: 1; }'
         + ' .vl-fixada-fechar:hover { color: var(--vl-texto, #e6eaf1); border-color: var(--vl-acento, #d6f24a); }'));

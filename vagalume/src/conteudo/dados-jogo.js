@@ -26,7 +26,8 @@
           const paletas = {};
           for (const p of d.palettes || []) {
             paletas[p.id] = (p.colors || []).filter((c) => c && c.selectable && /^[0-9a-f]{6}$/i.test(c.hexCode))
-              .map((c) => ({ id: Number(c.id), club: Number(c.club) || 0, hex: String(c.hexCode).toLowerCase() }));
+              .map((c) => ({ id: Number(c.id), club: Number(c.club) || 0, hex: String(c.hexCode).toLowerCase(), index: Number(c.index) || 0 }))
+              .sort((x, y) => x.club - y.club || x.index - y.index); // a ordem do editor do jogo
           }
           const tipos = {};
           for (const s of d.setTypes || []) {
@@ -38,7 +39,9 @@
               sets.push({ id: x.id, g: String(x.gender || 'U').toUpperCase(), club: Number(x.club) || 0, cores: x.colorable ? Math.max(1, cores) : 0, assinatura: [...new Set(partes.map((p) => p.type))].sort().join(',') });
             }
             sets.sort((a, b) => a.id - b.id);
-            tipos[s.type] = { paleta: s.paletteId, sets };
+            // Partes que o editor do jogo não deixa tirar (sem o quadradinho "sem peça").
+            const obrigatorio = { M: !!(s.mandatory_m_1 || s.mandatory_m_0), F: !!(s.mandatory_f_1 || s.mandatory_f_0) };
+            tipos[s.type] = { paleta: s.paletteId, sets, obrigatorio };
           }
           return { tipos, paletas };
         })

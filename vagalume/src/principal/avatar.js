@@ -219,4 +219,44 @@
     } catch (e) { r.motivo = 'erro'; }
     responder('vl:editor:resposta', r);
   });
+
+  // Peças do editor (pedido de 2026-12-11, favoritar peças): cada quadradinho de peça ganha data-vl-peca com o tipo e
+  // o número da peça ("hr-115"; "hr-x" é o "sem peça"), lidos das props do React (partItem e category). O React reusa os
+  // mesmos quadradinhos ao trocar de parte, então a marca é refeita a cada mudança.
+  function pecaDe(el) {
+    const k = Object.keys(el).find((x) => x.startsWith('__reactFiber$'));
+    let item = null, tipo = '';
+    for (let f = k ? el[k] : null, n = 0; f && n < 12; f = f.return, n++) {
+      const p = f.memoizedProps;
+      if (!p) continue;
+      if (!item && p.partItem && typeof p.partItem === 'object') item = p.partItem;
+      if (item && p.category && typeof p.category.name === 'string') { tipo = p.category.name; break; }
+    }
+    if (!item || !/^[a-z]{2}$/.test(tipo)) return '';
+    if (item.isClear) return tipo + '-x';
+    const id = Number(item.id);
+    return Number.isInteger(id) && id >= 0 ? tipo + '-' + id : '';
+  }
+  let marcando = false;
+  function marcarPecas() {
+    marcando = false;
+    const ed = document.querySelector('.nitro-avatar-editor');
+    if (!ed) return;
+    for (const it of ed.querySelectorAll('.layout-grid-item')) {
+      let v = '';
+      try { v = pecaDe(it); } catch (e) { v = ''; }
+      if (v) { if (it.getAttribute('data-vl-peca') !== v) it.setAttribute('data-vl-peca', v); }
+      else if (it.hasAttribute('data-vl-peca')) it.removeAttribute('data-vl-peca');
+    }
+  }
+  new MutationObserver(function (lista) {
+    if (marcando) return;
+    for (const m of lista) {
+      if (m.type === 'attributes' && m.attributeName === 'data-vl-peca') continue;
+      if (!document.querySelector('.nitro-avatar-editor')) return;
+      marcando = true;
+      requestAnimationFrame(marcarPecas);
+      return;
+    }
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
 })();

@@ -91,7 +91,8 @@
       }
 
       // Guarda-roupa sem limite, com pastas e histórico (conteudo/guarda-roupa-mais.js), numa aba do editor do jogo.
-      if (VL.guardaRoupaMais) VL.guardaRoupaMais.iniciar(ctx, { vestir(f, g) { if (exigir()) vestir(f, g); }, visuaisDoJogo() { return exigir() ? pedirVisuais() : Promise.resolve(null); } });
+      if (VL.guardaRoupaMais) VL.guardaRoupaMais.iniciar(ctx, { vestir(f, g) { if (exigir()) vestir(f, g); }, visuaisDoJogo() { return exigir() ? pedirVisuais() : Promise.resolve(null); },
+        desenhar(f, g) { return new Promise(function (resolver) { const alvo = { dataset: {}, isConnected: true }; Object.defineProperty(alvo, 'src', { set(v) { alvo.dataset.ok = '1'; resolver(v); } }); miniaturaPeloMotor(alvo, f, false, g, function () { resolver(null); }); }); } });
 
       ctx.comando({
         nome: 'vestir',
@@ -199,7 +200,6 @@
           el('option', { value: '', texto: 'Meu estilo' }),
           ...Object.keys(temas).map((k) => el('option', { value: 'tema:' + k, texto: 'Tema: ' + temas[k].nome })),
           el('option', { value: 'combinar', texto: 'Combinar com alguém do quarto…' }),
-          el('option', { value: 'par', texto: 'Visual de par (para os dois)…' }),
         ]);
         let base=Number.isInteger(estilo.base)&&lista[estilo.base]?estilo.base:null;
         const nomeBase=i=>lista[i].nome||'Visual '+(lista[i].posicao>0?lista[i].posicao:i+1);
@@ -230,9 +230,8 @@
         escolha.value = estilo.combinar ? 'combinar' : (estilo.tema ? 'tema:' + estilo.tema : '');
         quem.value = estilo.combinar || '';
         quem.hidden = escolha.value !== 'combinar';
-        escolha.addEventListener('change', function () { quem.hidden = escolha.value !== 'combinar' && escolha.value !== 'par'; if (!quem.hidden) quem.focus(); });
+        escolha.addEventListener('change', function () { quem.hidden = escolha.value !== 'combinar'; if (!quem.hidden) quem.focus(); });
         const lerEstilo = function () {
-          if (escolha.value === 'par') return quem.value.trim() ? { par: quem.value.trim().replace(/^@/, '') } : {};
           if (escolha.value === 'combinar') return quem.value.trim() ? { combinar: quem.value.trim().replace(/^@/, '') } : {};
           if (escolha.value.indexOf('tema:') === 0) return { tema: escolha.value.slice(5) };
           return {};
@@ -295,7 +294,6 @@
         }).then(function (valor) {
           const escolha = escolhida || valor;
           const seguir = Object.assign(controles.ler(), { fixos, evitados, coresEvitadas });
-          if (escolha === 'outro' && seguir.par) { gerarPar(seguir.par); return; }
           if (escolha === 'outro') { anteriores.push(r); if (anteriores.length > 30) anteriores.shift(); mostrarGerado(lista, genero, catalogo, seguir); }
           else if (escolha === 'voltar') mostrarGerado(lista, genero, catalogo, seguir, anteriores.pop());
           else if (escolha === 'vestir') vestir(final(), r.genero, 'gerado');
@@ -306,45 +304,42 @@
       // três partes principais (cabeça, camisa, calça; a seta mostra as outras); abaixo, as opções de cada
       // uma; à direita, todas as peças do catálogo do jogo e as cores. A peça escolhida fica fixa (🔒) em
       // todos os visuais gerados até ser solta.
+      // Igual ao editor do jogo (pedido do usuário em 2026-12-11): as mesmas abas, na mesma ordem (Rosto, Cabeça,
+      // Tronco, Pernas), as partes na ordem do jogo e os mesmos ícones (a folha de ícones do próprio jogo).
       const PRINCIPAIS = [
-        { id: 'cabeca', nome: 'Cabeça', icone: 'cabeca', tipos: [['hr', 'Cabelo', 'cabelo'], ['ha', 'Chapéu', 'chapeu'], ['he', 'Na cabeça', 'laco'], ['ea', 'Óculos', 'oculos'], ['fa', 'Rosto', 'mascara']] },
-        { id: 'camisa', nome: 'Camisa', icone: 'camisa', tipos: [['ch', 'Blusa', 'camisa'], ['cc', 'Casaco', 'casaco'], ['ca', 'No peito', 'colar'], ['cp', 'Estampa', 'estrela']] },
-        { id: 'calca', nome: 'Calça', icone: 'calca', tipos: [['lg', 'Calça', 'calca'], ['sh', 'Sapato', 'sapato'], ['wa', 'Cintura', 'cinto']] },
+        { id: 'rosto', nome: 'Rosto', tipos: [['hd', 'Rosto']] },
+        { id: 'cabeca', nome: 'Cabeça', tipos: [['hr', 'Cabelo'], ['ha', 'Chapéu'], ['he', 'Acessório de cabeça'], ['ea', 'Óculos'], ['fa', 'Máscara']] },
+        { id: 'tronco', nome: 'Tronco', tipos: [['ch', 'Blusa'], ['cp', 'Estampa'], ['cc', 'Casaco'], ['ca', 'Acessório do peito']] },
+        { id: 'pernas', nome: 'Pernas', tipos: [['lg', 'Calça'], ['sh', 'Sapato'], ['wa', 'Cintura']] },
       ];
-      const DE_CABECA = new Set(['hr', 'ha', 'he', 'ea', 'fa']);
+      const DE_CABECA = new Set(['hd', 'hr', 'ha', 'he', 'ea', 'fa']);
+      // Ícones do editor do jogo: lidos do CSS do jogo (.nitro-avatar-editor-spritesheet.<tipo>-icon) num elemento
+      // escondido da página; a folha vai uma vez para dentro da camada e cada ícone usa só a posição e o tamanho.
+      const iconesJogo = new Map();
+      let folhaIcones = null;
+      function iconeDoJogo(nome, selecionado) {
+        const chave = nome + (selecionado ? '+' : '');
+        if (!iconesJogo.has(chave)) {
+          const t = document.createElement('div');
+          t.className = 'nitro-avatar-editor-spritesheet ' + nome + '-icon' + (selecionado ? ' selected' : '');
+          t.style.cssText = 'position:fixed;left:-9999px;top:0;';
+          document.body.appendChild(t);
+          const cs = getComputedStyle(t);
+          const info = { img: cs.backgroundImage, pos: cs.backgroundPosition, w: cs.width, h: cs.height };
+          t.remove();
+          iconesJogo.set(chave, info.img && info.img !== 'none' ? info : null);
+          if (info.img && info.img !== 'none' && !folhaIcones) {
+            folhaIcones = camada.el('style', { texto: '.vl-gr-sprite { background-image: ' + info.img + '; background-repeat: no-repeat; display: inline-block; flex: none; }' });
+            camada.area().appendChild(folhaIcones);
+            ctx.aoParar(function () { folhaIcones.remove(); });
+          }
+        }
+        const i = iconesJogo.get(chave);
+        if (!i) return null;
+        return el('span', { class: 'vl-gr-sprite', 'aria-hidden': 'true', style: 'width:' + i.w + ';height:' + i.h + ';background-position:' + i.pos + ';' });
+      }
       const NOME_TIPO = {};
       for (const p of PRINCIPAIS) for (const [t, n] of p.tipos) NOME_TIPO[t] = n;
-      const DESENHOS = {
-        cabeca: 'M12 21a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM5 12c0-5 3-8 7-8s7 3 7 8',
-        camisa: 'M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3a4 4 0 0 1-8 0z',
-        calca: 'M6 3h12l1 18h-5l-2-11-2 11H5z',
-        cabelo: 'M5 14c0-6 3-10 7-10s7 4 7 10M5 14c2-2 4-5 5-8M19 14c-2-2-4-4-6-7M5 14v5M19 14v5',
-        chapeu: 'M3 17h18M6 17c0-6 2-10 6-10s6 4 6 10',
-        laco: 'M12 12l-7-4v8zM12 12l7-4v8zM12 10v4',
-        oculos: 'M3 12a3 3 0 1 0 6 0 3 3 0 0 0-6 0zM15 12a3 3 0 1 0 6 0 3 3 0 0 0-6 0zM9 12h6',
-        mascara: 'M4 8c5-2 11-2 16 0 0 7-3 11-8 11S4 15 4 8zM8 11h2M14 11h2',
-        casaco: 'M8 3l-5 3 2 5 3-1v11h3V8M16 3l5 3-2 5-3-1v11h-3V8M8 3l4 5 4-5',
-        colar: 'M6 4c0 6 3 9 6 9s6-3 6-9M12 13v4M10 17h4l-2 3z',
-        estrela: 'M12 3l2.6 5.6 6 .6-4.6 4 1.4 6L12 16l-5.4 3.2 1.4-6-4.6-4 6-.6z',
-        sapato: 'M3 16h18v3H3zM3 16V9h5l3 4 10 1v2',
-        cinto: 'M3 10h18v4H3zM10 9h4v6h-4z',
-        seta: 'M9 6l6 6-6 6',
-      };
-      function iconeSvg(nome) {
-        const NS = 'http://www.w3.org/2000/svg';
-        const s = document.createElementNS(NS, 'svg');
-        s.setAttribute('viewBox', '0 0 24 24');
-        s.setAttribute('aria-hidden', 'true');
-        const p = document.createElementNS(NS, 'path');
-        p.setAttribute('d', DESENHOS[nome] || '');
-        p.setAttribute('fill', 'none');
-        p.setAttribute('stroke', 'currentColor');
-        p.setAttribute('stroke-width', '1.7');
-        p.setAttribute('stroke-linejoin', 'round');
-        p.setAttribute('stroke-linecap', 'round');
-        s.appendChild(p);
-        return s;
-      }
       const CSS_GR = '.vl-dialogo.largo:has(.vl-gr) { width: min(1120px, 100%); }'
         + '.vl-gr-junto { display: flex; gap: 14px; align-items: stretch; flex-wrap: wrap; }'
         + '.vl-gr-esq { flex: 0 1 340px; min-width: 260px; display: flex; flex-direction: column; gap: 8px; }'
@@ -354,6 +349,11 @@
         + '.vl-gr-corpo { display: flex; gap: 8px; min-height: 360px; }'
         + '.vl-gr-trilho { display: flex; flex-direction: column; gap: 6px; flex: none; }'
         + '.vl-gr-principais { display: flex; align-items: center; gap: 4px; overflow: hidden; }'
+        + '.vl-gr-aba { position: relative; flex: 1; padding: 6px 10px; border-radius: 8px 8px 0 0; border: 1px solid #2c3445; border-bottom: 2px solid #2c3445; background: #1b2230; color: #c9d2e0; font: 600 13px/1.2 system-ui, sans-serif; cursor: pointer; }'
+        + '.vl-gr-aba:hover { color: #fff; border-color: #5d7222; }'
+        + '.vl-gr-aba.ativo { background: #2a3446; color: #d6f24a; border-bottom-color: #d6f24a; }'
+        + '.vl-gr-aba.fixo::after { content: "🔒"; position: absolute; right: 3px; top: 1px; font-size: 9px; }'
+        + '.vl-gr-botao.ativo { background: #2a3446 !important; border-color: #d6f24a !important; }'
         + '.vl-gr-outras { display: flex; gap: 4px; max-width: 0; opacity: 0; overflow: hidden; transition: max-width .18s ease, opacity .18s ease; }'
         + '.vl-gr-outras.aberta { max-width: 120px; opacity: 1; }'
         + '.vl-gr-botao { position: relative; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; border: 1px solid #2c3445; background: #1b2230; color: #c9d2e0; cursor: pointer; padding: 0; transition: background .12s, border-color .12s, color .12s; }'
@@ -526,7 +526,7 @@
         const genero = r.genero;
         const atualDoVisual = partesDe(r.visual);
         const cabecaBase = atualDoVisual.get('hd') || 'hd-180-1';
-        let principal = PRINCIPAIS[0];
+        let principal = PRINCIPAIS[1];
         let tipo = principal.tipos[0][0];
         let abertas = false;
         const principaisEl = el('div', { class: 'vl-gr-principais' });
@@ -536,7 +536,11 @@
         const estadoEl = el('div', { class: 'vl-gr-estado' });
         let observador = null;
 
-        const setsDe = (t) => ((catalogo.tipos[t] || {}).sets || []).filter((s) => s.g === 'U' || s.g === genero);
+        // Na ordem do editor do jogo: nível de clube maior primeiro e, no mesmo nível, número maior primeiro.
+        const ordenados = {};
+        const setsDe = (t) => ordenados[t] || (ordenados[t] = ((catalogo.tipos[t] || {}).sets || []).filter((s) => s.g === 'U' || s.g === genero)
+          .slice().sort((a, b) => (b.club || 0) - (a.club || 0) || b.id - a.id));
+        const podeTirar = (t) => !((catalogo.tipos[t] || {}).obrigatorio || {})[genero];
         const paletaDe = (t) => catalogo.paletas[(catalogo.tipos[t] || {}).paleta] || [];
         // A peça como ela vai sair no visual (gerada, com o que estiver fixo por cima).
         function pecaAtual(t) { return partesDe(montar()).get(t) || ''; }
@@ -585,6 +589,7 @@
           const cores = coresDe(pecaAtual(t));
           const c = cores.length ? cores : [pal[0] ? pal[0].id : 1];
           const parte = t + '-' + id + '-' + c.join('-');
+          if (t === 'hd') return parte;
           const cabelo = atualDoVisual.get('hr');
           return DE_CABECA.has(t) ? cabecaBase + '.' + parte : cabecaBase + (cabelo ? '.' + cabelo : '') + '.' + parte + (t === 'cp' ? '.ch-210-62' : '');
         }
@@ -621,18 +626,18 @@
           setTimeout(proximaImagem, 0);
         }
         function desenharPrincipais() {
-          const botao = (p) => {
-            const b = el('button', { type: 'button', class: 'vl-gr-botao' + (p === principal ? ' ativo' : '') + (p.tipos.some(([t]) => fixado(t)) ? ' fixo' : ''), title: p.nome, 'aria-label': p.nome });
-            b.appendChild(iconeSvg(p.icone));
-            b.addEventListener('click', function () { principal = p; tipo = p.tipos[0][0]; abertas = false; desenharTudo(); });
-            return b;
-          };
-          principaisEl.replaceChildren(...PRINCIPAIS.map(botao));
+          const aba = (p) => el('button', { type: 'button', class: 'vl-gr-aba' + (p === principal ? ' ativo' : '') + (p.tipos.some(([t]) => fixado(t)) ? ' fixo' : ''), texto: p.nome, 'aria-pressed': String(p === principal),
+            onclick() { principal = p; tipo = p.tipos[0][0]; abertas = false; desenharTudo(); } });
+          principaisEl.replaceChildren(...PRINCIPAIS.map(aba));
         }
         function desenharSubs() {
-          subsEl.replaceChildren(...principal.tipos.map(function ([t, nome, icone]) {
+          // No Rosto o jogo mostra os ícones de menino e menina (o gênero vem dos seus visuais).
+          const itens = principal.id === 'rosto'
+            ? [['hd', 'Rosto', genero === 'F' ? 'female' : 'male']]
+            : principal.tipos.map(([t, nome]) => [t, nome, t]);
+          subsEl.replaceChildren(...itens.map(function ([t, nome, icone]) {
             const b = el('button', { type: 'button', class: 'vl-gr-botao' + (t === tipo ? ' ativo' : '') + (fixado(t) ? ' fixo' : ''), title: nome + (fixado(t) ? ' (fixado)' : ''), 'aria-label': nome });
-            b.appendChild(iconeSvg(icone));
+            b.appendChild(iconeDoJogo(icone, t === tipo) || el('span', { texto: nome.slice(0, 2) }));
             b.addEventListener('click', function () { tipo = t; desenharTudo(); });
             return b;
           }));
@@ -640,10 +645,11 @@
         function desenharPecas() {
           if (observador) { observador.disconnect(); observador = null; }
           const lista = setsDe(tipo);
-          const nenhuma = el('button', { type: 'button', class: 'vl-gr-peca vl-gr-nenhuma', title: 'Sem ' + NOME_TIPO[tipo].toLowerCase(), texto: '✕' });
+          const nenhuma = el('button', { type: 'button', class: 'vl-gr-peca vl-gr-nenhuma', title: 'Sem ' + NOME_TIPO[tipo].toLowerCase() }, [iconeDoJogo('clear') || el('span', { texto: '✕' })]);
           nenhuma.dataset.id = 'nenhuma';
           nenhuma.addEventListener('click', function () { if (modo === 'fixar') fixarPeca(tipo, 'sem'); });
-          pecasEl.replaceChildren(nenhuma);
+          pecasEl.replaceChildren();
+          if (podeTirar(tipo)) pecasEl.appendChild(nenhuma);
           pecasEl.scrollTop = 0;
           let feitos = 0;
           const sentinela = el('div', { style: 'grid-column: 1 / -1; height: 1px;' });
@@ -652,10 +658,9 @@
             const nos = [];
             for (; feitos < ate; feitos++) {
               const s = lista[feitos];
-              const b = el('button', { type: 'button', class: 'vl-gr-peca', title: NOME_TIPO[tipo] + ' ' + s.id + (s.club ? ' (VIP)' : '') });
+              const b = el('button', { type: 'button', class: 'vl-gr-peca', title: NOME_TIPO[tipo] + ' ' + s.id });
               b.dataset.id = String(s.id);
               b.appendChild(miniatura(tipo, s.id));
-              if (s.club) b.appendChild(el('span', { class: 'vip', texto: 'VIP' }));
               b.addEventListener('click', function () { if (modo === 'evitar') alternarEvitar(tipo, s.id); else fixarPeca(tipo, s.id); });
               nos.push(b);
             }
@@ -683,7 +688,7 @@
             grupos.push(el('div', { class: 'vl-gr-paleta' }, pal.map(function (c) {
               const fixa = corFixa(tipo, i) === c.id;
               const evitada = (coresEvitadas[tipo] || []).includes(c.id);
-              const b = el('button', { type: 'button', class: 'vl-gr-cor' + (evitada ? ' evitada' : '') + (fixa ? ' fixa' : (cores[i] === c.id ? ' atual' : '')), title: '#' + c.hex + (c.club ? ' (VIP)' : '') + (fixa ? ' (fixa: clique para soltar)' : ''), style: 'background:#' + c.hex + ';' });
+              const b = el('button', { type: 'button', class: 'vl-gr-cor' + (evitada ? ' evitada' : '') + (fixa ? ' fixa' : (cores[i] === c.id ? ' atual' : '')), title: '#' + c.hex + (fixa ? ' (fixa: clique para soltar)' : ''), style: 'background:#' + c.hex + ';' });
               b.addEventListener('click', function () { if (modo === 'evitar') alternarEvitar(tipo, c.id, coresEvitadas); else fixarCor(tipo, i, c.id); });
               return b;
             })));
@@ -747,109 +752,6 @@
         setTimeout(preCarregar, 400);
         return caixa;
       }
-      // ---------- visual de par (pedido do usuário em 2026-12-11) ----------
-      // Dois visuais que combinam entre si: o seu (no seu estilo, com as cores e às vezes peças da outra pessoa)
-      // e um para a outra pessoa (a partir do visual atual dela, combinando com o seu novo). Quem usa o Vagalume
-      // no quarto pode receber a sugestão e vestir com um clique.
-      function visualDoAmigo(nome) {
-        const a = VL.amigos && VL.amigos.lista ? VL.amigos.lista().find((x) => String(x.nome).toLowerCase() === String(nome).toLowerCase()) : null;
-        return a && a.visual ? { nome: a.nome, visual: a.visual, genero: a.genero || (/\bhd-6\d\d/.test(a.visual) ? 'F' : 'M') } : null;
-      }
-      function gerarPar(nome) {
-        if (!exigir()) return;
-        if (!VL.geradorVisual) { camada.aviso('O gerador de visual não carregou.', { tipo: 'erro' }); return; }
-        const outro = acharVisual(nome) || visualDoAmigo(nome);
-        if (!outro) { camada.aviso('Não achei o visual de ' + (nome || 'ninguém') + '. A pessoa precisa estar no quarto (ou ser sua amiga, online).', { tipo: 'erro' }); return; }
-        const catalogo = VL.dadosJogo && VL.dadosJogo.figuras ? VL.dadosJogo.figuras().catch(function () { return null; }) : Promise.resolve(null);
-        Promise.all([pedirVisuais(), catalogo]).then(function ([lista, cat]) {
-          if (!lista || !lista.length) { camada.aviso('Nenhum visual salvo em "Meu guarda-roupa". Salve alguns visuais seus para o Vagalume conhecer o seu estilo.', { tipo: 'erro', duracaoMs: 8000 }); return; }
-          mostrarPar(lista, outro, cat);
-        });
-      }
-      function mostrarPar(lista, outro, cat) {
-        const eu = (VL.pessoas && VL.pessoas.eu && VL.pessoas.eu()) || 'você';
-        const meu = acharVisual(eu);
-        const gerarDois = function () {
-          const a = VL.geradorVisual.gerar(lista, { genero: meu ? meu.genero : null, catalogo: cat, combinar: { nome: outro.nome, visual: outro.visual } });
-          if (!a) return null;
-          const b = VL.geradorVisual.gerar([{ visual: outro.visual, genero: outro.genero }], { genero: outro.genero, catalogo: cat, combinar: { nome: eu, visual: a.visual } });
-          return b ? { a, b } : null;
-        };
-        let par = gerarDois();
-        if (!par) { camada.aviso('Não deu para criar o par agora. Salve mais visuais em "Meu guarda-roupa" e tente de novo.', { tipo: 'erro' }); return; }
-        const corpo = el('div', { class: 'vl-par' });
-        const podeEnviar = () => !!(VL.comunidade && VL.comunidade.usaVagalume && VL.comunidade.usaVagalume(outro.nome) && VL.pessoas.indiceDe && VL.pessoas.indiceDe(outro.nome) != null);
-        const lado = function (titulo, r, botoes) {
-          return el('div', { class: 'vl-par-lado' }, [el('strong', { texto: titulo }), imagemDoVisual(r.visual, r.genero),
-            el('ul', { class: 'vl-par-mudancas' }, r.mudancas.slice(0, 4).map((m) => el('li', { texto: m }))), el('div', { class: 'vl-par-botoes' }, botoes)]);
-        };
-        const botaoPar = (texto, fn, destaque) => el('button', { type: 'button', class: 'vl-botao' + (destaque ? ' primario' : ''), texto, onclick: fn });
-        function desenharPar() {
-          corpo.textContent = '';
-          corpo.append(
-            lado('Você', par.a, [botaoPar('Vestir', function () { vestir(par.a.visual, par.a.genero, 'de par'); }, true)]),
-            el('span', { class: 'vl-par-coracao', 'aria-hidden': 'true', texto: '♥' }),
-            lado(outro.nome, par.b, [
-              podeEnviar() ? botaoPar('Enviar para ' + outro.nome, function () {
-                VL.comunidade.direto(outro.nome, { t: 'visual:par', f: par.b.visual, g: par.b.genero });
-                camada.aviso('Sugestão enviada para ' + outro.nome + '.');
-              }, true) : null,
-              botaoPar('Copiar código', function () { camada.copiar(par.b.visual).then(function (ok) { camada.aviso(ok ? 'Código do visual de ' + outro.nome + ' copiado.' : par.b.visual); }); }),
-            ].filter(Boolean)),
-          );
-        }
-        desenharPar();
-        const outroPar = el('button', { type: 'button', class: 'vl-botao', texto: 'Gerar outro par', onclick() { const novo = gerarDois(); if (novo) { par = novo; desenharPar(); } else camada.aviso('Não deu para criar outro par diferente.', { tipo: 'erro' }); } });
-        camada.dialogo({
-          titulo: 'Visual de par', acimaDoHotel: true, fecharNoTopo: true, largo: true, fecharFora: false,
-          texto: 'Um visual novo para você e um para ' + outro.nome + ', que combinam entre si.' + (podeEnviar() ? '' : ' ' + outro.nome + ' precisa usar o Vagalume e estar no quarto para receber a sugestão; senão, copie o código.'),
-          conteudo: el('div', null, [corpo, el('div', { class: 'vl-par-rodape' }, [outroPar])]),
-        });
-      }
-      const estiloPar = camada.el('style', { texto: ''
-        + '.vl-par { display: flex; align-items: flex-start; justify-content: center; gap: 14px; }'
-        + '.vl-par-lado { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 210px; }'
-        + '.vl-par-lado .vl-visual-gerado { width: 180px; height: 260px; image-rendering: pixelated; }'
-        + '.vl-par-mudancas { margin: 0; padding-left: 16px; font-size: 12px; opacity: .85; align-self: stretch; }'
-        + '.vl-par-botoes { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }'
-        + '.vl-par-coracao { align-self: center; font-size: 28px; color: #ff6b9a; text-shadow: 0 0 10px rgba(255,107,154,.6); }'
-        + '.vl-par-rodape { display: flex; justify-content: center; margin-top: 10px; }' });
-      camada.area().appendChild(estiloPar);
-      ctx.aoParar(function () { estiloPar.remove(); });
-      // Sugestão de par que chega de outro Vagalume do quarto.
-      let sugestaoAberta = false;
-      function aoSugestao(m) {
-        const d = m && m.tipo === 'presenca:direto' && m.dado;
-        if (!d || d.t !== 'visual:par' || !m.nome || sugestaoAberta) return;
-        const f = codigos.visualValido(d.f), g = d.g === 'F' ? 'F' : 'M';
-        if (!f) return;
-        sugestaoAberta = true;
-        const nome = String(m.nome).slice(0, 30);
-        camada.dialogo({
-          titulo: 'Visual de par', acimaDoHotel: true,
-          texto: nome + ' criou um visual de par e sugeriu este para você.',
-          conteudo: el('div', { class: 'vl-par' }, [el('div', { class: 'vl-par-lado' }, [imagemDoVisual(f, g)])]),
-          botoes: [{ rotulo: 'Agora não', valor: false }, { rotulo: 'Vestir', valor: true, foco: true }],
-        }).then(function (sim) { sugestaoAberta = false; if (sim && exigir()) vestir(f, g, nome); });
-      }
-      function ligarSugestoes() {
-        if (VL.comunidade && VL.comunidade.aoAcao) { ctx.aoParar(VL.comunidade.aoAcao(aoSugestao)); return true; }
-        return false;
-      }
-      if (!ligarSugestoes()) {
-        const esperaSug = setInterval(function () { if (ligarSugestoes()) clearInterval(esperaSug); }, 1000);
-        if (esperaSug.unref) esperaSug.unref();
-        ctx.aoParar(function () { clearInterval(esperaSug); });
-      }
-      ctx.comando({
-        nome: 'visualdepar',
-        apelidos: ['par'],
-        alvoX: true,
-        uso: 'visualdepar <apelido>',
-        descricao: 'Cria dois visuais que combinam: um para você e um para a outra pessoa (que pode receber a sugestão se usar o Vagalume).',
-        executar(pedido) { gerarPar(String(pedido.args[0] || '').replace(/^@/, '')); },
-      });
-
       function gerarVisual(estilo) {
         if (!exigir()) return;
         if (!VL.geradorVisual) { camada.aviso('O gerador de visual não carregou.', { tipo: 'erro' }); return; }

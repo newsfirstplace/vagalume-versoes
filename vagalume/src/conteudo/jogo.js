@@ -215,6 +215,7 @@
 
   function avisar(balao) {
     if (vistos.has(balao)) return;
+    if (balao.closest && balao.closest('.vl-fixada')) return; // o balão da fala fixada é uma cópia, não uma fala nova
     // O histórico do chat do próprio Habblet (janela) redesenha as falas antigas com as mesmas classes
     // de balão: elas não são falas novas. Balões de verdade nunca ficam dentro de uma janela.
 
