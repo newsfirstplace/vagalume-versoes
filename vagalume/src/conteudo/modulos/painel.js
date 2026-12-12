@@ -10,7 +10,6 @@
     casa: 'M3 11l9-7 9 7 M5 10v10h14V10 M10 20v-6h4v6',
     inicio: 'M4 5h16 M8 2v6 M4 12h16 M15 9v6 M4 19h16 M10 16v6',
     'efeitos-itens': 'M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z M19 17l.7 2.3L22 20l-2.3.7L19 23l-.7-2.3L16 20l2.3-.7z',
-    conquistas: 'M8 4h8v5a4 4 0 0 1-8 0z M8 6H5v1a3 3 0 0 0 3 3 M16 6h3v1a3 3 0 0 1-3 3 M12 13v4 M9 21h6 M10 17h4v4h-4z',
     conexoes: 'M10 14l4-4 M8 17H7a4 4 0 0 1 0-8h3 M14 7h3a4 4 0 0 1 0 8h-3',
     quarto: 'M3 4h18v16H3z M12 4v16 M3 12h18',
     historico: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M12 7v5l3 2',
@@ -1100,7 +1099,7 @@
       // Quando uma mudança só vale depois de recarregar o hotel, uma faixa avisa com "Recarregar agora".
       const ASSUNTOS = [
         { id: 'conversa', nome: 'Chat e conversa', desc: 'Balões, menções, silenciar, histórico e macros.', modulos: ['chat', 'mencoes', 'silenciar', 'historico', 'apelidos', 'macros', 'comandos', 'agrupar', 'notificacoes', 'digitando'] },
-        { id: 'pessoas', nome: 'Pessoas e amigos', desc: 'Amigos, imagens e áudios, chamadas de voz.', modulos: ['amigos', 'midia', 'comunidade', 'conquistas'] },
+        { id: 'pessoas', nome: 'Pessoas e amigos', desc: 'Amigos, imagens e áudios, chamadas de voz.', modulos: ['amigos', 'midia', 'comunidade'] },
         { id: 'quarto', nome: 'Quarto e avatar', desc: 'Andar com as setas, voltar ao quarto, visual, zoom e jogos.', modulos: ['conexao', 'visual', 'zoom', 'jogos'] },
         { id: 'construcao', nome: 'Construção e wired', desc: 'Mover, girar e copiar mobis; wired.', modulos: ['construcao', 'wired'] },
         { id: 'loja', nome: 'Loja e inventário', desc: 'Compras, repor mobis e o inventário.', modulos: ['loja'] },

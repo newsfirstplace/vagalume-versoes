@@ -222,8 +222,8 @@
           avatar: (visual,pedir=false) => { if(pedir)pedirAvatar(visual,false);return avatares.get(chaveVisual(visual,false))?.url||''; },
           banner: f => banner(j, f), missao: () => missao(j), configurar: () => configurar(j),
           arrastar: (e, alca) => arrastar(j, e, alca),
-          // Cartão do Vagalume (nível, conquistas, frase, moldura do retrato): módulo Conquistas.
-          extra: (d) => (VL.conquistas && VL.conquistas.cartaoPerfil ? VL.conquistas.cartaoPerfil(d, meu(d)) : null) });
+          // "Jogando …" pelo Steam (módulo Comunidade).
+          extra: (d) => (VL.comunidade && VL.comunidade.jogoNoPerfil ? VL.comunidade.jogoNoPerfil(d) : null) });
         janelas.set(chave, j);
         atualizar(j);
         nativo.append(host);
@@ -242,8 +242,8 @@
         carregar(j); j.tela.focar();
         return j;
       }
-      // Nível, conquistas ou perfil de outro Vagalume mudaram: redesenha os perfis abertos.
-      ctx.ouvir('progresso:perfil', () => { for (const j of janelas.values()) atualizar(j); });
+      // O jogo do Steam (seu ou de outro Vagalume) mudou: redesenha os perfis abertos.
+      ctx.ouvir('perfil:jogo', () => { for (const j of janelas.values()) atualizar(j); });
       ctx.ouvir('perfil:remoto', () => { for (const j of janelas.values()) atualizar(j); });
       ctx.escutar(document, 'vl:perfil:pagina', ev => {
         if (typeof ev.detail !== 'string' || ev.detail.length > 12000000) return;

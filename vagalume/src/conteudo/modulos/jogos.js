@@ -693,11 +693,7 @@
         voltar: () => abrirHub(),
         cabeca: (nome) => cabeca(nome),
         // Fim da partida na mesa: a mesma festa e a mesma fanfarra do xadrez e das damas.
-        festa(alvo, resultado, titulo, sub, info) {
-          if (ctx.secao().som !== false) fanfarra(resultado);
-          if (alvo) festejarEm(alvo, resultado, titulo, sub);
-          if (info) ctx.emitir('progresso', { evento: 'partida', dado: { jogo: info.jogo, venceu: resultado === 'venceu', bot: !!info.bot } });
-        },
+        festa(alvo, resultado, titulo, sub) { if (ctx.secao().som !== false) fanfarra(resultado); if (alvo) festejarEm(alvo, resultado, titulo, sub); },
       }) : null;
       // ---------- tabuleiros no quarto e os dois cliques ----------
       const tabuleiros = new Set(); // ids dos tabuleiros do quarto atual
@@ -860,7 +856,6 @@
         const v = p.fim.vencedor;
         const resultado = !v ? 'empate' : v === p.minhaCor ? 'venceu' : 'perdeu';
         if (ctx.secao().som !== false) fanfarra(resultado);
-        if (p.modo !== 'assistir') ctx.emitir('progresso', { evento: 'partida', dado: { jogo: p.jogo, venceu: resultado === 'venceu', bot: p.modo === 'bot' } });
         if (p.jogo === 'pingpong' || minimizada || janela.style.display === 'none') return; // o ping-pong tem a festa dele na mesa
         const titulo = resultado === 'venceu' ? 'Vitória!' : resultado === 'perdeu' ? (p.modo === 'bot' ? 'O bot venceu' : 'Derrota') : 'Empate';
         festejarEm(janela, resultado, titulo, p.jogo === 'pingpong' ? '' : String(p.fim.motivo || ''));

@@ -333,7 +333,6 @@
         aba==='groups'?renderGrupos():aba==='friends'?renderAmigos():renderQuartos(),
       ]);
       let extra=null;try{extra=op.extra?.(dado)||null;}catch{extra=null;}
-      if(extra?.moldura)identidade.querySelector('.portrait-wrap')?.setAttribute('data-vl-moldura',extra.moldura);
       perfil.append(titulo,bannerEl,resumo,...(extra?.el?[extra.el]:[]),abas,painel);
       const estilo=sombra.firstElementChild;
       sombra.replaceChildren(estilo,perfil);perfil.scrollTop=scroll;

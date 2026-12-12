@@ -202,6 +202,7 @@
           if (perfilConta !== id) return;
           meuPerfil = P.normalizar(r[CHAVE_PERFIL + id]);
           perfilCarregado = true;
+          chrome.storage.local.remove('vl.progresso.' + id).catch(function () {}); // sobra das conquistas (retiradas em 0.1.77)
           ctx.emitir('perfil:estado', {});
           marcarQuadros();
           setTimeout(verMeuJogo, 3000);
@@ -216,21 +217,17 @@
         meuPerfil = novo;
         ctx.emitir('perfil:estado', {});
         marcarQuadros();
-        if (novo.status) ctx.emitir('progresso', { evento: 'status' });
         publicouEm = 0; publicarPerfil();
         verMeuJogo();
         return novo;
       }
-      // O que vai para os outros: as conexões e, com o módulo Conquistas, nível, moldura, cor, frase e
-      // destaques. A ação do servidor aceita até 600 caracteres: sem caber, sai a frase, depois os destaques.
-      function extraMeu() { const c = VL.conquistas; return c && c.publicoMeu ? c.publicoMeu() : null; }
-      function meuCompacto(para) {
-        const p = Object.assign({}, P.compactar(meuPerfil), extraMeu() || {});
+      // O que vai para os outros Vagalumes: as conexões, o status e o jogo do Steam.
+      function meuCompacto() {
+        const p = P.compactar(meuPerfil);
         if (meuJogo) { p.jg = meuJogo.nome; if (meuJogo.appid) p.ja = meuJogo.appid; }
-        for (const k of ['bi', 'cq']) if (JSON.stringify({ t: 'perfil:resposta', para, p }).length > 590) delete p[k];
         return p;
       }
-      const temoAlgo = () => P.temAlgo(meuPerfil) || !!extraMeu() || !!meuJogo;
+      const temoAlgo = () => P.temAlgo(meuPerfil) || !!meuJogo;
 
       // Rich Presence pelo Steam (pedido de 2026-12-12): com o Steam confirmado em Conexões, olha a cada
       // minuto o perfil público do Steam e, quando está num jogo, mostra "Jogando …" no miniperfil e no
@@ -252,7 +249,7 @@
         if (JSON.stringify(novo) === JSON.stringify(meuJogo)) return;
         meuJogo = novo;
         marcarQuadros();
-        ctx.emitir('progresso:perfil', {});
+        ctx.emitir('perfil:jogo', {});
         publicarPerfil();
       }
       const relogioJogo = setInterval(verMeuJogo, 60000);
@@ -265,19 +262,23 @@
         // O servidor aceita uma ação a cada 1,5 s: a mudança que chega antes sai logo depois.
         if (espera > 0) { if (!publicarDepois) publicarDepois = setTimeout(function () { publicarDepois = 0; publicarPerfil(); }, espera + 50); return; }
         publicouEm = Date.now();
-        acao({ t: temoAlgo() ? 'perfil:resposta' : 'perfil:limpar', para: '*', p: meuCompacto('*') });
+        acao({ t: temoAlgo() ? 'perfil:resposta' : 'perfil:limpar', para: '*', p: meuCompacto() });
       }
       VL.comunidade.perfil = { estado: () => ({ conta: perfilConta, carregado: perfilCarregado, dados: P ? P.normalizar(meuPerfil) : null }), salvar: salvarPerfil };
       carregarPerfil();
-      // Dados públicos (formato curto) de quem está no quarto, para o módulo Conquistas; null sem dados.
-      VL.comunidade.publicoDe = function (nome) {
-        if (!nome) return null;
-        if (chave(nome) === chave(meuNome())) return perfilCarregado ? meuCompacto('*') : null;
-        const salvo = usaVagalume(nome) ? perfisDe.get(chave(nome)) : null;
-        if (!salvo || Date.now() - salvo.quando > 600000) { pedirPerfil(nome); return null; }
-        return salvo.publico || null;
+      VL.comunidade.jogoNoPerfil = function (dado) {
+        const jogo = VL.comunidade.jogoDe(dado && dado.nome);
+        if (!jogo) return null;
+        const caixa = document.createElement('div');
+        caixa.className = 'vl-pf-jogo';
+        caixa.title = 'Jogo aberto no Steam agora';
+        const estilo = document.createElement('style');
+        estilo.textContent = '.vl-pf-jogo { display:flex; align-items:center; gap:6px; margin:6px 12px 2px; padding:4px 9px; border-radius:8px; background:linear-gradient(90deg, #1b2838, #2a475e); border:1px solid rgba(102,192,244,.45); color:#e6eaf1; font:12px system-ui, sans-serif; } .vl-pf-jogo small { color:#66c0f4; font-weight:700; text-transform:uppercase; letter-spacing:.04em; font-size:10px; } .vl-pf-jogo b { font-weight:700; }';
+        const rotulo = document.createElement('small'); rotulo.textContent = '🎮 Jogando';
+        const nome = document.createElement('b'); nome.textContent = jogo.nome;
+        caixa.append(estilo, rotulo, nome);
+        return { el: caixa };
       };
-      VL.comunidade.publicarPerfil = publicarPerfil;
       VL.comunidade.jogoDe = function (nome) {
         if (!P || !nome) return null;
         if (chave(nome) === chave(meuNome())) return meuJogo;
@@ -297,7 +298,7 @@
         if (d.t === 'perfil:pedido' && chave(d.para) === chave(meuNome())) {
           if (!perfilCarregado || !temoAlgo() || Date.now() - (respondeuPerfil.get(chave(m.nome)) || 0) < 15000) return;
           respondeuPerfil.set(chave(m.nome), Date.now());
-          acao({ t: 'perfil:resposta', para: m.nome, p: meuCompacto(m.nome) });
+          acao({ t: 'perfil:resposta', para: m.nome, p: meuCompacto() });
           return;
         }
         if (chave(d.para) !== chave(meuNome()) && d.para !== '*') return;
@@ -305,8 +306,7 @@
         else if (d.t === 'perfil:resposta' && d.p && typeof d.p === 'object') {
           const remoto = P.expandir(d.p);
           if (!/^[1-9]\d{0,14}$/.test(String(m.autorId || ''))) return;
-          const progresso = VL.progresso ? VL.progresso.lerPublico(d.p) : null;
-          if (!P.temAlgo(remoto) && !progresso && !P.lerJogo(d.p)) return;
+          if (!P.temAlgo(remoto) && !P.lerJogo(d.p)) return;
           if (perfisDe.size > 200) perfisDe.clear();
           perfisDe.set(chave(m.nome), { dados: remoto, publico: d.p, quando: Date.now() });
         } else return;
