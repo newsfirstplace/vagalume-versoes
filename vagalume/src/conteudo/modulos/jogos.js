@@ -372,38 +372,38 @@
     --n-titulo-fonte: 700 15px/1 var(--hub-fonte); --hub-fonte: 'Outfit', 'Plus Jakarta Sans', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
     --hub-sup: #161a24; --hub-sup2: #1b2030; --hub-linha: rgba(255,255,255,.08); box-shadow: 0 30px 90px rgba(0,0,0,.7); }
   .vl-jg.vl-nativo.tema-hub .vl-jg-cab b { letter-spacing: .4px; text-transform: none; font-size: 16px; }
-  .vl-jg.vl-nativo.tema-hub { width: min(860px, calc((100vw - 24px) / var(--jg-z, 1))); }
-  .vl-jg.vl-nativo.tema-hub .vl-jg-corpo { padding: 14px 16px 16px; }
-  .vl-jg.vl-nativo.tema-hub .vl-jg-hub { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 18px; container-type: inline-size; }
-  .vl-jg.vl-nativo.tema-hub .vl-jg-hub > :not(.vl-hub-sec) { grid-column: 1 / -1; }
+  .vl-jg.vl-nativo.tema-hub { width: min(920px, calc((100vw - 24px) / var(--jg-z, 1))); }
+  .vl-jg.vl-nativo.tema-hub .vl-jg-corpo { padding: 16px 20px 18px; }
+  .vl-jg.vl-nativo.tema-hub .vl-jg-hub { display: flex; flex-direction: column; gap: 18px; container-type: inline-size; }
   .vl-hub-card { font: inherit; color: inherit; text-align: left; cursor: pointer; padding: 0; margin: 0; -webkit-appearance: none; appearance: none; }
-  .vl-hub-sec { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-  .vl-hub-sec > header { display: flex; align-items: center; gap: 10px; min-width: 0; }
-  .vl-hub-sec h3 { margin: 0; display: flex; align-items: center; gap: 7px; font: 700 11px/1 var(--hub-fonte); letter-spacing: 1.6px; text-transform: uppercase; color: #fff; white-space: nowrap; }
-  .vl-hub-sec h3::before { content: ''; width: 4px; height: 13px; border-radius: 2px; background: var(--sec, #FACC15); box-shadow: 0 0 8px var(--sec, #FACC15); }
-  .vl-hub-sec header small { font: 400 11px/1.2 system-ui, 'Segoe UI', sans-serif; color: var(--n-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .vl-hub-sec { display: flex; flex-direction: column; gap: 10px; }
+  .vl-hub-sec > header { display: flex; align-items: baseline; gap: 10px; }
+  .vl-hub-sec h3 { margin: 0; font: 700 12px/1 var(--hub-fonte); letter-spacing: 2px; text-transform: uppercase; color: #fff; }
+  .vl-hub-sec header small { font: 400 12px/1 system-ui, sans-serif; color: var(--n-suave); }
   .vl-hub-sec header em { margin-left: auto; font: 600 11px/1 var(--hub-fonte); font-style: normal; color: var(--n-suave); padding: 4px 8px; border-radius: 999px; border: 1px solid var(--hub-linha); }
-  .vl-hub-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-
-  .vl-hub-card { display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; background: var(--hub-sup); border: 1px solid var(--hub-linha);
+  .vl-hub-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .vl-hub-grade.grupo { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  @container (max-width: 760px) { .vl-hub-grade.grupo { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @container (max-width: 520px) { .vl-hub-grade, .vl-hub-grade.grupo { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .vl-hub-card { display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; background: var(--hub-sup); border: 1px solid var(--hub-linha);
     transition: transform .2s ease, border-color .2s, background .2s, box-shadow .2s; }
   .vl-hub-capa { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; background: #0b0d13; }
   .vl-hub-capa img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .45s ease; }
   .vl-hub-capa::after { content: ''; position: absolute; inset: auto 0 0 0; height: 40%; background: linear-gradient(180deg, transparent, rgba(15,17,23,.55)); pointer-events: none; }
-  .vl-hub-tags { position: absolute; z-index: 1; top: 5px; left: 5px; right: 5px; display: flex; flex-wrap: nowrap; align-items: center; gap: 3px; }
-  .vl-hub-tags > span { font: 600 9px/1 var(--hub-fonte); letter-spacing: .2px; padding: 3px 6px; border-radius: 999px; color: #e9ebf0; background: rgba(15,17,23,.74);
+  .vl-hub-tags { position: absolute; z-index: 1; top: 8px; left: 8px; right: 8px; display: flex; flex-wrap: wrap; gap: 4px; }
+  .vl-hub-tags span { font: 600 10px/1 var(--hub-fonte); letter-spacing: .2px; padding: 4px 7px; border-radius: 999px; color: #e9ebf0; background: rgba(15,17,23,.74);
     border: 1px solid rgba(255,255,255,.12); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); white-space: nowrap; }
-  .vl-hub-tags > span.rapido { color: #FACC15; }
-  .vl-hub-tags > span.quantos { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 6px; font: 800 12px/1 var(--hub-fonte); color: #12151c; background: var(--sec, #FACC15);
-    border-color: rgba(0,0,0,.25); box-shadow: 0 2px 6px rgba(0,0,0,.45); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .vl-hub-tags span.quantos svg { width: 13px; height: 13px; }
-  .vl-hub-card .play { position: absolute; z-index: 1; right: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 999px;
-    background: #FACC15; color: #1a1400; font: 700 10px/1 var(--hub-fonte); box-shadow: 0 6px 16px rgba(0,0,0,.4); opacity: 0; transform: translateY(6px); transition: opacity .2s, transform .2s; }
-  .vl-hub-info { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px 8px; }
-  .vl-hub-info b { font: 700 12.5px/1.2 var(--hub-fonte); color: #f4f5f8; }
-  .vl-hub-info.longo small { -webkit-line-clamp: 1; min-height: 1.3em; }
-  .vl-hub-info small { font: 400 10.5px/1.3 system-ui, 'Segoe UI', sans-serif; color: var(--n-suave); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; }
-  .vl-hub-card:hover, .vl-hub-card:focus-visible { transform: translateY(-3px); background: var(--hub-sup2); border-color: var(--sec, rgba(255,255,255,.16)); box-shadow: 0 16px 32px rgba(0,0,0,.45); }
+  .vl-hub-tags span.rapido { color: #FACC15; }
+  .vl-hub-grade.grupo .vl-hub-tags span.rapido, .vl-hub-grade.grupo .vl-hub-tags span:nth-child(n+3) { display: none; } /* cartão estreito: no máximo duas etiquetas */
+  .vl-hub-card .play { position: absolute; z-index: 1; right: 9px; bottom: 9px; display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 999px;
+    background: #FACC15; color: #1a1400; font: 700 11.5px/1 var(--hub-fonte); box-shadow: 0 6px 16px rgba(0,0,0,.4); opacity: 0; transform: translateY(6px); transition: opacity .2s, transform .2s; }
+  .vl-hub-info { display: flex; flex-direction: column; gap: 4px; padding: 9px 12px 11px; }
+  .vl-hub-grade:not(.grupo) .vl-hub-capa { aspect-ratio: 2 / 1; }
+  .vl-hub-grade.grupo .vl-hub-info b { font-size: 14px; }
+  .vl-hub-grade.grupo .vl-hub-info small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .vl-hub-info b { font: 700 15px/1.2 var(--hub-fonte); color: #f4f5f8; }
+  .vl-hub-info small { font: 400 12px/1.4 system-ui, 'Segoe UI', sans-serif; color: var(--n-suave); min-height: 2.8em; }
+  .vl-hub-card:hover, .vl-hub-card:focus-visible { transform: translateY(-4px); background: var(--hub-sup2); border-color: rgba(255,255,255,.16); box-shadow: 0 16px 32px rgba(0,0,0,.45); }
   .vl-hub-card:hover .play, .vl-hub-card:focus-visible .play { opacity: 1; transform: none; }
   .vl-hub-card:hover .vl-hub-capa img, .vl-hub-card:focus-visible .vl-hub-capa img { transform: scale(1.06); }
   .vl-hub-card:focus-visible { outline: 2px solid #FACC15; outline-offset: 2px; }
@@ -892,45 +892,31 @@
         adedonha: 'Letra sorteada, uma palavra por categoria e STOP!',
         cidade: 'Assassinos, detetive e anjo: quem sai da cidade?',
       };
+      const RAPIDOS = { pingpong: 1, corrida: 1 };
       function telaHub() {
         const capa = (id, largura) => {
           const src = VL.capasJogos ? VL.capasJogos.url(id, largura) : '';
           return src ? el('img', { alt: '', src, draggable: 'false' }) : null;
         };
-        const svgNS = 'http://www.w3.org/2000/svg';
-        const iconePessoas = () => {
-          const svg = document.createElementNS(svgNS, 'svg'); svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('aria-hidden', 'true');
-          [['circle', { cx: 6, cy: 5, r: 2.6 }], ['path', { d: 'M1.5 14c0-2.8 2-4.6 4.5-4.6s4.5 1.8 4.5 4.6z' }], ['circle', { cx: 11.4, cy: 5.6, r: 2.1, opacity: '.6' }], ['path', { d: 'M11 9.6c2 0 3.6 1.5 3.6 4.1h-2.8c0-1.6-.4-2.9-1.4-3.9z', opacity: '.6' }]]
-            .forEach(([t, at]) => { const n = document.createElementNS(svgNS, t); Object.entries(at).forEach(([k, v]) => n.setAttribute(k, v)); n.setAttribute('fill', 'currentColor'); svg.appendChild(n); });
-          return svg;
-        };
-        // Quantos jogam em destaque (na cor da seção); bot como selo menor.
         const etiquetas = (j) => el('span', { class: 'vl-hub-tags' }, [
-          el('span', { class: 'quantos' }, [iconePessoas(), el('span', { texto: j.min === j.max ? String(j.min) : j.min + '–' + j.max })]),
+          el('span', { texto: j.min === j.max ? j.min + ' jogadores' : j.min + '–' + j.max + ' jogadores' }),
+          RAPIDOS[j.id] ? el('span', { class: 'rapido', texto: 'Rápido' }) : null,
           j.bot ? el('span', { texto: 'Bot' }) : null,
         ]);
         const cartao = (j) => el('button', { type: 'button', class: 'vl-hub-card', 'aria-label': 'Jogar ' + j.nome, 'data-foco': 'hub-' + j.id, onclick: j.abrir }, [
           el('span', { class: 'vl-hub-capa', 'aria-hidden': 'true' }, [capa(j.id, 300), etiquetas(j), el('span', { class: 'play', texto: '▶ Jogar' })]),
-          el('span', { class: 'vl-hub-info' + (j.nome.length > 15 ? ' longo' : '') }, [el('b', { texto: j.nome }), el('small', { texto: CURTOS[j.id] || '' })]),
+          el('span', { class: 'vl-hub-info' }, [el('b', { texto: j.nome }), el('small', { texto: CURTOS[j.id] || '' })]),
         ]);
         const doisJogadores = JOGOS.map((j) => ({ id: j.id, nome: NOMES[j.id], min: 2, max: 2, bot: true, abrir() { escolha.jogo = j.id; desenhar(); } }));
         const emGrupo = mesaApi ? Object.entries(VL.mesa.JOGOS).map(([id, j]) => ({ id, nome: j.nome, min: j.min || 2, max: j.max || j.min || 2, bot: !!(j.bots && j.bots.length), abrir() { fechar(); mesaApi.abrir(id); } })) : [];
-        const COR = { 'Um contra um': '#7dd3fc', 'Cartas e mesa': '#4ade80', 'Palavras': '#f9a8d4', 'Mistério e desenho': '#c4b5fd' };
-        const secao = (titulo, sub, lista) => el('section', { class: 'vl-hub-sec', style: '--sec:' + (COR[titulo] || '#FACC15') }, [
-          el('header', null, [el('h3', { texto: titulo }), el('small', { texto: sub })]),
-          el('div', { class: 'vl-hub-grade' }, lista.map(cartao)),
+        const secao = (titulo, sub, lista, classe) => el('section', { class: 'vl-hub-sec' }, [
+          el('header', null, [el('h3', { texto: titulo }), el('small', { texto: sub }), el('em', { texto: lista.length + ' jogos' })]),
+          el('div', { class: 'vl-hub-grade' + (classe ? ' ' + classe : '') }, lista.map(cartao)),
         ]);
-        // Os jogos da mesa em grupos de três, por tipo; algum jogo novo fora da lista vai para "Mais jogos".
-        const TIPOS = [['Cartas e mesa', 'Com a galera do quarto ou com bots', ['cartas', 'ludo', 'sinuca']],
-          ['Palavras', 'Escreva rápido e pense rápido', ['corrida', 'adedonha', 'pistas']],
-          ['Mistério e desenho', 'Descubra quem é quem e adivinhe o desenho', ['impostor', 'cidade', 'desenho']]];
-        const usados = new Set(TIPOS.flatMap((t) => t[2]));
-        const grupos = TIPOS.map(([t, sub, ids]) => [t, sub, ids.map((id) => emGrupo.find((j) => j.id === id)).filter(Boolean)])
-          .concat([['Mais jogos', 'Para jogar com quem está no quarto', emGrupo.filter((j) => !usados.has(j.id))]]).filter((g) => g[2].length);
         return [el('div', { class: 'vl-jg-hub' }, [
           aoVivoNoQuarto(),
           secao('Um contra um', 'Contra o bot, no quarto ou com um amigo', doisJogadores),
-          ...grupos.map(([t, sub, lista]) => secao(t, sub, lista)),
+          emGrupo.length ? secao('Em grupo', 'Para jogar com quem está no quarto', emGrupo, 'grupo') : null,
         ])];
       }
       const fotoDe = (visual) => 'https://imaging.habblet.city/avatarimage?figure=' + encodeURIComponent(visual) + '&headonly=1&direction=2&head_direction=3';
