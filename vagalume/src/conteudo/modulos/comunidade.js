@@ -44,9 +44,16 @@
     + '.vl-jogo-nome { flex:1 1 auto; min-width:0; font:700 11px/1.25 system-ui,sans-serif; color:var(--vl-texto,#e8edf5); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }'
     + '.vl-jogo-tempo { flex:none; display:flex; align-items:center; gap:3px; font:600 10px/1.25 system-ui,sans-serif; color:#3ba55d; font-variant-numeric:tabular-nums; }'
     + '.vl-jogo-tempo[hidden] { display:none; }'
+    + '.vl-jogo-tempo.ultimo { color:var(--vl-suave,#a9b4c7); font-weight:500; }'
+    + '.vl-jogo-tempo.ultimo::before { display:none; }'
+    + '.vl-jogo-cartao:has(.vl-jogo-tempo.ultimo) .vl-jogo-capa { width:24px; height:24px; filter:grayscale(.35); opacity:.85; }'
+    + '.vl-jogo-cartao:has(.vl-jogo-tempo.ultimo) .vl-jogo-texto { flex-direction:column; align-items:flex-start; gap:0; }'
+    + '.vl-jogo-cartao:has(.vl-jogo-tempo.ultimo) .vl-jogo-nome { max-width:100%; }'
+    + '.vl-jogo-tempo.ultimo { font-size:9.5px; }'
     + '.vl-jogo-tempo::before { content:""; flex:none; width:12px; height:9px; background:currentColor; -webkit-mask:' + CONTROLE_JOGO + ' center / contain no-repeat; mask:' + CONTROLE_JOGO + ' center / contain no-repeat; }'
     + '.vl-pf-jogo .vl-jogo-cartao { width:auto; margin:6px 12px 2px; }';
-  const CSS_PERFIL = CSS_JOGO + CSS_PENSAMENTO + '.nitro-infostand .vl-conexoes-perfil { display:flex; flex-wrap:wrap; align-items:center; column-gap:4px; margin:0; padding:0; border:0; background:transparent; }'
+  const CSS_FUNDOS = VL.fundosPerfil ? VL.fundosPerfil.css('.nitro-infostand-container .nitro-infostand .body-image') : '';
+  const CSS_PERFIL = CSS_JOGO + CSS_PENSAMENTO + CSS_FUNDOS + '.nitro-infostand .vl-conexoes-perfil { display:flex; flex-wrap:wrap; align-items:center; column-gap:4px; margin:0; padding:0; border:0; background:transparent; }'
     + '.vl-conexoes-perfil > .vl-perfil-status { flex:1 1 0; min-width:0; }'
     + '.vl-conexoes-perfil > .vl-perfil-status-edicao { flex:1 1 100%; }'
     + '.vl-conexoes-perfil > .vl-perfil-abrir { margin-left:auto; } .vl-conexoes-perfil > .vl-perfil-abrir:only-child { margin-left:0; }'
@@ -251,10 +258,24 @@
           p.jg = meuJogo.nome;
           if (meuJogo.appid) p.ja = meuJogo.appid;
           if (meuJogo.desde) p.jt = Math.max(0, Math.min(172800, Math.round((Date.now() - meuJogo.desde) / 1000)));
+        } else {
+          const ultimo = meuUltimoJogo();
+          if (ultimo) { p.ju = ultimo.nome; if (ultimo.appid) p.jua = ultimo.appid; p.jut = Math.max(0, Math.round((Date.now() - ultimo.fim) / 1000)); }
         }
         return p;
       }
-      const temoAlgo = () => P.temAlgo(meuPerfil) || !!meuJogo;
+      const temoAlgo = () => P.temAlgo(meuPerfil) || !!meuJogo || !!meuUltimoJogo();
+      // Último jogo (2026-12-12): "Counter-Strike 2 · jogado há 2 h", como o cartão da música. Guardado
+      // neste navegador; vale por 30 dias e só com o Rich Presence do Steam ligado.
+      let ultimoJogo = null;
+      chrome.storage.local.get('vl.jogoUltimo').then(function (r) {
+        const u = r && r['vl.jogoUltimo'];
+        if (u && typeof u.nome === 'string' && Number.isFinite(u.fim)) { ultimoJogo = { nome: u.nome.slice(0, 60), appid: /^\d{1,8}$/.test(String(u.appid || '')) ? String(u.appid) : '', fim: u.fim }; marcarQuadros(); }
+      }).catch(function () {});
+      function meuUltimoJogo() {
+        if (meuJogo || !ultimoJogo || ctx.secao().jogoSteam === false) return null;
+        return Date.now() - ultimoJogo.fim < 2592000000 ? ultimoJogo : null;
+      }
 
       // Rich Presence pelo Steam (pedido de 2026-12-12): com o Steam confirmado em Conexões, olha a cada
       // minuto o perfil público do Steam e, quando está num jogo, mostra "Jogando …" no miniperfil e no
@@ -289,7 +310,13 @@
           if (novo === meuJogo || !novo.appid || novo.appid === meuJogo.appid) return;
           novo.desde = meuJogo.desde; // achou o número do jogo depois: o tempo continua
         } else if (novo) novo.desde = await inicioDoJogo(novo);
-        if (!novo) chrome.storage.local.remove('vl.jogoInicio').catch(function () {});
+        if (!novo) {
+          chrome.storage.local.remove('vl.jogoInicio').catch(function () {});
+          if (meuJogo && id64 && ligado) {
+            ultimoJogo = { nome: meuJogo.nome, appid: meuJogo.appid, fim: Date.now() };
+            chrome.storage.local.set({ 'vl.jogoUltimo': ultimoJogo }).catch(function () {});
+          }
+        }
         meuJogo = novo;
         marcarQuadros();
         ctx.emitir('perfil:jogo', {});
@@ -310,7 +337,7 @@
       VL.comunidade.perfil = { estado: () => ({ conta: perfilConta, carregado: perfilCarregado, dados: P ? P.normalizar(meuPerfil) : null }), salvar: salvarPerfil };
       carregarPerfil();
       VL.comunidade.jogoNoPerfil = function (dado) {
-        const jogo = VL.comunidade.jogoDe(dado && dado.nome);
+        const jogo = VL.comunidade.jogoDe(dado && dado.nome) || VL.comunidade.ultimoJogoDe(dado && dado.nome);
         if (!jogo) return null;
         const caixa = document.createElement('div');
         caixa.className = 'vl-pf-jogo';
@@ -326,6 +353,13 @@
         const jogo = salvo && Date.now() - salvo.quando < 600000 ? P.lerJogo(salvo.publico) : null;
         if (jogo && jogo.tempo != null) jogo.desde = salvo.quando - jogo.tempo * 1000;
         return jogo;
+      };
+      VL.comunidade.ultimoJogoDe = function (nome) {
+        if (!P || !nome) return null;
+        if (chave(nome) === chave(meuNome())) { const u = meuUltimoJogo(); return u ? { nome: u.nome, appid: u.appid, fim: u.fim, ultimo: true } : null; }
+        const salvo = usaVagalume(nome) ? perfisDe.get(chave(nome)) : null;
+        const u = salvo && Date.now() - salvo.quando < 600000 ? P.lerUltimoJogo(salvo.publico) : null;
+        return u ? { nome: u.nome, appid: u.appid, fim: salvo.quando - u.ha * 1000, ultimo: true } : null;
       };
       function pedirPerfil(nome) {
         if (!P || !comServidor() || !usaVagalume(nome)) return;
@@ -348,7 +382,7 @@
         else if (d.t === 'perfil:resposta' && d.p && typeof d.p === 'object') {
           const remoto = P.expandir(d.p);
           if (!/^[1-9]\d{0,14}$/.test(String(m.autorId || ''))) return;
-          if (!P.temAlgo(remoto) && !P.lerJogo(d.p)) return;
+          if (!P.temAlgo(remoto) && !P.lerJogo(d.p) && !P.lerUltimoJogo(d.p)) return;
           if (perfisDe.size > 200) perfisDe.clear();
           perfisDe.set(chave(m.nome), { dados: remoto, publico: d.p, quando: Date.now() });
         } else return;
@@ -465,7 +499,7 @@
       function cartaoJogo(jogo) {
         const item = document.createElement(jogo.appid ? 'button' : 'div');
         item.className = 'vl-jogo-cartao';
-        item.title = 'Jogando ' + jogo.nome + (jogo.appid ? ' · ver na loja do Steam' : ' no Steam');
+        item.title = (jogo.ultimo ? 'Jogado pela última vez: ' : 'Jogando ') + jogo.nome + (jogo.appid ? ' · ver na loja do Steam' : jogo.ultimo ? '' : ' no Steam');
         if (jogo.appid) {
           item.type = 'button';
           item.addEventListener('click', function (ev) { ev.stopPropagation(); window.open('https://store.steampowered.com/app/' + jogo.appid + '/', '_blank', 'noopener,noreferrer'); });
@@ -479,35 +513,68 @@
         const estado = document.createElement('span'); estado.className = 'vl-jogo-estado'; estado.textContent = 'Jogando';
         const nome = document.createElement('span'); nome.className = 'vl-jogo-nome'; nome.textContent = jogo.nome;
         const tempo = document.createElement('span'); tempo.className = 'vl-jogo-tempo';
-        definirTempo(tempo, jogo.desde);
+        definirTempo(tempo, jogo);
         texto.append(estado, nome, tempo);
         item.append(capa, texto);
         return item;
       }
-      function definirTempo(tempo, desde) {
-        tempo.hidden = !desde;
-        if (!desde) { temposJogo.delete(tempo); return; }
-        tempo.dataset.desde = String(desde);
-        tempo.textContent = textoTempo(desde);
+      // Jogando: tempo correndo desde o começo; último jogo: "jogado há 2 h".
+      function textoHa(fim) {
+        const s = Math.max(0, Math.floor((Date.now() - fim) / 1000));
+        if (s < 60) return 'jogado agora há pouco';
+        if (s < 3600) return 'jogado há ' + Math.floor(s / 60) + ' min';
+        if (s < 86400) return 'jogado há ' + Math.floor(s / 3600) + ' h';
+        const d = Math.floor(s / 86400);
+        return 'jogado há ' + d + (d === 1 ? ' dia' : ' dias');
+      }
+      function marcaTempo(jogo) { return jogo.ultimo ? 'u' + jogo.fim : jogo.desde ? 'd' + jogo.desde : ''; }
+      function escreverTempo(t) { t.textContent = t.dataset.fim ? textoHa(Number(t.dataset.fim)) : textoTempo(Number(t.dataset.desde)); }
+      function definirTempo(tempo, jogo) {
+        const marca = marcaTempo(jogo);
+        tempo.hidden = !marca;
+        tempo.dataset.marca = marca;
+        tempo.classList.toggle('ultimo', !!jogo.ultimo);
+        delete tempo.dataset.fim; delete tempo.dataset.desde;
+        if (!marca) { temposJogo.delete(tempo); return; }
+        if (jogo.ultimo) tempo.dataset.fim = String(jogo.fim); else tempo.dataset.desde = String(jogo.desde);
+        escreverTempo(tempo);
         temposJogo.add(tempo);
       }
       const relogioTempo = setInterval(function () {
         for (const t of temposJogo) {
           if (!t.isConnected) { temposJogo.delete(t); continue; }
-          t.textContent = textoTempo(Number(t.dataset.desde));
+          escreverTempo(t);
         }
       }, 1000);
       if (relogioTempo && relogioTempo.unref) relogioTempo.unref();
       ctx.aoParar(function () { clearInterval(relogioTempo); temposJogo.clear(); document.querySelectorAll('.vl-jogo-cartao').forEach(function (e) { if (!e.closest('.vl-pf-jogo')) e.remove(); }); });
+      // Fundo temático atrás do avatar (escolhido em Conexões; o dos outros vem com o perfil deles).
+      function marcarFundos() {
+        document.querySelectorAll('.nitro-infostand').forEach(function (quadro) {
+          const area = quadro.querySelector('.body-image:not(.pet):not(.bot):not(.furni)');
+          if (!area) return;
+          const nomeEl = quadro.querySelector('.goldfish.fw-bold');
+          const nome = nomeEl ? nomeEl.textContent.trim() : '';
+          let dados = null;
+          if (nome && chave(nome) === chave(meuNome())) dados = perfilCarregado ? meuPerfil : null;
+          else if (nome && usaVagalume(nome)) {
+            const salvo = perfisDe.get(chave(nome));
+            dados = salvo && Date.now() - salvo.quando < 600000 ? salvo.dados : null;
+          }
+          const fundo = dados && dados.publicado === true ? dados.fundo || '' : '';
+          if (fundo) { if (area.getAttribute('data-vl-fundo') !== fundo) area.setAttribute('data-vl-fundo', fundo); }
+          else if (area.hasAttribute('data-vl-fundo')) area.removeAttribute('data-vl-fundo');
+        });
+      }
       // No miniperfil: logo acima do cartão da música; sem ela, antes dos atalhos; senão no fim do quadro.
       function marcarJogos() {
         document.querySelectorAll('.nitro-infostand').forEach(function (quadro) {
           let cartao = quadro.querySelector(':scope > .vl-jogo-cartao');
           const nomeEl = quadro.querySelector('.goldfish.fw-bold');
           const nome = nomeEl ? nomeEl.textContent.trim() : '';
-          const jogo = nome && quadro.querySelector('.body-image .avatar-image') ? VL.comunidade.jogoDe(nome) : null;
+          const jogo = nome && quadro.querySelector('.body-image .avatar-image') ? VL.comunidade.jogoDe(nome) || VL.comunidade.ultimoJogoDe(nome) : null;
           if (!jogo) { if (cartao) cartao.remove(); return; }
-          const sinal = nome + '|' + jogo.nome + '#' + jogo.appid;
+          const sinal = nome + '|' + (jogo.ultimo ? 'u|' : '') + jogo.nome + '#' + jogo.appid;
           if (!cartao || cartao.dataset.sinal !== sinal) {
             const novo = cartaoJogo(jogo);
             novo.dataset.sinal = sinal;
@@ -515,7 +582,9 @@
             cartao = novo;
           } else {
             const tempo = cartao.querySelector('.vl-jogo-tempo');
-            if (tempo && String(jogo.desde || '') !== (tempo.hidden ? '' : tempo.dataset.desde)) definirTempo(tempo, jogo.desde);
+            // O momento muda de leve a cada perfil recebido: só reescreve com mais de 1 minuto de diferença.
+            const antes = Number((tempo && tempo.dataset.marca || '').slice(1)), agora = Number(marcaTempo(jogo).slice(1));
+            if (tempo && (!antes !== !agora || Math.abs(antes - agora) > 60000)) definirTempo(tempo, jogo);
           }
           const ref = quadro.querySelector(':scope > .vl-musica') || quadro.querySelector(':scope > .vl-atalhos-quadro');
           if (ref ? cartao.nextElementSibling !== ref : cartao !== quadro.lastElementChild) quadro.insertBefore(cartao, ref);
@@ -725,6 +794,7 @@
         });
         marcarPerfis();
         marcarJogos();
+        marcarFundos();
         marcarPensamentos();
       }
       // Status em balão de pensamento ao passar o mouse na pessoa (pedido do usuário em 2026-12-12): o jogo

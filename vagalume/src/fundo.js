@@ -507,6 +507,7 @@ chrome.runtime.onMessage.addListener(function (mensagem, remetente, responder) {
     Promise.resolve().then(() => {
       if (mensagem.acao === 'adicionar') return arquivo.adicionar(mensagem.fala);
       if (mensagem.acao === 'pagina') return arquivo.pagina(mensagem);
+      if (mensagem.acao === 'quartos') return arquivo.quartos();
       if (mensagem.acao === 'estilo') return arquivo.atualizarEstilo(mensagem.id,mensagem.estilo);
       if (mensagem.acao === 'limpar') return arquivo.limpar();
       throw new Error('ação inválida');

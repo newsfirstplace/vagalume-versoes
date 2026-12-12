@@ -468,6 +468,13 @@
 .vl-conexoes-aba:hover { color: var(--texto); background: var(--superficie-2); }
 .vl-conexoes-aba.ativa { color: var(--fundo); background: var(--brilho); }
 .vl-conexoes-cartao { margin-bottom: 14px; }
+.vl-fundos { align-self: stretch; width: 100%; box-sizing: border-box; display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px; margin-bottom: 6px; }
+.vl-fundo-opcao { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--vl-borda, rgba(255,255,255,.12)); border-radius: 8px; background: var(--vl-f2, #1a2130); color: var(--vl-texto, #e8edf5); cursor: pointer; font: inherit; }
+.vl-fundo-opcao:hover { border-color: color-mix(in srgb, var(--vl-acento, #d6f24a) 60%, transparent); }
+.vl-fundo-opcao.escolhido { border-color: var(--vl-acento, #d6f24a); box-shadow: 0 0 0 1px var(--vl-acento, #d6f24a); }
+.vl-fundo-amostra { display: block; width: 44px; height: 84px; border-radius: 5px; border: 1px solid #181818; background: #656565 center bottom / cover no-repeat; image-rendering: pixelated; }
+.vl-fundo-nome { font-size: 10.5px; line-height: 1.2; text-align: center; color: var(--vl-suave, #a9b4c7); }
+.vl-fundo-opcao.escolhido .vl-fundo-nome { color: var(--vl-acento, #d6f24a); }
 .vl-status-emoji { flex: none; width: 34px; min-width: 34px; padding: 0; font-size: 16px; }
 .vl-status-emojis { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; margin-top: 6px; padding: 6px; border-radius: 10px; background: var(--vl-f2, #1a2130); border: 1px solid var(--vl-borda, rgba(255,255,255,.12)); }
 .vl-status-emojis button { height: 26px; padding: 0; border: 0; border-radius: 6px; background: transparent; font-size: 15px; cursor: pointer; }
