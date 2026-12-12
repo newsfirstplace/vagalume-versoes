@@ -363,6 +363,9 @@
             if (feito) return;
             feito = true;
             const novo = P.limparStatus(campo.value);
+            // A linha fica sem o botão: apaga a assinatura dela para marcarQuadros desenhá-la de novo
+            // (sem isso, ao sair sem mudar o texto, o status sumia do miniperfil).
+            if (caixa.parentNode && caixa.parentNode.dataset) caixa.parentNode.dataset.chave = '';
             caixa.remove();
             if (salvar && novo !== status) {
               salvarPerfil({ ...meuPerfil, status: novo }).then(
