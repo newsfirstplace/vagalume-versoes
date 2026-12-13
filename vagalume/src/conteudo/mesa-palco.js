@@ -56,6 +56,8 @@
   .vl-pl-cena { position: absolute; inset: 0; overflow: hidden; border-radius: 6px; background: #07080c; box-shadow: 0 0 0 2px #000, 0 0 0 4px var(--pl-moldura, #2f4356); }
   .vl-pl-cena > canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; filter: var(--pl-filtro, none); transition: filter 1.2s; }
   .vl-pl-gente, .vl-pl-sobre { position: absolute; inset: 0; }
+  /* Avatar no canto passando da borda fazia a janela rolar para o lado: corta só nos lados (os balões sobem livres). */
+  .vl-pl-gente { overflow-x: clip; overflow-y: visible; }
   .vl-pl-sobre { pointer-events: none; z-index: 900; overflow: hidden; border-radius: 6px; }
   .vl-pl.noite .vl-pl-av:not(.acordado):not(.aliado):not(.eu) img.vl-pl-img { filter: brightness(.42) saturate(.5) hue-rotate(10deg); }
   .vl-pl.noite .vl-pl-av.eu:not(.acordado) img.vl-pl-img { filter: brightness(.7) saturate(.7); }

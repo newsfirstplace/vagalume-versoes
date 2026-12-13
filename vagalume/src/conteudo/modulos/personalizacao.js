@@ -39,7 +39,7 @@
     // Aba Temas (refeita em 2026-12-03, pedido do usuário): cartões com uma miniatura do tema e, embaixo, as cores do
     // tema escolhido em quadrados grandes (clicar abre o seletor de cor), com uma prévia maior que muda na hora.
     ctx.aba({id:'temas',titulo:'Temas',ordem:4,montar(alvo){
-      let vivo=true;const cfg=()=>ctx.config().interface;
+      let vivo=true,rolarParaAjuste=false;const cfg=()=>ctx.config().interface;
       // Miniatura de uma janela pintada com a paleta (variáveis --vl-* na própria caixa).
       const mini=(classe)=>el('div',{class:'vl-tema-mini '+(classe||''),'aria-hidden':'true'},[
         el('div',{class:'cab'},[el('i'),el('i'),el('i')]),
@@ -47,16 +47,18 @@
       const grade=el('div',{class:'vl-temas-grade',role:'radiogroup','aria-label':'Temas prontos'});
       const titulo=el('h3',{class:'vl-temas-titulo'}),previa=mini('grande'),cores=el('div',{class:'vl-cores-grade'});
       const restaurar=el('button',{type:'button',class:'vl-botao',texto:'Recomeçar com as cores do Vagalume',onclick(){const mapa={...cfg().cores};delete mapa.personalizado;return ctx.alterar('interface',{cores:mapa});}});
-      // Partir de um tema pronto: copia a paleta dele para o "Meu tema".
+      // Partir de um tema pronto: copia a paleta dele para o "Personalizar seu tema".
       const base=el('select',{class:'vl-campo','aria-label':'Tema para copiar as cores'},Object.keys(T.NOMES).filter(id=>id!=='personalizado').map(id=>el('option',{value:id,texto:T.NOMES[id]})));
       const copiar=el('button',{type:'button',class:'vl-botao',texto:'Copiar cores',onclick(){return ctx.alterar('interface',{cores:{...cfg().cores,personalizado:T.paleta({tema:base.value})}});}});
       const ajuste=el('section',{class:'vl-temas-ajuste'},[titulo,el('div',{class:'vl-temas-lado'},[previa,el('div',{class:'vl-temas-cores'},[el('p',{class:'vl-nota',texto:'Monte o seu tema: clique numa cor para trocar. A prévia muda na hora e a cor é gravada quando você fecha o seletor.'}),el('div',{class:'vl-linha'},[el('span',{class:'vl-nota',texto:'Começar com as cores de'}),base,copiar]),cores])]),restaurar]);
       function salvar(c,chave,v){if(!/^#[0-9a-f]{6}$/i.test(v))return;return ctx.alterar('interface',{cores:{...c.cores,personalizado:{...(c.cores?.personalizado||{}),[chave]:v.toLowerCase()}}});}
       function desenhar(){if(!vivo)return;const c=cfg();
         grade.replaceChildren(...Object.keys(T.NOMES).map(id=>{const m=mini();T.aplicar(m,{...c,tema:id});const ativo=c.tema===id;
-          return el('button',{type:'button',class:'vl-tema'+(ativo?' ativo':''),role:'radio','aria-checked':String(ativo),onclick:()=>ctx.alterar('interface',{tema:id})},[m,el('span',{class:'nome'},[el('strong',{texto:T.NOMES[id]}),ativo?el('em',{texto:'Em uso'}):null])]);}));
+          return el('button',{type:'button',class:'vl-tema'+(ativo?' ativo':''),role:'radio','aria-checked':String(ativo),onclick(){if(id==='personalizado'){rolarParaAjuste=true;if(c.tema===id){desenhar();return;}}return ctx.alterar('interface',{tema:id});}},[m,el('span',{class:'nome'},[el('strong',{texto:T.NOMES[id]}),ativo?el('em',{texto:'Em uso'}):null])]);}));
         ajuste.hidden=c.tema!=='personalizado';if(ajuste.hidden)return;
-        titulo.textContent='Meu tema';T.aplicar(previa,c);
+        titulo.textContent='Personalizar seu tema';T.aplicar(previa,c);
+        // Clicou em "Personalizar seu tema": rola até as cores para montar o tema.
+        if(rolarParaAjuste){rolarParaAjuste=false;requestAnimationFrame(()=>ajuste.scrollIntoView({behavior:'smooth',block:'start'}));}
         const p=T.paleta(c),proprias=c.cores?.personalizado||{};restaurar.disabled=!Object.keys(proprias).length;
         cores.replaceChildren(...Object.entries(T.CAMPOS).map(([chave,nome])=>{
           const entrada=el('input',{type:'color',value:p[chave],'aria-label':'Escolher a cor: '+nome});
@@ -67,7 +69,7 @@
           const volta=chave in proprias?el('button',{type:'button',class:'volta',title:'Voltar à cor original','aria-label':'Voltar '+nome+' à cor original',texto:'↺',onclick(){const mapa={...proprias};delete mapa[chave];return ctx.alterar('interface',{cores:{...c.cores,personalizado:mapa}});}}):null;
           return el('div',{class:'vl-cor'+(chave in proprias?' propria':'')},[amostra,el('span',{class:'info'},[el('span',{texto:nome}),codigo]),volta]);}));
       }
-      alvo.replaceChildren(el('p',{class:'vl-nota',texto:'Escolha um tema pronto ou monte o seu em "Meu tema". Ele vale para as janelas do hotel, o painel, os jogos e as janelas do Vagalume.'}),grade,ajuste);desenhar();
+      alvo.replaceChildren(el('p',{class:'vl-nota',texto:'Escolha um tema pronto ou monte o seu em "Personalizar seu tema". Ele vale para as janelas do hotel, o painel, os jogos e as janelas do Vagalume.'}),grade,ajuste);desenhar();
       const soltar=VL.nucleo.ouvir('config',s=>{if(s?.secao==='interface')desenhar();});return()=>{vivo=false;soltar();};
     }});
     ctx.aba({id:'novidades-mobis',titulo:'Novos mobis',ordem:47,montar(alvo){

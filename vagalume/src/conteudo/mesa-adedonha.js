@@ -1,6 +1,6 @@
 // Vagalume — Adedonha na mesa de jogos (regras em core/adedonha.js, palco em conteudo/mesa-palco.js).
 // Uma lousa verde com a letra sorteada numa roleta, os avatares em fila no quarto (com o STOP! e os pontos em balões),
-// o formulário das categorias e a correção numa tabela em que cada um marca o que não vale.
+// o formulário das categorias e a correção, uma linha por tema, em que cada um marca o que não vale.
 (function (raiz) {
   'use strict';
   const VL = raiz.VL;
@@ -16,7 +16,7 @@
   .vl-ad-topo { display: flex; align-items: center; gap: 10px; }
   .vl-ad-topo .fase { flex: 1; text-align: center; font: 700 22px/1 ${FONTE}; color: #fff; text-shadow: ${CONTORNO}, 0 4px 0 rgba(0,0,0,.35); }
   .vl-ad-topo .pilula { padding: 5px 10px 6px; border-radius: 6px; border: 2px solid #000; background: linear-gradient(#2f8a4a, #1b5c2e); color: #fff; font: 700 15px/1 ${FONTE}; box-shadow: 0 2px 0 #000; }
-  .vl-ad-meio { display: grid; grid-template-columns: 1fr 200px; gap: 16px; align-items: start; padding: 16px; border-radius: 8px; border: 2px solid #000;
+  .vl-ad-meio { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 16px; align-items: start; padding: 16px; border-radius: 8px; border: 2px solid #000;
     background: repeating-linear-gradient(0deg, #b47e48 0 26px, #9c6a38 26px 28px); box-shadow: inset 0 4px 0 rgba(255,255,255,.18), inset 0 -6px 0 rgba(0,0,0,.18), 0 4px 0 rgba(0,0,0,.45); }
   .vl-ad-lado { display: flex; flex-direction: column; gap: 16px; }
   .vl-ad-painel.vl-pl-caixa { position: relative; overflow: visible; border-radius: 3px; padding-left: 22px; transform: rotate(-.5deg); box-shadow: 4px 5px 0 rgba(0,0,0,.35);
@@ -52,23 +52,24 @@
   .vl-ad-stop[aria-disabled="true"] { cursor: default; filter: grayscale(.85) brightness(.85); }
   .vl-ad-stop.pronto { animation: vl-ad-pulsa .6s ease-in-out infinite alternate; }
   .vl-ad-dica { font: 12.5px/1.35 system-ui, sans-serif; color: #42514a; text-align: center; }
-  .vl-ad-tabela { overflow-x: auto; border-radius: 6px; border: 2px solid #000; background: #fff; }
-  .vl-ad-tabela table { border-collapse: collapse; width: 100%; font: 13px/1.25 system-ui, sans-serif; color: #1a1a1a; }
-  .vl-ad-tabela th, .vl-ad-tabela td { border: 1px solid #c9c9bd; padding: 4px 6px; text-align: left; vertical-align: middle; }
-  .vl-ad-tabela thead th { position: sticky; top: 0; background: #e4efe6; font: 700 13px/1.1 ${FONTE}; white-space: nowrap; }
-  .vl-ad-tabela thead th .vl-jg-cabeca { width: 22px; height: 22px; border-radius: 4px; font-size: 12px; vertical-align: middle; margin-right: 4px; }
-  .vl-ad-tabela thead th .vl-jg-cabeca img { transform: translate(-51.8%, -41%) scale(.55); }
-  .vl-ad-tabela th.cat { background: #f4f1e6; font: 700 12px/1.15 ${FONTE}; color: #1d4d2c; white-space: nowrap; }
-  .vl-ad-cel { position: relative; min-width: 96px; }
+  /* Correção (2026-12-13): uma linha por tema, a resposta de cada um numa plaquinha que quebra de linha. */
+  .vl-ad-corr { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .vl-ad-tema { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 5px 6px; border-radius: 6px; border: 2px solid #000; background: #fff; }
+  .vl-ad-tema-nome { font: 700 12px/1.15 ${FONTE}; color: #1d4d2c; overflow-wrap: anywhere; }
+  .vl-ad-respostas { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+  .vl-ad-cel { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 6px 2px 2px; border-radius: 6px; border: 1px solid #c9c9bd; background: #fff; font: 13px/1.25 system-ui, sans-serif; color: #1a1a1a; }
+  button.vl-ad-cel { cursor: pointer; } button.vl-ad-cel:hover { border-color: #000; } button.vl-ad-cel:focus-visible { outline: 2px solid #ffcc00; }
+  .vl-ad-cel .vl-jg-cabeca { flex: none; width: 20px; height: 20px; border-radius: 4px; font-size: 11px; }
+  .vl-ad-cel .vl-jg-cabeca img { transform: translate(-51.8%, -41%) scale(.5); }
+  .vl-ad-cel .txt { min-width: 0; overflow-wrap: anywhere; }
+  .vl-ad-cel.eu { box-shadow: 0 0 0 2px #2a5bd7 inset; }
   .vl-ad-cel.unica { background: #eaffe1; } .vl-ad-cel.repetida { background: #fff6cf; } .vl-ad-cel.vazia { background: #f2f2ee; color: #999; }
-  .vl-ad-cel.fora, .vl-ad-cel.anulada { background: #ffe4e1; color: #9b2a20; text-decoration: line-through; }
-  .vl-ad-cel button { all: unset; cursor: pointer; display: block; width: 100%; }
-  .vl-ad-cel button:focus-visible { outline: 2px solid #ffcc00; }
-  .vl-ad-cel .x { display: inline-block; float: right; margin-left: 6px; padding: 0 5px; border-radius: 8px; border: 1.5px solid #000; background: #fff; font: 700 11px/1.4 system-ui, sans-serif; text-decoration: none; color: #9b2a20; }
+  .vl-ad-cel.fora .txt, .vl-ad-cel.anulada .txt { text-decoration: line-through; } .vl-ad-cel.fora, .vl-ad-cel.anulada { background: #ffe4e1; color: #9b2a20; }
+  .vl-ad-cel .x { flex: none; padding: 0 5px; border-radius: 8px; border: 1.5px solid #000; background: #fff; font: 700 11px/1.4 system-ui, sans-serif; color: #9b2a20; }
   .vl-ad-cel .x.meu { background: #ff5a4a; color: #fff; }
-  .vl-ad-cel .pts { display: inline-block; float: right; margin-left: 6px; font: 700 13px/1 ${FONTE}; color: #1f8a3a; text-decoration: none; }
-  .vl-ad-cel .pts.zero { color: #b3233a; } .vl-ad-cel .pts.meio { color: #a87400; }
-  .vl-ad-tabela tr.total td { background: #e4efe6; font: 700 15px/1.1 ${FONTE}; }
+  .vl-ad-cel .pts { flex: none; font: 700 13px/1 ${FONTE}; color: #1f8a3a; } .vl-ad-cel .pts.zero { color: #b3233a; } .vl-ad-cel .pts.meio { color: #a87400; }
+  .vl-ad-total { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 5px 6px; border-radius: 6px; border: 2px solid #000; background: #e4efe6; font: 700 14px/1.1 ${FONTE}; }
+  .vl-ad-total .vl-ad-cel { background: #fff; font: 700 13px/1.2 ${FONTE}; }
   .vl-ad-legenda { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; font: 12px/1.3 system-ui, sans-serif; color: #42514a; }
   .vl-ad-legenda i { display: inline-block; width: 11px; height: 11px; margin-right: 4px; vertical-align: -1px; border: 1px solid #000; }
   .vl-ad-parou { text-align: center; font: 700 44px/1 ${FONTE}; color: #ff5a4a; text-shadow: ${CONTORNO}; animation: vl-ad-pousa .4s cubic-bezier(.2,1.6,.4,1); }
@@ -83,6 +84,9 @@
   @keyframes vl-ad-pousa { 0% { transform: scale(.3); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: none; } }
   @keyframes vl-ad-pulsa { to { transform: scale(1.07); } }
   @media (max-width: 720px) { .vl-ad-meio { grid-template-columns: 1fr; } .vl-ad-form { grid-template-columns: 1fr; } }
+  /* Janela do jogo estreita (a tela pode ser larga): a letra e o boletim vão para baixo e o caderno usa a largura toda. */
+  .vl-pl-tela.vl-ad { container-type: inline-size; }
+  @container (max-width: 640px) { .vl-ad-meio { grid-template-columns: minmax(0, 1fr); } .vl-ad-lado { flex-direction: row; flex-wrap: wrap; align-items: flex-start; } }
   @media (prefers-reduced-motion: reduce) { .vl-ad-letra.pousa, .vl-ad-stop.pronto, .vl-ad-parou { animation: none; } }
   `;
   // ---------- cenário: sala de aula vista de frente (lousa, varal de letras, janela, mapa, relógio, carteiras) ----------
@@ -200,33 +204,38 @@
     }
     let form = null;
 
-    // ---------- tabela da correção ----------
+    // ---------- correção ----------
+    // Uma linha por tema, com a resposta de cada um numa plaquinha (cabeça, resposta, pontos ou marcas de "não vale").
+    // As plaquinhas quebram de linha: com muitos jogadores, nada passa da largura da janela.
     function tabela(comPontos) {
       const resp = v.respostas || {}, anuladas = new Set(v.anuladas || []), cont = v.contestacoes || {};
       const tab = comPontos && v.pontosRodada ? v.pontosRodada.tabela : null;
       const nomes = v.ordem;
-      const linhas = v.categorias.map((cat, i) => {
+      const temas = v.categorias.map((cat, i) => {
         const validas = nomes.filter((n) => AD.comLetra((resp[n] || [])[i], v.letra) && !anuladas.has(n + '|' + i));
         const conta = {};
         for (const n of validas) { const k = AD.normal(resp[n][i]); conta[k] = (conta[k] || 0) + 1; }
-        return el('tr', null, [el('th', { class: 'cat', scope: 'row', texto: cat }), ...nomes.map((n) => {
+        const placas = nomes.map((n) => {
           const x = (resp[n] || [])[i] || '';
           const fora = !!x && !AD.comLetra(x, v.letra), anulada = anuladas.has(n + '|' + i);
           const classe = !x ? 'vazia' : fora ? 'fora' : anulada ? 'anulada' : conta[AD.normal(x)] > 1 ? 'repetida' : 'unica';
           const votos = cont[n + '|' + i] || [], meu = votos.includes(eu);
           const pode = !comPontos && v.fase === 'correcao' && n !== eu && x && !fora && !assistindo() && v.ordem.includes(eu);
           const pts = tab ? (tab[n] || [])[i] || 0 : null;
-          const conteudo = [x || '—', pts != null ? el('span', { class: 'pts' + (pts === 0 ? ' zero' : pts === 5 ? ' meio' : ''), texto: '+' + pts }) : null,
+          const quem = n === eu ? 'Você' : n;
+          const conteudo = [api.cabeca(n), el('span', { class: 'txt', texto: x || '—' }),
+            pts != null ? el('span', { class: 'pts' + (pts === 0 ? ' zero' : pts === 5 ? ' meio' : ''), texto: '+' + pts }) : null,
             votos.length ? el('span', { class: 'x' + (meu ? ' meu' : ''), title: votos.join(', ') + ' marcou "não vale"', texto: '✗' + votos.length }) : null];
-          return el('td', { class: 'vl-ad-cel ' + classe }, pode ? [el('button', { type: 'button', title: meu ? 'Tirar a marca' : 'Marcar como "não vale"', 'aria-pressed': String(meu),
-            onclick() { api.agir({ tipo: 'contestar', alvo: n, cat: i }); } }, conteudo)] : conteudo);
-        })]);
+          const classes = 'vl-ad-cel ' + classe + (n === eu ? ' eu' : '');
+          if (!pode) return el('span', { class: classes, title: quem + ': ' + (x || 'sem resposta') }, conteudo);
+          return el('button', { type: 'button', class: classes, title: quem + ': ' + x + (meu ? ' · clique para tirar a marca' : ' · clique para marcar "não vale"'), 'aria-pressed': String(meu),
+            onclick() { api.agir({ tipo: 'contestar', alvo: n, cat: i }); } }, conteudo);
+        });
+        return el('div', { class: 'vl-ad-tema' }, [el('div', { class: 'vl-ad-tema-nome', texto: cat }), el('div', { class: 'vl-ad-respostas' }, placas)]);
       });
-      const total = tab ? el('tr', { class: 'total' }, [el('td', { texto: 'Total' }), ...nomes.map((n) => el('td', { texto: '+' + ((v.pontosRodada.total || {})[n] || 0) }))]) : null;
-      return el('div', { class: 'vl-ad-tabela' }, [el('table', null, [
-        el('thead', null, [el('tr', null, [el('th', { texto: v.letra }), ...nomes.map((n) => el('th', null, [api.cabeca(n), n === eu ? 'Você' : n, v.prontos.includes(n) && !comPontos ? ' ✓' : '']))])]),
-        el('tbody', null, linhas.concat(total ? [total] : [])),
-      ])]);
+      const total = tab ? el('div', { class: 'vl-ad-total' }, ['Total da rodada', ...nomes.map((n) => el('span', { class: 'vl-ad-cel' + (n === eu ? ' eu' : ''), title: n === eu ? 'Você' : n },
+        [api.cabeca(n), el('span', { class: 'txt', texto: '+' + ((v.pontosRodada.total || {})[n] || 0) })]))]) : null;
+      return el('div', { class: 'vl-ad-corr' }, temas.concat(total ? [total] : []));
     }
     const legenda = () => el('div', { class: 'vl-ad-legenda' }, [el('span', null, [el('i', { style: 'background:#eaffe1' }), 'só sua: 10']), el('span', null, [el('i', { style: 'background:#fff6cf' }), 'repetida: 5']),
       el('span', null, [el('i', { style: 'background:#ffe4e1' }), 'não vale: 0'])]);
@@ -352,12 +361,12 @@
 
   // Lousinha do ícone do jogo (cartão, cabeçalho da sala e convite).
   VL.mesa.registrar('adedonha', {
-    nome: 'Adedonha', glifo: '✏', min: 2, minPessoas: 1, max: 10, bots: [['facil', 'Fácil'], ['medio', 'Médio'], ['dificil', 'Difícil']],
+    nome: 'Adedonha', glifo: '✏', min: 2, minPessoas: 2, max: 10, bots: [], // só entre pessoas (o modo com bots foi tirado a pedido do usuário em 2026-12-13)
     texto: 'Uma letra é sorteada e todos escrevem uma palavra com ela em cada categoria: nome, animal, fruta e mais. Quem completar tudo grita STOP! Resposta só sua vale 10, repetida vale 5.',
-    fatos: ['2 a 10 jogadores', 'Bots em 3 níveis', 'STOP! e correção'],
+    fatos: ['2 a 10 jogadores', 'Temas sorteados', 'STOP! e correção'],
     opcoes: [
       { id: 'rodadas', rotulo: 'Rodadas', valores: [['3', '3 rodadas'], ['5', '5 rodadas'], ['7', '7 rodadas']], padrao: '5' },
-      { id: 'categorias', rotulo: 'Categorias', valores: [['5', '5'], ['6', '6'], ['8', '8']], padrao: '6' },
+      { id: 'categorias', rotulo: 'Temas', valores: [['8', '8'], ['10', '10'], ['12', '12']], padrao: '10' },
       { id: 'tempo', rotulo: 'Tempo', valores: [['60', '1 minuto'], ['90', '1 min e meio'], ['120', '2 minutos']], padrao: '90' },
     ],
     nova: (jogadores, op) => AD.nova(jogadores, op),

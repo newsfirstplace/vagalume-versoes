@@ -129,21 +129,23 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
-    'Quatro jogos de grupo novos: Impostor, Desenha e adivinha, Adedonha e Cidade dorme. Jogue com o pessoal do quarto ou contra bots (fácil, médio e difícil), cada um com o seu cenário feito com mobis do Habblet.',
+    'Quatro jogos de grupo novos: Impostor, Desenha e adivinha, Adedonha e Cidade dorme, para jogar com o pessoal do quarto, cada um com o seu cenário feito com mobis do Habblet.',
+    'Adedonha com mais temas: 10 por partida (ou 8 ou 12), sorteados a cada jogo entre mais de 30, e a correção cabe na janela, sem precisar rolar para o lado.',
     'Impostor do seu jeito: quem abre a mesa escolhe o tema das palavras (famosos, cantores, times, filmes, desenhos e muitos outros). No Duelo de Pistas, os times agora são sorteados a cada partida.',
+    'Temas novos de duas cores: Meia-noite, Cyber, Synthwave, Carvão e brasa, Ardósia e menta, Café com leite, Floresta e cobre e Uva e lima. Para montar o seu, use "Personalizar seu tema".',
     'Status no miniperfil: clique em "Definir um status…" no seu miniperfil, escolha um emoji e escreva uma frase. Os outros Vagalumes veem ao abrir o seu miniperfil ou só de passar o mouse em você.',
     'Jogando agora: confirme o seu Steam em Conexões e o miniperfil mostra o jogo que você está jogando, com a capa e há quanto tempo, como no Discord. Quando você fecha o jogo, aparece "jogado há…".',
     'Guarda-roupa sem limite: até 500 visuais a mais no Meu Guarda-Roupa, organizados em pastas, e a aba Histórico com os últimos visuais que você vestiu.',
-    'Peças favoritas: passe o mouse numa peça do guarda-roupa e clique na estrela; o botão "Só favoritas" mostra só elas. O gerador de visual ganhou um guarda-roupa igual ao do jogo.',
+    'Peças favoritas: passe o mouse numa peça do guarda-roupa e clique na estrela; o botão "Só favoritas" mostra só elas.',
+    'Gerador de visual: usa também os visuais guardados no Vagalume, tem um guarda-roupa igual ao do jogo, e o botão de voltar virou "↶ Anterior", no canto da prévia, longe do "Gerar outro".',
     'Fixar fala: quem tem direitos no quarto pode fixar uma fala no alto da tela para todos os Vagalumes, pelo alfinete ao lado do balão.',
     'Busca no histórico: procure falas por texto, pessoa, quarto ou dia, no histórico do painel e também no histórico do próprio jogo.',
     'Nada se perde no chat: se você trocar de quarto no meio de uma frase, ela continua no campo do chat.',
     'Jogo mais leve: o Vagalume gasta bem menos do seu computador e o hotel fica mais fluido, principalmente em quartos lotados.',
-    'Construção mais fácil: a altura dos mobis muda sem precisar de :up, e o ícone de construção abre a ferramenta do próprio hotel. O /acompanhar continua seguindo a pessoa quando ela troca de quarto.',
-    'E mais: tradução que reconhece mais idiomas e respeita as suas maiúsculas, tela de carregamento na cor do seu tema e, nos efeitos e itens de mão, clicar de novo tira o que está usando.',
+    'E mais: construção com a altura sem :up e a ferramenta do próprio hotel, /acompanhar entre quartos, tradução melhor, tela de carregamento na cor do seu tema e, nos efeitos e itens de mão, clicar de novo tira o que está usando.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.78' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.79' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

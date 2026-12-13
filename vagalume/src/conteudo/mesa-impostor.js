@@ -293,9 +293,9 @@
   }
 
   VL.mesa.registrar('impostor', {
-    nome: 'Impostor', glifo: '🕵', min: 3, minPessoas: 1, max: 10, bots: [['facil', 'Fácil'], ['medio', 'Médio'], ['dificil', 'Difícil']],
+    nome: 'Impostor', glifo: '🕵', min: 3, minPessoas: 3, max: 10, bots: [], // só entre pessoas (o modo com bots foi tirado a pedido do usuário em 2026-12-13)
     texto: 'Todos recebem a mesma palavra secreta, menos o impostor, que só sabe o tema. Cada um dá uma dica; depois todos votam em quem é o impostor. Se for descoberto, ele perde!',
-    fatos: ['3 a 10 jogadores', 'Bots em 3 níveis', Object.keys(IM.TEMAS).length + ' temas'],
+    fatos: ['3 a 10 jogadores', 'Vote no impostor', Object.keys(IM.TEMAS).length + ' temas'],
     opcoes: [
       { id: 'assunto', rotulo: 'Tema das palavras', lista: true, valores: [['todos', 'Todos (sorteado)']].concat(Object.keys(IM.TEMAS).map((t) => [t, t])), padrao: 'todos' },
       { id: 'rodadas', rotulo: 'Rodadas', valores: [['3', '3 rodadas'], ['5', '5 rodadas'], ['7', '7 rodadas']], padrao: '5' },

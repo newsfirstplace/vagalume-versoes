@@ -297,9 +297,9 @@
   }
 
   VL.mesa.registrar('cidade', {
-    nome: 'Cidade dorme', glifo: '🌙', min: 4, minPessoas: 1, max: 12, bots: [['facil', 'Fácil'], ['medio', 'Médio'], ['dificil', 'Difícil']],
+    nome: 'Cidade dorme', glifo: '🌙', min: 4, minPessoas: 4, max: 12, bots: [], // só entre pessoas (o modo com bots foi tirado a pedido do usuário em 2026-12-13)
     texto: 'Cada um recebe um papel em segredo. À noite os assassinos tiram alguém do jogo, o detetive investiga e o anjo protege. De dia todos conversam e votam em quem sai. Quem vence: a cidade ou os assassinos?',
-    fatos: ['4 a 12 jogadores', 'Bots em 3 níveis', 'Assassino, detetive e anjo'],
+    fatos: ['4 a 12 jogadores', 'Noite e dia', 'Assassino, detetive e anjo'],
     opcoes: [
       { id: 'dia', rotulo: 'Tempo do dia', valores: [['60', '1 minuto'], ['90', '1 min e meio'], ['120', '2 minutos']], padrao: '90' },
       { id: 'revelar', rotulo: 'Quem sai', valores: [['sim', 'Mostra o papel'], ['nao', 'Esconde o papel']], padrao: 'sim' },

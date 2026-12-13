@@ -278,14 +278,14 @@
         const atualizarPrevia = () => {
           const minha = ++ordemPrevia;
           const nova = imagemDoVisual(final(), r.genero);
-          const visivel = [...previa.children].find((n) => n.style.display !== 'none');
-          if (!visivel) { previa.replaceChildren(nova); return; }
+          const visivel = [...previa.children].find((n) => n.style.display !== 'none' && !n.classList.contains('vl-gr-anterior'));
+          if (!visivel) { previa.prepend(nova); return; }
           nova.style.display = 'none';
           previa.append(nova);
           const trocar = function () {
             if (minha !== ordemPrevia) { nova.remove(); return; } // já pediram outra
             nova.style.display = '';
-            for (const n of [...previa.children]) if (n !== nova) n.remove();
+            for (const n of [...previa.children]) if (n !== nova && !n.classList.contains('vl-gr-anterior')) n.remove();
           };
           nova.addEventListener('load', trocar, { once: true });
           nova.addEventListener('error', trocar, { once: true });
@@ -296,7 +296,16 @@
           escolhida = valor;
           window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); // fecha o diálogo
         } });
-        const acoes = el('div', { class: 'vl-gr-acoes' }, [anteriores.length ? acao('← Voltar', 'voltar') : null, acao('Gerar outro', 'outro'), acao('Vestir', 'vestir', true)].filter(Boolean));
+        // Voltar fora da fileira (pedido de 2026-12-13): antes ele entrava à esquerda depois do primeiro "Gerar outro" e
+        // empurrava os botões; quem clicava de novo no mesmo lugar acertava o Voltar. Agora é um botãozinho no canto da
+        // prévia, e "Gerar outro" e "Vestir" ficam sempre no mesmo lugar.
+        const acoes = el('div', { class: 'vl-gr-acoes' }, [acao('Gerar outro', 'outro'), acao('Vestir', 'vestir', true)]);
+        if (anteriores.length) {
+          const voltar = acao('↶ Anterior', 'voltar');
+          voltar.className = 'vl-gr-anterior';
+          voltar.title = 'Voltar ao visual gerado antes deste';
+          previa.appendChild(voltar);
+        }
         camada.dialogo({
           titulo: 'Visual novo', acimaDoHotel: true,fecharNoTopo:true,
           texto: 'Gere uma ideia nova a partir de todos os seus visuais ou selecione apenas um como base. Fixe peças e cores à direita para mantê-las nos próximos resultados.',
@@ -358,6 +367,8 @@
         + '.vl-gr { flex: 1 1 560px; min-width: 320px; display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid #2c3445; border-radius: 12px; background: #131820; }'
         + '.vl-gr-titulo { display: flex; align-items: center; gap: 8px; } .vl-gr-titulo b { color: #d6f24a; flex: 1; }'
         + '.vl-gr-acoes { display: flex; gap: 8px; } .vl-gr-acoes .vl-botao { flex: 1; padding: 9px 12px; }'
+        + '.vl-visual-previa { position: relative; } .vl-gr-anterior { position: absolute; left: 6px; top: 6px; z-index: 2; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--vl-borda, rgba(255,255,255,.2)); background: color-mix(in srgb, var(--vl-f1, #141a24) 88%, transparent); color: var(--vl-texto, #e8edf5); font: 600 11px system-ui, sans-serif; cursor: pointer; }'
+        + '.vl-gr-anterior:hover { border-color: var(--vl-acento, #d6f24a); color: var(--vl-acento, #d6f24a); }'
         + '.vl-gr-corpo { display: flex; gap: 8px; min-height: 360px; }'
         + '.vl-gr-trilho { display: flex; flex-direction: column; gap: 6px; flex: none; }'
         + '.vl-gr-principais { display: flex; align-items: center; gap: 4px; overflow: hidden; }'
@@ -764,13 +775,25 @@
         setTimeout(preCarregar, 400);
         return caixa;
       }
+      // Visuais guardados nos espaços a mais do Vagalume (Meu Guarda-Roupa), para a base do gerador (pedido de 2026-12-13).
+      function visuaisDoVagalume() {
+        const id = VL.pessoas && VL.pessoas.meuId ? VL.pessoas.meuId() : null;
+        if (!/^[1-9]\d{0,14}$/.test(String(id || '')) || !VL.guardaRoupaMais) return Promise.resolve([]);
+        const k = 'vl.guardaRoupaMais.' + id;
+        return chrome.storage.local.get(k).then(function (r) {
+          return VL.guardaRoupaMais.normalizar(r && r[k]).looks.map(function (l, i) { return { posicao: 0, visual: l.f, genero: l.g, nome: 'Vagalume ' + (i + 1), extra: true }; });
+        }).catch(function () { return []; });
+      }
       function gerarVisual(estilo) {
         if (!exigir()) return;
         if (!VL.geradorVisual) { camada.aviso('O gerador de visual não carregou.', { tipo: 'erro' }); return; }
         // O catálogo de roupas do jogo traz peças e tons novos no mesmo estilo; sem ele, só o que a pessoa já usa.
         const catalogo = VL.dadosJogo && VL.dadosJogo.figuras ? VL.dadosJogo.figuras().catch(function () { return null; }) : Promise.resolve(null);
-        Promise.all([pedirVisuais(), catalogo]).then(function ([lista, cat]) {
-          if (!lista || !lista.length) { camada.aviso('Nenhum visual salvo em "Meu guarda-roupa". Salve alguns visuais seus para o Vagalume conhecer o seu estilo.', { tipo: 'erro', duracaoMs: 8000 }); return; }
+        Promise.all([pedirVisuais(), catalogo, visuaisDoVagalume()]).then(function ([doJogo, cat, doVagalume]) {
+          // Os do jogo primeiro; os do Vagalume depois, sem repetir o mesmo visual.
+          const vistos = new Set();
+          const lista = (doJogo || []).concat(doVagalume || []).filter(function (v) { const k = String(v.genero).toUpperCase() + ':' + v.visual; if (vistos.has(k)) return false; vistos.add(k); return true; });
+          if (!lista.length) { camada.aviso('Nenhum visual salvo em "Meu guarda-roupa". Salve alguns visuais seus para o Vagalume conhecer o seu estilo.', { tipo: 'erro', duracaoMs: 8000 }); return; }
           const eu = VL.pessoas && VL.pessoas.eu ? VL.pessoas.eu() : null;
           const meu = eu ? acharVisual(eu) : null;
           anteriores = [];

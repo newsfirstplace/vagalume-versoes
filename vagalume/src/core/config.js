@@ -42,7 +42,7 @@
   const MODOS_SILENCIO = ['esconder', 'esmaecer'];
   const FILTROS_TELA = ['nenhum', 'cinza', 'sepia', 'inverter', 'contraste', 'vivo', 'suave', 'escuro'];
   const IDIOMAS_TRADUCAO = ['pt', 'en', 'es', 'fr', 'it', 'de', 'nl', 'tr', 'ru', 'ar', 'ja', 'ko', 'zh'];
-  const TEMAS_JANELA = ['nenhum', 'vagalume', 'allblack', 'grafite', 'azul', 'oceano', 'verde', 'roxo', 'rosa', 'vinho', 'sol', 'dourado', 'personalizado'];
+  const TEMAS_JANELA = ['nenhum', 'vagalume', 'allblack', 'grafite', 'azul', 'oceano', 'verde', 'roxo', 'rosa', 'vinho', 'sol', 'dourado', 'meianoite', 'cyber', 'synthwave', 'carvao', 'ardosia', 'cafe', 'floresta', 'uva', 'personalizado'];
   // Seções grandes ficam só neste computador; as demais acompanham a conta do navegador.
   const LOCAIS = new Set(['estilo', 'macros']);
   const PREFIXO_CHAVE = 'vl.';

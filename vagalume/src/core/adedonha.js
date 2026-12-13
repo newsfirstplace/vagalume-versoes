@@ -7,7 +7,10 @@
   'use strict';
   const BASE = ['Nome', 'Animal', 'Cidade, estado ou país', 'Fruta'];
   const EXTRAS = ['Cor', 'Objeto', 'Profissão', 'Comida', 'Marca', 'Filme, série ou desenho', 'Parte do corpo', 'Esporte', 'Instrumento musical',
-    'Personagem', 'Meio de transporte', 'Roupa ou acessório', 'Bebida', 'Planta ou flor', 'Coisa da escola', 'Coisa do hotel'];
+    'Personagem', 'Meio de transporte', 'Roupa ou acessório', 'Bebida', 'Planta ou flor', 'Coisa da escola', 'Coisa do hotel',
+    // Mais temas (2026-12-13): a cada partida os temas são sorteados deste banco todo.
+    'Time de futebol', 'Cantor ou banda', 'Doce ou sobremesa', 'Inseto', 'Ave', 'Peixe ou animal do mar', 'Jogo ou videogame',
+    'Programa de TV ou novela', 'Coisa da cozinha', 'Coisa de praia', 'Palavra em inglês', 'Herói ou vilão'];
   // Banco de respostas dos bots (por categoria; o bot usa só as que começam com a letra; falta letra: deixa em branco).
   const BANCO = {
     'Nome': 'Ana,Alice,Bruno,Beatriz,Carlos,Clara,Daniel,Duda,Eduardo,Elisa,Fernanda,Felipe,Gabriel,Giovana,Heitor,Helena,Igor,Isabela,João,Júlia,Lucas,Laura,Mateus,Mariana,Nicolas,Natália,Otávio,Olívia,Pedro,Paula,Rafael,Renata,Samuel,Sofia,Tiago,Tatiana,Ulisses,Úrsula,Vinícius,Valentina',
@@ -43,11 +46,12 @@
   // A resposta começa com a letra (sem contar acento: "Ácaro" vale no A)?
   const comLetra = (texto, letra) => { const n = normal(texto); return !!n && n[0] === String(letra || '').toLowerCase(); };
 
-  // jogadores: [{ nome }]; opcoes: { rodadas: 3 | 5 | 7, categorias: 5 | 6 | 8, tempo: segundos }.
+  // jogadores: [{ nome }]; opcoes: { rodadas: 3 | 5 | 7, categorias: 8 | 10 | 12, tempo: segundos }.
+  // Os temas da partida são sorteados de todo o banco (BASE e EXTRAS), diferentes a cada partida.
   function nova(jogadores, opcoes, aleatorio, agora) {
     const t = agora == null ? Date.now() : agora, op = opcoes || {};
-    const qtd = Math.max(4, Math.min(8, Number(op.categorias) || 6));
-    const categorias = BASE.concat(embaralhar(EXTRAS, aleatorio)).slice(0, qtd);
+    const qtd = Math.max(4, Math.min(12, Number(op.categorias) || 10));
+    const categorias = embaralhar(BASE.concat(EXTRAS), aleatorio).slice(0, qtd);
     const ordem = jogadores.map((p) => p.nome);
     const e = {
       bots: Object.fromEntries(jogadores.filter((p) => p.bot).map((p) => [p.nome, p.bot])), agenda: {},
