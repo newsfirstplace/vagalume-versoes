@@ -142,10 +142,14 @@
     // somar meio piso aqui deslocava todo o contorno para baixo.
     const o = projetar(c, 0, 0, 0);
     if (!o) return;
-    const eixo = (x, y, z) => { const p = projetar(c, x, y, z); return { x: p.x - o.x, y: p.y - o.y }; };
-    const mapa = { tipo: 'mapa', quarto: motor.activeRoomId, origem: o, x: eixo(1, 0, 0), y: eixo(0, 1, 0), z: eixo(0, 0, 1) };
-    const json = JSON.stringify(mapa);
-    if (json !== ultimaGeometria) { ultimaGeometria = json; responder(mapa); }
+    // Roda a cada quadro: compara os números direto e só monta o aviso quando a câmera ou o quarto mudam
+    // (antes montava e transformava em texto a cada quadro).
+    const px = projetar(c, 1, 0, 0), py = projetar(c, 0, 1, 0), pz = projetar(c, 0, 0, 1);
+    if (!px || !py || !pz) return;
+    const chave = motor.activeRoomId + '|' + o.x + '|' + o.y + '|' + px.x + '|' + px.y + '|' + py.x + '|' + py.y + '|' + pz.x + '|' + pz.y;
+    if (chave === ultimaGeometria) return;
+    ultimaGeometria = chave;
+    responder({ tipo: 'mapa', quarto: motor.activeRoomId, origem: o, x: { x: px.x - o.x, y: px.y - o.y }, y: { x: py.x - o.x, y: py.y - o.y }, z: { x: pz.x - o.x, y: pz.y - o.y } });
   }
 
   function pararSelecao() {

@@ -436,9 +436,18 @@
   }
   function varrerClaros(ctx) {
     let relogio = null;
+    // Desempenho (2026-12-12): só varre as áreas que mudaram (antes, qualquer mudança na página, como um balão
+    // do chat, fazia varrer todas as janelas e a coluna da direita a cada 350 ms, medindo e lendo o estilo de
+    // cada elemento; em quarto lotado isso travava quadros). A varredura completa fica para o começo e para
+    // os momentos ociosos (a cada 10 s, só se sobrar tempo entre os quadros).
+    const pendentes = new Set();
+    let tudo = true;
     function varrer() {
       relogio = null;
-      for (const area of document.querySelectorAll(AREAS_DO_TEMA)) {
+      const areas = tudo ? Array.from(document.querySelectorAll(AREAS_DO_TEMA)) : Array.from(pendentes).filter((a) => a.isConnected);
+      tudo = false;
+      pendentes.clear();
+      for (const area of areas) {
         for (const el of area.querySelectorAll('*')) {
           if(el.closest('.nitro-avatar-editor')&&el.style.backgroundColor){const r=el.getBoundingClientRect();if(r.width<=64&&r.height<=64){const cor=el.style.backgroundColor;if(el.style.getPropertyValue('--vl-cor-roupa')!==cor)el.style.setProperty('--vl-cor-roupa',cor);el.setAttribute('data-vl-cor-roupa','');}continue;}
           if(el.closest('.nitro-avatar-editor .color-palette,.nitro-avatar-editor .color-picker,.nitro-avatar-editor .color-container'))continue;
@@ -460,11 +469,32 @@
         }
       }
     }
-    const observador = new MutationObserver(function () { if (!relogio) relogio = setTimeout(varrer, 350); });
+    const observador = new MutationObserver(function (registros) {
+      for (const r of registros) {
+        const alvo = r.target && r.target.nodeType === 1 ? r.target : null;
+        const area = alvo && alvo.closest ? alvo.closest(AREAS_DO_TEMA) : null;
+        if (area) { pendentes.add(area); continue; }
+        // Uma janela nova: as áreas vêm dentro do que entrou.
+        for (const no of r.addedNodes) {
+          if (no.nodeType !== 1) continue;
+          if (no.matches(AREAS_DO_TEMA)) pendentes.add(no);
+          else if (no.firstElementChild) for (const a of no.querySelectorAll(AREAS_DO_TEMA)) pendentes.add(a);
+        }
+      }
+      if (pendentes.size && !relogio) relogio = setTimeout(varrer, 350);
+    });
     observador.observe(document.body, { childList: true, subtree: true });
     relogio = setTimeout(varrer, 350);
+    const ocioso = typeof requestIdleCallback === 'function' ? requestIdleCallback : null;
+    let pedidoOcioso = 0;
+    const relogioCompleto = setInterval(function () {
+      if (!ocioso || pedidoOcioso) return;
+      pedidoOcioso = ocioso(function () { pedidoOcioso = 0; if (!relogio) { tudo = true; varrer(); } });
+    }, 10000);
     ctx.aoParar(function () {
       observador.disconnect();
+      clearInterval(relogioCompleto);
+      if (pedidoOcioso && typeof cancelIdleCallback === 'function') cancelIdleCallback(pedidoOcioso);
       clearTimeout(relogio);
       document.querySelectorAll('[data-vl-cor-roupa]').forEach(e=>{e.removeAttribute('data-vl-cor-roupa');e.style.removeProperty('--vl-cor-roupa');});
       document.querySelectorAll('.vl-fundo-claro, .vl-texto-escuro').forEach((e) => e.classList.remove('vl-fundo-claro', 'vl-texto-escuro'));
@@ -617,8 +647,10 @@
         if (url) { if (el.dataset.vlLink !== url) el.dataset.vlLink = url; } else if (el.dataset.vlLink) delete el.dataset.vlLink;
       });
     }
-    const observador = new MutationObserver(marcar);
+    let marcarDepois = 0;
+    const observador = new MutationObserver(function () { if (!marcarDepois) marcarDepois = setTimeout(function () { marcarDepois = 0; marcar(); }, 100); });
     observador.observe(document.body, { childList: true, subtree: true, characterData: true });
+    ctx.aoParar(function () { clearTimeout(marcarDepois); });
     marcar();
     ctx.escutar(document, 'click', function (ev) {
       const el = ev.target && ev.target.closest ? ev.target.closest('[data-vl-link]') : null;

@@ -57,8 +57,15 @@
           break;
         case 'quadro': {
           const lista = (ouvintes[dados.direcao] || new Map()).get(dados.cabecalho);
-          if (!lista || !Array.isArray(dados.dados)) break;
-          const bytes = Uint8Array.from(dados.dados);
+          if (!lista) break;
+          let bytes;
+          if (typeof dados.b === 'string') {
+            let s;
+            try { s = atob(dados.b); } catch (erro) { break; }
+            bytes = new Uint8Array(s.length);
+            for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
+          } else if (Array.isArray(dados.dados)) bytes = Uint8Array.from(dados.dados);
+          else break;
           for (const fn of [...lista]) {
             try { fn(P.criarLeitor(bytes), bytes); } catch (erro) { console.warn('[Vagalume] Falha ao ler o quadro ' + dados.cabecalho + ':', erro); }
           }

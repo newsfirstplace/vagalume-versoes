@@ -250,14 +250,29 @@
       else if (it.hasAttribute('data-vl-peca')) it.removeAttribute('data-vl-peca');
     }
   }
-  new MutationObserver(function (lista) {
+  // Desempenho (2026-12-12): o vigia de estilo e classe fica só dentro do editor de visual, enquanto ele está
+  // aberto. Na página inteira só a entrada e a saída de elementos (para saber quando o editor abre): os balões
+  // e etiquetas do quarto mudam de estilo a cada quadro e acordavam este vigia sem parar em quarto lotado.
+  function aoMudarEditor(lista) {
     if (marcando) return;
     for (const m of lista) {
       if (m.type === 'attributes' && m.attributeName === 'data-vl-peca') continue;
-      if (!document.querySelector('.nitro-avatar-editor')) return;
       marcando = true;
       requestAnimationFrame(marcarPecas);
       return;
     }
-  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+  }
+  const vigiaEditor = new MutationObserver(aoMudarEditor);
+  let editorVisto = null;
+  // Lista viva: olhar custa quase nada (sem ela, procura pelo seletor).
+  const editores = typeof document.getElementsByClassName === 'function' ? document.getElementsByClassName('nitro-avatar-editor') : null;
+  new MutationObserver(function () {
+    const ed = editores ? editores[0] || null : document.querySelector('.nitro-avatar-editor');
+    if (ed === editorVisto) return;
+    vigiaEditor.disconnect();
+    editorVisto = ed;
+    if (!ed) return;
+    vigiaEditor.observe(ed, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+    if (!marcando) { marcando = true; requestAnimationFrame(marcarPecas); }
+  }).observe(document.documentElement, { childList: true, subtree: true });
 })();

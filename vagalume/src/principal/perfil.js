@@ -139,10 +139,10 @@
   function lerSeguro(raiz){try{return ler(raiz);}catch{return null;}}
   function varrer(forcar=false) {
     if(!ligado)return;
-    for(const [chave,j]of janelas)if(!j.raiz.isConnected){janelas.delete(chave);emitir({tipo:'fechar',chave});}
+    for(const [chave,j]of janelas)if(!j.raiz.isConnected){if(j.vigia)j.vigia.disconnect();janelas.delete(chave);emitir({tipo:'fechar',chave});}
     for(const raiz of document.querySelectorAll('.user-profile')) {
       let chave=raiz.dataset.vlPerfilChave;
-      if(!chave||!janelas.has(chave)){chave='perfil-'+(++sequencia);raiz.dataset.vlPerfilChave=chave;janelas.set(chave,{raiz,ultimo:''});}
+      if(!chave||!janelas.has(chave)){chave='perfil-'+(++sequencia);raiz.dataset.vlPerfilChave=chave;const vigia=new MutationObserver(agendar);vigia.observe(raiz,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class','style','src']});janelas.set(chave,{raiz,ultimo:'',vigia});}
       const j=janelas.get(chave),lido=lerSeguro(raiz);
       if(!lido){
         raiz.setAttribute('data-vl-perfil-fallback','');
@@ -203,11 +203,14 @@
       if(vigilancia)clearInterval(vigilancia);vigilancia=null;
       clearTimeout(relogio);relogio=0;
       if(ligado){
-        observador=new MutationObserver(agendar);observador.observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class','style','src']});varrer();
+        // Na página inteira só a entrada e a saída de elementos (o perfil abrindo ou fechando); atributos e textos
+        // só dentro de cada janela de perfil (vigia de cada uma, em varrer): os balões e etiquetas do quarto mudam
+        // de estilo a cada quadro e acordavam este vigia sem parar em quarto lotado.
+        observador=new MutationObserver(agendar);observador.observe(document.documentElement,{childList:true,subtree:true});varrer();
         // Há mudanças de amizade no estado React que não alteram o DOM nativo escondido.
         vigilancia=setInterval(()=>{if(janelas.size)varrer();},500);
       }
-      else{janelas.clear();}
+      else{for(const j of janelas.values())if(j.vigia)j.vigia.disconnect();janelas.clear();}
     }else if(ligado&&m.tipo==='acao'){
       let ok=false;
       try{ok=executar(janelas.get(m.chave),m);}catch{}

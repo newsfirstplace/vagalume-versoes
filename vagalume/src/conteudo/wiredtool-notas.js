@@ -143,9 +143,16 @@
       estado.textContent = !quarto ? 'Entre em um quarto para organizar os wireds.' : !c ? 'Clique numa antena ou num wired da pilha no quarto.' :
         (c.antena ? 'Antena' : 'Pilha') + ' selecionada · ' + (c.f ? c.f.nome : 'mobi ' + c.m.tipo) + ' · posição ' + c.m.x + ', ' + c.m.y;
     }
+    // Desempenho (2026-12-12): só mexe na página quando as etiquetas mudam (antes recolocava a folha de estilo a
+    // cada meio segundo, mesmo sem etiqueta nenhuma, e isso acordava os vigias e o recálculo de estilo da página).
+    let etiquetasAntes = null;
     function atualizarEtiquetas() {
       const mapa = VL.mapaQuarto;
-      if (!mostrarEtiquetas || !quarto || !mapa || !mapa.calibrado()) { etiquetas.replaceChildren(cssEtiquetas); return; }
+      if (!mostrarEtiquetas || !quarto || !mapa || !mapa.calibrado()) {
+        if (etiquetasAntes !== '') { etiquetasAntes = ''; etiquetas.replaceChildren(cssEtiquetas); }
+        return;
+      }
+      let assinatura = '';
       const novos = [cssEtiquetas];
       for (const v of notas.values()) {
         if (v.x || !v.n || novos.length > 100) continue;
@@ -156,8 +163,11 @@
         if (!p) continue;
         const no = el('span', { class: 'vl-wt-etiqueta', texto: v.n, title: v.d || v.n });
         no.style.left = p.x + 'px'; no.style.top = p.y + 'px';
+        assinatura += v.n + '|' + (v.d || '') + '|' + Math.round(p.x) + ',' + Math.round(p.y) + ';';
         novos.push(no);
       }
+      if (assinatura === etiquetasAntes) return;
+      etiquetasAntes = assinatura;
       etiquetas.replaceChildren(...novos);
     }
     function selecionar(tipo) {

@@ -39,6 +39,15 @@
     };
 
     const relogio = janela.performance && typeof janela.performance.now === 'function' ? () => janela.performance.now() : () => Date.now();
+    // Desempenho (2026-12-12): os bytes de cada quadro vão em base64 (o navegador codifica e decodifica de forma
+    // nativa) em vez de uma lista de números em JSON, que custava caro em quarto lotado (o movimento de todos os
+    // avatares chega várias vezes por segundo). btoa guardado agora, antes de a página poder trocá-lo.
+    const btoaOriginal = typeof janela.btoa === 'function' ? janela.btoa.bind(janela) : null;
+    function paraBase64(bytes) {
+      let s = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      return btoaOriginal(s);
+    }
     function avisar(dados) {
       try {
         const texto = JSON.stringify(dados);
@@ -52,7 +61,8 @@
     function observar(direcao, quadro) {
       if (estado.registro) avisar({ tipo: 'resumo', direcao, cabecalho: quadro.cabecalho, tamanho: quadro.dados.length, palpite: P.palpite(quadro.dados, { ocultarSenhas: direcao === "saida" }) });
       if (estado.assinados[direcao].has(quadro.cabecalho)) {
-        avisar({ tipo: 'quadro', direcao, cabecalho: quadro.cabecalho, dados: Array.from(quadro.dados) });
+        if (btoaOriginal) avisar({ tipo: 'quadro', direcao, cabecalho: quadro.cabecalho, b: paraBase64(quadro.dados) });
+        else avisar({ tipo: 'quadro', direcao, cabecalho: quadro.cabecalho, dados: Array.from(quadro.dados) });
       }
     }
 

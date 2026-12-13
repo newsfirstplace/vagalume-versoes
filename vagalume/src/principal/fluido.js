@@ -10,6 +10,24 @@
   'use strict';
   if (window.__vlFluido) return;
   Object.defineProperty(window, '__vlFluido', { value: true });
+  // Placa de vídeo mais forte para o jogo (pedido de 2026-12-12: o máximo de fluidez). Em computadores com
+  // duas placas (notebooks), o navegador pode desenhar o jogo na integrada; aqui o jogo pede a dedicada ao
+  // criar a tela de desenho (WebGL). Não muda nada na imagem; em computador com uma placa só, não faz nada.
+  // Roda no começo da página (document_start), antes de o jogo criar a tela.
+  try {
+    const proto = HTMLCanvasElement.prototype;
+    const getContextOriginal = proto.getContext;
+    if (typeof getContextOriginal === 'function' && !getContextOriginal.__vlPlaca) {
+      const getContext = function getContext(tipo, opcoes) {
+        if (typeof tipo === 'string' && /^(webgl2?|experimental-webgl)$/.test(tipo) && !(opcoes && opcoes.powerPreference)) {
+          opcoes = Object.assign({}, opcoes, { powerPreference: 'high-performance' });
+        }
+        return arguments.length > 1 || opcoes ? getContextOriginal.call(this, tipo, opcoes) : getContextOriginal.call(this, tipo);
+      };
+      Object.defineProperty(getContext, '__vlPlaca', { value: true });
+      proto.getContext = getContext;
+    }
+  } catch (e) { /* sem acesso ao protótipo: segue sem */ }
   const html = document.documentElement;
   let pixi = null;
   const pedidos = new WeakMap(); // ticker → limite que o jogo pediu
