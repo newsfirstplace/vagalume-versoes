@@ -755,7 +755,11 @@
       // no quarto (vai pela presença da Comunidade). Quem fixou repete o aviso a cada 45 s, para quem chega
       // depois; uma fala nova fixada troca a anterior. Some ao trocar de quarto. Quem fixou pode desafixar para
       // todos; os outros só escondem na própria tela.
+      // Só quem tem direitos no quarto (ou é o dono) fixa (pedido de 2026-12-12). Os direitos vêm do estado que o
+      // servidor manda de cada avatar: quem recebe confere quem fixou e ignora quem não tem direitos.
       const meuNome = () => (VL.pessoas && VL.pessoas.eu ? String(VL.pessoas.eu() || '') : '');
+      const direitos = (nome) => (VL.pessoas && VL.pessoas.direitosDe ? VL.pessoas.direitosDe(nome) : null);
+      const podeFixar = () => direitos(meuNome()) > 0;
       let fixada = null; // { a: autor, x: texto, por, b: nº do balão do jogo, k: tipo, v: tema de balão do Vagalume, img }
       let escondida = '';
       let repetir = null;
@@ -805,10 +809,28 @@
         return caixa;
       }
       const dadoFixada = (f) => { const d = { t: 'fixar', a: f.a, x: f.x }; if (f.b) d.b = f.b; if (f.k) d.k = f.k; if (f.v) d.v = f.v; if (f.cor) d.c = f.cor; return d; };
-      function avisarFixada() { if (fixada && fixada.por.toLowerCase() === meuNome().toLowerCase() && VL.comunidade && VL.comunidade.acao) VL.comunidade.acao(dadoFixada(fixada)); }
+      function avisarFixada() {
+        if (!fixada || fixada.por.toLowerCase() !== meuNome().toLowerCase()) return;
+        if (!podeFixar()) { desafixarMinha(); return; } // perdeu os direitos: tira para todos
+        if (VL.comunidade && VL.comunidade.acao) VL.comunidade.acao(dadoFixada(fixada));
+      }
+      function desafixarMinha() {
+        fixada = null; clearInterval(repetir);
+        if (VL.comunidade && VL.comunidade.acao) VL.comunidade.acao({ t: 'fixar', limpar: 1 });
+        desenharFixada();
+      }
+      // Quem fixou perdeu os direitos (ou eu perdi os meus): a fala sai da faixa.
+      const relogioDireitos = setInterval(function () {
+        if (!fixada) return;
+        if (fixada.por.toLowerCase() === meuNome().toLowerCase()) { if (direitos(meuNome()) === 0) desafixarMinha(); }
+        else if (direitos(fixada.por) === 0) { fixada = null; desenharFixada(); }
+      }, 5000);
+      if (relogioDireitos.unref) relogioDireitos.unref();
+      ctx.aoParar(function () { clearInterval(relogioDireitos); });
       function fixar(autor, txt, balao) {
         const eu = meuNome();
         if (!eu) { camada.aviso('Espere o hotel carregar para fixar uma fala.', { tipo: 'erro' }); return; }
+        if (!podeFixar()) { camada.aviso('Só quem tem direitos neste quarto pode fixar falas.', { tipo: 'erro' }); return; }
         const bolha = balao && balao.querySelector ? (balao.matches('.chat-bubble') ? balao : balao.querySelector('.chat-bubble')) : null;
         const cls = bolha ? bolha.className : '';
         const num = (re) => { const m = re.exec(cls); return m ? Number(m[1]) : 0; };
@@ -824,14 +846,13 @@
       }
       fFechar.addEventListener('click', function () {
         if (!fixada) return;
-        if (fixada.por.toLowerCase() === meuNome().toLowerCase()) {
-          fixada = null; clearInterval(repetir);
-          if (VL.comunidade && VL.comunidade.acao) VL.comunidade.acao({ t: 'fixar', limpar: 1 });
-        } else escondida = chaveFix(fixada);
+        if (fixada.por.toLowerCase() === meuNome().toLowerCase()) { desafixarMinha(); return; }
+        escondida = chaveFix(fixada);
         desenharFixada();
       });
       function botaoFixar(fala) {
         if (!ctx.secao().botaoFixar || !fala || !fala.el || !fala.autor || typeof document.createElement !== 'function' || !fala.el.querySelector || fala.el.querySelector('.vl-fixar-fala')) return;
+        if (!podeFixar()) return; // sem direitos no quarto, sem o alfinete
         const b = document.createElement('span');
         b.className = 'vl-fixar-fala';
         b.title = 'Fixar esta fala no alto da tela';
@@ -854,6 +875,7 @@
         const por = String(m.nome).slice(0, 30);
         if (d.limpar) { if (fixada && fixada.por.toLowerCase() === por.toLowerCase()) { fixada = null; desenharFixada(); } return; }
         if (typeof d.a !== 'string' || typeof d.x !== 'string' || !d.a.trim() || !d.x.trim()) return;
+        if (!(direitos(por) > 0)) return; // quem fixou não tem direitos neste quarto
         const inteiro = (n, max) => (Number.isInteger(n) && n >= 0 && n <= max ? n : 0);
         const nova = { a: d.a.slice(0, 30), x: d.x.slice(0, 300), por, b: inteiro(d.b, 300), k: inteiro(d.k, 9),
           v: typeof d.v === 'string' && /^[a-z0-9-]{1,16}$/.test(d.v) ? d.v : '', cor: typeof d.c === 'string' && /^(rgb\(\d{1,3}, \d{1,3}, \d{1,3}\)|#[0-9a-f]{3,8})$/i.test(d.c) ? d.c : '' };

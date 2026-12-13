@@ -55,6 +55,7 @@
 
       function novoQuarto(id, modelo) {
         posicoes.clear();
+        direitosPorIndice.clear();
         // Acompanhar continua pausado: quando a pessoa aparecer no quarto novo (pelo apelido), volta a seguir.
         if (acompanhando) { acompanhando.indice = null; acompanhando.rastro = null; }
         meuIndice = null;
@@ -83,6 +84,7 @@
 
       const pontosPorNome = new Map(); // apelido em minúsculas -> pontos de conquista
       const posicoes = new Map();      // índice -> { x, y } (destino, se estiver andando)
+      const direitosPorIndice = new Map(); // índice -> nível de direitos no quarto ("flatctrl N" no estado; 0 sem)
       let acompanhando = null;         // { indice, nome }
       let ultimoPassoAcompanhar = 0;
       const visuaisPorNome = new Map(); // apelido em minúsculas -> { nome, visual, genero } (para copiar o visual)
@@ -152,6 +154,7 @@
           const destino = codigos.destinoDoMovimento(e.acoes);
           const pos = destino || { x: e.x, y: e.y };
           posicoes.set(e.indice, pos);
+          direitosPorIndice.set(e.indice, codigos.nivelDeDireitos(e.acoes));
           if (acompanhando && e.indice === acompanhando.indice) seguirPasso(e, destino);
         }
       }));
@@ -191,6 +194,18 @@
         const n = String(nome || '').trim().toLowerCase();
         for (const [indice, apelido] of nomes) if (String(apelido).toLowerCase() === n) return indice;
         return null;
+      }
+      // Nível de direitos de alguém no quarto atual (0 = sem direitos; null = ainda não se sabe). O dono do
+      // quarto conta como direitos. Vem do estado que o servidor manda de cada avatar, não do que a pessoa diz.
+      function direitosDe(nome) {
+        const n = String(nome || '').trim().toLowerCase();
+        if (!n) return null;
+        const q = quartos[quartos.length - 1];
+        if (q && q.dono && q.dono.toLowerCase() === n) return 4;
+        const indice = indiceDe(n);
+        if (indice == null) return null;
+        if (indice === meuIndice && meuNivel > 0) return meuNivel;
+        return direitosPorIndice.has(indice) ? direitosPorIndice.get(indice) : null;
       }
       // Clique do meio num balão: anda até quem falou.
       ctx.escutar(window, 'mousedown', function (ev) {
@@ -363,7 +378,7 @@
         const amigo = amigos.find((p) => p.visual && String(p.nome || '').trim().toLowerCase() === chave);
         return amigo ? { nome: amigo.nome, visual: amigo.visual, genero: amigo.genero || 'M' } : null;
       }
-      VL.pessoas = { quartoAtual() { const q = quartos[quartos.length - 1]; return q ? q.id : null; }, quartoNome() { const q = quartos[quartos.length - 1]; return q && q.nome ? q.nome : ''; }, quartoDono() { const q = quartos[quartos.length - 1]; return q && (q.dono || q.donoId) ? { nome: q.dono || '', id: q.donoId || 0 } : null; }, lista: listaDoQuarto, meuId() { return eu ? eu.id : null; }, eu() { if (eu) return eu.nome; return meuIndice == null ? null : (nomes.get(meuIndice) || null); }, pontosDe(nome) { const p = pontosPorNome.get(String(nome || '').trim().toLowerCase()); return p == null ? null : p; }, tipoDe(nome) { const t = tiposPorNome.get(String(nome || '').trim().toLowerCase()); return t == null ? null : t; }, visualDe, nivelClube() { return nivelClube; }, chegarPerto, indiceDe, meuIndice() { return meuIndice; }, efeitoDe(indice) { return efeitoPorIndice.get(indice) || 0; }, posicaoDe(indice) { return posicoes.get(indice) || null; }, acompanhando() { return acompanhando ? acompanhando.nome : null; } };
+      VL.pessoas = { quartoAtual() { const q = quartos[quartos.length - 1]; return q ? q.id : null; }, quartoNome() { const q = quartos[quartos.length - 1]; return q && q.nome ? q.nome : ''; }, quartoDono() { const q = quartos[quartos.length - 1]; return q && (q.dono || q.donoId) ? { nome: q.dono || '', id: q.donoId || 0 } : null; }, lista: listaDoQuarto, meuId() { return eu ? eu.id : null; }, eu() { if (eu) return eu.nome; return meuIndice == null ? null : (nomes.get(meuIndice) || null); }, pontosDe(nome) { const p = pontosPorNome.get(String(nome || '').trim().toLowerCase()); return p == null ? null : p; }, tipoDe(nome) { const t = tiposPorNome.get(String(nome || '').trim().toLowerCase()); return t == null ? null : t; }, visualDe, nivelClube() { return nivelClube; }, chegarPerto, indiceDe, meuIndice() { return meuIndice; }, efeitoDe(indice) { return efeitoPorIndice.get(indice) || 0; }, posicaoDe(indice) { return posicoes.get(indice) || null; }, direitosDe, acompanhando() { return acompanhando ? acompanhando.nome : null; } };
       ctx.aoParar(function () { delete VL.pessoas; });
 
       // ---------- congelar o avatar ----------
@@ -720,8 +735,7 @@
         try { estados = codigos.lerEstados(l); } catch (erro) { return; }
         const meu = estados.find((e) => e.indice === meuIndice);
         if (!meu) return;
-        const m = /\/flatctrl (\d+)/.exec(meu.acoes || '');
-        nivelDeDireitos(m ? Number(m[1]) : 0);
+        nivelDeDireitos(codigos.nivelDeDireitos(meu.acoes));
       }));
       // Mute (826), antiflood (566) e quarto silenciado (2533).
       sempre.push(conexao.ouvir('entrada', ENTRADA.MUTE_RESTANTE, function (l) {
