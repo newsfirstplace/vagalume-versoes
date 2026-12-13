@@ -129,39 +129,21 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
-    'Jogando agora pelo Steam: com o Steam confirmado em Conexões, o seu miniperfil e o seu perfil mostram "Jogando Counter-Strike 2" (ou o jogo que estiver aberto no Steam), também para os outros Vagalumes do quarto.',
-    'Status ao passar o mouse: passe o mouse num Vagalume que tenha status no miniperfil e ele aparece numa etiqueta pequena em cima do nome, sem precisar clicar.',
-    'O sistema de conquistas, nível, molduras e personalização do perfil foi retirado.',
-    'Meu Guarda-Roupa com mais espaços: depois dos espaços do jogo vêm até 500 espaços do Vagalume, iguais aos do jogo, com pastas por tema. Aba "Histórico" com os últimos 60 visuais que você vestiu.',
-    'Favoritar peças: passe o mouse numa peça do guarda-roupa e clique na estrela; as favoritas ficam no começo da lista, e o botão "Só favoritas" esconde as outras.',
-    'Status no miniperfil: clique em "Definir um status…" no seu próprio miniperfil e escreva (Enter salva). Fala fixada agora mostra o balão do jogo.',
-    'Gerar visual com o guarda-roupa igual ao do jogo: abas Rosto, Cabeça, Tronco e Pernas, os mesmos ícones e a mesma ordem das peças, sem as marcas de VIP.',
-    'Impostor: quem abre a mesa escolhe o tema das palavras (Famosos, Famosos internacionais, Cantores, Times de futebol, Desenhos animados, Super-heróis, Filmes, Videogames, Países, Marcas e os de antes) ou deixa sortear; o impostor descoberto na votação perde na hora, sem chute. Adedonha: cada aluno sentado atrás da própria carteira.',
-    'Desenha e adivinha: ferramenta de reta (arraste do começo ao fim). Adedonha: respostas em cima das linhas do caderno, depois da margem, e alunos sentados à carteira.',
-    'Impostor com todas as dicas à vista; Cidade dorme sem os balões de cada voto e com a fogueira sem borda; lista de jogos menor, sem rolar; efeitos e itens de mão com fundo escuro na cor do seu tema.',
-    'Jogos de grupo com mobis de verdade do Habblet: a mesa redonda, estantes e poltronas no Impostor; casinhas, postes, árvores e a fogueira acesa no Cidade dorme; carteiras escolares na Adedonha; estante de tintas, cavalete e mesa de artes no Desenha e adivinha.',
-    'Impostor com retratos: a cabeça de cada um numa moldura em volta da mesa, sem ninguém amontoado; o dossiê, a vez e o relógio ficam na coluna da direita.',
-    'Cidade dorme: a roda cresce com o número de pessoas e fica igual de espaçada; fases mais rápidas e sem a lista de moradores que precisava rolar.',
-    'Adedonha: todos sentados de frente nas carteiras e as respostas escritas à mão na folha, sem caixinhas.',
-    'Lista de jogos sem o destaque, em seções de três (Um contra um, Cartas e mesa, Palavras, Mistério e desenho); efeitos e itens de mão com fundo claro.',
-    'Mesa cheia nos jogos de grupo: com 10 a 12 jogadores, todo mundo aparece inteiro, sem ficar atrás dos quadros, da placa ou da barra.',
-    'Jogos de grupo com avatares de verdade, como no ZERA!: inteiros, grandes e nítidos (antes saíam espremidos), cada um num piso em volta da mesa ou da fogueira, e o balão de fala em cima da cabeça.',
-    'Cada jogo de grupo com o seu jeito: Impostor com dossiê, quadro de suspeitos e a mesinha no meio da roda; Cidade dorme com o quadro de avisos da vila e o jornal da manhã; Adedonha com caderno, carimbo da letra e boletim na carteira; Desenha e adivinha com o cavalete dentro do ateliê e a paleta de pintor.',
-    'Jogos de grupo: avatares na mesma escala do quarto (como no hotel), com sombra nos pés, e balões no jeito do chat do hotel, com a cabeça de quem fala, subindo.',
-    'Cada jogo de grupo novo com o seu cenário: sala de mistério no Impostor, praça da vila (que acende à noite) no Cidade dorme, sala de aula com carteiras na Adedonha e ateliê de pintura no Desenha e adivinha.',
-    'Bots nos jogos novos (fácil, médio e difícil): dão dicas e votam no Impostor, escrevem e gritam STOP na Adedonha, desenham e chutam no Desenha e adivinha, agem à noite e falam de dia no Cidade dorme. Dá para jogar sozinho contra eles.',
-    'Jogos de grupo novos: Impostor, Desenha e adivinha, Adedonha e Cidade dorme, com avatares no quarto, balões de fala e sons de cada jogo.',
-    'Duelo de Pistas: times e mestres sorteados a cada partida (não seguem mais a ordem de entrada).',
-    'Tradução: clicar para traduzir uma fala em francês, italiano e outros idiomas não diz mais que ela já está em português.',
-    'Tradução: maiúsculas só onde você pôs (tudo em caps lock sai em caps lock; tudo minúsculo sai minúsculo).',
-    'Tela de carregamento no seu tema: a logo e o fundo seguem a cor do tema escolhido.',
-    'Tradução: corrigido o erro "Other generic failures occurred" depois de muito tempo com a tradução parada.',
-    'Construção: o ícone de construção abre a ferramenta original do hotel (dá para voltar à do Vagalume nos Ajustes), e a altura não manda mais :up no chat.',
-    'Construção: campo para digitar a altura exata do mobi.',
-    'Acompanhar: se a pessoa for para outro quarto, volta a acompanhar quando você entrar no mesmo quarto.',
+    'Quatro jogos de grupo novos: Impostor, Desenha e adivinha, Adedonha e Cidade dorme. Jogue com o pessoal do quarto ou contra bots (fácil, médio e difícil), cada um com o seu cenário feito com mobis do Habblet.',
+    'Impostor do seu jeito: quem abre a mesa escolhe o tema das palavras (famosos, cantores, times, filmes, desenhos e muitos outros). No Duelo de Pistas, os times agora são sorteados a cada partida.',
+    'Status no miniperfil: clique em "Definir um status…" no seu miniperfil, escolha um emoji e escreva uma frase. Os outros Vagalumes veem ao abrir o seu miniperfil ou só de passar o mouse em você.',
+    'Jogando agora: confirme o seu Steam em Conexões e o miniperfil mostra o jogo que você está jogando, com a capa e há quanto tempo, como no Discord. Quando você fecha o jogo, aparece "jogado há…".',
+    'Guarda-roupa sem limite: até 500 visuais a mais no Meu Guarda-Roupa, organizados em pastas, e a aba Histórico com os últimos visuais que você vestiu.',
+    'Peças favoritas: passe o mouse numa peça do guarda-roupa e clique na estrela; o botão "Só favoritas" mostra só elas. O gerador de visual ganhou um guarda-roupa igual ao do jogo.',
+    'Fixar fala: quem tem direitos no quarto pode fixar uma fala no alto da tela para todos os Vagalumes, pelo alfinete ao lado do balão.',
+    'Busca no histórico: procure falas por texto, pessoa, quarto ou dia, no histórico do painel e também no histórico do próprio jogo.',
+    'Nada se perde no chat: se você trocar de quarto no meio de uma frase, ela continua no campo do chat.',
+    'Jogo mais leve: o Vagalume gasta bem menos do seu computador e o hotel fica mais fluido, principalmente em quartos lotados.',
+    'Construção mais fácil: a altura dos mobis muda sem precisar de :up, e o ícone de construção abre a ferramenta do próprio hotel. O /acompanhar continua seguindo a pessoa quando ela troca de quarto.',
+    'E mais: tradução que reconhece mais idiomas e respeita as suas maiúsculas, tela de carregamento na cor do seu tema e, nos efeitos e itens de mão, clicar de novo tira o que está usando.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.77' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.78' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
