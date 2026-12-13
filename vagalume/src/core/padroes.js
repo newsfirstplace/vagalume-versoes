@@ -140,12 +140,13 @@
     'Gerador de visual: usa também os visuais guardados no Vagalume, tem um guarda-roupa igual ao do jogo, e o botão de voltar virou "↶ Anterior", no canto da prévia, longe do "Gerar outro".',
     'Fixar fala: quem tem direitos no quarto pode fixar uma fala no alto da tela para todos os Vagalumes, pelo alfinete ao lado do balão.',
     'Busca no histórico: procure falas por texto, pessoa, quarto ou dia, no histórico do painel e também no histórico do próprio jogo.',
+    'Links no pop-up: permita uma vez e todos os sites abrem por cima do Habblet, inclusive os links que passam por outro site no caminho. Perfis do Instagram também abrem.',
     'Nada se perde no chat: se você trocar de quarto no meio de uma frase, ela continua no campo do chat.',
     'Jogo mais leve: o Vagalume gasta bem menos do seu computador e o hotel fica mais fluido, principalmente em quartos lotados.',
     'E mais: construção com a altura sem :up e a ferramenta do próprio hotel, /acompanhar entre quartos, tradução melhor, tela de carregamento na cor do seu tema e, nos efeitos e itens de mão, clicar de novo tira o que está usando.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.79' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.80' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
