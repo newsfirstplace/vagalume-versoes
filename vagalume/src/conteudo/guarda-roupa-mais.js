@@ -46,11 +46,11 @@
     + '.vl-gr-grade .button-container .btn { flex: 1; padding: 1px 2px; font-size: 11px; }'
     + '.vl-gr-data { position: absolute; left: 0; right: 0; bottom: 26px; z-index: 5; text-align: center; font-size: 10px; color: #fff; text-shadow: 0 1px 0 #000; }'
     + '.vl-gr-vazio { grid-column: 1 / -1; text-align: center; padding: 24px 8px; opacity: .8; font-size: 12px; }'
-    // peças favoritas: no começo da grade, com uma estrela
-    + '.nitro-avatar-editor .layout-grid-item[data-vl-peca$="-x"] { order: -2; }'
-    + '.nitro-avatar-editor .layout-grid-item[data-vl-fav] { order: -1; position: relative; }'
-    + '.nitro-avatar-editor .layout-grid-item[data-vl-fav]::before { content: "★"; position: absolute; top: 0; left: 3px; z-index: 3; color: #f5c518; font: 12px/1 system-ui, sans-serif; text-shadow: 0 1px 0 #000, 0 0 2px #000; pointer-events: none; }'
-    + '.vl-gr-estrela { position: fixed; z-index: 2147483000; width: 18px; height: 18px; display: grid; place-items: center; padding: 0; border-radius: 4px; border: 1px solid rgba(0,0,0,.6); background: rgba(255,255,255,.92); color: #b8860b; font: 13px/1 system-ui, sans-serif; cursor: pointer; }'
+    // peças favoritas: ficam no mesmo lugar da grade, marcadas com uma estrela pequena (o filtro "Só favoritas"
+    // mostra só elas). A estrela de marcar fica dentro da peça, no canto, e acompanha a rolagem da grade.
+    + '.nitro-avatar-editor .layout-grid-item[data-vl-peca] { position: relative; }'
+    + '.nitro-avatar-editor .layout-grid-item[data-vl-fav]::before { content: "★"; position: absolute; top: 0; left: 2px; z-index: 3; color: #f5c518; font: 10px/1 system-ui, sans-serif; text-shadow: 0 1px 0 #000, 0 0 2px #000; pointer-events: none; }'
+    + '.vl-gr-estrela { position: absolute; top: 1px; right: 1px; z-index: 4; width: 13px; height: 13px; display: grid; place-items: center; padding: 0; border-radius: 3px; border: 1px solid rgba(0,0,0,.55); background: rgba(255,255,255,.9); color: #b8860b; font: 10px/1 system-ui, sans-serif; cursor: pointer; }'
     + '.vl-gr-estrela:hover { background: #fff; color: #f5a000; }'
     + '.vl-gr-estrela[hidden] { display: none; }'
     // filtro "Só favoritas" em cima da grade de peças (a peça "nenhuma" continua, para poder tirar o item)
@@ -405,8 +405,7 @@
 
     // ---------- peças favoritas (pedido do usuário em 2026-12-11) ----------
     // O script da página marca cada peça do editor com data-vl-peca ("hr-115"); aqui as favoritas ganham
-    // data-vl-fav (vão para o começo da grade, com uma estrela). Uma estrela solta aparece no canto da peça
-    // sob o mouse e marca ou desmarca.
+    // data-vl-fav (ficam no lugar, com uma estrela pequena). A estrela de marcar entra dentro da peça sob o mouse.
     let soFavs = false; // filtro "Só favoritas", vale para todas as partes até ser desligado
     function aplicarFavs() {
       const favs = new Set(dados.fav);
@@ -444,17 +443,14 @@
     }
     const estrela = el('button', { type: 'button', class: 'vl-gr-estrela', hidden: true });
     let pecaSob = null;
-    document.body && document.body.appendChild(estrela);
     function mostrarEstrela(it) {
       pecaSob = it;
       const peca = it.getAttribute('data-vl-peca');
       const fav = dados.fav.includes(peca);
       estrela.textContent = fav ? '★' : '☆';
-      estrela.title = fav ? 'Tirar dos favoritos' : 'Favoritar esta peça (fica no começo da lista)';
+      estrela.title = fav ? 'Tirar dos favoritos' : 'Favoritar esta peça';
       estrela.setAttribute('aria-label', estrela.title);
-      const r = it.getBoundingClientRect();
-      estrela.style.left = (r.right - 20) + 'px';
-      estrela.style.top = (r.top + 2) + 'px';
+      if (estrela.parentNode !== it) it.appendChild(estrela); // dentro da peça: rola junto com a grade
       estrela.hidden = false;
     }
     const sobrePeca = function (ev) {
@@ -463,6 +459,8 @@
       else if (ev.target !== estrela) estrela.hidden = true;
     };
     document.addEventListener('mouseover', sobrePeca, true);
+    // O clique na estrela não chega à peça (não veste a roupa).
+    for (const tipo of ['pointerdown', 'mousedown', 'mouseup', 'pointerup']) estrela.addEventListener(tipo, function (ev) { ev.stopPropagation(); });
     estrela.addEventListener('click', async function (ev) {
       ev.preventDefault(); ev.stopPropagation();
       const peca = pecaSob && pecaSob.getAttribute('data-vl-peca');
