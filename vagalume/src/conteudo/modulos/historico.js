@@ -22,6 +22,16 @@
       dia: el('input', { type: 'date', class: 'vl-campo', 'aria-label': 'Filtrar por dia', max: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), onchange: aoMudar }),
     };
     campos.limpar = el('button', { type: 'button', class: 'vl-botao discreto', texto: 'Limpar filtros', onclick() { campos.busca.value = campos.pessoa.value = campos.quarto.value = campos.dia.value = ''; aoMudar(); } });
+    // Na página do hotel algo em volta da janela do histórico liga a máscara de senha (propriedade que passa
+    // para os campos de dentro): o texto aparecia como •••. Inline com prioridade máxima, vence qualquer regra.
+    for (const nome of ['busca', 'pessoa', 'quarto', 'dia']) {
+      const st = campos[nome].style;
+      st.setProperty('-webkit-text-security', 'none', 'important');
+      st.setProperty('text-security', 'none', 'important');
+      st.setProperty('-webkit-text-fill-color', 'currentcolor', 'important');
+      st.setProperty('font-family', 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif', 'important');
+      st.setProperty('letter-spacing', 'normal', 'important');
+    }
     return campos;
   }
   function sugerirQuartos(lista) {
@@ -42,6 +52,7 @@
     + '.nitro-chat-history:has(> .vl-hn) > .chat-history-content { flex:1 1 auto; min-height:0; height:auto !important; }'
     + '.nitro-chat-history > .vl-hn { flex:none; width:100%; box-sizing:border-box; display:flex; flex-direction:column; gap:4px; padding:6px 6px 0; font:12px system-ui,sans-serif; pointer-events:auto; }'
     + '.nitro-chat-history[data-vl-filtrando] > .vl-hn { flex:1 1 auto; min-height:0; }'
+    + '.nitro-chat-history > .vl-hn, .nitro-chat-history > .vl-hn * { -webkit-text-security:none !important; }'
     + '.nitro-chat-history[data-vl-filtrando] > .chat-history-content { display:none !important; }'
     + '.vl-hn-topo { display:flex; gap:4px; }'
     + '.vl-hn .vl-campo { box-sizing:border-box; min-width:0; height:26px; padding:3px 8px; border-radius:7px; border:1px solid rgba(255,255,255,.18); background:rgba(14,18,26,.92); color:#e8edf5; font:12px system-ui,sans-serif; outline:none; color-scheme:dark; }'
