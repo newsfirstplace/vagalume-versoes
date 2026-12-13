@@ -806,7 +806,7 @@ html body .nitro-friends-messenger .vl-grupos-fala :is(.username,.text-break) {c
         for (const grupo of naoLidos.keys()) if (!ids.has(grupo)) naoLidos.delete(grupo);
         atualizarAvisoRodape();
         if (!grupos.length) return;
-        // Uma busca a cada 2,5 s: resposta rápida para um grupo e até 24 buscas/minuto.
+        // Uma busca a cada 15 s (um grupo por vez), só com a aba à mostra.
         const g = grupos[cursorNovidades % grupos.length];
         cursorNovidades = (cursorNovidades + 1) % grupos.length;
         if (g.grupo === grupoVisivel && caixa?.isConnected && pararConversa) return;
@@ -827,9 +827,15 @@ html body .nitro-friends-messenger .vl-grupos-fala :is(.username,.text-break) {c
     ctx.aoParar(() => observarConvites.disconnect());
     const relogioAmigos = setInterval(() => { if (!parado) sincronizarAmigos(); }, 15000);
     ctx.aoParar(() => clearInterval(relogioAmigos));
-    const relogioNovidades = setInterval(consultarNovidades, 2500);
+    // Mensagens novas dos grupos fechados (pedido de 2026-12-12): a cada 15 s (era 2,5 s, a maior parte dos
+    // pedidos ao servidor grátis, que tem limite por dia) e parada com a aba escondida; ao voltar para a aba,
+    // consulta na hora. A conversa aberta tem a própria atualização (6 s) e não muda.
+    const relogioNovidades = setInterval(() => (document.hidden ? undefined : consultarNovidades()), 15000);
     const primeiraConsulta = setTimeout(consultarNovidades, 800);
-    ctx.aoParar(() => { clearInterval(relogioNovidades); clearTimeout(primeiraConsulta); });
+    const aoVoltarParaAba = () => { if (!document.hidden) consultarNovidades(); };
+    const escuta = typeof document.addEventListener === 'function';
+    if (escuta) document.addEventListener('visibilitychange', aoVoltarParaAba);
+    ctx.aoParar(() => { clearInterval(relogioNovidades); clearTimeout(primeiraConsulta); if (escuta) document.removeEventListener('visibilitychange', aoVoltarParaAba); });
     ctx.comando({ nome: 'grupos', uso: 'grupos', descricao: 'Abre seus grupos salvos de voz.', executar() { abrir().catch(erro); } });
     ctx.aba({ id: 'grupos-voz', titulo: 'Grupos de voz', ordem: 38, montar(alvo) {
       alvo.replaceChildren(nota('Crie grupos com seus amigos do console e entre na chamada quando quiser.'), botao('Abrir grupos de voz', abrir, true));
