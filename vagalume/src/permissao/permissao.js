@@ -9,6 +9,7 @@
   const ehCaptura = busca.get('captura') === '1';
   const ehMicrofone = busca.get('microfone') === '1';
   const ehSteam = busca.get('steam') === '1';
+  const ehTodos = busca.get('todos') === '1';
   const dominio = String(busca.get('d') || '').toLowerCase();
   const titulo = document.getElementById('titulo');
   const texto1 = document.getElementById('texto1');
@@ -40,6 +41,11 @@
     escrever(texto1, ['Sem esta permissão, o Chrome só deixa o Vagalume tirar print depois do atalho dele ou de um clique no ícone dele. Com ela, o botão de captura e o comando funcionam sempre.']);
     escrever(texto2, ['O Chrome vai mostrar o aviso de ', { forte: 'acesso a todos os sites' }, ', porque não existe uma permissão só de captura. O Vagalume usa esta permissão só para fotografar a aba do hotel. Dá para retirar em chrome://extensions, nos detalhes do Vagalume.']);
     origens = ['<all_urls>'];
+  } else if (ehTodos) {
+    titulo.textContent = 'Abrir os links dentro do Habblet?';
+    escrever(texto1, ['O Vagalume quer mostrar os sites dos links no visor, por cima do Habblet. Para isso, tira os bloqueios de quadro dos sites ', { forte: 'só no visor' }, '; um site aberto numa aba normal não muda.']);
+    escrever(texto2, ['O Chrome vai mostrar o aviso de acesso a todos os sites, porque os links podem levar a qualquer site. Dá para retirar em chrome://extensions, nos detalhes do Vagalume.']);
+    origens = ['https://*/*'];
   } else if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(dominio)) {
     titulo.textContent = 'Mostrar este site no Habblet?';
     escrever(texto1, ['O Vagalume quer mostrar ', { forte: dominio }, ' dentro do visor, por cima do Habblet. Para isso, tira os bloqueios de quadro desse site só no visor; o site aberto numa aba normal não muda.']);

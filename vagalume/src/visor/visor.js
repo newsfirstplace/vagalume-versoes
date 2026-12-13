@@ -68,12 +68,11 @@
     chrome.runtime.sendMessage({ tipo: 'visor:preparar', url }).then(function (r) {
       if (r && r.ok) { mostrarSite(); return; }
       if (r && r.erro === 'sem-permissao') {
-        texto.textContent = 'Para mostrar ' + r.dominio + ' aqui dentro, o Vagalume precisa da sua permissão para esse site. Ela tira os bloqueios de quadro do site só neste visor (o site numa aba normal não muda).';
-        permitir.textContent = 'Permitir ' + r.dominio;
+        texto.textContent = 'Para mostrar ' + r.dominio + ' aqui dentro, o Vagalume precisa da sua permissão. Permita uma vez e todos os links abrem aqui, inclusive os que passam por outro site no caminho. Os bloqueios de quadro saem só neste visor; o site numa aba normal não muda.';
+        permitir.textContent = 'Permitir todos os sites';
         permitir.hidden = false;
         permitir.onclick = function () {
-          const origens = ['https://' + r.dominio + '/*', 'https://*.' + r.dominio + '/*'];
-          chrome.permissions.request({ origins: origens }).then(function (ok) {
+          chrome.permissions.request({ origins: ['https://*/*'] }).then(function (ok) {
             if (ok) preparar(); else texto.textContent = 'Sem a permissão, use Abrir em janela.';
           }, function () {
             // Fora de uma página de primeiro plano o Chrome pode recusar: pede pela janelinha da extensão.

@@ -665,7 +665,7 @@ chrome.runtime.onMessage.addListener(function (mensagem, remetente, responder) {
     let dominio = '';
     try { dominio = dominioBase(new URL(String(mensagem.url)).hostname); } catch (erro) { /* inválido */ }
     if (!dominio) { responder({ ok: false }); return undefined; }
-    chrome.windows.create({ url: chrome.runtime.getURL('src/permissao/permissao.html') + '?d=' + encodeURIComponent(dominio), type: 'popup', width: 460, height: 330 })
+    chrome.windows.create({ url: chrome.runtime.getURL('src/permissao/permissao.html') + '?todos=1', type: 'popup', width: 460, height: 330 })
       .then(function () { responder({ ok: true }); }, function () { responder({ ok: false }); });
     return true;
   }
@@ -740,16 +740,28 @@ async function prepararVisor(url) {
   if (u.protocol !== 'https:' && u.protocol !== 'http:') return { ok: false, erro: 'endereco' };
   const dominio = dominioBase(u.hostname);
   const origens = ['https://' + dominio + '/*', 'https://*.' + dominio + '/*'];
-  if (!(await chrome.permissions.contains({ origins: origens }))) return { ok: false, erro: 'sem-permissao', dominio };
+  // Todos os sites de uma vez (pedido de 2026-12-13): links como rvlo.vc mandam para outro site (rvlo.gg)
+  // no meio do caminho, e uma regra só do primeiro domínio deixava o segundo recusar o quadro.
+  // shortcut: redirecionamento feito por script do próprio site (não pelo servidor) parte do site, não do
+  // visor, e não entra na regra; se aparecer, olhar pela aba do hotel (tabIds) em vez do iniciador.
+  const todos = await chrome.permissions.contains({ origins: ['https://*/*'] }).catch(() => false);
+  if (!todos && !(await chrome.permissions.contains({ origins: origens }))) return { ok: false, erro: 'sem-permissao', dominio };
   const regras = await chrome.declarativeNetRequest.getSessionRules();
-  if (!regras.some((r) => r.condition && r.condition.requestDomains && r.condition.requestDomains[0] === dominio)) {
+  const ja = todos
+    ? regras.some((r) => r.condition && !r.condition.requestDomains && r.condition.initiatorDomains && r.condition.initiatorDomains[0] === chrome.runtime.id)
+    : regras.some((r) => r.condition && r.condition.requestDomains && r.condition.requestDomains[0] === dominio);
+  if (!ja) {
     const id = regras.reduce((maior, r) => Math.max(maior, r.id), 0) + 1;
+    const condicao = { resourceTypes: ['sub_frame'], initiatorDomains: [chrome.runtime.id] };
+    if (!todos) condicao.requestDomains = [dominio];
     await chrome.declarativeNetRequest.updateSessionRules({
       addRules: [{
         id,
         priority: 1,
-        action: { type: 'modifyHeaders', responseHeaders: [{ header: 'x-frame-options', operation: 'remove' }, { header: 'content-security-policy', operation: 'remove' }] },
-        condition: { requestDomains: [dominio], resourceTypes: ['sub_frame'], initiatorDomains: [chrome.runtime.id] },
+        // Sec-Fetch-Dest "document": alguns sites mandam outra página quando sabem que estão num quadro
+        // (o Instagram manda o perfil como "não está disponível"; conferido em 2026-12-13).
+        action: { type: 'modifyHeaders', requestHeaders: [{ header: 'sec-fetch-dest', operation: 'set', value: 'document' }], responseHeaders: [{ header: 'x-frame-options', operation: 'remove' }, { header: 'content-security-policy', operation: 'remove' }] },
+        condition: condicao,
       }],
     });
   }
@@ -757,13 +769,12 @@ async function prepararVisor(url) {
   // Com a permissão de todos os sites (a que a captura usa), entra também nos players embutidos de
   // outros sites (YouTube, SoundCloud…), para o volume do visor mandar em tudo; fora do visor ele
   // não faz nada (sai na primeira linha).
-  const todos = await chrome.permissions.contains({ origins: ['<all_urls>'] }).catch(() => false);
-  const idVolume = todos ? 'vl-volume-todos' : 'vl-volume-' + dominio.replace(/[^a-z0-9]/g, '-');
+  const idVolume = todos ? 'vl-volume-todos-https' : 'vl-volume-' + dominio.replace(/[^a-z0-9]/g, '-');
   try {
     const ja = await chrome.scripting.getRegisteredContentScripts({ ids: [idVolume] });
     if (!ja.length) {
       await chrome.scripting.registerContentScripts([{
-        id: idVolume, js: ['src/principal/volume.js'], matches: todos ? ['<all_urls>'] : origens,
+        id: idVolume, js: ['src/principal/volume.js'], matches: todos ? ['https://*/*'] : origens,
         allFrames: true, runAt: 'document_start', world: 'MAIN', persistAcrossSessions: false,
       }]);
     }
