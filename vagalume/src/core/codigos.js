@@ -19,6 +19,7 @@
     ENTRAR_GRUPO: 998,    // i grupo (GROUP_REQUEST do cliente)
     FAVORITAR_GRUPO: 3549, // i grupo (GROUP_FAVORITE)
     PERFIL_POR_NOME: 2249, // s apelido (USER_PROFILE_BY_NAME): o jogo abre o perfil, mesmo de quem não está no quarto
+    BUSCAR_PESSOAS: 1210, // s busca (HABBO_SEARCH: a busca de pessoas do console; lido no cliente)
     PERFIL: 3265,         // i id, b abrir (USER_PROFILE): o jogo abre a janela de perfil
     GRITAR: 2085,         // s texto, i estilo
     DIGITANDO: 1597,      // —
@@ -138,6 +139,8 @@
     CAMPAINHA: 2309,      // ROOM_DOORBELL: s apelido (formato não conferido)
     NOTA_QUARTO: 482,     // ROOM_SCORE: i nota, y pode curtir (formato não conferido)
     INATIVO: 1797,        // UNIT_IDLE: i índice, y 0/1
+    PERFIL_USUARIO: 3898, // USER_PROFILE: i id, s apelido, s visual, s missão, … (o jogo abre a janela de perfil; lido no cliente)
+    BUSCA_PESSOAS: 973,   // MESSENGER_SEARCH: i n amigos, (pessoa)×n, i m outros, (pessoa)×m (lido no cliente)
   });
 
   // ---------- loja e inventário (formatos conferidos byte a byte em 2026-11-13) ----------
@@ -426,6 +429,24 @@
   // Lista de entidades (374). Do tipo 1 (usuário) o formato foi conferido byte a byte; dos outros
   // tipos os campos depois do tipo não são conhecidos, então a leitura para no primeiro que não for
   // usuário e devolve o que já leu (com `incompleto`).
+  // Resultado da busca de pessoas do console (973): amigos e outros, cada um com i id, s apelido, s missão,
+  // b online, b pode seguir, s visto por último, i gênero, s visual, s nome real (formato lido no cliente).
+  function lerBuscaPessoas(leitor) {
+    const saida = [];
+    for (let grupo = 0; grupo < 2; grupo++) {
+      const n = leitor.inteiro();
+      if (n < 0 || n > 500) throw new Error('lista de busca inválida');
+      for (let i = 0; i < n; i++) {
+        const id = leitor.inteiro(), nome = leitor.texto(), missao = leitor.texto(), online = leitor.booleano();
+        leitor.booleano(); leitor.texto();
+        const genero = leitor.inteiro(), visual = leitor.texto();
+        leitor.texto();
+        saida.push({ id, nome, missao, online, genero, visual, amigo: grupo === 0 });
+      }
+    }
+    return saida;
+  }
+
   function lerUsuarios(leitor) {
     const quantidade = leitor.inteiro();
     const lista = [];
@@ -1221,7 +1242,7 @@
     return { id, nome, visual, genero };
   }
 
-  const api = { espelharPonto, pisosDaLinha, meioDoFloor, planoContinuar, faltandoNoQuarto, conferirCopia, deslocarCopia, plantaParaColar, alturaDoPiso, lerAlerta, motivoDoFloor, lerPlanta, lerEspessura, lerPorta, lerDecoracao, lerMobiParede, lerMobisParede, lerRegulador, reguladorLigado, LOCAL_PAREDE, CLASSE_DECORACAO, validarExtrasQuarto, mobiRaro, estadoNumero, origemDaAmostra, pisoNaTela, telaNoPiso, origemMediana, cantosDaArea, planoGirarArea, planoEspelharArea, planoEscada, caminhoPaginaLoja, semAcento, acharPaginasLoja, paginasDaCategoria, MAX_PISOS_PREENCHER, MAX_CAMADAS, planoPreencher, lerCompra, resumoCarrinho, areaDe, mobisNaArea, planoMoverArea, planoDuplicar, planoSubstituir, repetidos, lerMeusDados, FEIRA_ESTADO, lerConfigFeira, lerOfertaFeira, lerOfertasFeira, lerMinhasOfertas, ofertasParaRepor, copiaDoQuarto, validarCopiaQuarto, planoDeColagem, SALVAR_WIRED, lerVisuais, visualValido, lerIndiceLoja, lerPaginaLoja, lerItemInventario, lerInventario, planoDeCompra, EXPRESSAO_INATIVO, lerAmigos, lerAmigo, lerAtualizacaoAmigos, lerMensagemRecebida, mencaoNaFala, referenciasDeQuarto, MAX_ALTURA, alturaValida, alturaDoMobi, SAIDA, ENTRADA, EXPRESSOES, MAX_DANCA, DANCAS_EXTRAS, MAX_PLACA, lerUmaOferta, lerFala, lerUsuarios, filtrarUsuarios, trocarPosicao, lerEstados, destinoDoMovimento, nivelDeDireitos, passo, PASSOS, EIXOS_SETAS, passoSetas, LADOS, NOMES_LADOS, linhasAoEntrar,
+  const api = { espelharPonto, pisosDaLinha, meioDoFloor, planoContinuar, faltandoNoQuarto, conferirCopia, deslocarCopia, plantaParaColar, alturaDoPiso, lerAlerta, motivoDoFloor, lerPlanta, lerEspessura, lerPorta, lerDecoracao, lerMobiParede, lerMobisParede, lerRegulador, reguladorLigado, LOCAL_PAREDE, CLASSE_DECORACAO, validarExtrasQuarto, mobiRaro, estadoNumero, origemDaAmostra, pisoNaTela, telaNoPiso, origemMediana, cantosDaArea, planoGirarArea, planoEspelharArea, planoEscada, caminhoPaginaLoja, semAcento, acharPaginasLoja, paginasDaCategoria, MAX_PISOS_PREENCHER, MAX_CAMADAS, planoPreencher, lerCompra, resumoCarrinho, areaDe, mobisNaArea, planoMoverArea, planoDuplicar, planoSubstituir, repetidos, lerMeusDados, FEIRA_ESTADO, lerConfigFeira, lerOfertaFeira, lerOfertasFeira, lerMinhasOfertas, ofertasParaRepor, copiaDoQuarto, validarCopiaQuarto, planoDeColagem, SALVAR_WIRED, lerVisuais, visualValido, lerIndiceLoja, lerPaginaLoja, lerItemInventario, lerInventario, planoDeCompra, EXPRESSAO_INATIVO, lerAmigos, lerAmigo, lerAtualizacaoAmigos, lerMensagemRecebida, mencaoNaFala, referenciasDeQuarto, MAX_ALTURA, alturaValida, alturaDoMobi, SAIDA, ENTRADA, EXPRESSOES, MAX_DANCA, DANCAS_EXTRAS, MAX_PLACA, lerUmaOferta, lerFala, lerUsuarios, lerBuscaPessoas, filtrarUsuarios, trocarPosicao, lerEstados, destinoDoMovimento, nivelDeDireitos, passo, PASSOS, EIXOS_SETAS, passoSetas, LADOS, NOMES_LADOS, linhasAoEntrar,
     lerDadosExtras, lerMobi, lerMobisDoQuarto, mexer, EIXOS, mobisIguaisNaArea, encaixeSobreMobis };
   raiz.VL = raiz.VL || {};
   raiz.VL.codigos = api;

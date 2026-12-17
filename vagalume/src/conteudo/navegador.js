@@ -1,7 +1,7 @@
 // Vagalume — janela do navegador do visor na página do hotel (pedido do usuário em 2026-12-17: "igual ao
 // Shift+Tab da Steam"). A janela flutua por cima do jogo, sem tampar o hotel, pode ser arrastada pela
-// faixa das guias e lembra onde foi deixada. Minimizada, some da tela e os sites ficam sem som; uma pílula
-// no canto lembra que ela está lá. O conteúdo (guias, endereço, sites) é a página src/visor/visor.html.
+// faixa das guias e lembra onde foi deixada. Minimizada, some da tela sem deixar nada no lugar e os sites
+// ficam sem som (Shift+Tab traz de volta). O conteúdo (guias, endereço, sites) é a página src/visor/visor.html.
 (function (raiz) {
   'use strict';
   const VL = (raiz.VL = raiz.VL || {});
@@ -10,7 +10,7 @@
   const CHAVE_POSICAO = 'vl.navegador.posicao';
   const ORIGEM = new URL(chrome.runtime.getURL('')).origin;
   let janela = null, quadro = null, token = '', pronto = false, fila = [];
-  let minimizado = false, atalho = true, guias = 0, inicioArrasto = null, pilula = null, avisouMinimizado = false;
+  let minimizado = false, atalho = true, inicioArrasto = null;
 
   function falar(dado) {
     if (!quadro) return;
@@ -56,7 +56,6 @@
     window.addEventListener('message', aoMensagem);
     window.addEventListener('resize', aoRedimensionar);
     minimizado = false;
-    guias = url ? 1 : 0;
     setTimeout(function () { if (quadro) quadro.focus(); }, 0);
   }
 
@@ -72,7 +71,6 @@
     } else if (d.vagalume === 'visor:fechar') fechar();
     else if (d.vagalume === 'visor:minimizar') minimizar();
     else if (d.vagalume === 'visor:atalho') { if (atalho) alternar(); }
-    else if (d.vagalume === 'visor:guias') { guias = Number(d.n) || 0; desenharPilula(); }
     else if (d.vagalume === 'visor:mover') {
       if (d.fase === 'inicio') { inicioArrasto = posicaoAtual(); return; }
       if (!inicioArrasto || !Number.isFinite(d.dx) || !Number.isFinite(d.dy)) return;
@@ -92,24 +90,20 @@
     colocar(p.x, p.y);
   }
 
-  // Minimizada: some da tela e os sites ficam sem som (as guias continuam abertas).
+  // Minimizada: some da tela, sem nada no lugar (pedido do usuário em 2026-12-17), e os sites ficam sem
+  // som; as guias continuam abertas. Sem o atalho não haveria como trazer de volta: aí fecha.
   function minimizar() {
     if (!janela || minimizado) return;
+    if (!atalho) { fechar(); return; }
     minimizado = true;
     falar({ vagalume: 'nav:estado', minimizado: true, atalho });
     try { quadro.blur(); } catch (erro) { /* nada */ }
     janela.hidePopover();
     window.focus();
-    desenharPilula();
-    if (!avisouMinimizado) {
-      avisouMinimizado = true;
-      VL.camada.aviso(atalho ? 'Navegador minimizado e sem som. Shift+Tab abre de novo.' : 'Navegador minimizado e sem som. Clique na pílula do canto para abrir de novo.', { duracaoMs: 4000 });
-    }
   }
   function restaurar() {
     if (!janela || !minimizado) return;
     minimizado = false;
-    desenharPilula();
     janela.showPopover();
     aoRedimensionar();
     falar({ vagalume: 'nav:estado', minimizado: false, atalho });
@@ -126,26 +120,6 @@
     fila = [];
     minimizado = false;
     inicioArrasto = null;
-    desenharPilula();
-  }
-
-  // Pílula no canto enquanto a janela está minimizada: clica e ela volta; o ✕ fecha tudo.
-  function desenharPilula() {
-    if (!janela || !minimizado) { if (pilula) { pilula.remove(); pilula = null; } return; }
-    const el = VL.camada.el;
-    if (!pilula) {
-      pilula = el('div', { class: 'vl-nav-pilula', role: 'group', 'aria-label': 'Navegador minimizado' });
-      VL.camada.area().appendChild(pilula);
-    }
-    const rotulo = guias > 1 ? 'Navegador · ' + guias + ' guias' : 'Navegador';
-    pilula.replaceChildren(
-      el('button', { type: 'button', class: 'vl-nav-pilula-abrir', title: atalho ? 'Abrir o navegador (Shift+Tab)' : 'Abrir o navegador', onclick: restaurar }, [
-        el('span', { class: 'vl-nav-pilula-ponto', 'aria-hidden': 'true' }),
-        el('span', { texto: rotulo }),
-        atalho ? el('kbd', { texto: 'Shift+Tab' }) : null,
-      ]),
-      el('button', { type: 'button', class: 'vl-nav-pilula-fechar', title: 'Fechar o navegador e as guias', 'aria-label': 'Fechar o navegador', texto: '✕', onclick: fechar }),
-    );
   }
 
   // Shift+Tab: abre (com a página de nova guia), minimiza e volta.
@@ -162,7 +136,10 @@
   }
   function definirAtalho(ligado) {
     atalho = !!ligado;
-    if (janela) { falar({ vagalume: 'nav:estado', atalho, minimizado }); desenharPilula(); }
+    if (janela) falar({ vagalume: 'nav:estado', atalho, minimizado });
+    // Atalho desligado com a janela minimizada: ela ficaria escondida para sempre, então fecha. A espera
+    // deixa passar o módulo que reinicia ao trocar de tema (desliga e liga o atalho logo em seguida).
+    if (!atalho && minimizado) setTimeout(function () { if (!atalho && minimizado) fechar(); }, 1500);
   }
 
   VL.navegador = { abrir, alternar, minimizar, restaurar, fechar, definirAtalho, aberto: () => !!janela, minimizado: () => minimizado };

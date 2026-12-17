@@ -83,6 +83,7 @@
     'quarto:lotado': { jogo: 'group-favorite' },
     'quarto:amigos': { jogo: 'friend-chat' },
     'quarto:silenciados': { jogo: 'sign-red' },
+    'quarto:bloqueados': { jogo: 'sign-red' },
     'quarto:mobis': { jogo: 'inventory' },
     'quarto:wireds': { mobi: 'wf_trg_player_clicked' },
     'quarto:area': { mobi: 'caixa_ferramentas_80s_sky' },

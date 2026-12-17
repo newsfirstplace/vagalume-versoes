@@ -352,16 +352,6 @@
   border: 1px solid color-mix(in srgb, var(--brilho) 45%, transparent); border-radius: 12px; background: var(--fundo);
   box-shadow: 0 18px 48px rgba(0, 0, 0, .6), 0 0 24px color-mix(in srgb, var(--brilho) 12%, transparent); }
 .vl-nav-quadro { display: block; width: 100%; height: 100%; border: 0; background: var(--fundo); }
-.vl-nav-pilula { position: absolute; left: 12px; bottom: 64px; z-index: 25; pointer-events: auto; display: flex; align-items: stretch;
-  border-radius: 999px; overflow: hidden; background: var(--superficie); border: 1px solid var(--brilho);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, .45), 0 0 12px color-mix(in srgb, var(--brilho) 20%, transparent); animation: vl-entrar .16s ease-out; }
-.vl-nav-pilula button { font: 600 12px/1 system-ui, sans-serif; color: var(--texto); background: transparent; border: 0; cursor: pointer; }
-.vl-nav-pilula-abrir { display: flex; align-items: center; gap: 8px; padding: 7px 10px 7px 12px; }
-.vl-nav-pilula-abrir:hover { background: color-mix(in srgb, var(--brilho) 14%, transparent); }
-.vl-nav-pilula-ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--brilho); box-shadow: 0 0 6px var(--brilho); }
-.vl-nav-pilula kbd { font: 600 10px/1 var(--mono); padding: 3px 5px; border-radius: 4px; border: 1px solid var(--borda); background: var(--fundo); color: var(--suave); }
-.vl-nav-pilula-fechar { padding: 0 11px; border-left: 1px solid var(--borda) !important; color: var(--suave) !important; }
-.vl-nav-pilula-fechar:hover { color: var(--erro) !important; background: color-mix(in srgb, var(--erro) 12%, transparent) !important; }
 .vl-janela { position: absolute; top: 72px; left: 72px; z-index: 10; pointer-events: auto;
   width: min(640px, calc(100vw - 16px)); height: min(620px, calc(100vh - 16px));
   display: flex; flex-direction: column; background: var(--superficie); border: 1px solid var(--borda);

@@ -24,6 +24,10 @@ kbd { font: 600 10.5px/1 ui-monospace, Consolas, monospace; padding: 2px 5px; bo
 .guia .letra { flex: none; width: 16px; height: 16px; border-radius: 4px; display: grid; place-items: center; font: 700 10px/1 system-ui, sans-serif;
   background: var(--vl-f2,#242d3d); color: var(--vl-acento,#d6f24a); }
 .guia .titulo { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.guia .som-guia { flex: none; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; display: grid; place-items: center; }
+.guia .som-guia .ico-som { width: 13px; height: 13px; }
+.guia .som-guia:hover { background: var(--vl-f2,#242d3d); color: var(--vl-acento,#d6f24a); }
+.guia .som-guia.mudo { color: #ff8a8a; }
 .guia .x { flex: none; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: 11px; line-height: 20px; opacity: 0; }
 .guia:hover .x, .guia.ativa .x { opacity: .75; }
 .guia .x:hover { opacity: 1; background: var(--vl-f2,#242d3d); color: #ff8a8a; }
@@ -44,9 +48,12 @@ button.nav:hover:not(:disabled) { background: var(--vl-f2,#242d3d); border-color
 .endereco input { width: 100%; box-sizing: border-box; height: 30px; padding: 0 14px; border-radius: 15px; border: 1px solid var(--vl-borda,#36435c);
   background: var(--vl-f0,#12161f); color: var(--vl-texto,#e8edf5); font: 13px system-ui, "Segoe UI", sans-serif; outline: none; }
 .endereco input:focus { border-color: var(--vl-acento,#d6f24a); box-shadow: 0 0 0 3px color-mix(in srgb, var(--vl-acento,#d6f24a) 18%, transparent); }
-button.som { width: 30px; height: 28px; padding: 0; border-color: transparent; background: transparent; }
-input[type="range"] { width: 90px; accent-color: var(--vl-acento,#d6f24a); cursor: pointer; }
-.nivel { width: 34px; color: var(--vl-suave,#a9b4c7); font: 12px ui-monospace, Consolas, monospace; }
+button.som { width: 30px; height: 28px; padding: 0; border-color: transparent; background: transparent; display: grid; place-items: center; color: var(--vl-suave,#a9b4c7); }
+button.som:hover:not(:disabled) { background: var(--vl-f2,#242d3d); border-color: transparent; color: var(--vl-acento,#d6f24a); }
+button.som[aria-pressed="true"] { color: #ff8a8a; }
+.ico-som { width: 16px; height: 16px; display: block; }
+.ico-som path:first-child { fill: currentColor; stroke: none; }
+.ico-som path + path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 
 /* Conteúdo: o quadro de cada guia, a página de nova guia e os avisos */
 main { flex: 1; position: relative; background: var(--vl-f0,#0e1219); min-height: 0; }

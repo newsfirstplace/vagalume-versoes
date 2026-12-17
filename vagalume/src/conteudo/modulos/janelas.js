@@ -91,14 +91,25 @@
     { id: 'parede', rotulo: 'Parede' }, { id: 'chao', rotulo: 'Chão' },
   ];
   // Filtros da aba Emblemas (pedido do usuário em 2026-12-04, como os de outro hotel): Recentes (os ganhos
-  // por último, pelo número que o servidor dá a cada emblema), Conquistas (ACH_), Ocultos (sem nome nos
+  // por último, pelo número que o servidor dá a cada emblema), Conquistas (ACH_), Secretos (sem nome nos
   // textos do jogo: emblemas secretos, de equipe ou de evento) e Outros (o resto).
   const FILTROS_EMBLEMAS = [
     { id: 'recentes', rotulo: 'Recentes' }, { id: 'conquistas', rotulo: 'Conquistas' },
-    { id: 'ocultos', rotulo: 'Ocultos' }, { id: 'outros', rotulo: 'Outros' },
+    { id: 'secretos', rotulo: 'Secretos' }, { id: 'outros', rotulo: 'Outros' },
   ];
   const RECENTES = 24;
-  const CSS_BUSCA = '.vl-busca-inv { display:flex; align-items:center; gap:4px; margin:4px 0 6px; width:100%; box-sizing:border-box; white-space:nowrap; } '
+  const CSS_BUSCA = '.vl-busca-inv { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin:4px 0 6px; width:100%; box-sizing:border-box; white-space:nowrap; } '
+    + '.vl-busca-inv .vl-inv-meus { display:contents; } '
+    + '.vl-busca-inv .vl-inv-meus > button { flex:none; font-family:inherit; font-size:10px; font-weight:600; line-height:1.2; padding:3px 6px; border-radius:10px; border:1px solid rgba(127,127,127,.5); background:transparent; color:inherit; cursor:pointer; } '
+    + '.vl-busca-inv .vl-inv-meus > button:hover, .vl-busca-inv .vl-inv-meus > button.ativo { border-color:#f5b400; color:#f5b400; } '
+    + '.vl-busca-inv .vl-inv-meus > button.vl-inv-pasta-op { padding:3px 5px; border-style:dashed; } '
+    + '.nitro-inventory .layout-grid-item { position:relative; } '
+    + '.nitro-inventory .vl-inv-acoes { position:absolute; left:1px; top:1px; z-index:3; display:flex; gap:1px; } '
+    + '.nitro-inventory .vl-inv-acoes > button { display:none; width:14px; height:14px; padding:0; align-items:center; justify-content:center; border:1px solid rgba(0,0,0,.6); border-radius:3px; background:rgba(255,255,255,.94); color:#2b3240; cursor:pointer; } '
+    + '.nitro-inventory .vl-inv-acoes > button svg { width:10px; height:10px; display:block; } '
+    + '.nitro-inventory .layout-grid-item:hover > .vl-inv-acoes > button { display:flex; } '
+    + '.nitro-inventory .layout-grid-item.vl-inv-fav > .vl-inv-acoes > .vl-inv-bt-fav { display:flex; color:#e8a400; background:#fff6cc; } '
+    + '.nitro-inventory .vl-inv-acoes > button:hover { background:#d6f24a; color:#1d2603; } '
     + '.vl-busca-inv > button { flex:none; font-family:inherit; font-size:10px; font-weight:600; line-height:1.2; padding:3px 6px; border-radius:10px; border:1px solid rgba(127,127,127,.5); background:transparent; color:inherit; cursor:pointer; } '
     + '.vl-busca-inv > button:hover, .vl-busca-inv > button.ativo { border-color:#d6f24a; color:#d6f24a; } '
     + '.vl-busca-inv > .vl-limpar { margin-left:auto; } '
@@ -128,6 +139,161 @@
         try { const id = l.inteiro(); idEmblema.set(l.texto(), id); filtrarCartoes(); } catch (e) { /* ignora */ }
       }));
     }
+    // ---------- favoritos, pastas e ocultos (pedido do usuário em 2026-12-17) ----------
+    // Estrela, pasta e ocultar em cada mobi e emblema (aparecem ao passar o mouse; a estrela fica à mostra
+    // nos favoritos). Guardado por conta no armazenamento da extensão; só na sua tela.
+    const I = VL.inventarioMais;
+    const area = I && raiz.chrome && raiz.chrome.storage && raiz.chrome.storage.local;
+    let meus = I ? I.normalizar(null) : null, contaLida = null;
+    function chaveDaConta() { const id = VL.pessoas && VL.pessoas.meuId ? VL.pessoas.meuId() : null; return 'vl.inventarioMais.' + (id || 'sem-conta'); }
+    function carregarMeus() {
+      const k = chaveDaConta();
+      if (!area || contaLida === k) return;
+      contaLida = k;
+      area.get(k).then(function (r) { if (contaLida === k) { meus = I.normalizar(r[k]); desenharMeus(true); filtrarCartoes(); } }, function () {});
+    }
+    function mudarMeus(novo) {
+      if (!novo || !area || !contaLida) return;
+      meus = novo;
+      area.set({ [contaLida]: meus }).catch(function () { camada.aviso('Não consegui guardar o inventário do Vagalume.', { tipo: 'erro' }); });
+      desenharMeus(true);
+      filtrarCartoes();
+    }
+    function chaveDoCartao(cartao, aba) {
+      if (aba === 'Emblemas') { const c = codigoEmblema(cartao); return c ? 'e:' + c : ''; }
+      if (aba !== 'Mobis') return '';
+      const url = /url\(["']?([^"')]+)/.exec(cartao.style.backgroundImage || '');
+      const nome = url && /\/([^/?#]+)(?:[?#]|$)/.exec(url[1]);
+      return nome ? 'm:' + nome[1] : '';
+    }
+    const SVG = 'http://www.w3.org/2000/svg';
+    function icone(d, cheio) {
+      const s = document.createElementNS(SVG, 'svg');
+      s.setAttribute('viewBox', '0 0 12 12'); s.setAttribute('aria-hidden', 'true');
+      const p = document.createElementNS(SVG, 'path');
+      p.setAttribute('d', d);
+      p.setAttribute('fill', cheio ? 'currentColor' : 'none');
+      if (!cheio) { p.setAttribute('stroke', 'currentColor'); p.setAttribute('stroke-width', '1.4'); p.setAttribute('stroke-linecap', 'round'); }
+      s.append(p);
+      return s;
+    }
+    const ICONE = {
+      fav: 'M6 .8l1.6 3.3 3.6.5-2.6 2.5.6 3.6L6 9l-3.2 1.7.6-3.6L.8 4.6l3.6-.5z',
+      pasta: 'M1 2.5h3.4l1.1 1.3H11v6.2H1z',
+      ocultar: 'M1.2 6S3 3 6 3s4.8 3 4.8 3S9 9 6 9 1.2 6 1.2 6zM2 10.5 10 1.5',
+    };
+    function botaoCartao(classe, titulo, d, cheio, fazer) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = classe;
+      b.title = titulo;
+      b.setAttribute('aria-label', titulo);
+      b.append(icone(d, cheio));
+      // O clique não chega ao cartão (não seleciona o item no jogo).
+      for (const tipo of ['pointerdown', 'mousedown', 'mouseup', 'pointerup']) b.addEventListener(tipo, function (ev) { ev.stopPropagation(); });
+      b.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); fazer(); });
+      return b;
+    }
+    function garantirAcoes(cartao, k) {
+      let caixa = cartao.querySelector(':scope > .vl-inv-acoes');
+      if (caixa && caixa.dataset.k === k) return;
+      if (caixa) caixa.remove();
+      caixa = document.createElement('div');
+      caixa.className = 'vl-inv-acoes';
+      caixa.dataset.k = k;
+      caixa.append(
+        botaoCartao('vl-inv-bt-fav', 'Favoritar (Vagalume)', ICONE.fav, true, function () { mudarMeus(I.alternar(meus, 'fav', k)); }),
+        botaoCartao('vl-inv-bt-pasta', 'Pôr numa pasta (Vagalume)', ICONE.pasta, true, function () { escolherPasta(k); }),
+        botaoCartao('vl-inv-bt-ocultar', 'Ocultar / mostrar de novo (Vagalume)', ICONE.ocultar, false, function () {
+          const oculto = meus.ocultos.includes(k);
+          mudarMeus(I.alternar(meus, 'ocultos', k));
+          if (!oculto) camada.aviso('Item oculto. Para ver de novo: botão Ocultos, em cima do inventário.');
+        }),
+      );
+      cartao.append(caixa);
+    }
+    function novaPasta(aba) {
+      const campo = camada.el('input', { type: 'text', maxlength: String(I.MAX_NOME), placeholder: 'Nome da pasta', 'aria-label': 'Nome da pasta' });
+      campo.style.cssText = 'width:100%;box-sizing:border-box;padding:6px 8px;border-radius:6px';
+      setTimeout(function () { campo.focus(); }, 50);
+      return camada.dialogo({ titulo: 'Nova pasta', texto: 'Para ' + (aba === 'Emblemas' ? 'os emblemas' : 'os mobis') + '. Até ' + I.MAX_PASTAS + ' pastas.', conteudo: campo, botoes: [{ rotulo: 'Criar', valor: 'ok', foco: false }, { rotulo: 'Cancelar', valor: null }] }).then(function (v) {
+        if (v !== 'ok') return null;
+        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const novo = I.criarPasta(meus, campo.value, aba, id);
+        if (!novo) { camada.aviso(meus.pastas.length >= I.MAX_PASTAS ? 'Já são ' + I.MAX_PASTAS + ' pastas.' : 'Dê um nome para a pasta.', { tipo: 'erro' }); return null; }
+        mudarMeus(novo);
+        return id;
+      });
+    }
+    function escolherPasta(k) {
+      const aba = k.startsWith('e:') ? 'Emblemas' : 'Mobis';
+      const atual = I.pastaDe(meus, k);
+      const botoes = meus.pastas.filter((p) => p.aba === aba).map((p) => ({ rotulo: (p.id === atual ? '✓ ' : '') + p.nome, valor: 'p:' + p.id }));
+      botoes.push({ rotulo: '+ Nova pasta', valor: 'nova' });
+      if (atual) botoes.push({ rotulo: 'Tirar da pasta', valor: 'tirar' });
+      botoes.push({ rotulo: 'Cancelar', valor: null, foco: true });
+      camada.dialogo({ titulo: 'Pôr numa pasta', texto: 'Cada item fica numa pasta só. As pastas ficam em cima do inventário.', botoes }).then(function (v) {
+        if (!v) return;
+        if (v === 'tirar') { mudarMeus(I.moverParaPasta(meus, k, '')); return; }
+        if (v === 'nova') { novaPasta(aba).then(function (id) { if (id) mudarMeus(I.moverParaPasta(meus, k, id)); }); return; }
+        mudarMeus(I.moverParaPasta(meus, k, v.slice(2)));
+      });
+    }
+    // Botões da barra: Favoritos, uma por pasta da aba, + Pasta e Ocultos (com a contagem).
+    let assinaturaMeus = '';
+    function desenharMeus(forcar) {
+      const inventario = document.querySelector('.nitro-inventory');
+      const barra = inventario && inventario.querySelector('.vl-busca-inv');
+      if (!barra || !meus) return;
+      const aba = abaAtiva(inventario);
+      let caixa = barra.querySelector('.vl-inv-meus');
+      if (aba !== 'Mobis' && aba !== 'Emblemas') { if (caixa) caixa.remove(); assinaturaMeus = ''; return; }
+      const prefixo = aba === 'Emblemas' ? 'e:' : 'm:';
+      const nOcultos = meus.ocultos.filter((k) => k.startsWith(prefixo)).length;
+      const pastas = meus.pastas.filter((p) => p.aba === aba);
+      const assinatura = aba + '|' + filtroAtivo + '|' + nOcultos + '|' + pastas.map((p) => p.id + p.nome).join(',');
+      if (!forcar && caixa && assinatura === assinaturaMeus) return;
+      assinaturaMeus = assinatura;
+      if (!caixa) { caixa = document.createElement('span'); caixa.className = 'vl-inv-meus'; const limpar = barra.querySelector('.vl-limpar'); barra.insertBefore(caixa, limpar || null); }
+      const chip = (texto, filtro, titulo) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = texto; b.dataset.meu = filtro; b.title = titulo + ' — Vagalume'; b.classList.toggle('ativo', filtroAtivo === filtro); b.setAttribute('aria-pressed', String(filtroAtivo === filtro)); return b; };
+      const itens = [chip('★ Favoritos', 'fav', 'Só os itens com estrela')];
+      for (const p of pastas) {
+        itens.push(chip(p.nome, 'pasta:' + p.id, 'Pasta ' + p.nome));
+        if (filtroAtivo === 'pasta:' + p.id) {
+          const ren = chip('Renomear', 'renomear:' + p.id, 'Renomear a pasta'); ren.classList.add('vl-inv-pasta-op');
+          const apa = chip('Apagar pasta', 'apagar:' + p.id, 'Apagar a pasta (os itens continuam no inventário)'); apa.classList.add('vl-inv-pasta-op');
+          itens.push(ren, apa);
+        }
+      }
+      const mais = chip('+ Pasta', 'nova', 'Criar uma pasta'); mais.classList.add('vl-inv-pasta-op');
+      itens.push(mais, chip('Ocultos' + (nOcultos ? ' (' + nOcultos + ')' : ''), 'escondidos', 'Mostrar o que você ocultou (para mostrar de novo)'));
+      caixa.replaceChildren(...itens);
+    }
+    function aoClicarMeus(ev) {
+      const b = ev.target && ev.target.closest && ev.target.closest('.vl-inv-meus > button');
+      if (!b) return;
+      ev.stopPropagation();
+      const f = b.dataset.meu;
+      const inventario = document.querySelector('.nitro-inventory');
+      const aba = inventario ? abaAtiva(inventario) : '';
+      if (f === 'nova') { novaPasta(aba); return; }
+      if (f.startsWith('renomear:')) {
+        const id = f.slice(9), p = meus.pastas.find((x) => x.id === id);
+        const campo = camada.el('input', { type: 'text', maxlength: String(I.MAX_NOME), value: p ? p.nome : '', 'aria-label': 'Nome da pasta' });
+        campo.style.cssText = 'width:100%;box-sizing:border-box;padding:6px 8px;border-radius:6px';
+        camada.dialogo({ titulo: 'Renomear pasta', conteudo: campo, botoes: [{ rotulo: 'Salvar', valor: 'ok' }, { rotulo: 'Cancelar', valor: null }] }).then(function (v) { if (v === 'ok') mudarMeus(I.renomearPasta(meus, id, campo.value)); });
+        return;
+      }
+      if (f.startsWith('apagar:')) {
+        const id = f.slice(7);
+        camada.confirmar('Os itens continuam no inventário; só a pasta some.', { titulo: 'Apagar a pasta?', sim: 'Apagar' }).then(function (ok) { if (ok) { filtroAtivo = ''; mudarMeus(I.apagarPasta(meus, id)); marcar(); } });
+        return;
+      }
+      filtroAtivo = filtroAtivo === f ? '' : f;
+      marcar();
+    }
+    document.addEventListener('click', aoClicarMeus, true);
+    ctx.aoParar(function () { document.removeEventListener('click', aoClicarMeus, true); document.querySelectorAll('.vl-inv-acoes').forEach((e) => e.remove()); });
     function abaAtiva(inventario) {
       for (const nome of ['Mobis', 'Mascotes', 'Emblemas', 'Bots']) {
         const aba = [...inventario.querySelectorAll('div')].find((e) => !e.children.length && e.textContent.trim() === nome);
@@ -145,7 +311,7 @@
       return {
         recentes: recentes.has(codigo),
         conquistas: /^ACH_/i.test(codigo),
-        ocultos: !!nomesEmblemas && !/^ACH_/i.test(codigo) && !nomesEmblemas['badge_name_' + codigo],
+        secretos: !!nomesEmblemas && !/^ACH_/i.test(codigo) && !nomesEmblemas['badge_name_' + codigo],
         outros: !/^ACH_/i.test(codigo) && !(nomesEmblemas && !nomesEmblemas['badge_name_' + codigo]),
       };
     }
@@ -175,21 +341,43 @@
         // Cada aba mostra só os seus filtros; ao trocar de aba o filtro da outra é solto.
         barra.dataset.aba = aba;
         barra.querySelectorAll('button[data-aba]').forEach((b) => { b.hidden = b.dataset.aba !== aba; });
-        if (filtroAtivo && !barra.querySelector('button[data-filtro="' + filtroAtivo + '"][data-aba="' + aba + '"]')) { filtroAtivo = ''; marcarBotoes(); }
+        const meuDaAba = filtroAtivo === 'fav' || filtroAtivo === 'escondidos' || (filtroAtivo.startsWith('pasta:') && meus && meus.pastas.some((p) => 'pasta:' + p.id === filtroAtivo && p.aba === aba));
+        if (filtroAtivo && !meuDaAba && !barra.querySelector('button[data-filtro="' + filtroAtivo + '"][data-aba="' + aba + '"]')) { filtroAtivo = ''; marcarBotoes(); }
       }
       const cartoes = [...inventario.querySelectorAll('.layout-grid-item')];
+      if (meus) { carregarMeus(); desenharMeus(false); } // a conta pode ficar conhecida depois (login)
+      const fav = new Set(meus ? meus.fav : []), ocultos = new Set(meus ? meus.ocultos : []);
+      const pasta = meus && filtroAtivo.startsWith('pasta:') ? meus.pastas.find((p) => 'pasta:' + p.id === filtroAtivo) : null;
+      const doFiltroMeu = filtroAtivo === 'fav' || filtroAtivo === 'escondidos' || filtroAtivo.startsWith('pasta:');
+      // O que os botões do Vagalume (favoritos, pastas, ocultos) dizem; null = segue o filtro de categoria.
+      function veMeu(k) {
+        if (!meus || (aba !== 'Mobis' && aba !== 'Emblemas')) return null;
+        if (filtroAtivo === 'escondidos') return !!k && ocultos.has(k);
+        if (k && ocultos.has(k)) return false;
+        if (filtroAtivo === 'fav') return !!k && fav.has(k);
+        if (filtroAtivo.startsWith('pasta:')) return !!k && !!pasta && pasta.itens.includes(k);
+        return null;
+      }
+      let recentes = null, codigos = null;
       if (aba === 'Emblemas') {
-        const codigos = cartoes.map(codigoEmblema);
+        codigos = cartoes.map(codigoEmblema);
         const comId = codigos.filter((c) => idEmblema.has(c));
         // Sem os números do servidor, "recentes" são os primeiros da lista do jogo.
-        const recentes = new Set(comId.length ? comId.sort((a, b) => idEmblema.get(b) - idEmblema.get(a)).slice(0, RECENTES) : codigos.slice(0, RECENTES));
-        cartoes.forEach((cartao, i) => cartao.classList.toggle('vl-inv-filtro-oculto', !!filtroAtivo && !(codigos[i] && grupoEmblema(codigos[i], recentes)[filtroAtivo])));
-        return;
+        recentes = new Set(comId.length ? comId.sort((a, b) => idEmblema.get(b) - idEmblema.get(a)).slice(0, RECENTES) : codigos.slice(0, RECENTES));
       }
-      for (const cartao of cartoes) {
-        const url = /url\(["']?([^"')]+)/.exec(cartao.style.backgroundImage || '');
-        cartao.classList.toggle('vl-inv-filtro-oculto', !!filtroAtivo && aba === 'Mobis' && (!url || !categorias?.[filtroAtivo]?.has(url[1])));
-      }
+      cartoes.forEach(function (cartao, i) {
+        const k = chaveDoCartao(cartao, aba);
+        if (k && meus) garantirAcoes(cartao, k);
+        cartao.classList.toggle('vl-inv-fav', !!k && fav.has(k));
+        const meu = veMeu(k);
+        let ver;
+        if (meu !== null) ver = meu;
+        else if (!filtroAtivo || doFiltroMeu) ver = true;
+        else if (aba === 'Emblemas') ver = !!(codigos[i] && grupoEmblema(codigos[i], recentes)[filtroAtivo]);
+        else if (aba === 'Mobis') { const url = /url\(["']?([^"')]+)/.exec(cartao.style.backgroundImage || ''); ver = !!url && !!categorias?.[filtroAtivo]?.has(url[1]); }
+        else ver = true;
+        cartao.classList.toggle('vl-inv-filtro-oculto', !ver);
+      });
     }
     function escrever(campo, termo) { jogo.definirValor(campo, termo); campo.focus(); marcar(); }
     function marcar() {
@@ -203,6 +391,7 @@
       filtrarCartoes();
     }
     function marcarBotoes() {
+      desenharMeus(true);
       document.querySelectorAll('.vl-busca-inv button[data-filtro]').forEach((b) => {
         const ativo = b.dataset.filtro === filtroAtivo;
         b.classList.toggle('ativo', ativo);
@@ -245,13 +434,13 @@
         b.title = {
           recentes: 'Os ' + RECENTES + ' emblemas ganhos por último',
           conquistas: 'Emblemas de conquistas',
-          ocultos: 'Emblemas sem nome no jogo (secretos, de equipe ou de evento)',
+          secretos: 'Emblemas sem nome no jogo (secretos, de equipe ou de evento)',
           outros: 'Os outros emblemas',
         }[a.id] + ' — Vagalume';
         b.addEventListener('click', async function (ev) {
           ev.stopPropagation();
           if (filtroAtivo === a.id) { filtroAtivo = ''; marcar(); return; }
-          if ((a.id === 'ocultos' || a.id === 'outros') && !nomesEmblemas && VL.dadosJogo?.textos) {
+          if ((a.id === 'secretos' || a.id === 'outros') && !nomesEmblemas && VL.dadosJogo?.textos) {
             try { nomesEmblemas = await VL.dadosJogo.textos(); }
             catch (erro) { camada.aviso('Não consegui ler os nomes dos emblemas do jogo.', { tipo: 'erro' }); return; }
           }

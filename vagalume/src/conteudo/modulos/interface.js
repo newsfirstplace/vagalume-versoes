@@ -682,9 +682,10 @@
         }
         // Sussurrar saiu (2026-11-20, pedido do usuário): o próprio menu do jogo já tem.
         if (comandos.achar('msg') && VL.amigos && VL.amigos.eAmigo && VL.amigos.eAmigo(nome)) lista.push({ rotulo: 'Mensagem', dica: 'Mensagem privada pelo console', fazer() { escrever(prefixo() + 'msg ' + nome + ' '); } });
-        if (comandos.achar('silenciar')) {
+        // Bloquear no lugar de silenciar (pedido do usuário em 2026-12-17): a pessoa some da sua tela.
+        if (comandos.achar('bloquear')) {
           const sil = silenciado(nome);
-          lista.push({ rotulo: sil ? 'Liberar' : 'Silenciar', dica: sil ? 'Voltar a mostrar as falas' : 'Esconder as falas só na sua tela', fazer() { rodar(sil ? 'liberar' : 'silenciar', [nome]); setTimeout(cuidar, 400); } });
+          lista.push({ rotulo: sil ? 'Desbloquear' : 'Bloquear', dica: sil ? 'Voltar a mostrar esta pessoa' : 'A pessoa some do quarto, do chat e das suas listas, só na sua tela', fazer() { rodar(sil ? 'desbloquear' : 'bloquear', [nome]); setTimeout(cuidar, 400); } });
         }
       }
       return lista;

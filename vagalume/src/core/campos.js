@@ -78,14 +78,14 @@
       { tipo: 'chave', chave: 'ocultarConquistas', rotulo: 'Esconder os avisos de conquista', nota: 'Continuam no histórico (comando notificacoes).' },
     ],
     silenciar: [
-      { tipo: 'termos', chave: 'apelidos', grupo: 'Quem silenciar', rotulo: 'Apelidos silenciados, um por linha', empilhado: true, maximo: LIMITES.silenciados, contagem: ['apelido', 'apelidos'], nota: 'Até ' + LIMITES.silenciados + ' apelidos. Também dá para usar os comandos silenciar e liberar no chat. Ninguém é avisado.' },
-      { tipo: 'termos', chave: 'termos', grupo: 'Quem silenciar', rotulo: 'Termos silenciados, um por linha', empilhado: true, nota: 'Some toda fala que tiver o termo no apelido de quem falou ou no texto, sem diferenciar maiúsculas. Até ' + LIMITES.termos + ' termos.' },
+      { tipo: 'termos', chave: 'apelidos', grupo: 'Pessoas bloqueadas', rotulo: 'Bloqueados, um apelido por linha', empilhado: true, maximo: LIMITES.silenciados, contagem: ['apelido', 'apelidos'], nota: 'Até ' + LIMITES.silenciados + ' pessoas. Quem está aqui some da sua tela: o boneco no quarto (precisa também de Amigos e console), as falas, as mensagens privadas, os pedidos de amizade, o perfil e o nome nas listas do jogo. Ninguém é avisado e a pessoa continua vendo você. Também dá para usar os comandos bloquear e desbloquear no chat.' },
+      { tipo: 'termos', chave: 'termos', grupo: 'Esconder falas', rotulo: 'Termos escondidos, um por linha', empilhado: true, nota: 'Some toda fala que tiver o termo no apelido de quem falou ou no texto, sem diferenciar maiúsculas. Até ' + LIMITES.termos + ' termos.' },
       { tipo: 'chave', chave: 'ocultarPessoas', grupo: 'Esconder balões', rotulo: 'Esconder os balões de todas as pessoas' },
       { tipo: 'chave', chave: 'ocultarBots', grupo: 'Esconder balões', rotulo: 'Esconder os balões de bots', nota: 'Saber quem é bot ou pet precisa do módulo Conexão do jogo.' },
       { tipo: 'chave', chave: 'ocultarPets', grupo: 'Esconder balões', rotulo: 'Esconder os balões de pets' },
       { tipo: 'chave', chave: 'excetoMeus', grupo: 'Esconder balões', rotulo: 'Nunca esconder os meus balões' },
       { tipo: 'chave', chave: 'excetoAmigos', grupo: 'Esconder balões', rotulo: 'Nunca esconder os balões de amigos', nota: 'Precisa do módulo Amigos e console.' },
-      { tipo: 'numero', chave: 'minimoPontos', grupo: 'Quem silenciar', rotulo: 'Silenciar quem tem menos pontos de conquista que', passo: 50, nota: '0 desliga. Precisa do módulo Conexão do jogo: os pontos vêm quando a pessoa entra no quarto.' },
+      { tipo: 'numero', chave: 'minimoPontos', grupo: 'Esconder falas', rotulo: 'Esconder as falas de quem tem menos pontos de conquista que', passo: 50, nota: '0 desliga. Precisa do módulo Conexão do jogo: os pontos vêm quando a pessoa entra no quarto.' },
       { tipo: 'escolha', chave: 'modo', grupo: 'Esconder balões', rotulo: 'O que fazer com as falas', opcoes: [{ valor: 'esconder', rotulo: 'Esconder' }, { valor: 'esmaecer', rotulo: 'Deixar apagadas' }] },
     ],
     wired: [

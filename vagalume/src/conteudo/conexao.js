@@ -12,6 +12,7 @@
     const ouvintes = { entrada: new Map(), saida: new Map() };   // cabeçalho -> Set de funções
     const bloqueios = { entrada: new Map(), saida: new Map() };  // cabeçalho -> contagem
     const doRegistro = new Set();
+    const ocultosPorDono = new Map(); // quem pediu -> { indices, ids } (a página recebe a soma de todos)
     const doEstado = new Set();
     const pendentes = new Map();
     let proximoId = 1;
@@ -25,9 +26,15 @@
     function chaves(mapa) { return [...mapa.keys()]; }
     function sincronizarAssinaturas() { pedir({ tipo: 'assinar', entrada: chaves(ouvintes.entrada), saida: chaves(ouvintes.saida) }); }
     function sincronizarBloqueios() { pedir({ tipo: 'bloquear', entrada: chaves(bloqueios.entrada), saida: chaves(bloqueios.saida) }); }
+    function sincronizarOcultos() {
+      const indices = new Set(), ids = new Set();
+      for (const o of ocultosPorDono.values()) { o.indices.forEach((n) => indices.add(n)); o.ids.forEach((n) => ids.add(n)); }
+      pedir({ tipo: 'ocultar', indices: [...indices], ids: [...ids] });
+    }
     function sincronizarTudo() {
       sincronizarAssinaturas();
       sincronizarBloqueios();
+      sincronizarOcultos();
       pedir({ tipo: 'registro', ligado: doRegistro.size > 0 });
     }
 
@@ -144,6 +151,15 @@
           if (n <= 0) mapa.delete(cabecalho); else mapa.set(cabecalho, n);
           sincronizarBloqueios();
         };
+      },
+
+      // Some com o que vem de algumas pessoas antes de chegar ao jogo: índices no quarto (falas, digitando,
+      // dança…) e ids de conta (mensagem privada, pedido de amizade, convite). Cada módulo manda a sua
+      // lista com um nome; null apaga a dele.
+      ocultar(dono, dados) {
+        if (dados) ocultosPorDono.set(dono, { indices: (dados.indices || []).filter(Number.isInteger), ids: (dados.ids || []).filter(Number.isInteger) });
+        else ocultosPorDono.delete(dono);
+        sincronizarOcultos();
       },
 
       // opcoes.forcar: o quadro passa mesmo que o código esteja bloqueado (ex.: Shift+seta com o anti-giro ligado).

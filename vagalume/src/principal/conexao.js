@@ -15,7 +15,18 @@
   // ROOM_RIGHTS (780) para "simular direitos"; lista de pessoas (374) e saída (2661) para "mostrar só
   // amigos"; efeito do avatar (1167) para "destacar amigos"; sussurro (2704) para devolver ao jogo os
   // sussurros comuns enquanto o Vagalume esconde os recados técnicos da música.
-  const INJETAVEIS = new Set([780, 374, 2661, 1167, 2704, 1640, 2233, 1474, 1797, 3801, 5100]); // 3801 e 5100: avisos devolvidos pela busca de amigos do navegador // 1640 e 2233: estado e dança de quem volta da tela
+  const INJETAVEIS = new Set([780, 374, 2661, 1167, 2704, 1640, 2233, 1474, 1797, 3801, 5100, 3898]); // 3898: perfil devolvido ao jogo (bloqueio e visual de quem está offline) // 3801 e 5100: avisos devolvidos pela busca de amigos do navegador // 1640 e 2233: estado e dança de quem volta da tela
+
+  // Pessoas escondidas da tela (bloqueadas e o "Só amigos"): o que vem delas para aqui, antes do jogo e da
+  // extensão (pedido do usuário em 2026-12-17). Pelo índice no quarto: fala, grito, sussurro, digitando,
+  // expressão, dança, item de mão, dormindo e efeito. Pelo id da conta: mensagem privada, pedido de
+  // amizade e convite para quarto. Nos dois casos o número é o primeiro campo da mensagem.
+  const POR_INDICE = new Set([1446, 1036, 2704, 1717, 1631, 2233, 1474, 1797, 1167]);
+  const POR_ID = new Set([1587, 2219, 3870]);
+  function listaDeNumeros(valor) {
+    if (!Array.isArray(valor)) return [];
+    return valor.filter((n) => Number.isInteger(n)).slice(0, 5000);
+  }
 
   function listaDeCodigos(valor) {
     if (!Array.isArray(valor)) return [];
@@ -33,6 +44,7 @@
       registro: false,         // resumo de todo quadro, para o mapeamento dos códigos
       assinados: { entrada: new Set(), saida: new Set() },
       bloqueados: { entrada: new Set(), saida: new Set() },
+      ocultos: { indices: new Set(), ids: new Set() },
       reenviados: new WeakSet(), // mensagens que nós mesmos redespachamos depois de filtrar
       // Medida de desempenho (comando /desempenho): tempo gasto aqui e quanto foi repassado.
       medida: { ms: 0, mensagens: 0, avisos: 0, bytes: 0, porCodigo: {} },
@@ -66,6 +78,13 @@
       }
     }
 
+    function deQuemSumiu(quadro) {
+      const conjunto = POR_INDICE.has(quadro.cabecalho) ? estado.ocultos.indices : POR_ID.has(quadro.cabecalho) ? estado.ocultos.ids : null;
+      if (!conjunto || !conjunto.size || quadro.dados.length < 4) return false;
+      const d = quadro.dados;
+      return conjunto.has((d[0] << 24) | (d[1] << 16) | (d[2] << 8) | d[3]);
+    }
+
     function aoReceber(evento) {
       const inicio = relogio();
       try { receber.call(this, evento); } finally { estado.medida.ms += relogio() - inicio; estado.medida.mensagens++; }
@@ -85,6 +104,7 @@
       let filtrou = false;
       const mantidos = [];
       for (const quadro of resultado.quadros) {
+        if (deQuemSumiu(quadro)) { filtrou = true; continue; }
         observar('entrada', quadro);
         if (estado.bloqueados.entrada.has(quadro.cabecalho)) filtrou = true;
         else mantidos.push(quadro);
@@ -185,6 +205,9 @@
           break;
         case 'registro':
           estado.registro = pedido.ligado === true;
+          break;
+        case 'ocultar':
+          estado.ocultos = { indices: new Set(listaDeNumeros(pedido.indices)), ids: new Set(listaDeNumeros(pedido.ids)) };
           break;
         case 'enviar': {
           const resposta = enviar(pedido.cabecalho, pedido.campos, pedido.forcar === true);

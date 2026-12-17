@@ -1,6 +1,7 @@
-// Vagalume — volume do site aberto no visor. Roda no mundo da página do site (registrado pelo fundo
-// só para os sites que o usuário permitiu) e só age quando a página está dentro do visor da
-// Vagalume, isto é, num quadro cujo pai é uma página de extensão. Numa aba normal não faz nada.
+// Vagalume — som do site aberto no navegador do Vagalume (o visor). Roda no mundo da página do site
+// (registrado pelo fundo) e só age quando a página está dentro do visor, isto é, num quadro com uma
+// página de extensão acima. Numa aba normal não faz nada. O volume é o do próprio site; o visor só
+// silencia (guia silenciada ou janela minimizada) e fica sabendo quando o site toca algo.
 (function () {
   'use strict';
   if (window.top === window) return;
@@ -24,7 +25,7 @@
     try { janelaDoVisor.postMessage({ vagalume: 'visor:atalho' }, ORIGEM_DO_VISOR); } catch (erro) { /* visor fechado */ }
   }, true);
 
-  let volume = 0.3; // começa baixo até o visor mandar o nível guardado
+  let volume = 1; // 1 = como o site quer; 0 = guia silenciada ou janela minimizada
   let aplicando = false;
   const ganhos = new Set();
   // Todas as mídias do site, inclusive as que não estão na página (new Audio(), elementos soltos ou
@@ -115,8 +116,28 @@
     const p = pedidoDe(m);
     if (Math.abs(descVolume.get.call(m) - p.volume * volume) > 0.001 || descMudo.get.call(m) !== (p.mudo || volume === 0)) registrar(m);
   }, true);
+  // Alto-falante na guia, como no Chrome (pedido do usuário em 2026-12-17): avisa o visor enquanto alguma
+  // mídia toca com som (pelo que o site pediu) e uma vez quando para.
+  let avisouTocando = false;
+  function tocandoAgora() {
+    for (const r of lista) {
+      const m = r.deref();
+      if (!m) continue;
+      const p = pedidoDe(m);
+      try { if (!m.paused && !m.ended && !p.mudo && p.volume > 0) return true; } catch (erro) { /* mídia sem estado */ }
+    }
+    return false;
+  }
+  function avisarSom() {
+    const t = tocandoAgora();
+    if (t || avisouTocando) { try { janelaDoVisor.postMessage({ vagalume: 'visor:som', tocando: t }, ORIGEM_DO_VISOR); } catch (erro) { /* visor fechado */ } }
+    avisouTocando = t;
+  }
+  setInterval(avisarSom, 1500);
   // Mídia que começa a tocar sozinha (autoplay) ou dentro de shadow DOM: o evento "play" passa pela captura.
-  document.addEventListener('play', function (ev) { if (ev.target instanceof HTMLMediaElement) registrar(ev.target); }, true);
+  document.addEventListener('play', function (ev) { if (ev.target instanceof HTMLMediaElement) { registrar(ev.target); avisarSom(); } }, true);
+  document.addEventListener('pause', avisarSom, true);
+  document.addEventListener('ended', avisarSom, true);
   new MutationObserver(function (mudancas) {
     for (const mudanca of mudancas) {
       for (const no of mudanca.addedNodes) {
@@ -225,15 +246,21 @@
   setInterval(function () { relatar('titulo'); }, 1000);
   }
 
-  // Volume master (pedido do usuário em 2026-11-15): a barra do visor manda em tudo. Os controles
-  // do próprio site não conseguem mudar o volume (ver volumechange acima) e os quadros de dentro
-  // (players embutidos) recebem o mesmo nível, repassado daqui.
+  // Mudo da guia e da janela minimizada: os quadros de dentro (players embutidos) recebem o mesmo, repassado
+  // daqui, e quem acabou de abrir pede na hora (não toca nem um instante numa guia silenciada).
   function repassar() {
     for (let i = 0; i < window.frames.length; i++) {
       try { window.frames[i].postMessage({ vagalume: 'volume', valor: volume }, '*'); } catch (erro) { /* quadro fechado */ }
     }
   }
+  if (!direto) { try { window.parent.postMessage({ vagalume: 'volume?' }, '*'); } catch (erro) { /* sem pai */ } }
   window.addEventListener('message', function (ev) {
+    if (ev.data && ev.data.vagalume === 'volume?') {
+      for (let i = 0; i < window.frames.length; i++) {
+        if (window.frames[i] === ev.source) { try { ev.source.postMessage({ vagalume: 'volume', valor: volume }, '*'); } catch (erro) { /* quadro fechado */ } }
+      }
+      return;
+    }
     if (ev.source !== window.parent) return;
     if (direto && ev.origin !== ORIGEM_DO_VISOR) return;
     const d = ev.data;

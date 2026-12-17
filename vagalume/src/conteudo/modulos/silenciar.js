@@ -1,15 +1,25 @@
-// Vagalume — módulo "silenciar": esconde ou apaga as falas de quem você escolher.
-// Vale só na sua tela: ninguém é avisado e nada muda no jogo. Ao desligar, as falas voltam.
+// Vagalume — módulo "silenciar", agora **Bloquear** (pedido do usuário em 2026-12-17: "trocar a função de
+// silenciar alguém por bloquear"). Quem você bloqueia some da sua tela: o boneco sai do quarto (filtro de
+// pessoas do módulo Amigos), as falas, sussurros, "digitando", mensagens privadas, pedidos de amizade e
+// convites param no adaptador da conexão, o perfil não abre e o nome some das listas do jogo (amigos,
+// barra de amigos, membros de grupo, quartos dela no navegador, lista do :chooser). Vale só na sua tela:
+// a pessoa não é avisada e continua vendo você. A lista é a mesma de antes (silenciar.apelidos).
+// Os filtros de falas por termo, por tipo (pessoas, bots, pets) e por pontos continuam aqui.
 (function (raiz) {
   'use strict';
   const VL = raiz.VL;
   if (!VL || !VL.nucleo || !VL.camada || !VL.jogo) return;
   const { nucleo, camada, jogo } = VL;
   const MARCA = 'data-vl-silenciado';
+  const MARCA_LINHA = 'data-vl-bloqueado';
   const CSS = {
     esconder: '[' + MARCA + '] { display: none !important; }',
     esmaecer: '[' + MARCA + '] { opacity: .25 !important; filter: grayscale(1) !important; }',
   };
+  // Linhas de listas do jogo com o nome da pessoa (classes lidas no cliente): amigos e pedidos, barra de
+  // amigos, membros de grupo, lista do :chooser e quartos do navegador (dono marcado por ids-quartos.js).
+  const LINHAS = '.friend-row, .friend-bar-item, .member-list-item, .nitro-user-chooser-widget .user-row, .nitro-navigator .navigator-item[data-vl-dono]';
+  const CHAVE_IDS = 'vl.bloqueadosIds'; // apelido em minúsculas -> id da conta (para as mensagens que só têm o id)
 
   function chave(apelido) {
     return String(apelido || '').trim().toLowerCase();
@@ -21,17 +31,68 @@
       let nomes = new Set();
       let termos = [];
       let removerEstilo = null;
+      let idsGuardados = {};
+      const area = raiz.chrome && raiz.chrome.storage && raiz.chrome.storage.local;
 
       function lerLista() {
-        nomes = new Set(ctx.secao().apelidos.map(chave));
+        nomes = new Set((ctx.secao().apelidos || []).map(chave).filter(Boolean));
         termos = (ctx.secao().termos || []).map(chave).filter(Boolean);
       }
 
       function aplicarEstilo() {
         if (removerEstilo) removerEstilo();
-        removerEstilo = camada.estiloPagina('silenciar', CSS[ctx.secao().modo] || CSS.esconder);
+        removerEstilo = camada.estiloPagina('silenciar', (CSS[ctx.secao().modo] || CSS.esconder) + '\n[' + MARCA_LINHA + '] { display: none !important; }');
       }
 
+      // ---------- ids das contas bloqueadas (mensagem privada, pedido de amizade e convite só têm o id) ----------
+      function idConhecido(nome) {
+        const n = chave(nome);
+        if (idsGuardados[n]) return idsGuardados[n];
+        const doQuarto = VL.pessoas && VL.pessoas.idDe ? VL.pessoas.idDe(n) : null;
+        const doAmigo = VL.amigos && VL.amigos.idDe ? VL.amigos.idDe(n) : null;
+        return doQuarto || doAmigo || null;
+      }
+      function guardarId(nome, id) {
+        const n = chave(nome);
+        if (!n || !Number.isInteger(id) || id <= 0 || idsGuardados[n] === id) return;
+        idsGuardados[n] = id;
+        if (area) area.set({ [CHAVE_IDS]: idsGuardados }).catch(function () {});
+      }
+      function mandarIds() {
+        if (!VL.conexao || !VL.conexao.ocultar) return;
+        const ids = [];
+        for (const n of nomes) {
+          const id = idConhecido(n);
+          if (id) { guardarId(n, id); ids.push(id); }
+        }
+        VL.conexao.ocultar('bloqueados', ids.length ? { ids } : null);
+      }
+      // Quem foi bloqueado antes de o Vagalume saber o id (ex.: a lista antiga de silenciados): procura em
+      // silêncio pela busca de pessoas do console, um de cada vez.
+      let procurando = false;
+      function procurarIdsQueFaltam() {
+        if (procurando || !VL.pessoas || !VL.pessoas.buscarConta) return;
+        const falta = [...nomes].filter((n) => !idConhecido(n)).slice(0, 20);
+        if (!falta.length) return;
+        procurando = true;
+        falta.reduce(function (cadeia, n) {
+          return cadeia.then(function () {
+            if (!nomes.has(n)) return null;
+            return VL.pessoas.buscarConta(n).then(function (conta) { if (conta && conta.id) guardarId(n, conta.id); });
+          });
+        }, Promise.resolve()).then(function () { procurando = false; mandarIds(); }, function () { procurando = false; });
+      }
+      (area ? area.get(CHAVE_IDS) : Promise.resolve({})).then(function (r) {
+        const v = r[CHAVE_IDS];
+        if (v && typeof v === 'object') for (const [n, id] of Object.entries(v)) if (Number.isInteger(id) && id > 0) idsGuardados[chave(n)] = id;
+        mandarIds();
+      }, function () { mandarIds(); });
+      if (VL.conexao && VL.conexao.ouvir && VL.codigos) ctx.aoParar(VL.conexao.ouvir('entrada', VL.codigos.ENTRADA.USUARIOS, function () { if (nomes.size) setTimeout(mandarIds, 0); }));
+      const relogioIds = setInterval(function () { if (nomes.size) { mandarIds(); procurarIdsQueFaltam(); } }, 15000);
+      if (relogioIds && typeof relogioIds.unref === 'function') relogioIds.unref(); // só nos testes em Node
+      ctx.aoParar(function () { clearInterval(relogioIds); if (VL.conexao && VL.conexao.ocultar) VL.conexao.ocultar('bloqueados', null); });
+
+      // ---------- falas ----------
       // Esconder balões por tipo (pessoas, bots, pets), com exceção dos meus e dos de amigos.
       // Sem a Conexão do jogo, não dá para saber o tipo: todos contam como pessoas.
       function ocultaPorTipo(nome, autor) {
@@ -46,7 +107,7 @@
         return !!s.ocultarPessoas;
       }
 
-      // Apelido na lista, ou um dos termos no apelido ou no texto da fala.
+      // Bloqueado, ou um dos termos no apelido ou no texto da fala.
       function silenciada(fala) {
         if (!fala) return false;
         const autor = chave(fala.autor);
@@ -73,7 +134,33 @@
       }
 
       function desmarcar() {
-        document.querySelectorAll('[' + MARCA + ']').forEach(function (no) { no.removeAttribute(MARCA); });
+        document.querySelectorAll('[' + MARCA + '], [' + MARCA_LINHA + ']').forEach(function (no) { no.removeAttribute(MARCA); no.removeAttribute(MARCA_LINHA); });
+      }
+
+      // ---------- listas do jogo ----------
+      function temNomeBloqueado(linha) {
+        const dono = linha.getAttribute('data-vl-dono');
+        if (dono != null) return nomes.has(chave(dono));
+        const passos = document.createTreeWalker(linha, 4); // 4 = NodeFilter.SHOW_TEXT
+        for (let t = passos.nextNode(); t; t = passos.nextNode()) if (nomes.has(chave(t.nodeValue))) return true;
+        return false;
+      }
+      function marcarLinhas() {
+        if (!document.querySelectorAll) return;
+        document.querySelectorAll(LINHAS).forEach(function (linha) {
+          if (nomes.size && temNomeBloqueado(linha)) { if (!linha.hasAttribute(MARCA_LINHA)) linha.setAttribute(MARCA_LINHA, ''); }
+          else if (linha.hasAttribute(MARCA_LINHA)) linha.removeAttribute(MARCA_LINHA);
+        });
+      }
+      // As listas mudam o tempo todo (React): passa de novo no máximo a cada 250 ms, só com alguém bloqueado.
+      let relogioLinhas = null;
+      if (typeof MutationObserver === 'function' && document.body) {
+        const observador = new MutationObserver(function () {
+          if (!nomes.size || relogioLinhas) return;
+          relogioLinhas = setTimeout(function () { relogioLinhas = null; marcarLinhas(); }, 250);
+        });
+        observador.observe(document.body, { childList: true, subtree: true, characterData: true });
+        ctx.aoParar(function () { observador.disconnect(); clearTimeout(relogioLinhas); });
       }
 
       function gravarLista(lista) {
@@ -83,6 +170,7 @@
       lerLista();
       aplicarEstilo();
       remarcar();
+      marcarLinhas();
       ctx.aoParar(jogo.observarFalas(function (fala) {
         if (fala.el && silenciada(fala)) fala.el.setAttribute(MARCA, '');
       }));
@@ -90,89 +178,93 @@
         if (removerEstilo) removerEstilo();
         removerEstilo = null;
         desmarcar();
+        if (VL.bloqueio && VL.bloqueio.dono === ctx) delete VL.bloqueio;
       });
       ctx.aoConfig(function (secao) {
         if (secao !== 'silenciar') return;
         lerLista();
         aplicarEstilo();
         remarcar();
+        marcarLinhas();
+        mandarIds();
+      });
+
+      // Para os outros módulos (mídia, comunidade, jogos, listas do quarto): saber se alguém está bloqueado.
+      VL.bloqueio = { dono: ctx, bloqueado(nome) { return nomes.has(chave(nome)); }, lista() { return [...nomes]; } };
+
+      function prefixo() { return VL.comandos ? VL.comandos.inicioDigitado(ctx.secao('comandos').prefixo) : '/'; }
+      function semArroba(texto) { return String(texto || '').trim().replace(/^@+/, '').trim(); }
+      function bloquear(apelido) {
+        if (!apelido) { camada.aviso('Diga quem bloquear. Exemplo: ' + prefixo() + 'bloquear Fulano', { tipo: 'erro' }); return undefined; }
+        const eu = VL.pessoas && VL.pessoas.eu();
+        if (eu && chave(eu) === chave(apelido)) { camada.aviso('Você não pode bloquear a si mesmo.', { tipo: 'erro' }); return undefined; }
+        if (nomes.has(chave(apelido))) { camada.aviso(apelido + ' já está bloqueado.'); return undefined; }
+        const lista = (ctx.secao().apelidos || []).concat(apelido);
+        if (lista.length > VL.config.LIMITES.silenciados) {
+          camada.aviso('A lista já tem o máximo de ' + VL.config.LIMITES.silenciados + ' pessoas bloqueadas.', { tipo: 'erro' });
+          return undefined;
+        }
+        const id = idConhecido(apelido);
+        if (id) guardarId(apelido, id);
+        return gravarLista(lista).then(function () {
+          if (!id) procurarIdsQueFaltam();
+          const semAmigos = !ctx.ativo('amigos') ? ' Para o boneco sumir do quarto, ligue também "Amigos e console".' : '';
+          camada.aviso(apelido + ' foi bloqueado: some do quarto, do chat e das suas listas, só na sua tela.' + semAmigos + ' Para desfazer: ' + prefixo() + 'desbloquear ' + apelido, { tipo: 'ok' });
+        });
+      }
+      function desbloquear(apelido) {
+        const alvo = chave(apelido);
+        const lista = ctx.secao().apelidos || [];
+        const resto = lista.filter((n) => chave(n) !== alvo);
+        if (!alvo || resto.length === lista.length) { camada.aviso('Essa pessoa não está na sua lista de bloqueados.', { tipo: 'erro' }); return undefined; }
+        return gravarLista(resto).then(function () { camada.aviso(apelido + ' foi desbloqueado e volta a aparecer.', { tipo: 'ok' }); });
+      }
+
+      ctx.comando({
+        nome: 'bloquear',
+        alvoX: true,
+        apelidos: ['silenciar'],
+        uso: 'bloquear <apelido>',
+        descricao: 'Bloqueia a pessoa só na sua tela: o boneco, as falas, as mensagens e o nome dela somem.',
+        executar(pedido) { return bloquear(semArroba(pedido.resto)); },
       });
 
       ctx.comando({
-        nome: 'silenciar',
+        nome: 'desbloquear',
         alvoX: true,
-        uso: 'silenciar <apelido>',
-        descricao: 'Esconde as falas dessa pessoa, só na sua tela.',
-        executar(pedido) {
-          const apelido = pedido.resto.trim().replace(/^@+/, '').trim();
-          if (!apelido) {
-            camada.aviso('Diga quem silenciar. Exemplo: silenciar Fulano', { tipo: 'erro' });
-            return undefined;
-          }
-          if (nomes.has(chave(apelido))) {
-            camada.aviso(apelido + ' já está silenciado.');
-            return undefined;
-          }
-          const lista = ctx.secao().apelidos.concat(apelido);
-          if (lista.length > VL.config.LIMITES.silenciados) {
-            camada.aviso('A lista já tem o máximo de ' + VL.config.LIMITES.silenciados + ' apelidos.', { tipo: 'erro' });
-            return undefined;
-          }
-          return gravarLista(lista).then(function () {
-            camada.aviso(apelido + ' foi silenciado. Para desfazer: ' + VL.comandos.inicioDigitado(ctx.secao('comandos').prefixo) + 'liberar ' + apelido, { tipo: 'ok' });
-          });
-        },
+        apelidos: ['liberar', 'dessilenciar'],
+        uso: 'desbloquear <apelido>',
+        descricao: 'Tira a pessoa da sua lista de bloqueados: ela volta a aparecer.',
+        executar(pedido) { return desbloquear(semArroba(pedido.resto)); },
       });
 
-      ctx.comando({
-        nome: 'liberar',
-        alvoX: true,
-        apelidos: ['dessilenciar'],
-        uso: 'liberar <apelido>',
-        descricao: 'Volta a mostrar as falas de quem estava silenciado.',
-        executar(pedido) {
-          const alvo = chave(String(pedido.resto).trim().replace(/^@+/, ''));
-          const lista = ctx.secao().apelidos;
-          const resto = lista.filter((n) => chave(n) !== alvo);
-          if (!alvo || resto.length === lista.length) {
-            camada.aviso('Esse apelido não está na lista de silenciados.', { tipo: 'erro' });
-            return undefined;
-          }
-          return gravarLista(resto).then(function () {
-            camada.aviso(pedido.resto.trim().replace(/^@+/, '') + ' voltou a aparecer no chat.', { tipo: 'ok' });
-          });
-        },
-      });
-
-      // Janela de silenciados (pedido do usuário em 2026-11-15), no jeito da lista de amigos: rosto (se a
-      // pessoa estiver no quarto), apelido e o botão Liberar.
-      function abrirSilenciados() {
+      // Janela de bloqueados, no jeito da lista de amigos: apelido e o botão Desbloquear.
+      function abrirBloqueados() {
         const el = camada.el;
         const corpo = el('div', { class: 'vl-amigos-lista' });
         function desenhar() {
           const lista = (ctx.secao().apelidos || []).slice().sort((a, b) => String(a).localeCompare(String(b)));
-          if (!lista.length) { corpo.replaceChildren(el('p', { class: 'vl-nota', texto: 'Ninguém está silenciado. Para silenciar, use o botão Silenciar no quadro da pessoa ou /silenciar <apelido>.' })); return; }
+          if (!lista.length) { corpo.replaceChildren(el('p', { class: 'vl-nota', texto: 'Ninguém está bloqueado. Para bloquear, use o item Vagalume › Bloquear no menu da pessoa ou ' + prefixo() + 'bloquear <apelido>.' })); return; }
           corpo.replaceChildren(...lista.map(function (apelido) {
             const foto = el('div', { class: 'vl-amigo-foto', 'data-letra': String(apelido).slice(0, 1).toUpperCase() });
-            const v = VL.pessoas && VL.pessoas.visualDe ? VL.pessoas.visualDe(apelido) : null;
-            if (v && v.visual) { const img = el('img', { class: 'vl-amigo-cabeca', alt: '' }); img.src = 'https://imaging.habblet.city/avatarimage?figure=' + encodeURIComponent(v.visual) + '&headonly=1&direction=2&head_direction=3'; foto.appendChild(img); }
-            const liberar = el('button', { type: 'button', class: 'vl-amigo-botao', texto: 'Liberar', title: 'Voltar a mostrar as falas de ' + apelido });
-            liberar.addEventListener('click', function () {
-              liberar.disabled = true;
-              const resto = (ctx.secao().apelidos || []).filter((n) => String(n).toLowerCase() !== String(apelido).toLowerCase());
-              ctx.alterar('silenciar', { apelidos: resto }).then(function () { camada.aviso(apelido + ' foi liberado.'); setTimeout(desenhar, 50); });
+            const tirar = el('button', { type: 'button', class: 'vl-amigo-botao', texto: 'Desbloquear', title: 'Voltar a mostrar ' + apelido });
+            tirar.addEventListener('click', function () {
+              tirar.disabled = true;
+              const resto = (ctx.secao().apelidos || []).filter((n) => chave(n) !== chave(apelido));
+              ctx.alterar('silenciar', { apelidos: resto }).then(function () { camada.aviso(apelido + ' foi desbloqueado.'); setTimeout(desenhar, 50); });
             });
-            return el('div', { class: 'vl-amigo online' }, [foto, el('div', { class: 'vl-amigo-texto' }, [el('div', { class: 'vl-amigo-nome', texto: apelido }), el('div', { class: 'vl-amigo-missao', texto: v ? 'Está neste quarto' : 'As falas ficam escondidas só na sua tela' })]), el('div', { class: 'vl-amigo-botoes' }, [liberar])]);
+            return el('div', { class: 'vl-amigo online' }, [foto, el('div', { class: 'vl-amigo-texto' }, [el('div', { class: 'vl-amigo-nome', texto: apelido }), el('div', { class: 'vl-amigo-missao', texto: 'Some da sua tela: quarto, chat, mensagens e listas' })]), el('div', { class: 'vl-amigo-botoes' }, [tirar])]);
           }));
         }
         desenhar();
-        camada.dialogo({ titulo: 'Silenciados', texto: (ctx.secao().apelidos || []).length + ' pessoa(s) silenciada(s).', conteudo: el('div', { class: 'vl-amigos' }, [corpo]), largo: true });
+        camada.dialogo({ titulo: 'Bloqueados', texto: (ctx.secao().apelidos || []).length + ' pessoa(s) bloqueada(s). Só você deixa de ver; elas continuam vendo você.', conteudo: el('div', { class: 'vl-amigos' }, [corpo]), largo: true });
       }
       ctx.comando({
-        nome: 'silenciados',
-        uso: 'silenciados',
-        descricao: 'Abre a lista de quem você silenciou, com o botão de tirar o silêncio.',
-        executar() { abrirSilenciados(); },
+        nome: 'bloqueados',
+        apelidos: ['silenciados'],
+        uso: 'bloqueados',
+        descricao: 'Abre a lista de quem você bloqueou, com o botão de desbloquear.',
+        executar() { abrirBloqueados(); },
       });
     },
   });

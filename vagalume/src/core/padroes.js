@@ -89,7 +89,7 @@
     { id: 'chat', nome: 'Atalhos nos balões', grupo: 'chat', resumo: 'Botões ao lado de cada fala (copiar, responder, traduzir), links clicáveis e balões que você pode arrastar.' },
     // fixo: sempre ligado e fora das listas de ligar e desligar (pedido do usuário em 2026-12-06).
     { id: 'baloes', nome: 'Temas dos balões', grupo: 'chat', fixo: true, resumo: 'Temas de balão de fala do Vagalume no seletor de balões do Habblet; outros Vagalumes veem o seu.' },
-    { id: 'silenciar', nome: 'Silenciar no chat', grupo: 'chat', resumo: 'Esconde ou apaga as falas de quem você escolher, só na sua tela.' },
+    { id: 'silenciar', nome: 'Bloquear pessoas', grupo: 'chat', resumo: 'Quem você bloqueia some da sua tela: do quarto, do chat, das mensagens e das listas. Também esconde falas por termo.' },
     { id: 'notificacoes', nome: 'Histórico de avisos', grupo: 'chat', resumo: 'Guarda os avisos do jogo para rever depois e pode esconder os de compra e de conquista.' },
     { id: 'agrupar', nome: 'Juntar falas repetidas', grupo: 'chat', resumo: 'Quando alguém repete a mesma fala em poucos segundos (respeitos, recados de wired), mostra uma só com ×2, ×3…' },
     { id: 'comandos', nome: 'Comandos', grupo: 'automacao', resumo: 'Comandos locais digitados no chat, como /ajuda.' },
@@ -129,6 +129,11 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'Bloquear: quem você bloqueia some da sua tela — do quarto, do chat, das mensagens, do perfil e das listas do jogo. Use Vagalume › Bloquear no menu da pessoa ou /bloquear e /desbloquear.',
+    'Copiar visual de qualquer pessoa, até de quem está offline: /copiarvisual apelido ou o botão Copiar visual no perfil.',
+    'Placas do Vagalume: placas coloridas novas no menu Sinais do seu avatar. Quando o antiflood segura as suas falas, a placa TO MUTADO sobe sozinha.',
+    'Inventário com favoritos, pastas e ocultar, nos mobis e nos emblemas: passe o mouse num item e use a estrela, a pasta ou o olho.',
+    'Navegador do Vagalume: minimizado ele some sem deixar nada na tela, e cada guia pode ser silenciada, como num navegador.',
     'Navegador dentro do Habblet: aperte Shift+Tab e um navegador abre por cima do hotel, como o da Steam, com guias, busca e endereço. Dá para arrastar a janela, e com Shift+Tab de novo ele minimiza e os sites ficam sem som. Os links das missões também abrem nele.',
     'Quatro jogos de grupo novos: Impostor, Desenha e adivinha, Adedonha e Cidade dorme, para jogar com o pessoal do quarto, cada um com o seu cenário feito com mobis do Habblet.',
     'Adedonha com mais temas: 10 por partida (ou 8 ou 12), sorteados a cada jogo entre mais de 30, e a correção cabe na janela, sem precisar rolar para o lado.',
@@ -146,7 +151,7 @@
     'E mais: construção com a altura sem :up e a ferramenta do próprio hotel, /acompanhar entre quartos, tradução melhor, tela de carregamento na cor do seu tema e, nos efeitos e itens de mão, clicar de novo tira o que está usando.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.81' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.82' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

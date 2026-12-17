@@ -243,10 +243,10 @@
         }
         const pede = apelidoNoComando(valor);
         if (pede) {
-          if (pede.cmd.nome === 'liberar') {
+          if (pede.cmd.nome === 'desbloquear') {
             const p = pede.parcial.toLowerCase();
             const achados = ((ctx.config().silenciar || {}).apelidos || []).filter((n) => String(n).toLowerCase().startsWith(p) && String(n).toLowerCase() !== p).slice(0, 30);
-            if (achados.length) return achados.map((n) => ({ nome: n, uso: n, descricao: 'silenciado', apelidoEm: pede.inicio }));
+            if (achados.length) return achados.map((n) => ({ nome: n, uso: n, descricao: 'bloqueado', apelidoEm: pede.inicio }));
           } else {
             const achados = sugestoesPessoas(pede.parcial, pede.inicio);
             if (achados.length) return achados;
@@ -547,7 +547,7 @@
           { rotulo: 'Só amigos', cmd: 'soamigos', desc: 'Esconde quem não é seu amigo.', estado: () => !!(ctx.config().amigos || {}).soAmigos },
           { rotulo: 'Destacar amigos', cmd: 'lotado', desc: 'Quem não é seu amigo vira fantasma por alguns segundos, só na sua tela.' },
           { rotulo: 'Amigos', cmd: 'amigos', desc: 'Quem está online, seguir e mensagem.' },
-          { rotulo: 'Silenciados', cmd: 'silenciados', desc: 'Quem você escondeu do chat.' },
+          { rotulo: 'Bloqueados', cmd: 'bloqueados', desc: 'Quem você bloqueou: some do quarto, do chat e das listas.' },
         ] },
         { titulo: 'Construção', itens: [
           { rotulo: 'Lista de mobis', cmd: 'mobis', desc: 'Todos os mobis do chão do quarto.' },

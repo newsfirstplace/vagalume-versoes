@@ -7,22 +7,27 @@
   if (window.__vlIdsQuartos) return;
   Object.defineProperty(window, '__vlIdsQuartos', { value: true });
 
-  function idDe(el) {
+  function dadosDe(el) {
     const k = Object.keys(el).find((n) => n.startsWith('__reactFiber'));
     let f = k ? el[k] : null;
     for (let i = 0; f && i < 10; i += 1, f = f.return) {
       const p = f.memoizedProps;
-      if (p && p.roomData && typeof p.roomData === 'object' && Number.isInteger(p.roomData.roomId)) return p.roomData.roomId;
+      if (p && p.roomData && typeof p.roomData === 'object' && Number.isInteger(p.roomData.roomId)) return p.roomData;
     }
     return null;
   }
+  function trocar(el, nome, valor) {
+    const atual = el.getAttribute(nome);
+    if (valor == null) { if (atual != null) el.removeAttribute(nome); return; }
+    if (atual !== valor) el.setAttribute(nome, valor);
+  }
 
+  // Também o dono (data-vl-dono), para o Vagalume esconder os quartos de quem você bloqueou (2026-12-17).
   function marcar() {
     document.querySelectorAll('.nitro-navigator .navigator-item').forEach(function (el) {
-      const id = idDe(el);
-      const atual = el.getAttribute('data-vl-quarto');
-      if (id == null) { if (atual != null) el.removeAttribute('data-vl-quarto'); return; }
-      if (atual !== String(id)) el.setAttribute('data-vl-quarto', String(id));
+      const d = dadosDe(el);
+      trocar(el, 'data-vl-quarto', d ? String(d.roomId) : null);
+      trocar(el, 'data-vl-dono', d && typeof d.ownerName === 'string' ? d.ownerName.slice(0, 40) : null);
     });
   }
 

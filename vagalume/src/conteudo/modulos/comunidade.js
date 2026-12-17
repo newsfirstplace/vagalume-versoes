@@ -687,6 +687,7 @@
           for (const n of m.nomes || []) naPresenca.add(chave(n));
           marcarQuadros();
         } else if (m.tipo === 'presenca:acao' || m.tipo === 'presenca:direto') {
+          if (m.nome && VL.bloqueio && VL.bloqueio.bloqueado(m.nome)) return; // bloqueado: nada dessa pessoa
           if (m.tipo === 'presenca:acao') tratarPerfil(m);
           for (const fn of ouvintesAcao) { try { fn(m); } catch (erro) { /* um ouvinte com erro não derruba os outros */ } }
         }

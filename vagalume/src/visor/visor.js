@@ -18,37 +18,45 @@
   let ativa = null, contador = 0, minimizado = false, atalho = busca.get('a') !== '0', motor = 'google', livre = false;
 
   function falarComHotel(dado) { window.parent.postMessage(dado, ORIGEM_DO_HOTEL); }
-  function avisarGuias() { falarComHotel({ vagalume: 'visor:guias', n: guias.length }); }
   let relogioEstado = 0;
   function dizer(t) { estadoEl.textContent = t; clearTimeout(relogioEstado); relogioEstado = setTimeout(function () { estadoEl.textContent = ''; }, 4000); }
 
-  // ---------- volume: um nível só para todas as guias; minimizado, tudo mudo ----------
-  const volume = $('volume'), mudo = $('mudo'), rotuloNivel = $('nivel');
-  let nivel = 30, antesDoMudo = 30;
-  function efetivo() { return minimizado ? 0 : nivel / 100; }
+  // ---------- som: o volume é o do próprio site; cada guia pode ser silenciada, como num navegador, e
+  // minimizado tudo fica mudo (pedido do usuário em 2026-12-17: sem o volume master) ----------
+  const btMudo = $('mudo');
   function enviarVolume(alvo) {
     for (const g of alvo ? [alvo] : guias) {
-      if (g.quadro && g.quadro.contentWindow) { try { g.quadro.contentWindow.postMessage({ vagalume: 'volume', valor: efetivo(), livre }, '*'); } catch (erro) { /* quadro fechado */ } }
+      if (g.quadro && g.quadro.contentWindow) { try { g.quadro.contentWindow.postMessage({ vagalume: 'volume', valor: minimizado || g.mudo ? 0 : 1, livre }, '*'); } catch (erro) { /* quadro fechado */ } }
     }
   }
-  function mostrarVolume() {
-    volume.value = String(nivel);
-    rotuloNivel.textContent = nivel + '%';
-    mudo.textContent = nivel === 0 ? '🔇' : '🔊';
-    mudo.title = nivel === 0 ? 'Voltar o som' : 'Silenciar';
+  const SVG = 'http://www.w3.org/2000/svg';
+  function iconeSom(mudo) {
+    const s = document.createElementNS(SVG, 'svg');
+    s.setAttribute('viewBox', '0 0 16 16'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'ico-som');
+    for (const d of ['M1.5 6h3l4-3.2v10.4l-4-3.2h-3z', mudo ? 'M11 6l4 4M15 6l-4 4' : 'M11 5.6a3.2 3.2 0 0 1 0 4.8M12.8 3.6a6 6 0 0 1 0 8.8']) {
+      const p = document.createElementNS(SVG, 'path'); p.setAttribute('d', d); s.append(p);
+    }
+    return s;
   }
-  function guardarVolume() { chrome.storage.local.set({ 'vl.visorVolume': nivel }).catch(function () {}); }
-  chrome.storage.local.get(['vl.visorVolume', 'vl.navegadorBusca']).then(function (r) {
-    const v = Number(r['vl.visorVolume']);
-    if (Number.isFinite(v)) nivel = Math.min(100, Math.max(0, Math.round(v)));
+  function silenciar(g, mudo) {
+    g.mudo = !!mudo;
+    enviarVolume(g);
+    desenharGuia(g);
+    if (g === ativa) mostrarMudo();
+    dizer(g.mudo ? 'Guia silenciada.' : 'Som da guia de volta.');
+  }
+  function mostrarMudo() {
+    const m = !!(ativa && ativa.mudo);
+    btMudo.replaceChildren(iconeSom(m));
+    btMudo.title = m ? 'Ativar o som desta guia' : 'Silenciar esta guia';
+    btMudo.setAttribute('aria-label', btMudo.title);
+    btMudo.setAttribute('aria-pressed', String(m));
+  }
+  btMudo.addEventListener('click', function () { if (ativa) silenciar(ativa, !ativa.mudo); });
+  chrome.storage.local.get('vl.navegadorBusca').then(function (r) {
     if (N.BUSCAS[r['vl.navegadorBusca']]) motor = r['vl.navegadorBusca'];
-    mostrarVolume(); enviarVolume(); desenharMotores();
-  }, function () { mostrarVolume(); });
-  volume.addEventListener('input', function () { nivel = Number(volume.value); if (nivel > 0) antesDoMudo = nivel; mostrarVolume(); enviarVolume(); guardarVolume(); });
-  mudo.addEventListener('click', function () {
-    if (nivel > 0) { antesDoMudo = nivel; nivel = 0; } else nivel = antesDoMudo || 30;
-    mostrarVolume(); enviarVolume(); guardarVolume();
-  });
+    desenharMotores();
+  }, function () {});
 
   // Com a permissão de todos os sites, o que o próprio site abre dentro do quadro também funciona; então
   // os cliques em links do mesmo site ficam com o site (troca de página sem recarregar, como num navegador).
@@ -78,18 +86,20 @@
     const icone = document.createElement('img'); icone.className = 'icone'; icone.alt = ''; icone.hidden = true;
     const letra = document.createElement('span'); letra.className = 'letra'; letra.setAttribute('aria-hidden', 'true');
     const titulo = document.createElement('span'); titulo.className = 'titulo';
+    const som = document.createElement('button'); som.type = 'button'; som.className = 'som-guia'; som.hidden = true;
     const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '✕'; x.title = 'Fechar guia'; x.setAttribute('aria-label', 'Fechar guia');
     icone.addEventListener('error', function () { icone.hidden = true; letra.hidden = false; });
     icone.addEventListener('load', function () { letra.hidden = true; icone.hidden = false; });
     const no = document.createElement('div');
     no.className = 'guia'; no.setAttribute('role', 'tab'); no.tabIndex = 0;
-    no.append(icone, letra, titulo, x);
+    no.append(icone, letra, titulo, som, x);
     x.addEventListener('click', function (ev) { ev.stopPropagation(); fecharGuia(g); });
+    som.addEventListener('click', function (ev) { ev.stopPropagation(); silenciar(g, !g.mudo); });
     no.addEventListener('click', function () { ativar(g); });
     no.addEventListener('auxclick', function (ev) { if (ev.button === 1) { ev.preventDefault(); fecharGuia(g); } });
     no.addEventListener('mousedown', function (ev) { if (ev.button === 1) ev.preventDefault(); }); // sem a rolagem do botão do meio
     no.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ativar(g); } });
-    g.partes = { icone, letra, titulo };
+    g.partes = { icone, letra, titulo, som };
     return no;
   }
   function desenharGuia(g) {
@@ -100,6 +110,13 @@
     p.letra.textContent = g.estado === 'inicio' ? '+' : (N.rotulo(g.url) || '?').charAt(0).toUpperCase();
     if (g.icone && p.icone.getAttribute('src') !== g.icone) { p.icone.src = g.icone; }
     else if (!g.icone) { p.icone.removeAttribute('src'); p.icone.hidden = true; p.letra.hidden = false; }
+    const somVisivel = g.mudo || g.somAte > Date.now();
+    g.tocandoVisto = somVisivel;
+    p.som.hidden = !somVisivel;
+    if (somVisivel && p.som.dataset.mudo !== String(g.mudo)) { p.som.dataset.mudo = String(g.mudo); p.som.replaceChildren(iconeSom(g.mudo)); }
+    p.som.classList.toggle('mudo', g.mudo);
+    p.som.title = g.mudo ? 'Ativar o som desta guia' : 'Silenciar esta guia';
+    p.som.setAttribute('aria-label', p.som.title);
     g.el.classList.toggle('ativa', g === ativa);
     g.el.classList.toggle('carregando', g.estado === 'preparando');
     g.el.setAttribute('aria-selected', String(g === ativa));
@@ -107,7 +124,7 @@
   function novaGuia(url, opcoes) {
     const o = opcoes || {};
     if (guias.length >= MAX_GUIAS) { dizer('Máximo de ' + MAX_GUIAS + ' guias. Feche uma para abrir outra.'); return null; }
-    const g = { id: ++contador, url: '', titulo: '', icone: '', quadro: null, hist: [], fut: [], estado: 'inicio', msg: '', esperando: false, pedido: 0 };
+    const g = { id: ++contador, url: '', titulo: '', icone: '', quadro: null, hist: [], fut: [], estado: 'inicio', msg: '', esperando: false, pedido: 0, mudo: false, somAte: 0 };
     g.el = elementoGuia(g);
     guias.push(g);
     lista.appendChild(g.el);
@@ -115,7 +132,6 @@
     desenharGuia(g);
     if (o.ativar !== false || !ativa) ativar(g);
     btNova.disabled = guias.length >= MAX_GUIAS;
-    avisarGuias();
     return g;
   }
   function ativar(g) {
@@ -140,7 +156,6 @@
     btNova.disabled = guias.length >= MAX_GUIAS;
     if (!guias.length) { falarComHotel({ vagalume: 'visor:fechar' }); return; }
     if (ativa === g) ativar(guias[Math.min(i, guias.length - 1)]);
-    avisarGuias();
   }
   btNova.addEventListener('click', function () { novaGuia(''); });
 
@@ -160,6 +175,7 @@
     btAvancar.disabled = !ativa || !ativa.fut.length;
     btRecarregar.disabled = !ativa || !ativa.url;
     $('janela').disabled = $('aba').disabled = !ativa || !ativa.url;
+    mostrarMudo();
   }
 
   // ---------- navegação ----------
@@ -178,6 +194,7 @@
     g.url = u.href;
     g.titulo = '';
     g.icone = '';
+    g.somAte = 0;
     g.esperando = true;
     g.estado = 'preparando';
     g.msg = 'Abrindo ' + N.rotulo(g.url) + '…';
@@ -303,7 +320,7 @@
       if (d.modo === 'push' || (d.modo === 'inicio' && !g.esperando && !d.substituiu && !redirecionou)) { g.hist.push(g.url); if (g.hist.length > 50) g.hist.shift(); g.fut = []; }
       g.url = url;
     }
-    if (d.modo === 'inicio') { g.esperando = false; g.ultimoInicio = agora; }
+    if (d.modo === 'inicio') { g.esperando = false; g.ultimoInicio = agora; enviarVolume(g); }
     const titulo = typeof d.titulo === 'string' ? d.titulo.trim().slice(0, 120) : '';
     if (titulo || d.modo === 'inicio') g.titulo = titulo;
     const icone = N.iconeValido(d.icone);
@@ -319,7 +336,7 @@
       if (!TOKEN || d.t !== TOKEN) return;
       if (d.vagalume === 'nav:aba') novaGuia(typeof d.url === 'string' ? d.url : '');
       else if (d.vagalume === 'nav:estado') {
-        if (typeof d.atalho === 'boolean') { atalho = d.atalho; $('dicaAtalho').hidden = !atalho; }
+        if (typeof d.atalho === 'boolean') { atalho = d.atalho; $('dicaAtalho').hidden = $('minimizar').hidden = !atalho; }
         if (typeof d.minimizado === 'boolean' && d.minimizado !== minimizado) {
           minimizado = d.minimizado;
           enviarVolume();
@@ -329,6 +346,14 @@
       return;
     }
     if (d.vagalume === 'visor:atalho') { if (guiaDaFonte(ev.source)) falarComHotel({ vagalume: 'visor:atalho' }); return; }
+    // O site (ou um player dentro dele) avisa que está tocando: a guia mostra o alto-falante, como no Chrome.
+    if (d.vagalume === 'visor:som') {
+      const gs = guiaDaFonte(ev.source);
+      if (!gs) return;
+      gs.somAte = d.tocando ? Date.now() + 3500 : 0;
+      desenharGuia(gs);
+      return;
+    }
     const g = guiaDoQuadro(ev.source);
     if (!g) return;
     if (d.vagalume === 'visor:pagina') relato(g, d);
@@ -370,13 +395,18 @@
     }
     if (ev.key === 'Escape') {
       if (ev.target === campo) { campo.value = ativa && ativa.estado !== 'inicio' ? ativa.url : ''; campo.blur(); ev.preventDefault(); return; }
-      falarComHotel({ vagalume: 'visor:minimizar' });
+      if (atalho) falarComHotel({ vagalume: 'visor:minimizar' });
     }
   });
   window.addEventListener('pagehide', function () { for (const g of guias) descarregar(g); });
+  // O alto-falante some quando o site para de avisar que está tocando.
+  setInterval(function () {
+    const agora = Date.now();
+    for (const g of guias) if ((g.mudo || g.somAte > agora) !== g.tocandoVisto) desenharGuia(g);
+  }, 1000);
 
   // Começa com o link que abriu o navegador, ou com a página de nova guia (Shift+Tab sem link).
-  if (!atalho) $('dicaAtalho').hidden = true;
+  if (!atalho) $('dicaAtalho').hidden = $('minimizar').hidden = true;
   novaGuia(busca.get('u') || '');
   falarComHotel({ vagalume: 'visor:pronto' });
 })();

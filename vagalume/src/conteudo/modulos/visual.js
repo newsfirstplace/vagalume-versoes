@@ -71,6 +71,53 @@
         const doConexao = VL.pessoas && VL.pessoas.visualDe ? VL.pessoas.visualDe(chave) : null;
         return doConexao || noQuarto.get(chave) || null;
       }
+      // Também de quem não está no quarto, mesmo offline (pedido do usuário em 2026-12-17): procura no
+      // quarto, nos amigos e, por fim, na busca de pessoas do console (o Vagalume segura a resposta, nada
+      // aparece na tela). Fora do quarto o jogo não diz o gênero: ele sai das peças do visual, pelo catálogo
+      // de roupas do jogo (cada peça é de um gênero ou das duas).
+      function generoDoVisual(visual) {
+        if (!VL.dadosJogo || !VL.dadosJogo.figuras) return Promise.resolve(null);
+        return VL.dadosJogo.figuras().then(function (cat) {
+          const conta = { M: 0, F: 0 };
+          let cabeca = null;
+          for (const parte of String(visual || '').split('.')) {
+            const [tipo, id] = parte.split('-');
+            const t = cat.tipos[tipo];
+            const set = t && t.sets.find((s) => s.id === Number(id));
+            if (!set || (set.g !== 'M' && set.g !== 'F')) continue;
+            conta[set.g] += 1;
+            if (tipo === 'hd') cabeca = set.g;
+          }
+          if (conta.M !== conta.F) return conta.M > conta.F ? 'M' : 'F';
+          return cabeca;
+        }, function () { return null; });
+      }
+      function acharEmQualquerLugar(nome, visualConhecido) {
+        const n = String(nome || '').trim().replace(/^@+/, '');
+        const aqui = acharVisual(n);
+        if (aqui) return Promise.resolve(aqui);
+        const igual = (a) => String(a || '').trim().toLowerCase() === n.toLowerCase();
+        const amigo = VL.amigos && VL.amigos.lista ? VL.amigos.lista().find((a) => a.visual && igual(a.nome)) : null;
+        const procura = visualConhecido ? Promise.resolve({ nome: n, visual: visualConhecido })
+          : amigo ? Promise.resolve({ nome: amigo.nome, visual: amigo.visual })
+            : (VL.pessoas && VL.pessoas.buscarConta ? VL.pessoas.buscarConta(n) : Promise.resolve(null)).then((c) => (c && c.visual ? { nome: c.nome, visual: c.visual } : null));
+        return procura.then(function (achado) {
+          if (!achado) return null;
+          return generoDoVisual(achado.visual).then((g) => ({ nome: achado.nome, visual: achado.visual, genero: g || 'M' }));
+        });
+      }
+      function copiarDe(nome, visualConhecido) {
+        if (!exigir()) return Promise.resolve(false);
+        if (!String(nome || '').trim()) { camada.aviso('Diga de quem copiar o visual.', { tipo: 'erro' }); return Promise.resolve(false); }
+        return acharEmQualquerLugar(nome, visualConhecido).then(function (alvo) {
+          if (!alvo) { camada.aviso('Não achei ' + nome + '. Confira o apelido (ele precisa estar escrito igual).', { tipo: 'erro' }); return false; }
+          vestir(alvo.visual, alvo.genero, alvo.nome);
+          return true;
+        });
+      }
+      VL.visualTela = { copiar: copiarDe };
+      ctx.aoParar(function () { if (VL.visualTela && VL.visualTela.copiar === copiarDe) delete VL.visualTela; });
+
       function exigir() {
         if (conexao.disponivel()) return true;
         camada.aviso('Ligue o módulo "Conexão do jogo" e recarregue o hotel.', { tipo: 'erro' });
@@ -117,26 +164,23 @@
         nome: 'copiarvisual',
         alvoX: true,
         uso: 'copiarvisual <apelido>',
-        descricao: 'Veste o visual de alguém (ou de um bot) que está no quarto.',
-        executar(pedido) {
-          if (!exigir()) return;
-          const alvo = acharVisual(pedido.args[0]);
-          if (!alvo) { camada.aviso('Não achei o visual de ' + (pedido.args[0] || 'ninguém') + ' neste quarto. Se a pessoa acabou de chegar, espere um instante; se continuar, entre de novo no quarto.', { tipo: 'erro' }); return; }
-          vestir(alvo.visual, alvo.genero, alvo.nome);
-        },
+        descricao: 'Veste o visual de alguém: no quarto, em outro quarto ou offline.',
+        executar(pedido) { return copiarDe(pedido.args[0]); },
       });
 
       ctx.comando({
         nome: 'codigovisual',
         alvoX: true,
         uso: 'codigovisual [apelido]',
-        descricao: 'Copia o código do visual de alguém que está no quarto (o seu, se não disser o apelido).',
+        descricao: 'Copia o código do visual de alguém, também offline (o seu, se não disser o apelido).',
         executar(pedido) {
           const nome = pedido.args[0] || (VL.pessoas && VL.pessoas.eu()) || '';
-          const alvo = acharVisual(nome);
-          if (!alvo) { camada.aviso('Não achei o visual de ' + (nome || 'ninguém') + ' neste quarto.', { tipo: 'erro' }); return; }
-          camada.copiar(alvo.visual).then(function (ok) {
-            camada.aviso(ok ? 'Código do visual de ' + alvo.nome + ' copiado.' : alvo.visual, { tipo: ok ? 'ok' : '' });
+          const achou = acharVisual(nome) ? Promise.resolve(acharVisual(nome)) : conexao.disponivel() ? acharEmQualquerLugar(nome) : Promise.resolve(null);
+          return achou.then(function (alvo) {
+            if (!alvo) { camada.aviso('Não achei o visual de ' + (nome || 'ninguém') + '.', { tipo: 'erro' }); return; }
+            return camada.copiar(alvo.visual).then(function (ok) {
+              camada.aviso(ok ? 'Código do visual de ' + alvo.nome + ' copiado.' : alvo.visual, { tipo: ok ? 'ok' : '' });
+            });
           });
         },
       });

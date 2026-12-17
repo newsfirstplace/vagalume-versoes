@@ -12,7 +12,7 @@
     <div class="lista" id="lista" role="tablist" aria-label="Guias"></div>
     <button type="button" id="nova" class="nova" title="Nova guia" aria-label="Nova guia">+</button>
     <div class="arrastar" title="Arraste para mover o navegador" aria-hidden="true"></div>
-    <button type="button" id="minimizar" class="janela" title="Minimizar (o som para)" aria-label="Minimizar o navegador">&#8212;</button>
+    <button type="button" id="minimizar" class="janela" title="Minimizar (Shift+Tab; o som para)" aria-label="Minimizar o navegador">&#8212;</button>
     <button type="button" id="fechar" class="janela fechar" title="Fechar o navegador e todas as guias" aria-label="Fechar o navegador">&#10005;</button>
   </div>
   <header class="barra">
@@ -22,9 +22,7 @@
     <form id="formEndereco" class="endereco">
       <input id="endereco" type="text" autocomplete="off" spellcheck="false" placeholder="Pesquise ou digite um endereço" aria-label="Endereço ou busca">
     </form>
-    <button type="button" id="mudo" class="som" title="Silenciar" aria-label="Silenciar">&#128266;</button>
-    <input type="range" id="volume" min="0" max="100" step="1" value="30" title="Volume dos sites" aria-label="Volume dos sites">
-    <span id="nivel" class="nivel">30%</span>
+    <button type="button" id="mudo" class="som" title="Silenciar esta guia" aria-label="Silenciar esta guia" aria-pressed="false"></button>
     <button type="button" id="janela" class="nav" title="Abrir esta página numa janela do Chrome" aria-label="Abrir em janela">&#10697;</button>
     <button type="button" id="aba" class="nav" title="Abrir esta página numa aba nova do Chrome" aria-label="Abrir em aba">&#8599;</button>
   </header>

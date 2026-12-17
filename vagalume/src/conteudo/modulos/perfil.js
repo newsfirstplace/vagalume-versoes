@@ -221,6 +221,7 @@
           amigos: () => VL.amigos?.lista?.() || null, perfil: abrirPerfil,
           avatar: (visual,pedir=false) => { if(pedir)pedirAvatar(visual,false);return avatares.get(chaveVisual(visual,false))?.url||''; },
           banner: f => banner(j, f), missao: () => missao(j), configurar: () => configurar(j),
+          copiarVisual: (d) => { if (VL.visualTela) VL.visualTela.copiar(d.nome, d.visual); else camada.aviso('Ligue o módulo "Visual e avatar" para copiar visuais.', { tipo: 'erro' }); },
           arrastar: (e, alca) => arrastar(j, e, alca),
           // "Jogando …" pelo Steam (módulo Comunidade).
           extra: (d) => (VL.comunidade && VL.comunidade.jogoNoPerfil ? VL.comunidade.jogoNoPerfil(d) : null) });

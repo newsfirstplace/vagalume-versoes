@@ -317,12 +317,13 @@
         document.querySelectorAll('[data-vl-com-amigos]').forEach((e) => e.removeAttribute('data-vl-com-amigos'));
       });
 
-      // ---------- mostrar só amigos e destacar amigos (pedido do usuário em 2026-11-14) ----------
-      // Só na sua tela. "Só amigos": a lista de pessoas que o servidor manda (374) é segurada e entregue
-      // ao jogo sem quem não é seu amigo; quem já estava no quarto sai pela mensagem de saída (2661).
-      // Você, bots e pets ficam. Vale até desligar ou recarregar o hotel (como na BANANA); ao desligar,
-      // o Vagalume entra de novo no quarto para todos voltarem. O destaque dos amigos agora é o do quarto
-      // lotado (mais abaixo): quem não é amigo vira fantasma por alguns segundos.
+      // ---------- quem some da tela: "Só amigos" e as pessoas bloqueadas ----------
+      // Só na sua tela. "Só amigos" (pedido do usuário em 2026-11-14) esconde quem não é seu amigo; o
+      // módulo Bloquear (lista silenciar.apelidos, pedido de 2026-12-17) esconde quem você bloqueou. A lista
+      // de pessoas que o servidor manda (374) é segurada e entregue ao jogo sem quem some; quem já estava no
+      // quarto sai pela mensagem de saída (2661) e, ao ser liberado, volta com os dados guardados. O que vem
+      // de quem sumiu (falas, sussurros, digitando, dança…) para no adaptador da conexão, pelo índice.
+      // Você, bots e pets ficam. O destaque dos amigos é o do quarto lotado (mais abaixo).
       const noQuarto = new Map();    // índice -> { id, nome, tipo }
       const efeitoReal = new Map();  // índice -> efeito mandado pelo servidor
       const bytesDe = new Map();     // índice -> bytes da entidade no 374 (para devolver à tela)
@@ -332,12 +333,23 @@
       const maoDe = new Map();       // índice -> item de mão (0 nada)
       const ociosoDe = new Map();    // índice -> dormindo (zzz)
       let soltarFiltro = null;
+      const escondidos = new Set(); // índices tirados da tela do jogo
+      let nomesBloqueados = new Set();
+      function lerBloqueados() { nomesBloqueados = new Set(ctx.ativo('silenciar') ? ((ctx.config().silenciar || {}).apelidos || []).map(chave).filter(Boolean) : []); }
+      lerBloqueados();
       function souEu(e) {
         const meuId = VL.pessoas && VL.pessoas.meuId ? VL.pessoas.meuId() : null;
         const meuNome = VL.pessoas && VL.pessoas.eu ? VL.pessoas.eu() : null;
         return (meuId != null && e.id === meuId) || (!!meuNome && chave(meuNome) === chave(e.nome));
       }
-      function ficaNaTela(e) { return e.tipo !== 1 || souEu(e) || porNome.has(chave(e.nome)); }
+      function querSoAmigos() { return ctx.secao().soAmigos === true && amigos.size > 0 && sabeQuemSouEu(); }
+      function escondida(e) {
+        if (!e || e.tipo !== 1 || souEu(e)) return false;
+        if (nomesBloqueados.has(chave(e.nome))) return true;
+        return querSoAmigos() && !porNome.has(chave(e.nome));
+      }
+      function ficaNaTela(e) { return !escondida(e); }
+      function precisaFiltro() { return conexao.disponivel() && (querSoAmigos() || nomesBloqueados.size > 0); }
       function sabeQuemSouEu() { return !!(VL.pessoas && ((VL.pessoas.meuId && VL.pessoas.meuId() != null) || (VL.pessoas.eu && VL.pessoas.eu()))); }
 
       // Quarto lotado (pedido do usuário em 2026-11-15, como a BANANA, mas com outra aparência): ao entrar
@@ -350,7 +362,7 @@
       let relogioContagem = null;
       let jaDestacouNoQuarto = false;
       function efeitoDesconhecido() { return EFEITO_DESCONHECIDO[ctx.secao().desconhecidos] || 13; }
-      function ehDesconhecido(e) { return e && e.tipo === 1 && !souEu(e) && !porNome.has(chave(e.nome)); }
+      function ehDesconhecido(e) { return e && e.tipo === 1 && !souEu(e) && !porNome.has(chave(e.nome)) && !escondida(e); }
       function marcar(indice) { conexao.injetar(ENTRADA.EFEITO, [['i', indice], ['i', efeitoDesconhecido()], ['i', 0]]); marcados.add(indice); }
       function desmarcarTodos() {
         clearTimeout(relogioLotado);
@@ -380,7 +392,7 @@
         }, 1200); // a lista de quem está no quarto chega em partes
       }
       cancelar.push(
-        conexao.ouvir('entrada', ENTRADA.QUARTO_PRONTO, function () { marcados.clear(); lotadoAte = 0; clearTimeout(relogioLotado); jaDestacouNoQuarto = false; noQuarto.clear(); efeitoReal.clear(); bytesDe.clear(); posicaoDe.clear(); estadoDe.clear(); dancaDe.clear(); maoDe.clear(); ociosoDe.clear(); aplicarSoAmigos(false); }),
+        conexao.ouvir('entrada', ENTRADA.QUARTO_PRONTO, function () { marcados.clear(); lotadoAte = 0; clearTimeout(relogioLotado); jaDestacouNoQuarto = false; noQuarto.clear(); efeitoReal.clear(); bytesDe.clear(); posicaoDe.clear(); estadoDe.clear(); dancaDe.clear(); maoDe.clear(); ociosoDe.clear(); escondidos.clear(); atualizarOcultos(); aplicarSoAmigos(false); }),
         conexao.ouvir('entrada', ENTRADA.ESTADOS, function (l, bytes) {
           let lista;
           try { lista = codigos.lerEstados(l); } catch (erro) { return; }
@@ -405,15 +417,18 @@
           if (soltarFiltro) {
             // A lista original foi segurada: entrega ao jogo só quem fica (ou tudo, se não deu para ler).
             let filtrada = null;
-            try { filtrada = sabeQuemSouEu() ? codigos.filtrarUsuarios(VL.protocolo.criarLeitor(bytes), bytes, ficaNaTela, 190000) : null; } catch (erro) { filtrada = null; }
+            try { filtrada = codigos.filtrarUsuarios(VL.protocolo.criarLeitor(bytes), bytes, ficaNaTela, 190000); } catch (erro) { filtrada = null; }
             if (!filtrada) conexao.injetar(ENTRADA.USUARIOS, [['r', Array.from(bytes)]]);
-            else for (const p of filtrada.pedacos) if (p.quantidade) conexao.injetar(ENTRADA.USUARIOS, [['i', p.quantidade], ['r', p.bytes]]);
+            else {
+              if (r) { for (const e of r.lista) if (escondida(e)) escondidos.add(e.indice); atualizarOcultos(); }
+              for (const p of filtrada.pedacos) if (p.quantidade) conexao.injetar(ENTRADA.USUARIOS, [['i', p.quantidade], ['r', p.bytes]]);
+            }
           }
           // quem chega enquanto o destaque do quarto lotado vale também fica marcado
           if (r && lotadoAte > Date.now()) for (const e of r.lista) if (ehDesconhecido(e)) marcar(e.indice);
           talvezLotado();
         }),
-        conexao.ouvir('entrada', ENTRADA.SAIU, function (l) { const i = Number(l.texto()); noQuarto.delete(i); efeitoReal.delete(i); bytesDe.delete(i); posicaoDe.delete(i); estadoDe.delete(i); dancaDe.delete(i); maoDe.delete(i); ociosoDe.delete(i); }),
+        conexao.ouvir('entrada', ENTRADA.SAIU, function (l) { const i = Number(l.texto()); if (escondidos.delete(i)) atualizarOcultos(); noQuarto.delete(i); efeitoReal.delete(i); bytesDe.delete(i); posicaoDe.delete(i); estadoDe.delete(i); dancaDe.delete(i); maoDe.delete(i); ociosoDe.delete(i); }),
         conexao.ouvir('entrada', ENTRADA.EFEITO, function (l) {
           const indice = l.inteiro();
           efeitoReal.set(indice, l.inteiro());
@@ -421,55 +436,63 @@
           if (lotadoAte > Date.now() && marcados.has(indice)) setTimeout(function () { if (lotadoAte > Date.now()) marcar(indice); }, 50);
         }),
       );
-      // As falas de quem foi escondido chegam ao jogo sem nome (o jogo não conhece mais a pessoa):
-      // com o modo ligado, esses balões ficam escondidos também.
-      if (VL.jogo) ctx.aoParar(VL.jogo.observarFalas(function (fala) {
-        if (!soltarFiltro || !fala || !fala.el) return;
-        const autor = String(fala.autor || '').trim();
-        if (!autor || (!porNome.has(chave(autor)) && noQuartoTemNome(autor) && !souEu({ nome: autor }))) fala.el.style.display = 'none';
-      }));
-      function noQuartoTemNome(nome) { const n = chave(nome); for (const e of noQuarto.values()) if (e.tipo === 1 && chave(e.nome) === n) return true; return false; }
-      // "Só amigos" agora é uma opção (amigos.soAmigos, pedido do usuário em 2026-11-15): vale enquanto
-      // estiver ligada, em todos os quartos, também depois de recarregar. Começa a filtrar assim que a
-      // lista de amigos e o próprio avatar forem conhecidos (o filtro pega a próxima lista de pessoas).
+      // "Só amigos" é uma opção (amigos.soAmigos, pedido do usuário em 2026-11-15): vale enquanto estiver
+      // ligada, em todos os quartos, também depois de recarregar. Começa a filtrar assim que a lista de
+      // amigos e o próprio avatar forem conhecidos (o filtro pega a próxima lista de pessoas).
+      function atualizarOcultos() { conexao.ocultar('pessoas', escondidos.size ? { indices: [...escondidos] } : null); }
+      // Põe na tela de quem deve sumir e devolve quem foi liberado; segura a lista de pessoas só enquanto
+      // houver alguém para esconder.
+      function reconciliar() {
+        const precisa = precisaFiltro();
+        if (precisa && !soltarFiltro) soltarFiltro = conexao.bloquear('entrada', ENTRADA.USUARIOS);
+        let saiu = 0;
+        if (precisa) {
+          for (const [indice, e] of noQuarto) {
+            if (escondidos.has(indice) || !escondida(e)) continue;
+            conexao.injetar(ENTRADA.SAIU, [['s', String(indice)]]);
+            escondidos.add(indice);
+            saiu += 1;
+          }
+        }
+        const voltam = [...escondidos].filter((i) => !precisa || !noQuarto.has(i) || !escondida(noQuarto.get(i)));
+        for (const i of voltam) escondidos.delete(i);
+        atualizarOcultos();
+        const voltou = devolver(voltam.filter((i) => noQuarto.has(i)));
+        if (!precisa && soltarFiltro) { soltarFiltro(); soltarFiltro = null; }
+        return { saiu, voltou };
+      }
+      let soAmigosAtivo = false; // para avisar só quando o "Só amigos" liga ou desliga de verdade
       function aplicarSoAmigos(avisar) {
         const quer = ctx.secao().soAmigos === true;
-        if (quer && !soltarFiltro) {
-          if (!conexao.disponivel() || !amigos.size || !sabeQuemSouEu()) {
-            if (avisar) camada.aviso('Só amigos ligado: começa assim que o Vagalume tiver a sua lista de amigos (entre num quarto).');
-            if (!amigos.size) pedirLista();
-            return;
-          }
-          ligarSoAmigos(avisar);
-        } else if (!quer && soltarFiltro) desligarSoAmigos(avisar);
+        if (quer && (!conexao.disponivel() || !amigos.size || !sabeQuemSouEu())) {
+          if (avisar && !soAmigosAtivo) camada.aviso('Só amigos ligado: começa assim que o Vagalume tiver a sua lista de amigos (entre num quarto).');
+          if (!amigos.size) pedirLista();
+        }
+        const r = reconciliar();
+        const agora = querSoAmigos() && conexao.disponivel();
+        if (avisar && agora && !soAmigosAtivo) camada.aviso('Só amigos: ' + (r.saiu ? r.saiu + ' pessoa(s) escondida(s) da sua tela.' : 'ninguém para esconder agora.') + ' Vale em todos os quartos enquanto estiver ligado.');
+        else if (avisar && !agora && soAmigosAtivo) camada.aviso(r.voltou ? 'Só amigos desligado: ' + r.voltou + ' pessoa(s) de volta.' : 'Só amigos desligado.', { tipo: 'ok' });
+        soAmigosAtivo = agora;
       }
-      function ligarSoAmigos(avisar) {
-        soltarFiltro = conexao.bloquear('entrada', ENTRADA.USUARIOS);
-        let saiu = 0;
-        for (const [indice, e] of noQuarto) if (!ficaNaTela(e)) { conexao.injetar(ENTRADA.SAIU, [['s', String(indice)]]); saiu += 1; }
-        if (avisar) camada.aviso('Só amigos: ' + (saiu ? saiu + ' pessoa(s) escondida(s) da sua tela.' : 'ninguém para esconder agora.') + ' Vale em todos os quartos enquanto estiver ligado.');
-      }
-      // Ao desligar, quem foi escondido volta sem sair do quarto: o Vagalume entrega ao jogo os dados
-      // de cada um (guardados do 374 original) com a posição de agora (do 1640).
-      function desligarSoAmigos(avisar) {
-        if (soltarFiltro) soltarFiltro();
-        soltarFiltro = null;
+      // Quem foi escondido volta sem sair do quarto: o Vagalume entrega ao jogo os dados de cada um
+      // (guardados do 374 original) com a posição de agora (do 1640).
+      function devolver(indices) {
         const partes = [];
         const devolvidos = [];
-        for (const [indice, e] of noQuarto) {
-          if (ficaNaTela(e) || !bytesDe.has(indice)) continue;
+        for (const indice of indices) {
+          if (!bytesDe.has(indice)) continue;
           devolvidos.push(indice);
           const pos = posicaoDe.get(indice);
           let b = bytesDe.get(indice);
           try { if (pos) b = codigos.trocarPosicao(b, pos.x, pos.y); } catch (erro) { /* fica a posição de quando entrou */ }
           partes.push(b);
         }
-        if (!partes.length) { if (avisar) camada.aviso('Só amigos desligado.'); return; }
+        if (!partes.length) return 0;
         const total = partes.reduce((s, p) => s + p.length, 0);
         const junto = new Uint8Array(total);
         let pos = 0;
         for (const p of partes) { junto.set(p, pos); pos += p.length; }
-        const pedido = conexao.injetar(ENTRADA.USUARIOS, [['i', partes.length], ['r', Array.from(junto)]]);
+        conexao.injetar(ENTRADA.USUARIOS, [['i', partes.length], ['r', Array.from(junto)]]);
         // Depois de voltarem à tela: postura (sentado, deitado), altura e direção de cada um, dança e
         // efeito — sem isso todos voltavam em pé, virados para o mesmo lado (print do usuário em 2026-11-15).
         const estados = devolvidos.map((i) => estadoDe.get(i)).filter(Boolean);
@@ -486,11 +509,16 @@
           if (maoDe.get(i) > 0) conexao.injetar(ENTRADA.ITEM_MAO, [['i', i], ['i', maoDe.get(i)]]);
           if (ociosoDe.get(i)) conexao.injetar(ENTRADA.INATIVO, [['i', i], ['b', true]]);
         }
-        pedido.then(function (r) {
-          camada.aviso(r.ok ? 'Só amigos desligado: ' + partes.length + ' pessoa(s) de volta.' : 'Não deu para devolver as pessoas: ' + r.motivo + '. Entre de novo no quarto.', { tipo: r.ok ? 'ok' : 'erro' });
-        });
+        return partes.length;
       }
-      ctx.aoParar(function () { if (soltarFiltro) soltarFiltro(); soltarFiltro = null; clearTimeout(relogioContagem); desmarcarTodos(); });
+      ctx.aoParar(function () {
+        // Ao parar o módulo, quem estava escondido volta à tela.
+        const voltam = [...escondidos].filter((i) => noQuarto.has(i));
+        escondidos.clear();
+        conexao.ocultar('pessoas', null);
+        devolver(voltam);
+        if (soltarFiltro) soltarFiltro(); soltarFiltro = null; clearTimeout(relogioContagem); desmarcarTodos();
+      });
       // ---------- achar alguém no quarto (pedido do usuário em 2026-11-15) ----------
       // O Vagalume sabe o piso da pessoa, mas não onde ele está na tela. Então pede ao próprio jogo: abre
       // a lista do :chooser escondida, clica na pessoa (o jogo a seleciona e põe o menu dela em cima do
@@ -660,6 +688,7 @@
         },
       });
       ctx.aoConfig(function (secao) {
+        if (secao === 'silenciar' || secao === 'modulos') { lerBloqueados(); reconciliar(); return; }
         if (secao !== 'amigos') return;
         aplicarSoAmigos(true);
       });

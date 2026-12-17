@@ -575,6 +575,7 @@
       const bloqueados = () => (ctx.secao().bloqueados || []).map((n) => String(n).toLowerCase());
       function podeVer(autor) {
         const a = String(autor || '').toLowerCase();
+        if (VL.bloqueio && VL.bloqueio.bloqueado(a)) return false;
         return !bloqueados().includes(a);
       }
       const botoesAudio = new Map(); // id -> Set<button>

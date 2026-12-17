@@ -361,6 +361,7 @@
           const nome = nomes.get(indice);
           if (!nome || String(nome).toLowerCase() === meu) continue;
           if (tiposPorNome.get(String(nome).trim().toLowerCase()) !== 1) continue;
+          if (VL.bloqueio && VL.bloqueio.bloqueado(nome)) continue; // bloqueado: some também das listas do Vagalume
           saida.push(nome);
         }
         return saida.sort((a, b) => a.localeCompare(b));
@@ -378,7 +379,73 @@
         const amigo = amigos.find((p) => p.visual && String(p.nome || '').trim().toLowerCase() === chave);
         return amigo ? { nome: amigo.nome, visual: amigo.visual, genero: amigo.genero || 'M' } : null;
       }
-      VL.pessoas = { quartoAtual() { const q = quartos[quartos.length - 1]; return q ? q.id : null; }, quartoNome() { const q = quartos[quartos.length - 1]; return q && q.nome ? q.nome : ''; }, quartoDono() { const q = quartos[quartos.length - 1]; return q && (q.dono || q.donoId) ? { nome: q.dono || '', id: q.donoId || 0 } : null; }, lista: listaDoQuarto, meuId() { return eu ? eu.id : null; }, eu() { if (eu) return eu.nome; return meuIndice == null ? null : (nomes.get(meuIndice) || null); }, pontosDe(nome) { const p = pontosPorNome.get(String(nome || '').trim().toLowerCase()); return p == null ? null : p; }, tipoDe(nome) { const t = tiposPorNome.get(String(nome || '').trim().toLowerCase()); return t == null ? null : t; }, visualDe, nivelClube() { return nivelClube; }, chegarPerto, indiceDe, meuIndice() { return meuIndice; }, efeitoDe(indice) { return efeitoPorIndice.get(indice) || 0; }, posicaoDe(indice) { return posicoes.get(indice) || null; }, direitosDe, acompanhando() { return acompanhando ? acompanhando.nome : null; } };
+      // ---------- conta de alguém que não está no quarto (pedido do usuário em 2026-12-17: copiar o visual de
+      // quem está offline) ----------
+      // Usa a busca de pessoas do console (1210 → 973), segurada só enquanto espera, para o resultado não
+      // aparecer na busca do jogo; devolve quem tiver exatamente esse apelido. Uma busca por vez.
+      let buscaPendente = null;
+      let filaBusca = Promise.resolve();
+      function buscarConta(nome) {
+        const n = String(nome || '').trim().replace(/^@+/, '');
+        if (!n || !conexao.disponivel()) return Promise.resolve(null);
+        const vez = filaBusca.then(function () {
+          return new Promise(function (resolver) {
+            const soltar = conexao.bloquear('entrada', ENTRADA.BUSCA_PESSOAS);
+            const relogio = setTimeout(function () { terminar(null); }, 5000);
+            function terminar(conta) {
+              if (buscaPendente !== pedido) return;
+              buscaPendente = null;
+              clearTimeout(relogio);
+              setTimeout(soltar, 0); // solta depois: a resposta que acabou de chegar ainda passa pelo filtro
+              resolver(conta);
+            }
+            const pedido = { nome: n.toLowerCase(), terminar };
+            buscaPendente = pedido;
+            conexao.enviar(SAIDA.BUSCAR_PESSOAS, [['s', n]]);
+          });
+        });
+        filaBusca = vez.then(function () {}, function () {});
+        return vez;
+      }
+      sempre.push(conexao.ouvir('entrada', ENTRADA.BUSCA_PESSOAS, function (l) {
+        if (!buscaPendente) return;
+        let lista = [];
+        try { lista = codigos.lerBuscaPessoas(l); } catch (erro) { lista = []; }
+        buscaPendente.terminar(lista.find((p) => String(p.nome).toLowerCase() === buscaPendente.nome) || null);
+      }));
+      // Perfil de quem você bloqueou não abre (pedido do usuário em 2026-12-17). O jogo abre a janela de perfil
+      // sempre que chega um (3898): com alguém bloqueado, o Vagalume segura o perfil, lê o apelido e devolve
+      // ao jogo só os outros.
+      let soltarPerfil = null;
+      function segurarPerfil() {
+        const quer = conexao.disponivel() && !!(VL.bloqueio && VL.bloqueio.lista().length);
+        if (quer && !soltarPerfil) soltarPerfil = conexao.bloquear('entrada', ENTRADA.PERFIL_USUARIO);
+        else if (!quer && soltarPerfil) { soltarPerfil(); soltarPerfil = null; }
+      }
+      sempre.push(conexao.ouvir('entrada', ENTRADA.PERFIL_USUARIO, function (l, bytes) {
+        if (!soltarPerfil) return; // não estava segurado: o jogo já recebeu
+        let nome = '';
+        try { l.inteiro(); nome = l.texto(); } catch (erro) { nome = ''; }
+        if (nome && VL.bloqueio && VL.bloqueio.bloqueado(nome)) {
+          camada.aviso('Você bloqueou ' + nome + '. Para ver o perfil, desbloqueie: ' + (VL.comandos ? VL.comandos.inicioDigitado(ctx.secao('comandos').prefixo) : '/') + 'desbloquear ' + nome);
+          return;
+        }
+        conexao.injetar(ENTRADA.PERFIL_USUARIO, [['r', Array.from(bytes)]]);
+      }));
+      const relogioPerfil = setInterval(segurarPerfil, 2000);
+      setTimeout(segurarPerfil, 300);
+      ctx.aoParar(function () { clearInterval(relogioPerfil); if (soltarPerfil) soltarPerfil(); soltarPerfil = null; });
+      function idDe(nome) {
+        const n = String(nome || '').trim().toLowerCase();
+        const indice = indiceDe(n);
+        if (indice == null || tiposPorNome.get(n) !== 1) return null;
+        return presentes.get(indice) || null;
+      }
+
+      // Placas do Vagalume no menu Sinais e a "TO MUTADO" do antiflood (conteudo/placas.js).
+      if (VL.placas && VL.placas.iniciar && VL.camada && VL.camada.area) VL.placas.iniciar(ctx, { conexao, codigos });
+
+      VL.pessoas = { buscarConta, idDe, quartoAtual() { const q = quartos[quartos.length - 1]; return q ? q.id : null; }, quartoNome() { const q = quartos[quartos.length - 1]; return q && q.nome ? q.nome : ''; }, quartoDono() { const q = quartos[quartos.length - 1]; return q && (q.dono || q.donoId) ? { nome: q.dono || '', id: q.donoId || 0 } : null; }, lista: listaDoQuarto, meuId() { return eu ? eu.id : null; }, eu() { if (eu) return eu.nome; return meuIndice == null ? null : (nomes.get(meuIndice) || null); }, pontosDe(nome) { const p = pontosPorNome.get(String(nome || '').trim().toLowerCase()); return p == null ? null : p; }, tipoDe(nome) { const t = tiposPorNome.get(String(nome || '').trim().toLowerCase()); return t == null ? null : t; }, visualDe, nivelClube() { return nivelClube; }, chegarPerto, indiceDe, meuIndice() { return meuIndice; }, efeitoDe(indice) { return efeitoPorIndice.get(indice) || 0; }, posicaoDe(indice) { return posicoes.get(indice) || null; }, direitosDe, acompanhando() { return acompanhando ? acompanhando.nome : null; } };
       ctx.aoParar(function () { delete VL.pessoas; });
 
       // ---------- congelar o avatar ----------
@@ -750,6 +817,8 @@
         let s;
         try { s = l.inteiro(); } catch (erro) { return; }
         if (s > 0 && ctx.secao().avisarMute) camada.aviso('Antiflood: espere ' + tempoLegivel(s) + ' para falar de novo.');
+        // A placa "TO MUTADO" sobe sozinha (pedido do usuário em 2026-12-17: sempre, sem ajuste).
+        if (s > 0 && VL.placas && VL.placas.mutado) VL.placas.mutado(s);
       }));
       sempre.push(conexao.ouvir('entrada', ENTRADA.QUARTO_MUTADO, function (l) {
         let mutado;
