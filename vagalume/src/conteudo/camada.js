@@ -347,8 +347,21 @@
 .vl-amigo-botao:hover:not(:disabled) { border-color: var(--brilho); color: var(--brilho); }
 .vl-amigo-botao:disabled { opacity: .4; cursor: default; }
 @media (max-width: 520px) { .vl-amigo { flex-wrap: wrap; } .vl-amigo-botoes { width: 100%; justify-content: flex-end; } }
-.vl-visor { width: min(980px, 100%); height: min(640px, 100%); border: 1px solid rgba(214, 242, 74, .45); border-radius: 12px;
-  background: #12161f; box-shadow: 0 18px 48px rgba(0, 0, 0, .6), 0 0 24px rgba(214, 242, 74, .12); }
+/* Navegador do Vagalume (conteudo/navegador.js): janela que flutua por cima do hotel, sem véu. */
+.vl-nav[popover] { position: fixed; inset: auto; margin: 0; padding: 0; overflow: hidden; pointer-events: auto; color: var(--texto);
+  border: 1px solid color-mix(in srgb, var(--brilho) 45%, transparent); border-radius: 12px; background: var(--fundo);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .6), 0 0 24px color-mix(in srgb, var(--brilho) 12%, transparent); }
+.vl-nav-quadro { display: block; width: 100%; height: 100%; border: 0; background: var(--fundo); }
+.vl-nav-pilula { position: absolute; left: 12px; bottom: 64px; z-index: 25; pointer-events: auto; display: flex; align-items: stretch;
+  border-radius: 999px; overflow: hidden; background: var(--superficie); border: 1px solid var(--brilho);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .45), 0 0 12px color-mix(in srgb, var(--brilho) 20%, transparent); animation: vl-entrar .16s ease-out; }
+.vl-nav-pilula button { font: 600 12px/1 system-ui, sans-serif; color: var(--texto); background: transparent; border: 0; cursor: pointer; }
+.vl-nav-pilula-abrir { display: flex; align-items: center; gap: 8px; padding: 7px 10px 7px 12px; }
+.vl-nav-pilula-abrir:hover { background: color-mix(in srgb, var(--brilho) 14%, transparent); }
+.vl-nav-pilula-ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--brilho); box-shadow: 0 0 6px var(--brilho); }
+.vl-nav-pilula kbd { font: 600 10px/1 var(--mono); padding: 3px 5px; border-radius: 4px; border: 1px solid var(--borda); background: var(--fundo); color: var(--suave); }
+.vl-nav-pilula-fechar { padding: 0 11px; border-left: 1px solid var(--borda) !important; color: var(--suave) !important; }
+.vl-nav-pilula-fechar:hover { color: var(--erro) !important; background: color-mix(in srgb, var(--erro) 12%, transparent) !important; }
 .vl-janela { position: absolute; top: 72px; left: 72px; z-index: 10; pointer-events: auto;
   width: min(640px, calc(100vw - 16px)); height: min(620px, calc(100vh - 16px));
   display: flex; flex-direction: column; background: var(--superficie); border: 1px solid var(--borda);

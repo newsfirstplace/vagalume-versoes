@@ -658,7 +658,7 @@ chrome.runtime.onMessage.addListener(function (mensagem, remetente, responder) {
 
   // Visor (página do site dentro do Habblet): só para sites que o usuário permitiu.
   if (mensagem.tipo === 'visor:preparar') {
-    prepararVisor(String(mensagem.url || '')).then(responder, function (erro) { responder({ ok: false, erro: 'falha', detalhe: String((erro && erro.message) || erro) }); });
+    prepararVisor(String(mensagem.url || ''), remetente && remetente.tab ? remetente.tab.id : null).then(responder, function (erro) { responder({ ok: false, erro: 'falha', detalhe: String((erro && erro.message) || erro) }); });
     return true;
   }
   if (mensagem.tipo === 'link:permitir') {
@@ -734,7 +734,24 @@ function dominioBase(host) {
 // Para o site aparecer no visor, tira os dois bloqueios de quadro (X-Frame-Options e a CSP inteira,
 // porque o Chrome não deixa tirar só o frame-ancestors) — e só nas respostas de quadros que a
 // página da extensão pede. O mesmo site numa aba normal não muda. Regra de sessão: some ao fechar o navegador.
-async function prepararVisor(url) {
+// A regra da aba do hotel sai quando a aba fecha.
+if (chrome.tabs && chrome.tabs.onRemoved) {
+  chrome.tabs.onRemoved.addListener(function (aba) {
+    chrome.declarativeNetRequest.getSessionRules().then(function (regras) {
+      const ids = regras.filter((r) => r.condition && r.condition.tabIds && r.condition.tabIds[0] === aba).map((r) => r.id);
+      if (ids.length) return chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: ids });
+    }).catch(function () {});
+  });
+}
+// Um preparo por vez: guias abrindo juntas calculavam o mesmo número de regra nova e só a primeira
+// conseguia gravar (as outras mostravam "Não deu para preparar"; achado em 2026-12-17).
+let filaVisor = Promise.resolve();
+function prepararVisor(url, aba) {
+  const vez = filaVisor.then(() => prepararVisorAgora(url, aba));
+  filaVisor = vez.catch(() => {});
+  return vez;
+}
+async function prepararVisorAgora(url, aba) {
   let u;
   try { u = new URL(url); } catch (erro) { return { ok: false, erro: 'endereco' }; }
   if (u.protocol !== 'https:' && u.protocol !== 'http:') return { ok: false, erro: 'endereco' };
@@ -742,28 +759,25 @@ async function prepararVisor(url) {
   const origens = ['https://' + dominio + '/*', 'https://*.' + dominio + '/*'];
   // Todos os sites de uma vez (pedido de 2026-12-13): links como rvlo.vc mandam para outro site (rvlo.gg)
   // no meio do caminho, e uma regra só do primeiro domínio deixava o segundo recusar o quadro.
-  // shortcut: redirecionamento feito por script do próprio site (não pelo servidor) parte do site, não do
-  // visor, e não entra na regra; se aparecer, olhar pela aba do hotel (tabIds) em vez do iniciador.
   const todos = await chrome.permissions.contains({ origins: ['https://*/*'] }).catch(() => false);
   if (!todos && !(await chrome.permissions.contains({ origins: origens }))) return { ok: false, erro: 'sem-permissao', dominio };
   const regras = await chrome.declarativeNetRequest.getSessionRules();
-  const ja = todos
-    ? regras.some((r) => r.condition && !r.condition.requestDomains && r.condition.initiatorDomains && r.condition.initiatorDomains[0] === chrome.runtime.id)
-    : regras.some((r) => r.condition && r.condition.requestDomains && r.condition.requestDomains[0] === dominio);
-  if (!ja) {
-    const id = regras.reduce((maior, r) => Math.max(maior, r.id), 0) + 1;
-    const condicao = { resourceTypes: ['sub_frame'], initiatorDomains: [chrome.runtime.id] };
-    if (!todos) condicao.requestDomains = [dominio];
-    await chrome.declarativeNetRequest.updateSessionRules({
-      addRules: [{
-        id,
-        priority: 1,
-        // Sec-Fetch-Dest "document": alguns sites mandam outra página quando sabem que estão num quadro
-        // (o Instagram manda o perfil como "não está disponível"; conferido em 2026-12-13).
-        action: { type: 'modifyHeaders', requestHeaders: [{ header: 'sec-fetch-dest', operation: 'set', value: 'document' }], responseHeaders: [{ header: 'x-frame-options', operation: 'remove' }, { header: 'content-security-policy', operation: 'remove' }] },
-        condition: condicao,
-      }],
-    });
+  const novas = [];
+  if (todos) {
+    if (!regras.some((r) => r.condition && !r.condition.requestDomains && r.condition.initiatorDomains && r.condition.initiatorDomains[0] === chrome.runtime.id)) novas.push({ resourceTypes: ['sub_frame'], initiatorDomains: [chrome.runtime.id] });
+    // Navegador do Vagalume (2026-12-17): o que o próprio site faz dentro do quadro (busca por formulário,
+    // redirecionamento por script) parte do site, não da extensão. Por isso vale também todo quadro aberto
+    // na aba do hotel, menos os do próprio hotel.
+    if (Number.isInteger(aba) && aba >= 0 && !regras.some((r) => r.condition && r.condition.tabIds && r.condition.tabIds[0] === aba)) novas.push({ resourceTypes: ['sub_frame'], tabIds: [aba], excludedInitiatorDomains: ['habblet.city'] });
+  } else if (!regras.some((r) => r.condition && r.condition.requestDomains && r.condition.requestDomains[0] === dominio)) {
+    novas.push({ requestDomains: [dominio], resourceTypes: ['sub_frame'], initiatorDomains: [chrome.runtime.id] });
+  }
+  if (novas.length) {
+    let id = regras.reduce((maior, r) => Math.max(maior, r.id), 0);
+    // Sec-Fetch-Dest "document": alguns sites mandam outra página quando sabem que estão num quadro
+    // (o Instagram manda o perfil como "não está disponível"; conferido em 2026-12-13).
+    const acao = { type: 'modifyHeaders', requestHeaders: [{ header: 'sec-fetch-dest', operation: 'set', value: 'document' }], responseHeaders: [{ header: 'x-frame-options', operation: 'remove' }, { header: 'content-security-policy', operation: 'remove' }] };
+    await chrome.declarativeNetRequest.updateSessionRules({ addRules: novas.map((condition) => ({ id: ++id, priority: 1, action: acao, condition })) });
   }
   // Controle de volume do site no visor (o script só age dentro do visor; ver principal/volume.js).
   // Com a permissão de todos os sites (a que a captura usa), entra também nos players embutidos de

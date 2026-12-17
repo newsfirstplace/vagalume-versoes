@@ -603,30 +603,6 @@
     }
     window.open(url, '_blank', 'noopener,noreferrer');
   }
-  // Visor: página da extensão (src/visor) por cima do Habblet, com o site dentro. Fecha com Esc,
-  // clicando fora ou pelo botão do visor (mensagem visor:fechar).
-  let visorAberto = null;
-  function abrirNoVisor(ctx, url) {
-    if (visorAberto) visorAberto();
-    const el = camada.el;
-    const quadro = el('iframe', { class: 'vl-visor', title: 'Visor do Vagalume', allow: 'autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write', src: chrome.runtime.getURL('src/visor/visor.html') + '?u=' + encodeURIComponent(url) });
-    const veu = el('div', { class: 'vl-veu' }, [quadro]);
-    function aoMensagem(ev) { if (ev.source === quadro.contentWindow && ev.data && ev.data.vagalume === 'visor:fechar') fechar(); }
-    function aoTeclar(ev) { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); fechar(); } }
-    function fechar() {
-      window.removeEventListener('message', aoMensagem);
-      window.removeEventListener('keydown', aoTeclar, true);
-      try { quadro.src = 'about:blank'; } catch (erro) { /* nada */ }
-      veu.remove();
-      visorAberto = null;
-    }
-    veu.addEventListener('mousedown', function (ev) { if (ev.target === veu) fechar(); });
-    window.addEventListener('message', aoMensagem);
-    window.addEventListener('keydown', aoTeclar, true);
-    veu.popover='manual';veu.style.cssText='margin:0;border:0;width:100vw;height:100vh;';camada.area().appendChild(veu);veu.showPopover();
-    visorAberto = fechar;
-    ctx?.aoParar?.(function () { if (visorAberto) visorAberto(); });
-  }
   function missaoClicavel(ctx) {
     function nomeDoQuadro(quadro) {
       const n = quadro.querySelector('.fw-bold');
@@ -657,7 +633,7 @@
       if (!el || !ev.isTrusted) return;
       ev.preventDefault();
       ev.stopPropagation();
-      abrirNoVisor(ctx, el.dataset.vlLink); // só o visor do Vagalume (pedido do usuário em 2026-11-15)
+      if (VL.navegador) VL.navegador.abrir(el.dataset.vlLink); // navegador do Vagalume (pedido do usuário em 2026-11-15)
     }, true);
     ctx.aoParar(function () {
       observador.disconnect();
@@ -1103,6 +1079,19 @@
       if (TEMAS[ctx.secao().tema] && document.body) { varrerClaros(ctx); vistaNoturna(ctx); logoNoTema(ctx); }
       if (ctx.secao().botaoLateral && document.body) recolherLateral(ctx);
       if (ctx.secao().chatArrastavel && document.body) chatArrastavel(ctx);
+      // Shift+Tab abre e minimiza o navegador do Vagalume, como o da Steam (pedido do usuário em 2026-12-17).
+      if (VL.navegador) {
+        VL.navegador.definirAtalho(!!ctx.secao().navegadorAtalho);
+        if (ctx.secao().navegadorAtalho) {
+          ctx.escutar(window, 'keydown', function (ev) {
+            if (ev.key !== 'Tab' || !ev.shiftKey || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+            if (!ev.repeat) VL.navegador.alternar();
+          }, true);
+        }
+        ctx.aoParar(function () { VL.navegador.definirAtalho(false); });
+      }
       const regras = montarRegras(ctx.secao());
       // × do miniperfil (quadro de informações) com hover, em qualquer tema (pedido de 2026-12-03).
       regras.push('.nitro-infostand .fa-icon.cursor-pointer { transition: transform .12s ease, color .12s ease, filter .12s ease; border-radius: 4px; }',
@@ -1133,5 +1122,5 @@
     },
   });
 
-  VL.interfaceTela = { abrirLink:(url)=>abrirNoVisor(null,url), enderecoDaMissao, ICONES, FILTROS, TEMAS, montarRegras };
+  VL.interfaceTela = { abrirLink:(url)=>{ if (VL.navegador) VL.navegador.abrir(url); }, enderecoDaMissao, ICONES, FILTROS, TEMAS, montarRegras };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

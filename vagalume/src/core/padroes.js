@@ -69,7 +69,7 @@
       filtro: 'nenhum', // nenhum, cinza, sepia, inverter, contraste, vivo, suave, escuro
       cores: {}, tema: 'vagalume', // nenhum ou vagalume (janelas do jogo)
       colunaVidro: true, // carteira e balões da direita translúcidos em todos os temas escuros
-      ocultarInfostands: false, minificarInfostand: false, removerPresentear: false, ocultarRodapeAmigos: false, pausarRadio: false, ocultarRadio: false, botaoLateral: true, chatArrastavel: true, missaoClicavel: true, abrirMissao: 'pagina',
+      ocultarInfostands: false, minificarInfostand: false, removerPresentear: false, ocultarRodapeAmigos: false, pausarRadio: false, ocultarRadio: false, botaoLateral: true, chatArrastavel: true, missaoClicavel: true, abrirMissao: 'pagina', navegadorAtalho: true,
       ocultarSetaEsquerda: false, ocultarSetaDireita: false, semAnimacaoBarra: false,
     },
     personalizacao: {},
@@ -129,6 +129,7 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'Navegador dentro do Habblet: aperte Shift+Tab e um navegador abre por cima do hotel, como o da Steam, com guias, busca e endereço. Dá para arrastar a janela, e com Shift+Tab de novo ele minimiza e os sites ficam sem som. Os links das missões também abrem nele.',
     'Quatro jogos de grupo novos: Impostor, Desenha e adivinha, Adedonha e Cidade dorme, para jogar com o pessoal do quarto, cada um com o seu cenário feito com mobis do Habblet.',
     'Adedonha com mais temas: 10 por partida (ou 8 ou 12), sorteados a cada jogo entre mais de 30, e a correção cabe na janela, sem precisar rolar para o lado.',
     'Impostor do seu jeito: quem abre a mesa escolhe o tema das palavras (famosos, cantores, times, filmes, desenhos e muitos outros). No Duelo de Pistas, os times agora são sorteados a cada partida.',
@@ -140,13 +141,12 @@
     'Gerador de visual: usa também os visuais guardados no Vagalume, tem um guarda-roupa igual ao do jogo, e o botão de voltar virou "↶ Anterior", no canto da prévia, longe do "Gerar outro".',
     'Fixar fala: quem tem direitos no quarto pode fixar uma fala no alto da tela para todos os Vagalumes, pelo alfinete ao lado do balão.',
     'Busca no histórico: procure falas por texto, pessoa, quarto ou dia, no histórico do painel e também no histórico do próprio jogo.',
-    'Links no pop-up: permita uma vez e todos os sites abrem por cima do Habblet, inclusive os links que passam por outro site no caminho. Perfis do Instagram também abrem.',
     'Nada se perde no chat: se você trocar de quarto no meio de uma frase, ela continua no campo do chat.',
     'Jogo mais leve: o Vagalume gasta bem menos do seu computador e o hotel fica mais fluido, principalmente em quartos lotados.',
     'E mais: construção com a altura sem :up e a ferramenta do próprio hotel, /acompanhar entre quartos, tradução melhor, tela de carregamento na cor do seu tema e, nos efeitos e itens de mão, clicar de novo tira o que está usando.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.80' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.81' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -3,28 +3,57 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Vagalume — visor</title>
+  <title>Vagalume — navegador</title>
   <link rel="stylesheet" href="visor.css">
 </head>
 <body>
-  <header>
+  <div class="guias" id="guias">
     <span class="marca" aria-hidden="true"></span>
-    <button type="button" id="voltar" class="voltar" title="Voltar à página anterior" aria-label="Voltar" hidden>←</button>
-    <span id="endereco" class="endereco">…</span>
-    <button type="button" id="mudo" class="som" title="Silenciar o site" aria-label="Silenciar o site">🔊</button>
-    <input type="range" id="volume" min="0" max="100" step="1" value="30" title="Volume do site" aria-label="Volume do site">
+    <div class="lista" id="lista" role="tablist" aria-label="Guias"></div>
+    <button type="button" id="nova" class="nova" title="Nova guia" aria-label="Nova guia">+</button>
+    <div class="arrastar" title="Arraste para mover o navegador" aria-hidden="true"></div>
+    <button type="button" id="minimizar" class="janela" title="Minimizar (o som para)" aria-label="Minimizar o navegador">&#8212;</button>
+    <button type="button" id="fechar" class="janela fechar" title="Fechar o navegador e todas as guias" aria-label="Fechar o navegador">&#10005;</button>
+  </div>
+  <header class="barra">
+    <button type="button" id="voltar" class="nav" title="Voltar" aria-label="Voltar">&#8592;</button>
+    <button type="button" id="avancar" class="nav" title="Avançar" aria-label="Avançar">&#8594;</button>
+    <button type="button" id="recarregar" class="nav" title="Recarregar" aria-label="Recarregar">&#10227;</button>
+    <form id="formEndereco" class="endereco">
+      <input id="endereco" type="text" autocomplete="off" spellcheck="false" placeholder="Pesquise ou digite um endereço" aria-label="Endereço ou busca">
+    </form>
+    <button type="button" id="mudo" class="som" title="Silenciar" aria-label="Silenciar">&#128266;</button>
+    <input type="range" id="volume" min="0" max="100" step="1" value="30" title="Volume dos sites" aria-label="Volume dos sites">
     <span id="nivel" class="nivel">30%</span>
-    <button type="button" id="janela" title="Abrir numa janela pop-up do navegador">Abrir em janela</button>
-    <button type="button" id="aba" title="Abrir numa aba nova">Abrir em aba</button>
-    <button type="button" id="fechar" class="fechar" title="Fechar (Esc)" aria-label="Fechar">✕</button>
+    <button type="button" id="janela" class="nav" title="Abrir esta página numa janela do Chrome" aria-label="Abrir em janela">&#10697;</button>
+    <button type="button" id="aba" class="nav" title="Abrir esta página numa aba nova do Chrome" aria-label="Abrir em aba">&#8599;</button>
   </header>
-  <main>
-    <iframe id="site" title="Página do link" referrerpolicy="no-referrer" allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" hidden></iframe>
-    <section id="aviso" class="aviso">
-      <p id="texto">Preparando…</p>
-      <button type="button" id="permitir" class="primario" hidden>Permitir</button>
+  <main id="conteudo">
+    <section id="inicio" class="inicio" hidden>
+      <div class="inicio-meio">
+        <h1 class="inicio-titulo"><span class="marca grande" aria-hidden="true"></span>Navegador do Vagalume</h1>
+        <form id="formBusca" class="inicio-busca">
+          <input id="busca" type="text" autocomplete="off" spellcheck="false" placeholder="Pesquise ou digite um endereço" aria-label="Pesquisar ou digitar endereço">
+          <button type="submit" class="primario">Ir</button>
+        </form>
+        <div class="motores" id="motores" role="radiogroup" aria-label="Buscar com"></div>
+        <div class="atalhos" id="atalhos"></div>
+        <div id="semPermissao" class="sem-permissao" hidden>
+          <p>Para abrir sites aqui dentro, o Vagalume precisa da sua permissão. Ela vale para todos os sites, uma vez só, e só tira os bloqueios de quadro neste navegador: o site numa aba normal não muda.</p>
+          <button type="button" id="permitirTodos" class="primario">Permitir todos os sites</button>
+        </div>
+      </div>
     </section>
+    <section id="aviso" class="aviso" hidden>
+      <p id="texto">Preparando…</p>
+      <button type="button" id="permitir" class="primario" hidden>Permitir todos os sites</button>
+    </section>
+    <template id="modeloQuadro"><iframe class="site" title="Página da guia" referrerpolicy="no-referrer" allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" hidden></iframe></template>
   </main>
-  <script src="../core/temas.js"></script><script src="../ui/tema-pagina.js"></script><script src="visor.js"></script>
+  <footer class="rodape">
+    <span class="dica-atalho" id="dicaAtalho"><kbd>Shift</kbd> + <kbd>Tab</kbd> abre e minimiza o navegador</span>
+    <span id="estado" class="estado" role="status"></span>
+  </footer>
+  <script src="../core/temas.js"></script><script src="../ui/tema-pagina.js"></script><script src="../core/navegacao.js"></script><script src="visor.js"></script>
 </body>
 </html>

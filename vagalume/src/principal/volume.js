@@ -13,6 +13,16 @@
   if (nivelNoVisor < 0) return;
   const ORIGEM_DO_VISOR = pais[nivelNoVisor];
   const direto = nivelNoVisor === 0;
+  let livre = false; // o visor avisa quando há permissão de todos os sites (links do mesmo site ficam com o site)
+
+  // Shift+Tab dentro do site (ou de um player dentro dele) também abre e minimiza o navegador do visor
+  // (pedido do usuário em 2026-12-17). Sem segurar a tecla: com o atalho desligado ela continua do site.
+  let janelaDoVisor = window;
+  for (let i = 0; i <= nivelNoVisor; i++) janelaDoVisor = janelaDoVisor.parent;
+  window.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Tab' || !ev.shiftKey || ev.ctrlKey || ev.altKey || ev.metaKey || ev.repeat) return;
+    try { janelaDoVisor.postMessage({ vagalume: 'visor:atalho' }, ORIGEM_DO_VISOR); } catch (erro) { /* visor fechado */ }
+  }, true);
 
   let volume = 0.3; // começa baixo até o visor mandar o nível guardado
   let aplicando = false;
@@ -139,39 +149,80 @@
     };
   }
 
-  // Links dentro do visor (pedido do usuário em 2026-11-15: "ao invés de abrir uma nova guia, trocar
-  // a página no próprio pop-up"). O clique num link e o window.open mandam o endereço ao visor, que
-  // troca a página do quadro (assim o visor também libera o quadro do site novo, se tiver permissão).
-  // Ctrl/Shift/clique do meio continuam abrindo fora, como o usuário escolheu.
+  // Links dentro do visor. Navegador com guias (pedido do usuário em 2026-12-17): link comum troca a página
+  // da guia; link que abre em outra janela (target _blank, window.open), Ctrl+clique e clique do meio abrem
+  // uma guia nova do visor (Ctrl e meio sem trocar de guia). Shift+clique continua com o Chrome.
+  // Com a permissão de todos os sites, link do mesmo site fica com o site (troca de página sem recarregar);
+  // os de outro site passam pelo visor, que libera o quadro do site novo.
   if (direto) {
   function enderecoValido(href) {
     try { const u = new URL(href, location.href); return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : null; } catch (erro) { return null; }
   }
-  function abrirNoVisor(href) {
+  function abrirNoVisor(href, nova, fundo) {
     const url = enderecoValido(href);
     if (!url) return false;
-    window.parent.postMessage({ vagalume: 'visor:abrir', url }, ORIGEM_DO_VISOR);
+    window.parent.postMessage({ vagalume: 'visor:abrir', url, nova: !!nova, fundo: !!fundo }, ORIGEM_DO_VISOR);
     return true;
   }
-  document.addEventListener('click', function (ev) {
-    if (ev.defaultPrevented || ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+  function linkDoEvento(ev) {
     const a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
-    if (!a || a.hasAttribute('download')) return;
+    if (!a || a.hasAttribute('download')) return null;
     const url = enderecoValido(a.getAttribute('href'));
-    if (!url) return; // javascript:, mailto: etc. ficam com o site
+    if (!url) return null; // javascript:, mailto: etc. ficam com o site
     const atual = new URL(location.href);
     const destino = new URL(url);
     // âncora na mesma página: deixa o site rolar
-    if (destino.origin === atual.origin && destino.pathname === atual.pathname && destino.search === atual.search && destino.hash) return;
+    if (destino.origin === atual.origin && destino.pathname === atual.pathname && destino.search === atual.search && destino.hash) return null;
+    return { a, url, mesmoSite: destino.origin === atual.origin };
+  }
+  document.addEventListener('click', function (ev) {
+    if (ev.defaultPrevented || ev.button !== 0 || ev.shiftKey || ev.altKey) return;
+    const l = linkDoEvento(ev);
+    if (!l) return;
+    const outraGuia = ev.ctrlKey || ev.metaKey;
+    const nova = outraGuia || String(l.a.getAttribute('target') || '').toLowerCase() === '_blank';
+    if (!nova && livre && l.mesmoSite) return;
     ev.preventDefault();
     ev.stopImmediatePropagation();
-    abrirNoVisor(url);
+    abrirNoVisor(l.url, nova, outraGuia);
+  }, true);
+  document.addEventListener('auxclick', function (ev) {
+    if (ev.button !== 1 || ev.defaultPrevented) return;
+    const l = linkDoEvento(ev);
+    if (!l) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    abrirNoVisor(l.url, true, true);
   }, true);
   const abrirOriginal = window.open;
   window.open = function (url) {
-    if (url && abrirNoVisor(String(url))) return null;
+    if (url && abrirNoVisor(String(url), true, false)) return null;
     return abrirOriginal.apply(window, arguments);
   };
+
+  // Título, endereço e ícone da página para a guia e a barra de endereço. "inicio": página nova;
+  // "push": o site trocou de página sem recarregar; "troca": endereço substituído; "titulo": só o título.
+  let ultimoRelato = '';
+  function relatar(modo) {
+    let titulo = '', icone = '';
+    try { titulo = String(document.title || '').slice(0, 120); } catch (erro) { /* sem título */ }
+    try { const l = document.querySelector && document.querySelector('link[rel~="icon"]'); if (l && l.href && l.href.length < 600) icone = l.href; } catch (erro) { /* sem ícone */ }
+    const chave = location.href + '\n' + titulo + '\n' + icone;
+    if (modo === 'titulo' && chave === ultimoRelato) return;
+    ultimoRelato = chave;
+    let substituiu = false; // página que entrou por location.replace (redirecionamento feito pelo site)
+    try { substituiu = modo === 'inicio' && !!(window.navigation && window.navigation.activation && window.navigation.activation.navigationType === 'replace'); } catch (erro) { /* sem a API */ }
+    try { window.parent.postMessage({ vagalume: 'visor:pagina', modo, url: location.href, titulo, icone, substituiu }, ORIGEM_DO_VISOR); } catch (erro) { /* visor fechado */ }
+  }
+  relatar('inicio');
+  if (typeof history !== 'undefined' && history && typeof history.pushState === 'function') {
+    const empurrar = history.pushState, substituir = history.replaceState;
+    history.pushState = function () { const r = empurrar.apply(this, arguments); relatar('push'); return r; };
+    history.replaceState = function () { const r = substituir.apply(this, arguments); relatar('troca'); return r; };
+  }
+  window.addEventListener('popstate', function () { relatar('troca'); });
+  window.addEventListener('hashchange', function () { relatar('troca'); });
+  setInterval(function () { relatar('titulo'); }, 1000);
   }
 
   // Volume master (pedido do usuário em 2026-11-15): a barra do visor manda em tudo. Os controles
@@ -187,6 +238,7 @@
     if (direto && ev.origin !== ORIGEM_DO_VISOR) return;
     const d = ev.data;
     if (!d || d.vagalume !== 'volume' || typeof d.valor !== 'number' || !isFinite(d.valor)) return;
+    if (typeof d.livre === 'boolean') livre = d.livre;
     volume = Math.min(1, Math.max(0, d.valor));
     aplicarTudo();
     repassar();
