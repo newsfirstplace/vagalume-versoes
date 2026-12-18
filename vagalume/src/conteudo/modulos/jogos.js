@@ -44,7 +44,6 @@
   const VS = '︎'; // mostra o símbolo como texto, não como emoji
 
   const CSS = `
-    background: rgba(0,0,0,.25); border: 1px solid var(--n-cartao-borda, rgba(255,255,255,.08)); }
   .vl-jg { pointer-events: auto; position: fixed; z-index: 30; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(calc(820px + var(--jg-chat, 0px) + var(--jg-rk, 0px)), calc((100vw - 24px) / var(--jg-z, 1)));
     max-height: calc((100vh - 24px) / var(--jg-z, 1)); display: flex; flex-direction: column; color: #e9eef7; font: 13px/1.4 system-ui, 'Segoe UI', sans-serif;
     background: linear-gradient(180deg, #1a1f2b, #10131b); border: 1px solid rgba(214,242,74,.35);
