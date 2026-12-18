@@ -67,6 +67,7 @@
       { tipo: 'prefixo', chave: 'prefixo', rotulo: 'Prefixo dos comandos', nota: 'Use / (barra: /ajuda) ou uma palavra (com dois-pontos e espaço: :vl ajuda).' },
       { tipo: 'chave', chave: 'sugestoes', rotulo: 'Sugerir comandos enquanto você digita', nota: 'A lista aparece acima do chat; Tab completa a primeira sugestão.' },
       { tipo: 'chave', chave: 'novidades', rotulo: 'Mostrar as novidades uma vez quando o Vagalume for atualizado' },
+      { tipo: 'chave', chave: 'caixa', rotulo: 'Caixa de comandos no canto direito', nota: 'Os comandos do dia a dia em botões, embaixo da carteira. Clique no título para recolher ou abrir.' },
     ],
     jogos: [
       { tipo: 'escolha', chave: 'velocidade', rotulo: 'Velocidade das jogadas', nota: 'Cada peça desliza até a casa nova e as tomadas somem aos poucos. "Um pouco mais lenta" dá tempo de ver o que o adversário fez.', opcoes: [{ valor: 'lenta', rotulo: 'Um pouco mais lenta' }, { valor: 'rapida', rotulo: 'Rápida' }] },

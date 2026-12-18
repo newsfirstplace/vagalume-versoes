@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Vagalume",
   "short_name": "Vagalume",
-  "version": "0.1.83",
+  "version": "0.1.84",
   "description": "Chat, comandos, construção, wired, loja, visual, amigos e ajustes de tela para o Habblet. Independente, sem vínculo com o Habblet.",
   "minimum_chrome_version": "116",
   "icons": {
@@ -26,6 +26,9 @@
     "https://lastfm.freetls.fastly.net/*",
     "https://lastfm-img.freetls.fastly.net/*",
     "https://www.youtube.com/*"
+  ],
+  "optional_permissions": [
+    "history"
   ],
   "optional_host_permissions": [
     "https://*/*",

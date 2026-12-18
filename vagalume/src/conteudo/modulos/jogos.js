@@ -44,27 +44,8 @@
   const VS = '︎'; // mostra o símbolo como texto, não como emoji
 
   const CSS = `
-  .vl-jg .vl-rk-entrada { display: flex; justify-content: flex-end; margin: 0 0 10px; }
-  .vl-jg .vl-rk { display: flex; flex-direction: column; gap: 10px; }
-  .vl-jg .vl-rk-abas { display: flex; flex-wrap: wrap; gap: 6px; }
-  .vl-jg .vl-rk-aba { padding: 5px 11px; border-radius: 999px; border: 1px solid var(--n-borda, rgba(255,255,255,.18)); background: rgba(255,255,255,.06); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
-  .vl-jg .vl-rk-aba:hover { background: rgba(255,255,255,.12); }
-  .vl-jg .vl-rk-aba[aria-selected="true"] { background: var(--n-acento, #d6f24a); color: var(--n-acento-texto, #10140a); border-color: transparent; font-weight: 700; }
-  .vl-jg .vl-rk-nota { margin: 0; font-size: 12px; color: var(--n-suave, #aeb8c9); }
-  .vl-jg .vl-rk-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-  .vl-jg .vl-rk-linha { display: grid; grid-template-columns: 40px 36px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 10px;
     background: rgba(0,0,0,.25); border: 1px solid var(--n-cartao-borda, rgba(255,255,255,.08)); }
-  .vl-jg .vl-rk-linha.minha { border-color: var(--n-acento, #d6f24a); box-shadow: 0 0 0 1px var(--n-acento, #d6f24a) inset; }
-  .vl-jg .vl-rk-linha.top1 { background: linear-gradient(90deg, rgba(255,204,51,.24), rgba(0,0,0,.25) 70%); }
-  .vl-jg .vl-rk-linha.top2 { background: linear-gradient(90deg, rgba(200,210,225,.2), rgba(0,0,0,.25) 70%); }
-  .vl-jg .vl-rk-linha.top3 { background: linear-gradient(90deg, rgba(205,127,50,.22), rgba(0,0,0,.25) 70%); }
-  .vl-jg .vl-rk-pos { font-weight: 800; font-size: 15px; text-align: center; }
-  .vl-jg .vl-rk-nome { display: flex; flex-direction: column; min-width: 0; }
-  .vl-jg .vl-rk-nome b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .vl-jg .vl-rk-nome small { color: var(--n-suave, #aeb8c9); font-size: 11px; }
-  .vl-jg .vl-rk-pontos { font-size: 16px; color: var(--n-acento, #d6f24a); }
-  .vl-jg .vl-rk-vazio { margin: 24px 0; text-align: center; color: var(--n-suave, #aeb8c9); }
-  .vl-jg { pointer-events: auto; position: fixed; z-index: 30; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(calc(820px + var(--jg-chat, 0px)), calc((100vw - 24px) / var(--jg-z, 1)));
+  .vl-jg { pointer-events: auto; position: fixed; z-index: 30; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(calc(820px + var(--jg-chat, 0px) + var(--jg-rk, 0px)), calc((100vw - 24px) / var(--jg-z, 1)));
     max-height: calc((100vh - 24px) / var(--jg-z, 1)); display: flex; flex-direction: column; color: #e9eef7; font: 13px/1.4 system-ui, 'Segoe UI', sans-serif;
     background: linear-gradient(180deg, #1a1f2b, #10131b); border: 1px solid rgba(214,242,74,.35);
     border-radius: 16px; box-shadow: 0 18px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.06); overflow: hidden; outline: none; }
@@ -319,7 +300,7 @@
     --n-acento: #d6f24a; --n-acento-texto: #1a2108; --n-acento-sombra: #7d8f1f; --n-cartao: rgba(255,255,255,.05); --n-cartao-borda: rgba(255,255,255,.1);
     --n-titulo-fonte: 800 15px/1 system-ui, 'Segoe UI', sans-serif; --n-titulo-cor: #fff; --n-logo-fonte: 900 40px/1 system-ui, 'Segoe UI', sans-serif; --n-logo-cor: #fff; --n-logo-sombra: 0 4px 0 rgba(0,0,0,.35);
     --n-capa: linear-gradient(135deg, #1d2333, #10131b); --n-ultimo: rgba(255,214,90,.45);
-    width: min(calc(960px + var(--jg-chat, 0px)), calc((100vw - 24px) / var(--jg-z, 1))); background: var(--n-fundo); color: var(--n-texto); border: 1px solid var(--n-borda); border-radius: 20px; box-shadow: 0 30px 90px rgba(0,0,0,.7), 0 0 0 1px rgba(0,0,0,.6); }
+    width: min(calc(960px + var(--jg-chat, 0px) + var(--jg-rk, 0px)), calc((100vw - 24px) / var(--jg-z, 1))); background: var(--n-fundo); color: var(--n-texto); border: 1px solid var(--n-borda); border-radius: 20px; box-shadow: 0 30px 90px rgba(0,0,0,.7), 0 0 0 1px rgba(0,0,0,.6); }
   .vl-jg.vl-nativo .vl-jg-cab { background: var(--n-barra); border-bottom: 1px solid var(--n-borda); padding: 9px 14px; }
   .vl-jg.vl-nativo .vl-jg-cab b { font: var(--n-titulo-fonte); letter-spacing: 1.5px; text-transform: uppercase; color: var(--n-titulo-cor); }
   .vl-jg.vl-nativo .vl-jg-cab .vl-jg-ic { width: auto; background: none; box-shadow: none; color: var(--n-titulo-cor); font-size: 20px; }
@@ -465,7 +446,7 @@
   .vl-jg.vl-nativo.tema-corrida .vl-jg-botao.forte { border: 2px solid #000; box-shadow: inset 0 -4px 0 rgba(0,0,0,.18), 0 3px 0 #000; text-transform: none; }
   .vl-jg.vl-nativo.tema-corrida .vl-jg-heroi h2 { letter-spacing: 2px; }
   /* sala de espera mais compacta: capa baixa, logo menor e menos espaço entre os blocos */
-  .vl-jg.vl-nativo.tema-corrida { width: min(calc(860px + var(--jg-chat, 0px)), calc((100vw - 24px) / var(--jg-z, 1))); }
+  .vl-jg.vl-nativo.tema-corrida { width: min(calc(860px + var(--jg-chat, 0px) + var(--jg-rk, 0px)), calc((100vw - 24px) / var(--jg-z, 1))); }
   .vl-jg.vl-nativo.tema-corrida .vl-jg-sala { gap: 10px; }
   .vl-jg.vl-nativo.tema-corrida .vl-jg-heroi { min-height: 0; padding: 12px 18px; gap: 14px; }
   .vl-jg.vl-nativo.tema-corrida .vl-jg-heroi h2 { font-size: 28px; margin: 0 0 6px; }
@@ -479,7 +460,7 @@
     --n-titulo-fonte: 700 18px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-titulo-cor: #fff;
     --n-logo-fonte: 700 46px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-logo-cor: #ffcc00; --n-logo-sombra: 3px 0 #000, -3px 0 #000, 0 3px #000, 0 -3px #000, 3px 3px #000, -3px -3px #000, 3px -3px #000, -3px 3px #000, 0 7px 0 rgba(0,0,0,.4);
     --n-capa: radial-gradient(ellipse at 78% 55%, rgba(47,147,91,.55), transparent 55%), linear-gradient(135deg, #2b4a63, #172530);
-    width: min(calc(944px + var(--jg-chat, 0px)), calc((100vw - 24px) / var(--jg-z, 1))); border: 2px solid #000; border-radius: 10px; box-shadow: 0 0 0 2px #4a6a86, 0 30px 90px rgba(0,0,0,.7); }
+    width: min(calc(944px + var(--jg-chat, 0px) + var(--jg-rk, 0px)), calc((100vw - 24px) / var(--jg-z, 1))); border: 2px solid #000; border-radius: 10px; box-shadow: 0 0 0 2px #4a6a86, 0 30px 90px rgba(0,0,0,.7); }
   .vl-jg.vl-nativo.tema-cartas .vl-jg-cab { border-bottom: 2px solid #000; }
   .vl-jg.vl-nativo.tema-cartas .vl-jg-cab b { letter-spacing: .5px; text-transform: none; text-shadow: 0 2px 0 rgba(0,0,0,.45); }
   .vl-jg.vl-nativo.tema-cartas .vl-jg-corpo { position: relative; }
@@ -492,7 +473,7 @@
     --n-titulo-fonte: 700 18px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-titulo-cor: #fff;
     --n-logo-fonte: 700 40px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-logo-cor: #ffcc00; --n-logo-sombra: 3px 0 #000, -3px 0 #000, 0 3px #000, 0 -3px #000, 3px 3px #000, -3px -3px #000, 3px -3px #000, -3px 3px #000, 0 7px 0 rgba(0,0,0,.4);
     --n-capa: linear-gradient(90deg, rgba(34,18,6,.72), rgba(34,18,6,.2) 70%), repeating-linear-gradient(0deg, rgba(0,0,0,.12) 0 1px, transparent 1px 14px), repeating-linear-gradient(90deg, #8c5a30 0 46px, #7d4f2a 46px 48px, #96633a 48px 94px, #7d4f2a 94px 96px);
-    width: min(calc(980px + var(--jg-chat, 0px)), calc((100vw - 24px) / var(--jg-z, 1))); border: 2px solid #000; border-radius: 10px; box-shadow: 0 0 0 2px #8c5a30, 0 30px 90px rgba(0,0,0,.7); }
+    width: min(calc(980px + var(--jg-chat, 0px) + var(--jg-rk, 0px)), calc((100vw - 24px) / var(--jg-z, 1))); border: 2px solid #000; border-radius: 10px; box-shadow: 0 0 0 2px #8c5a30, 0 30px 90px rgba(0,0,0,.7); }
   .vl-jg.vl-nativo.tema-pistas .vl-jg-cab { border-bottom: 2px solid #000; }
   .vl-jg.vl-nativo.tema-pistas .vl-jg-cab b { letter-spacing: .5px; text-transform: none; text-shadow: 0 2px 0 rgba(0,0,0,.45); }
   .vl-jg.vl-nativo.tema-pistas .vl-jg-botao { font-family: Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; font-size: 16px; border-radius: 6px; }
@@ -517,22 +498,22 @@
     --n-acento: #ffcc00; --n-acento-texto: #2b1d00; --n-acento-sombra: #8f6a00; --n-texto: #f3ecfb; --n-suave: #c3b2d9; --n-cartao: rgba(0,0,0,.26); --n-cartao-borda: rgba(190,140,255,.2);
     --n-titulo-fonte: 700 18px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-titulo-cor: #fff; --n-logo-fonte: 700 44px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-logo-cor: #e9d8ff; --n-logo-sombra: 3px 0 #000, -3px 0 #000, 0 3px #000, 0 -3px #000, 3px 3px #000, -3px -3px #000, 3px -3px #000, -3px 3px #000, 0 7px 0 rgba(0,0,0,.4);
     --n-capa: radial-gradient(ellipse at 78% 50%, rgba(160,90,255,.4), transparent 55%), linear-gradient(135deg, #3b1d5c, #170b26);
-    width: min(calc(940px + var(--jg-chat, 0px)), calc((100vw - 24px) / var(--jg-z, 1))); border: 2px solid #000; border-radius: 10px; box-shadow: 0 0 0 2px #5a2f8a, 0 30px 90px rgba(0,0,0,.7); }
+    width: min(calc(940px + var(--jg-chat, 0px) + var(--jg-rk, 0px)), calc((100vw - 24px) / var(--jg-z, 1))); border: 2px solid #000; border-radius: 10px; box-shadow: 0 0 0 2px #5a2f8a, 0 30px 90px rgba(0,0,0,.7); }
   .vl-jg.vl-nativo.tema-cidade { --n-fundo: radial-gradient(ellipse at 50% 0%, #26406b 0%, #15203d 55%, #0b1024 100%); --n-barra: linear-gradient(180deg, #3d5a8c, #1f3358); --n-borda: #060a16;
     --n-acento: #ffcc00; --n-acento-texto: #2b1d00; --n-acento-sombra: #8f6a00; --n-texto: #eef3fb; --n-suave: #aebbd6; --n-cartao: rgba(0,0,0,.26); --n-cartao-borda: rgba(140,180,255,.2);
     --n-titulo-fonte: 700 18px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-titulo-cor: #fff; --n-logo-fonte: 700 44px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-logo-cor: #fff6c8; --n-logo-sombra: 3px 0 #000, -3px 0 #000, 0 3px #000, 0 -3px #000, 3px 3px #000, -3px -3px #000, 3px -3px #000, -3px 3px #000, 0 7px 0 rgba(0,0,0,.4);
     --n-capa: radial-gradient(circle at 82% 28%, rgba(255,246,200,.45), transparent 22%), radial-gradient(ellipse at 50% 120%, #4a2f6b, transparent 60%), linear-gradient(135deg, #1f3358, #0b1024);
-    width: min(calc(940px + var(--jg-chat, 0px)), calc((100vw - 24px) / var(--jg-z, 1))); border: 2px solid #000; border-radius: 10px; box-shadow: 0 0 0 2px #2b3d5e, 0 30px 90px rgba(0,0,0,.7); }
+    width: min(calc(940px + var(--jg-chat, 0px) + var(--jg-rk, 0px)), calc((100vw - 24px) / var(--jg-z, 1))); border: 2px solid #000; border-radius: 10px; box-shadow: 0 0 0 2px #2b3d5e, 0 30px 90px rgba(0,0,0,.7); }
   .vl-jg.vl-nativo.tema-adedonha { --n-fundo: linear-gradient(180deg, #2c4a36 0%, #1a2e21 100%); --n-barra: linear-gradient(180deg, #2f8a4a, #1b5c2e); --n-borda: #07120b;
     --n-acento: #ffcc00; --n-acento-texto: #2b1d00; --n-acento-sombra: #8f6a00; --n-texto: #f1f7f0; --n-suave: #b3cdb9; --n-cartao: rgba(0,0,0,.26); --n-cartao-borda: rgba(255,253,243,.18);
     --n-titulo-fonte: 700 18px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-titulo-cor: #fff; --n-logo-fonte: 700 44px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-logo-cor: #fffdf3; --n-logo-sombra: 3px 0 #000, -3px 0 #000, 0 3px #000, 0 -3px #000, 3px 3px #000, -3px -3px #000, 3px -3px #000, -3px 3px #000, 0 7px 0 rgba(0,0,0,.4);
     --n-capa: radial-gradient(ellipse at 75% 50%, rgba(255,253,243,.14), transparent 55%), linear-gradient(135deg, #2b6b44, #173a26);
-    width: min(calc(920px + var(--jg-chat, 0px)), calc((100vw - 24px) / var(--jg-z, 1))); border: 2px solid #000; border-radius: 10px; box-shadow: 0 0 0 2px #6b4428, 0 30px 90px rgba(0,0,0,.7); }
+    width: min(calc(920px + var(--jg-chat, 0px) + var(--jg-rk, 0px)), calc((100vw - 24px) / var(--jg-z, 1))); border: 2px solid #000; border-radius: 10px; box-shadow: 0 0 0 2px #6b4428, 0 30px 90px rgba(0,0,0,.7); }
   .vl-jg.vl-nativo.tema-desenho { --n-fundo: linear-gradient(180deg, #4a3326 0%, #2b1d15 100%); --n-barra: linear-gradient(180deg, #e0743a, #b0461a); --n-borda: #120a05;
     --n-acento: #ffcc00; --n-acento-texto: #2b1d00; --n-acento-sombra: #8f6a00; --n-texto: #fbf2ea; --n-suave: #d6bfae; --n-cartao: rgba(0,0,0,.26); --n-cartao-borda: rgba(255,176,107,.2);
     --n-titulo-fonte: 700 18px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-titulo-cor: #fff; --n-logo-fonte: 700 44px/1 Goldfish, Volter, 'Ubuntu', system-ui, sans-serif; --n-logo-cor: #ffe27a; --n-logo-sombra: 3px 0 #000, -3px 0 #000, 0 3px #000, 0 -3px #000, 3px 3px #000, -3px -3px #000, 3px -3px #000, -3px 3px #000, 0 7px 0 rgba(0,0,0,.4);
     --n-capa: radial-gradient(ellipse at 78% 50%, rgba(255,176,107,.35), transparent 55%), linear-gradient(135deg, #8a4a22, #3a1f0e);
-    width: min(calc(1000px + var(--jg-chat, 0px)), calc((100vw - 24px) / var(--jg-z, 1))); border: 2px solid #000; border-radius: 10px; box-shadow: 0 0 0 2px #8c5a30, 0 30px 90px rgba(0,0,0,.7); }
+    width: min(calc(1000px + var(--jg-chat, 0px) + var(--jg-rk, 0px)), calc((100vw - 24px) / var(--jg-z, 1))); border: 2px solid #000; border-radius: 10px; box-shadow: 0 0 0 2px #8c5a30, 0 30px 90px rgba(0,0,0,.7); }
   .vl-jg.vl-nativo:is(.tema-impostor, .tema-cidade, .tema-adedonha, .tema-desenho) .vl-jg-cab { border-bottom: 2px solid #000; }
   .vl-jg.vl-nativo:is(.tema-impostor, .tema-cidade, .tema-adedonha, .tema-desenho) .vl-jg-cab b { letter-spacing: .5px; text-transform: none; text-shadow: 0 2px 0 rgba(0,0,0,.45); }
   .vl-jg.vl-nativo:is(.tema-impostor, .tema-cidade, .tema-adedonha, .tema-desenho) .vl-jg-corpo { position: relative; }
@@ -711,7 +692,6 @@
       // Mesa de jogos para mais pessoas (Corrida de Digitação e os próximos): conteudo/mesa.js.
       const mesaApi = VL.mesa ? VL.mesa.iniciar(ctx, {
         voltar: () => abrirHub(),
-        ranking: (jogo) => abrirRanking(jogo),
         cabeca: (nome) => cabeca(nome),
         // Fim da partida na mesa: a mesma festa e a mesma fanfarra do xadrez e das damas.
         festa(alvo, resultado, titulo, sub) { if (ctx.secao().som !== false) fanfarra(resultado); if (alvo) festejarEm(alvo, resultado, titulo, sub); },
@@ -737,8 +717,9 @@
       // Chat da partida (o mesmo da mesa): com o adversário e com quem assiste.
       const chat1 = VL.mesa && VL.mesa.criarChat ? VL.mesa.criarChat({ mandar: falarNaPartida }) : null;
       let chatDa = null;
+      // Ranking do jogo ao lado da sala (o mesmo da mesa).
+      const rank1 = VL.mesa && VL.mesa.criarRanking ? VL.mesa.criarRanking() : null;
       let escolha = { jogo: 'xadrez', nivel: 'medio', cor: 'w', ritmo: 'livre' };
-      let verRanking = null, rankingDados = null, rankingPedido = 0; // tela do ranking (jogo escolhido)
       let partida = null;   // a partida em andamento (ver comecar)
       let convidando = null; // convite que eu mandei: { via, nome, id, sessao, jogo, cor, amigo, relogio }
       let chamada = null;    // convite recebido na tela: { sessao, cartao, relogio, pararToque }
@@ -822,7 +803,7 @@
           el('button', { type: 'button', title: 'Fechar', 'aria-label': 'Fechar', texto: '×', onclick: fechar }),
         ]);
         corpo = el('div', { class: 'vl-jg-corpo' });
-        janela = el('div', { class: 'vl-jg', role: 'dialog', 'aria-label': 'Jogos do Vagalume', tabindex: '0' }, [cab, el('div', { class: 'vl-jg-meio' }, [corpo, chat1 ? chat1.painel : null])]);
+        janela = el('div', { class: 'vl-jg', role: 'dialog', 'aria-label': 'Jogos do Vagalume', tabindex: '0' }, [cab, el('div', { class: 'vl-jg-meio' }, [rank1 ? rank1.painel : null, corpo, chat1 ? chat1.painel : null])]);
         VL.mesa.regulador(janela);
         janela.addEventListener('keydown', function (ev) {
           if ((ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') && partida && partida.jogo !== 'pingpong' && !/^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) {
@@ -857,19 +838,19 @@
       }
       function pintar() {
         if (!janela) return;
-        const rk = !partida && verRanking;
-        const jogo = partida ? partida.jogo : rk ? null : escolha.jogo;
+        const jogo = partida ? partida.jogo : escolha.jogo;
         janela.classList.toggle('damas', jogo === 'damas');
         for (const c of [...janela.classList]) if (c.indexOf('tema-') === 0) janela.classList.remove(c);
         janela.classList.add('vl-nativo', 'tema-' + (jogo || 'hub'));
-        janela.querySelector('.vl-jg-titulo').textContent = rk ? 'Ranking' : jogo ? NOMES[jogo] : 'Jogos';
-        janela.querySelector('.vl-jg-ic').replaceChildren(jogo ? iconeJogo(jogo) : document.createTextNode(rk ? '🏆' : '🎮'));
-        janela.querySelector('.vl-jg-voltar').hidden = !(jogo || rk) || !!(partida && !partida.fim);
+        janela.querySelector('.vl-jg-titulo').textContent = jogo ? NOMES[jogo] : 'Jogos';
+        janela.querySelector('.vl-jg-ic').replaceChildren(jogo ? iconeJogo(jogo) : document.createTextNode('🎮'));
+        janela.querySelector('.vl-jg-voltar').hidden = !jogo || !!(partida && !partida.fim);
+        if (rank1) rank1.mostrar(!partida && jogo ? jogo : null); // ranking do jogo ao lado da sala
         if (chat1) {
           if (partida && chatDa !== partida) { chatDa = partida; chat1.limpar(); }
           chat1.mostrar(!!partida); // em todas as partidas (contra o bot também: quem assiste pode chegar)
         }
-        camada.trocar(corpo, partida ? (partida.jogo === 'pingpong' ? (partida.modo === 'assistir' ? telaPlacarPP() : telaPingPong()) : telaPartida()) : rk ? telaRanking() : jogo ? telaInicio() : telaHub());
+        camada.trocar(corpo, partida ? (partida.jogo === 'pingpong' ? (partida.modo === 'assistir' ? telaPlacarPP() : telaPingPong()) : telaPartida()) : jogo ? telaInicio() : telaHub());
         const fimPP = !!(partida && partida.jogo === 'pingpong' && partida.fim && partida.modo !== 'assistir');
         corpo.classList.toggle('com-fim', fimPP);
         if (fimPP) corpo.scrollTop = 0;
@@ -893,62 +874,17 @@
       // Voltar para a lista de todos os jogos (aba Jogos do painel).
       function voltarAosJogos() {
         if (partida && !partida.fim) return;
-        if (verRanking) { verRanking = null; desenhar(); return; }
         if (partida) sairDaPartida();
         escolha.jogo = null;
         abrir();
       }
       // Lista de todos os jogos (o ícone de controle na barra do hotel abre aqui).
       function abrirHub() {
-        verRanking = null;
         if (partida && !partida.fim) { abrir(); return; }
         if (partida) sairDaPartida();
         escolha.jogo = null;
         abrir();
       }
-      // ---------- ranking (conteudo/ranking.js) ----------
-      function abrirRanking(jogoId) {
-        if (partida && !partida.fim) return;
-        if (partida) sairDaPartida();
-        verRanking = VL.ranking && VL.ranking.JOGOS[jogoId] ? jogoId : 'xadrez';
-        rankingDados = null;
-        abrir();
-        desenhar();
-        carregarRanking();
-      }
-      function carregarRanking() {
-        const pedido = ++rankingPedido;
-        if (!VL.ranking) { rankingDados = { erro: 'O ranking não carregou. Recarregue o hotel.' }; desenhar(); return; }
-        VL.ranking.lista(verRanking).then(function (r) { if (pedido === rankingPedido) { rankingDados = r; desenhar(); } },
-          function () { if (pedido === rankingPedido) { rankingDados = { erro: 'Não deu para abrir o ranking agora. Tente de novo em instantes.' }; desenhar(); } });
-      }
-      function linhaRanking(j, minha) {
-        return el('li', { class: 'vl-rk-linha' + (j.pos <= 3 ? ' top' + j.pos : '') + (minha ? ' minha' : '') }, [
-          el('span', { class: 'vl-rk-pos', texto: j.pos <= 3 ? ['🥇', '🥈', '🥉'][j.pos - 1] : '#' + j.pos }),
-          cabeca(j.nome, j.visual),
-          el('span', { class: 'vl-rk-nome' }, [el('b', { texto: minha ? j.nome + ' (você)' : j.nome }), el('small', { texto: j.vitorias + (j.vitorias === 1 ? ' vitória · ' : ' vitórias · ') + j.partidas + (j.partidas === 1 ? ' partida' : ' partidas') })]),
-          el('b', { class: 'vl-rk-pontos', texto: Number(j.pontos).toLocaleString('pt-BR') }),
-        ]);
-      }
-      function telaRanking() {
-        const jogos = Object.entries(VL.ranking ? VL.ranking.JOGOS : {});
-        const abas = el('div', { class: 'vl-rk-abas', role: 'tablist', 'aria-label': 'Jogo do ranking' }, jogos.map(([id, nome]) => el('button', {
-          type: 'button', role: 'tab', 'aria-selected': String(id === verRanking), 'data-foco': 'rk-' + id, class: 'vl-rk-aba', texto: nome,
-          onclick() { if (id === verRanking) return; verRanking = id; rankingDados = null; desenhar(); carregarRanking(); },
-        })));
-        const d = rankingDados;
-        const lista = !d ? el('p', { class: 'vl-rk-vazio', texto: 'Carregando…' })
-          : d.erro ? el('p', { class: 'vl-rk-vazio', texto: d.erro })
-          : !(Array.isArray(d.topo) && d.topo.length) ? el('p', { class: 'vl-rk-vazio', texto: 'Ninguém pontuou ainda neste jogo. Jogue contra alguém para entrar no ranking!' })
-          : el('ol', { class: 'vl-rk-lista' }, d.topo.map((j) => linhaRanking(j, !!(d.eu && d.eu.pos === j.pos))));
-        return [el('div', { class: 'vl-rk' }, [
-          abas,
-          el('p', { class: 'vl-rk-nota', texto: 'Ganhe e perca pontos a cada partida contra outra pessoa. Contra bots e entre contas na mesma conexão não vale.' }),
-          d && d.eu && d.eu.pos > 50 ? el('ol', { class: 'vl-rk-lista eu' }, [linhaRanking(d.eu, true)]) : null,
-          lista,
-        ])];
-      }
-
       // Textos curtos dos cartões (cabem em duas linhas).
       const CURTOS = {
         xadrez: 'O clássico de estratégia, com relógio e bot em três níveis.',
@@ -986,7 +922,6 @@
           el('div', { class: 'vl-hub-grade' + (classe ? ' ' + classe : '') }, lista.map(cartao)),
         ]);
         return [el('div', { class: 'vl-jg-hub' }, [
-          el('div', { class: 'vl-rk-entrada' }, [el('button', { type: 'button', class: 'vl-jg-botao', 'data-foco': 'ranking', onclick() { abrirRanking('xadrez'); } }, [el('span', { 'aria-hidden': 'true', texto: '🏆' }), ' Ranking dos jogos'])]),
           aoVivoNoQuarto(),
           secao('Um contra um', 'Contra o bot, no quarto ou com um amigo', doisJogadores),
           emGrupo.length ? secao('Em grupo', 'Para jogar com quem está no quarto', emGrupo, 'grupo') : null,
@@ -1074,7 +1009,6 @@
               segmento('Com quem jogar', [['quarto', 'No quarto (' + noQuarto.length + ')'], ['amigos', 'Amigos online (' + amigos.length + ')']], aba, (id) => { abaPessoas = id; desenhar(); }, 'aba'),
               el('div', { class: 'vl-jg-gente' }, lista),
               el('p', { class: 'vl-jg-nota', texto: nota }),
-              el('button', { type: 'button', class: 'vl-jg-botao', 'data-foco': 'ver-ranking', onclick() { abrirRanking(jogo); } }, [el('span', { 'aria-hidden': 'true', texto: '🏆' }), ' Ver o ranking']),
             ]),
           ]),
           pp ? null : el('div', { class: 'vl-jg-rodape' }, [el('span', { texto: 'Animação das jogadas' }), seletorVelocidade()]),
@@ -1099,7 +1033,6 @@
         const tempo = TEMPO[partida.ritmo];
         if (tempo) partida.relogio = { w: tempo[0] * 1000, b: tempo[0] * 1000, inc: tempo[1] * 1000, desde: Date.now() };
         avisoInicio = '';
-        verRanking = null;
         rankingEntrar(partida);
         if (!janela) montarJanela();
         abrir();
@@ -1115,7 +1048,6 @@
           ppSeq: 0, ppRecebido: 0, ppPendentes: new Map(), ppFila: new Map(), plateia: new Map(), plateiaId: novaSessao(),
         };
         avisoInicio = '';
-        verRanking = null;
         rankingEntrar(p);
         p.pp = VL.pingPongTela.criar({
           minhaCor: o.minhaCor, modo: o.modo, nivel: o.nivel, primeiro: 'w',

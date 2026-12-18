@@ -347,7 +347,13 @@
 .vl-amigo-botao:hover:not(:disabled) { border-color: var(--brilho); color: var(--brilho); }
 .vl-amigo-botao:disabled { opacity: .4; cursor: default; }
 @media (max-width: 520px) { .vl-amigo { flex-wrap: wrap; } .vl-amigo-botoes { width: 100%; justify-content: flex-end; } }
-/* Navegador do Vagalume (conteudo/navegador.js): janela que flutua por cima do hotel, sem véu. */
+/* Navegador do Vagalume (conteudo/navegador.js): janela por cima do hotel com o fundo acinzentado atrás. */
+.vl-nav-veu[popover] { position: fixed; inset: 0; width: auto; height: auto; margin: 0; padding: 0; border: 0; pointer-events: auto;
+  background: rgba(14, 17, 24, .58); backdrop-filter: grayscale(.35); }
+.vl-nav-alca { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none; z-index: 1;
+  background: linear-gradient(135deg, transparent 55%, color-mix(in srgb, var(--brilho) 70%, transparent) 55%, color-mix(in srgb, var(--brilho) 70%, transparent) 62%, transparent 62%, transparent 72%, color-mix(in srgb, var(--brilho) 70%, transparent) 72%, color-mix(in srgb, var(--brilho) 70%, transparent) 79%, transparent 79%); opacity: .7; }
+.vl-nav-alca:hover, .vl-nav.mudando .vl-nav-alca { opacity: 1; }
+.vl-nav.mudando { user-select: none; }
 .vl-nav[popover] { position: fixed; inset: auto; margin: 0; padding: 0; overflow: hidden; pointer-events: auto; color: var(--texto);
   border: 1px solid color-mix(in srgb, var(--brilho) 45%, transparent); border-radius: 12px; background: var(--fundo);
   box-shadow: 0 18px 48px rgba(0, 0, 0, .6), 0 0 24px color-mix(in srgb, var(--brilho) 12%, transparent); }

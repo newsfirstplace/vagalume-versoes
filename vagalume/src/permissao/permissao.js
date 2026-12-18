@@ -10,13 +10,14 @@
   const ehMicrofone = busca.get('microfone') === '1';
   const ehSteam = busca.get('steam') === '1';
   const ehTodos = busca.get('todos') === '1';
+  const ehHistorico = busca.get('historico') === '1';
   const dominio = String(busca.get('d') || '').toLowerCase();
   const titulo = document.getElementById('titulo');
   const texto1 = document.getElementById('texto1');
   const texto2 = document.getElementById('texto2');
   const estado = document.getElementById('estado');
   const permitir = document.getElementById('permitir');
-  let origens = null;
+  let origens = null, permissoes = null;
 
   function escrever(no, partes) {
     no.replaceChildren(...partes.map(function (p) {
@@ -27,7 +28,12 @@
     }));
   }
 
-  if (ehMicrofone) {
+  if (ehHistorico) {
+    titulo.textContent = 'Completar endereços com o seu histórico?';
+    escrever(texto1, ['A barra do navegador do Vagalume completa endereços e sugere sites que você já visitou, como a barra do Chrome. Para isso ela lê o ', { forte: 'histórico deste navegador' }, '.']);
+    escrever(texto2, ['O histórico é lido só no seu computador, enquanto você digita, e não vai para lugar nenhum. Dá para retirar em chrome://extensions, nos detalhes do Vagalume.']);
+    permissoes = ['history'];
+  } else if (ehMicrofone) {
     titulo.textContent = 'Usar o microfone no Vagalume?';
     escrever(texto1, ['Para gravar áudios do chat e falar na chamada do quarto, o Vagalume precisa do microfone. O Habblet bloqueia o microfone na página do jogo, então quem grava é a própria extensão.']);
     escrever(texto2, ['O microfone só fica ligado enquanto você grava um áudio ou está numa chamada. Nada é gravado na chamada. Dá para retirar em chrome://settings/content/microphone.']);
@@ -54,7 +60,7 @@
   } else {
     titulo.textContent = 'Pedido inválido';
   }
-  if (!ehMicrofone && !origens) {
+  if (!ehMicrofone && !origens && !permissoes) {
     permitir.disabled = true;
   }
 
@@ -68,8 +74,8 @@
       }, function () { estado.textContent = 'O microfone não foi permitido.'; });
       return;
     }
-    if (!origens) return;
-    chrome.permissions.request({ origins: origens }).then(function (ok) {
+    if (!origens && !permissoes) return;
+    chrome.permissions.request(permissoes ? { permissions: permissoes } : { origins: origens }).then(function (ok) {
       estado.textContent = ok ? 'Permitido. Pode voltar ao Habblet.' : 'Não foi permitido.';
       if (ok) setTimeout(function () { window.close(); }, 900);
     }, function (erro) {

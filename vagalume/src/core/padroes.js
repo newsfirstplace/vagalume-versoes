@@ -41,7 +41,7 @@
       jogos: true,
     },
     painel: { atalho: 'Alt+V', mostrarBotao: true },
-    comandos: { prefixo: '/', sugestoes: true, novidades: true },
+    comandos: { prefixo: '/', sugestoes: true, novidades: true, caixa: true },
     macros: { intervaloMs: 800, lista: [] },
     historico: { limite: 500 },
     mencoes: { apelido: '', soComArroba: true, termos: [], som: true, volume: 60, destacar: true, corNoBalao: true, sugerirApelidos: true, console: true },
@@ -129,6 +129,11 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'Navegador do Shift+Tab como um navegador de verdade: a barra de endereço sugere pesquisas e completa endereços pelo histórico deste navegador (se você permitir). Dá para mudar o tamanho pelo canto, o fundo escurece atrás e o som continua minimizado.',
+    'Ranking ao lado de cada jogo: a sala de cada jogo já abre com o pódio (com o rosto de cada um, em ouro, prata e bronze), a lista e a sua posição. Clique em ‹ para recolher.',
+    'Caixa de comandos no canto direito, embaixo da carteira: os comandos do dia a dia em botões, sem digitar. Clique no título para recolher.',
+    'No menu do seu avatar tem Vagalume ›, com Congelar, Gerar visual, Efeitos e Itens de mão.',
+    'Ícone novo da lista de bloqueados na barra do jogo.',
     'Ranking dos jogos: ganhe e perca pontos a cada partida contra outra pessoa, em todos os jogos. Veja a tabela de cada jogo no botão Ranking da janela de Jogos. Contra bots e entre contas na mesma conexão não vale.',
     'Placas do Vagalume iguais às do jogo: o boneco levanta o braço com a placa, como nas placas do Habblet. São 18 novas, com cores e ícones, e a TO MUTADO sobe sozinha quando o antiflood segura as suas falas.',
     'Lista de bloqueados na barra do jogo, ao lado dos amigos, com o botão de desbloquear. No perfil das pessoas tem o botão Bloquear, e o Copiar visual ficou em destaque.',
@@ -154,7 +159,7 @@
     'E mais: construção com a altura sem :up e a ferramenta do próprio hotel, /acompanhar entre quartos, tradução melhor, tela de carregamento na cor do seu tema e, nos efeitos e itens de mão, clicar de novo tira o que está usando.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.83' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.84' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

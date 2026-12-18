@@ -21,6 +21,113 @@
   // que abre de novo. A janela fica mais larga pela coluna (--jg-chat), então o jogo não
   // encolhe; abrir e fechar mexe só na borda da direita. O botão 💬 do título também abre e fecha. op.mandar(texto) envia.
   let chatFechado = false; // como a pessoa deixou por último (vale para as duas janelas, nesta sessão)
+  // Largura de uma coluna lateral (chat, ranking) na janela, pela variável dela; ao abrir e fechar, a janela deixa
+  // de ficar centralizada e só a borda da direita anda.
+  function ajustarColuna(painel, variavel, nova, fixar) {
+    const j = typeof painel.closest === 'function' ? painel.closest('.vl-jg') : null;
+    if (!j || !j.style || !j.style.setProperty) return;
+    if (fixar && j.offsetWidth) {
+      const r = j.getBoundingClientRect(), z = r.width / j.offsetWidth || 1;
+      const antes = parseFloat(j.style.getPropertyValue(variavel)) || 0;
+      const esquerda = Math.max(12, Math.min(r.left, innerWidth - (r.width + (nova - antes) * z) - 12));
+      j.style.transform = 'none'; j.style.left = r.left / z + 'px'; j.style.top = r.top / z + 'px';
+      void j.offsetWidth; // aplica a posição sem animar
+      j.classList.add('vl-jg-ajustando');
+      j.style.left = esquerda / z + 'px';
+      clearTimeout(j.vlAjuste); j.vlAjuste = setTimeout(() => j.classList.remove('vl-jg-ajustando'), 650);
+    }
+    j.style.setProperty(variavel, nova + 'px');
+  }
+
+  // ---------- ranking ao lado da sala de cada jogo (pedido do usuário em 2026-12-18) ----------
+  // Coluna à esquerda da sala, aberta de saída: pódio com o rosto dos três primeiros (ouro, prata, bronze),
+  // a lista e a sua posição. Minimizada vira uma faixa, como o chat. A janela fica mais larga pela coluna (--jg-rk).
+  let rankingFechado = false;
+  const cacheRanking = new Map(); // jogo -> { em, dados }
+  function rostoRanking(nome, visual) {
+    const c = el('span', { class: 'vl-jg-cabeca', 'aria-hidden': 'true', texto: String(nome || '?').charAt(0).toUpperCase() });
+    const daqui = !visual && VL.pessoas && VL.pessoas.visualDe ? VL.pessoas.visualDe(nome) : null;
+    const v = visual || (daqui && daqui.visual);
+    if (v) {
+      const img = el('img', { alt: '', src: 'https://imaging.habblet.city/avatarimage?figure=' + encodeURIComponent(v) + '&headonly=1&direction=2&head_direction=3' });
+      img.addEventListener('load', () => { c.textContent = ''; c.appendChild(img); });
+    }
+    return c;
+  }
+  function criarRanking() {
+    let aberto = !rankingFechado, jogo = null, pedido = 0;
+    const conteudo = el('div', { class: 'vl-rk-conteudo' });
+    const aba = el('button', { type: 'button', class: 'vl-rk-faixa', title: 'Abrir o ranking', 'aria-label': 'Abrir o ranking', tabindex: aberto ? '-1' : '0', onclick() { alternar(true); } },
+      [el('span', { class: 'ic', 'aria-hidden': 'true', texto: '🏆' }), el('span', { class: 'txt', 'aria-hidden': 'true', texto: 'Ranking' })]);
+    const painel = el('aside', { class: 'vl-rk-lado' + (aberto ? '' : ' fechado'), hidden: true, 'aria-label': 'Ranking' }, [conteudo, aba]);
+    const largura = (fixar) => ajustarColuna(painel, '--jg-rk', jogo ? (aberto ? 250 : 58) : 0, fixar);
+    function alternar(abrir) {
+      if (aberto === abrir) return;
+      aberto = abrir;
+      rankingFechado = !abrir;
+      painel.classList.toggle('fechado', !aberto);
+      aba.tabIndex = aberto ? -1 : 0;
+      largura(true);
+    }
+    const pontos = (n) => Number(n || 0).toLocaleString('pt-BR');
+    const MEDALHA = ['ouro', 'prata', 'bronze'];
+    function lugar(j, pos) {
+      if (!j) return el('div', { class: 'vl-rk-lugar vazio ' + MEDALHA[pos - 1] }, [el('span', { class: 'vl-jg-cabeca', 'aria-hidden': 'true', texto: '?' }), el('b', { texto: '—' }), el('span', { class: 'vl-rk-degrau', texto: String(pos) })]);
+      return el('div', { class: 'vl-rk-lugar ' + MEDALHA[pos - 1], title: j.nome + ': ' + pontos(j.pontos) + ' pontos, ' + j.vitorias + ' vitórias em ' + j.partidas + ' partidas' }, [
+        pos === 1 ? el('span', { class: 'vl-rk-coroa', 'aria-hidden': 'true', texto: '👑' }) : null,
+        rostoRanking(j.nome, j.visual), el('b', { texto: j.nome }), el('small', { texto: pontos(j.pontos) + ' pts' }), el('span', { class: 'vl-rk-degrau', texto: String(pos) }),
+      ]);
+    }
+    function desenhar(d) {
+      const cab = el('div', { class: 'vl-rk-cab' }, [
+        el('span', { class: 'ic', 'aria-hidden': 'true', texto: '🏆' }),
+        el('div', null, [el('b', { texto: 'Ranking' }), el('small', { texto: (VL.ranking && VL.ranking.JOGOS[jogo]) || '' })]),
+        el('button', { type: 'button', title: 'Minimizar o ranking', 'aria-label': 'Minimizar o ranking', texto: '‹', onclick() { alternar(false); } }),
+      ]);
+      if (!d) { conteudo.replaceChildren(cab, el('div', { class: 'vl-rk-carregando', 'aria-label': 'Carregando o ranking' }, [1, 2, 3, 4, 5].map(() => el('span')))); return; }
+      if (d.erro) { conteudo.replaceChildren(cab, el('p', { class: 'vl-rk-vazio', texto: d.erro }), el('button', { type: 'button', class: 'vl-jg-botao', texto: 'Tentar de novo', onclick() { carregar(true); } })); return; }
+      const topo = Array.isArray(d.topo) ? d.topo : [];
+      const eu = d.eu;
+      const lista = topo.slice(3, 20).map((j) => el('li', { class: eu && eu.pos === j.pos ? 'minha' : null }, [
+        el('span', { class: 'pos', texto: String(j.pos) }), rostoRanking(j.nome, j.visual), el('span', { class: 'nome', texto: j.nome }), el('b', { texto: pontos(j.pontos) }),
+      ]));
+      conteudo.replaceChildren(...[cab,
+        el('div', { class: 'vl-rk-podio' }, [lugar(topo[1], 2), lugar(topo[0], 1), lugar(topo[2], 3)]),
+        topo.length ? null : el('p', { class: 'vl-rk-vazio', texto: 'Ninguém pontuou ainda. Ganhe de alguém e seja o primeiro!' }),
+        lista.length ? el('ol', { class: 'vl-rk-lista' }, lista) : null,
+        el('p', { class: 'vl-rk-nota', texto: 'Só partidas contra outras pessoas contam (bots e contas na mesma conexão não valem).' }),
+        el('div', { class: 'vl-rk-eu' + (eu ? '' : ' fora') }, eu
+          ? [el('span', { class: 'pos', texto: '#' + eu.pos }), el('span', null, [el('b', { texto: 'Você' }), el('small', { texto: eu.vitorias + (eu.vitorias === 1 ? ' vitória' : ' vitórias') + ' · ' + eu.partidas + (eu.partidas === 1 ? ' partida' : ' partidas') })]), el('b', { class: 'pts', texto: pontos(eu.pontos) })]
+          : [el('span', { texto: 'Você ainda não está no ranking. Jogue contra outra pessoa para entrar.' })]),
+      ].filter(Boolean));
+    }
+    function carregar(forcar) {
+      const j = jogo, c = cacheRanking.get(j);
+      if (c && !forcar) desenhar(c.dados);
+      if (c && !forcar && Date.now() - c.em < 60000) return;
+      if (!c || forcar) desenhar(null);
+      if (!VL.ranking) { desenhar({ erro: 'O ranking não carregou. Recarregue o hotel.' }); return; }
+      const n = ++pedido;
+      VL.ranking.lista(j).then(function (r) {
+        const dados = r && !r.erro ? r : { erro: 'Não deu para abrir o ranking agora.' };
+        if (!dados.erro) cacheRanking.set(j, { em: Date.now(), dados });
+        if (n === pedido && jogo === j) desenhar(dados);
+      }, function () { if (n === pedido && jogo === j) desenhar({ erro: 'Não deu para abrir o ranking agora.' }); });
+    }
+    return {
+      painel,
+      // jogo do ranking a mostrar, ou null para esconder a coluna.
+      mostrar(j) {
+        j = j && VL.ranking && VL.ranking.JOGOS[j] ? j : null;
+        const mudou = j !== jogo, c = j && cacheRanking.get(j);
+        jogo = j;
+        painel.hidden = !j;
+        largura(false); // também numa janela nova (a coluna é a mesma)
+        if (j && (mudou || (c && Date.now() - c.em > 60000))) carregar(false);
+      },
+    };
+  }
+
   function criarChat(op) {
     let aberto = !chatFechado, mostrado = false, naoLidas = 0, ultimo = 0;
     const contador = el('span', { class: 'vl-chat-n', 'aria-hidden': 'true', hidden: true });
@@ -48,23 +155,7 @@
       ]),
       aba,
     ]);
-    // Largura da coluna na janela; ao abrir e fechar, a janela deixa de ficar centralizada e só a borda da direita anda.
-    function largura(fixar) {
-      const j = typeof painel.closest === 'function' ? painel.closest('.vl-jg') : null;
-      if (!j || !j.style || !j.style.setProperty) return;
-      const nova = mostrado ? (aberto ? 292 : 58) : 0;
-      if (fixar && j.offsetWidth) {
-        const r = j.getBoundingClientRect(), z = r.width / j.offsetWidth || 1;
-        const antes = parseFloat(j.style.getPropertyValue('--jg-chat')) || 0;
-        const esquerda = Math.max(12, Math.min(r.left, innerWidth - (r.width + (nova - antes) * z) - 12));
-        j.style.transform = 'none'; j.style.left = r.left / z + 'px'; j.style.top = r.top / z + 'px';
-        void j.offsetWidth; // aplica a posição sem animar
-        j.classList.add('vl-jg-ajustando');
-        j.style.left = esquerda / z + 'px';
-        clearTimeout(j.vlAjuste); j.vlAjuste = setTimeout(() => j.classList.remove('vl-jg-ajustando'), 650);
-      }
-      j.style.setProperty('--jg-chat', nova + 'px');
-    }
+    function largura(fixar) { ajustarColuna(painel, '--jg-chat', mostrado ? (aberto ? 292 : 58) : 0, fixar); }
     function contar() {
       for (const c of [contador, contadorAba]) { c.hidden = !naoLidas; c.textContent = naoLidas > 9 ? '9+' : String(naoLidas); }
       botao.classList.toggle('novas', naoLidas > 0); aba.classList.toggle('novas', naoLidas > 0);
@@ -142,13 +233,72 @@
   .vl-chat-form input { flex: 1; min-width: 0; padding: 7px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.16); background: rgba(0,0,0,.35); color: #fff; font: inherit; }
   .vl-chat-form input:focus { outline: none; border-color: var(--n-acento, #d6f24a); }
   .vl-chat-form .vl-jg-botao { padding: 6px 12px; font-size: 12px; }
+  .vl-rk-lado { position: relative; flex: none; align-self: stretch; width: 238px; min-height: 220px; margin: 10px 2px 10px 10px; border-radius: 12px; overflow: hidden;
+    background: rgba(0,0,0,.3); border: 1px solid var(--n-cartao-borda, rgba(255,255,255,.12)); color: var(--n-texto, #e9edf5); transition: width .45s cubic-bezier(.65,0,.35,1); }
+  .vl-rk-lado[hidden] { display: none !important; }
+  .vl-rk-lado.fechado { width: 46px; }
+  .vl-rk-conteudo { position: absolute; left: 0; top: 0; bottom: 0; width: 238px; display: flex; flex-direction: column; gap: 8px; overflow: auto; transition: opacity .25s ease .22s; scrollbar-width: thin; }
+  .vl-rk-lado.fechado .vl-rk-conteudo { opacity: 0; pointer-events: none; transition-delay: 0s; }
+  .vl-rk-faixa { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 0; border: 0; background: none; color: inherit; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .15s; }
+  .vl-rk-lado.fechado .vl-rk-faixa { opacity: 1; pointer-events: auto; transition: opacity .25s ease .35s; }
+  .vl-rk-faixa .ic { font-size: 18px; filter: drop-shadow(0 2px 0 rgba(0,0,0,.5)); transition: transform .15s; }
+  .vl-rk-faixa .txt { writing-mode: vertical-rl; font: 800 12px/1 system-ui, sans-serif; letter-spacing: 3px; text-transform: uppercase; text-shadow: 0 1px 0 rgba(0,0,0,.7); }
+  .vl-rk-faixa:hover .ic, .vl-rk-faixa:focus-visible .ic { transform: scale(1.18); }
+  .vl-rk-faixa:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+  .vl-rk-cab { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 12px; background: linear-gradient(90deg, rgba(255,204,51,.16), rgba(255,255,255,.03)); border-bottom: 1px solid rgba(255,255,255,.08); }
+  .vl-rk-cab .ic { font-size: 18px; filter: drop-shadow(0 0 6px rgba(255,204,51,.6)); }
+  .vl-rk-cab div { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+  .vl-rk-cab small { color: var(--n-suave, #aeb8c9); font-size: 11px; }
+  .vl-rk-cab button { width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(255,255,255,.15); background: transparent; color: inherit; cursor: pointer; font-size: 15px; line-height: 1; }
+  .vl-rk-cab button:hover { background: rgba(255,255,255,.12); }
+  .vl-rk-podio { display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: 4px; padding: 14px 8px 0; }
+  .vl-rk-lugar { --cor: #ffcc33; --escuro: #8a6a12; position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; animation: vl-rk-sobe .5s cubic-bezier(.2,.9,.3,1.2) both; }
+  .vl-rk-lugar.prata { --cor: #c9d3e3; --escuro: #66728a; animation-delay: .08s; }
+  .vl-rk-lugar.bronze { --cor: #dd8f4e; --escuro: #7a4419; animation-delay: .16s; }
+  @keyframes vl-rk-sobe { from { opacity: 0; transform: translateY(14px); } }
+  .vl-rk-lugar .vl-jg-cabeca { width: 44px; height: 44px; margin-bottom: 4px; background: rgba(0,0,0,.35); color: var(--cor); box-shadow: 0 0 0 2px var(--cor), 0 0 14px color-mix(in srgb, var(--cor) 55%, transparent); }
+  .vl-rk-lugar.ouro .vl-jg-cabeca { width: 52px; height: 52px; }
+  .vl-rk-lugar .vl-jg-cabeca img { transform: translate(-51%, -41%) scale(1.05); } /* cabeça no meio do círculo (na imagem ela fica 11 px acima do centro) */
+  .vl-rk-lugar.ouro .vl-jg-cabeca img { transform: translate(-51%, -40%) scale(1.2); }
+  .vl-rk-lugar b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; }
+  .vl-rk-lugar small { color: var(--cor); font-weight: 700; font-size: 10.5px; }
+  .vl-rk-coroa { position: absolute; top: -14px; font-size: 15px; filter: drop-shadow(0 1px 0 rgba(0,0,0,.6)); animation: vl-rk-coroa 2.4s ease-in-out infinite; }
+  @keyframes vl-rk-coroa { 50% { transform: translateY(-2px) rotate(-6deg); } }
+  .vl-rk-degrau { align-self: stretch; margin-top: 5px; height: 26px; border-radius: 6px 6px 0 0; display: grid; place-items: center; font: 900 15px/1 system-ui, sans-serif; color: #10140a;
+    background: linear-gradient(var(--cor), color-mix(in srgb, var(--cor) 70%, var(--escuro))); box-shadow: inset 0 2px 0 rgba(255,255,255,.45), inset 0 -3px 0 rgba(0,0,0,.25); }
+  .vl-rk-lugar.ouro .vl-rk-degrau { height: 40px; }
+  .vl-rk-lugar.prata .vl-rk-degrau { height: 32px; }
+  .vl-rk-lugar.vazio { opacity: .45; }
+  .vl-rk-lugar.vazio .vl-jg-cabeca { box-shadow: 0 0 0 2px rgba(255,255,255,.2); color: rgba(255,255,255,.5); }
+  .vl-rk-lista { list-style: none; margin: 0; padding: 0 8px; display: flex; flex-direction: column; gap: 3px; }
+  .vl-rk-lista li { display: grid; grid-template-columns: 22px 24px minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 8px; background: rgba(255,255,255,.04); font-size: 12px; }
+  .vl-rk-lista li.minha { background: color-mix(in srgb, var(--n-acento, #d6f24a) 20%, transparent); box-shadow: 0 0 0 1px var(--n-acento, #d6f24a) inset; }
+  .vl-rk-lista .pos { text-align: center; color: var(--n-suave, #aeb8c9); font-weight: 800; font-size: 11px; }
+  .vl-rk-lista .vl-jg-cabeca { width: 24px; height: 24px; font-size: 11px; }
+  .vl-rk-lista .vl-jg-cabeca img { transform: translate(-51%, -45%) scale(.62); }
+  .vl-rk-lista .nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vl-rk-lista b { color: var(--n-acento, #d6f24a); font-size: 11.5px; }
+  .vl-rk-eu { position: sticky; bottom: 0; z-index: 1; display: flex; align-items: center; gap: 8px; margin: auto 8px 8px; padding: 8px 10px; box-shadow: 0 -6px 14px rgba(0,0,0,.45); border-radius: 10px; background: color-mix(in srgb, var(--n-acento, #d6f24a) 18%, #12151b); border: 1px solid color-mix(in srgb, var(--n-acento, #d6f24a) 45%, transparent); font-size: 12px; }
+  .vl-rk-eu .pos { font: 900 16px/1 system-ui, sans-serif; color: var(--n-acento, #d6f24a); }
+  .vl-rk-eu > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .vl-rk-eu small { color: var(--n-suave, #aeb8c9); font-size: 10.5px; }
+  .vl-rk-eu .pts { color: var(--n-acento, #d6f24a); font-size: 14px; }
+  .vl-rk-eu.fora { color: var(--n-suave, #aeb8c9); font-size: 11.5px; }
+  .vl-rk-nota { margin: 0 10px; color: var(--n-suave, #aeb8c9); font-size: 10.5px; line-height: 1.35; }
+  .vl-rk-vazio { margin: 4px 12px; text-align: center; color: var(--n-suave, #aeb8c9); font-size: 12px; }
+  .vl-rk-lado .vl-jg-botao { align-self: center; }
+  .vl-rk-carregando { display: flex; flex-direction: column; gap: 6px; padding: 12px 10px; }
+  .vl-rk-carregando span { height: 26px; border-radius: 8px; background: linear-gradient(90deg, rgba(255,255,255,.04), rgba(255,255,255,.12), rgba(255,255,255,.04)); background-size: 200% 100%; animation: vl-rk-brilho 1.2s linear infinite; }
+  .vl-rk-carregando span:first-child { height: 90px; }
+  @keyframes vl-rk-brilho { to { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) { .vl-rk-lado, .vl-rk-conteudo, .vl-rk-faixa, .vl-rk-lugar, .vl-rk-coroa, .vl-rk-carregando span { transition: none !important; animation: none !important; } }
   .vl-ms-assistindo { display: flex; align-items: center; gap: 8px; padding: 8px 12px; margin: -4px 0 12px; border-radius: 10px; background: rgba(229,72,77,.14); border: 1px solid rgba(229,72,77,.4); font-size: 12.5px; }
   .vl-ms-assistindo i { width: 8px; height: 8px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 8px #e5484d; animation: vl-ms-pisca 1.2s ease-in-out infinite; }
   .vl-ms-assistindo .vl-jg-esp { flex: 1; }
   .vl-ms-assistindo .vl-jg-botao { padding: 4px 12px; font-size: 12px; }
   `;
   const CSS = `
-  .vl-jg.vl-ms { width: min(calc(900px + var(--jg-chat, 0px)), calc((100vw - 24px) / var(--jg-z, 1))); }
+  .vl-jg.vl-ms { width: min(calc(900px + var(--jg-chat, 0px) + var(--jg-rk, 0px)), calc((100vw - 24px) / var(--jg-z, 1))); }
   .vl-ms .vl-jg-corpo { padding: 14px 16px 16px; }
   .vl-ms-arte { position: absolute; inset: 0; pointer-events: none; }
   .vl-jg-cartao .vl-jg-mini.corrida, .vl-jg-cartao .vl-jg-mini.pistas, .vl-jg-cartao .vl-jg-mini.ludo, .vl-jg-cartao .vl-jg-mini.sinuca, .vl-jg-cartao .vl-jg-mini.cartas,
@@ -378,7 +528,7 @@
     const op = opcoesMesa || {};
     const estilo = el('style', { texto: CSS + CSS_CHAT + Object.values(JOGOS).map((d) => d.cssArte || '').join('\n') });
     camada.area().appendChild(estilo);
-    let janela = null, corpo = null, titulo = null, icone = null, voltarBotao = null, fase = null, minimizada = false, chat = null, chatDaMesa = null;
+    let janela = null, corpo = null, titulo = null, icone = null, voltarBotao = null, fase = null, minimizada = false, chat = null, ranking = null, chatDaMesa = null;
     function alternarMinimizada() {
       if (!janela) return;
       minimizada = !minimizada;
@@ -611,12 +761,13 @@
       voltarBotao = el('button', { type: 'button', class: 'vl-jg-voltar', title: 'Todos os jogos', 'aria-label': 'Todos os jogos', texto: '‹', onclick() { if (mesa && mesa.fase === 'jogo') return; sair(); if (op.voltar) op.voltar(); } });
       fase = el('span', { class: 'vl-jg-fase', role: 'status', title: 'Abrir', onclick: alternarMinimizada });
       chat = criarChat({ mandar: falar });
+      ranking = criarRanking();
       const cab = el('div', { class: 'vl-jg-cab' }, [voltarBotao, icone, titulo, fase, el('span', { class: 'vl-jg-esp' }),
         el('button', { type: 'button', class: 'vl-jg-min', title: 'Minimizar', 'aria-label': 'Minimizar', texto: '−', onclick: alternarMinimizada }),
         el('button', { type: 'button', title: 'Fechar', 'aria-label': 'Fechar', texto: '×', onclick: sair })]);
       cab.addEventListener('dblclick', function (ev) { if (!ev.target.closest('button')) alternarMinimizada(); });
       corpo = el('div', { class: 'vl-jg-corpo vl-ms-corpo' });
-      janela = el('div', { class: 'vl-jg vl-ms', role: 'dialog', 'aria-label': 'Mesa de jogos', tabindex: '0' }, [cab, el('div', { class: 'vl-jg-meio' }, [corpo, chat.painel])]);
+      janela = el('div', { class: 'vl-jg vl-ms', role: 'dialog', 'aria-label': 'Mesa de jogos', tabindex: '0' }, [cab, el('div', { class: 'vl-jg-meio' }, [ranking.painel, corpo, chat.painel])]);
       regulador(janela);
       janela.addEventListener('keydown', function (ev) { ev.stopPropagation(); if (ev.key === 'Escape' && !(mesa && mesa.fase === 'jogo')) sair(); });
       cab.addEventListener('pointerdown', function (ev) {
@@ -642,6 +793,7 @@
       voltarBotao.hidden = mesa.fase === 'jogo';
       if (chatDaMesa !== mesa.sessao) { chatDaMesa = mesa.sessao; chat.limpar(); }
       chat.mostrar(true); // em todos os jogos, também na sala de espera
+      ranking.mostrar(mesa.fase === 'sala' ? mesa.jogo : null); // ranking do jogo ao lado da sala de espera
       if (mesa.fase === 'sala') { camada.trocar(corpo, telaSala(def)); mostrarFase(); return; }
       if (mesa.assistindo && !mesa.visao) { camada.trocar(corpo, [el('div', { class: 'vl-jg-vazio' }, [el('b', { texto: 'Entrando para assistir…' }), el('span', { texto: 'Pedindo a partida a ' + mesa.anfitriao + '.' })])]); mostrarFase(); return; }
       if (!mesa.tela) {
@@ -795,7 +947,6 @@
             el('p', { texto: def.texto }),
             def.fatos ? el('div', { class: 'vl-jg-fatos' }, def.fatos.map((x) => el('span', { class: 'vl-jg-fato', texto: x }))) : null,
           ]),
-          op.ranking ? el('button', { type: 'button', class: 'vl-jg-trocar', 'data-foco': 'ver-ranking', texto: '🏆 Ver o ranking ›', onclick() { op.ranking(jogo); } }) : null,
         ]),
         opcoes,
         el('div', { class: 'vl-jg-colunas' }, [blocoJogadores, blocoLado]),
@@ -1105,5 +1256,5 @@
       if (Math.abs(l - r.left) > 1 || Math.abs(t - r.top) > 1) { janela.style.left = l / z + 'px'; janela.style.top = t / z + 'px'; }
     }).observe(janela);
   }
-  VL.mesa = { regulador, registrar, iniciar, arte, JOGOS, criarChat, limparFala, vitoria, figuraDe, visualDoBot, ordemRanking };
+  VL.mesa = { regulador, registrar, iniciar, arte, JOGOS, criarChat, criarRanking, limparFala, vitoria, figuraDe, visualDoBot, ordemRanking };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

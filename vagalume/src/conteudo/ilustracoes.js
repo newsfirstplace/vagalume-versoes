@@ -90,6 +90,16 @@
     'quarto:limparrepetidos': { jogo: 'group-decorate' },
     'quarto:copiarquarto': { jogo: 'camera' },
     'quarto:notificacoes': { jogo: 'tickets' },
+    // caixa de comandos da coluna da direita
+    'quarto:sentar': { mobi: 'origins_c25_stool_autumn' },
+    'quarto:congelar': { jogo: 'sign-red' },
+    'quarto:gerarvisual': { jogo: 'me-clothing' },
+    'quarto:efeitos': { mobi: 'Raio_Nattura' },
+    'quarto:handitens': { jogo: 'friend-chat' },
+    'quarto:teleporte': { jogo: 'rooms' },
+    'quarto:jogos': { mobi: 'ngh_chessboard' },
+    'quarto:historico': { jogo: 'chat-history' },
+    'quarto:captura': { jogo: 'camera' },
     // atalhos da página de Início
     'atalho:youtube': { mobi: 'pixel_tv_rylai' },
   };

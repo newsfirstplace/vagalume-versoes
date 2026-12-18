@@ -597,6 +597,126 @@
         },
       });
 
+      // ---------- caixa de comandos na coluna da direita (pedido do usuário em 2026-12-18) ----------
+      // Os comandos do dia a dia em botões, numa caixa com a mesma estrutura das do jogo nessa coluna
+      // (carteira, grupo do quarto): o título recolhe e abre, e o jeito fica guardado. Só os que funcionam
+      // com um clique; os que pedem uma pessoa ficam no menu do avatar (Vagalume ›).
+      const CAIXA = [
+        ['Quarto', [['reentrar', 'Reentrar', [], 'Entrar de novo no quarto'], ['quartos', 'Quartos', [], 'Últimos quartos'], ['zoom', 'Zoom 1×', ['normal'], 'Zoom normal'], ['sentar', 'Sentar']]],
+        ['Avatar', [['congelar', 'Congelar'], ['gerarvisual', 'Visual', [], 'Gerar visual'], ['efeitos', 'Efeitos'], ['handitens', 'Itens', [], 'Itens de mão']]],
+        ['Pessoas', [['amigos', 'Amigos'], ['soamigos', 'Só amigos'], ['lotado', 'Destacar', [], 'Destacar amigos'], ['bloqueados', 'Bloqueados']]],
+        ['Construção', [['mobis', 'Mobis'], ['wireds', 'Wireds'], ['copiarquarto', 'Copiar', [], 'Copiar quarto'], ['teleporte', 'Teleporte']]],
+        ['Mais', [['jogos', 'Jogos'], ['historico', 'Histórico'], ['captura', 'Foto', [], 'Foto da tela'], ['notificacoes', 'Avisos']]],
+      ];
+      const CHAVE_CAIXA = 'vl.caixaComandos.aberta';
+      let caixaCmd = null;
+      function montarCaixa() {
+        let aberta = true;
+        try { aberta = localStorage.getItem(CHAVE_CAIXA) !== '0'; } catch (e) { /* sem localStorage */ }
+        const corpo = document.createElement('div');
+        corpo.className = 'd-flex flex-column m-2 vl-cx-corpo';
+        const seta = document.createElement('div');
+        const cab = document.createElement('div');
+        cab.className = 'header d-flex align-items-center justify-content-between cursor-pointer gap-2';
+        cab.setAttribute('role', 'button');
+        cab.tabIndex = 0;
+        const icone = document.createElement('div');
+        icone.className = 'vl-cx-icone';
+        const titulo = document.createElement('div');
+        titulo.className = 'header-text fw-bold text-white text-truncate';
+        titulo.textContent = 'Comandos';
+        cab.append(icone, titulo, seta);
+        const caixaEl = document.createElement('div');
+        caixaEl.className = 'purse-collapse content vl-cx';
+        const coluna = document.createElement('div');
+        coluna.className = 'd-flex flex-column';
+        coluna.append(cab, corpo);
+        caixaEl.appendChild(coluna);
+        function abrir(sim) {
+          aberta = sim;
+          try { localStorage.setItem(CHAVE_CAIXA, sim ? '1' : '0'); } catch (e) { /* sem localStorage */ }
+          caixaEl.classList.toggle('down', sim); caixaEl.classList.toggle('left', !sim);
+          seta.className = 'collapse-button ' + (sim ? 'down' : 'left');
+          cab.setAttribute('aria-expanded', String(sim));
+          cab.title = sim ? 'Recolher os comandos' : 'Mostrar os comandos';
+          corpo.hidden = !sim;
+          if (sim) desenharCaixa(corpo);
+        }
+        cab.addEventListener('click', () => abrir(!aberta));
+        cab.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); abrir(!aberta); } });
+        abrir(aberta);
+        caixaEl.redesenhar = () => { if (aberta) desenharCaixa(corpo); };
+        return caixaEl;
+      }
+      function desenharCaixa(corpo) {
+        const p = prefixo(), partes = [];
+        for (const [grupo, itens] of CAIXA) {
+          const botoes = itens.filter(([cmd]) => nucleo.comandos.achar(cmd)).map(([cmd, rotulo, args = [], dica]) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'vl-cx-bt';
+            b.title = (dica || rotulo) + ' (' + p + cmd + (args.length ? ' ' + args.join(' ') : '') + ')';
+            const ilus = VL.ilustracoes ? VL.ilustracoes.elemento('quarto:' + cmd, 'vl-cx-ilus', 18) : null;
+            const nome = document.createElement('span');
+            nome.textContent = rotulo;
+            if (ilus) b.appendChild(ilus);
+            b.appendChild(nome);
+            b.addEventListener('click', (ev) => { ev.stopPropagation(); const c = nucleo.comandos.achar(cmd); if (c) executar({ nome: cmd, args: args.slice(), resto: args.join(' ') }); });
+            return b;
+          });
+          if (!botoes.length) continue;
+          const titulo = document.createElement('div');
+          titulo.className = 'vl-cx-grupo';
+          titulo.textContent = grupo;
+          const grade = document.createElement('div');
+          grade.className = 'vl-cx-grade';
+          grade.append(...botoes);
+          partes.push(titulo, grade);
+        }
+        const todos = document.createElement('button');
+        todos.type = 'button';
+        todos.className = 'vl-cx-todos';
+        todos.textContent = 'Todos os comandos ›';
+        todos.addEventListener('click', (ev) => { ev.stopPropagation(); ctx.emitir('painel:abrir', { aba: 'comandos' }); });
+        corpo.replaceChildren(...partes, todos);
+      }
+      function cuidarDaCaixa() {
+        const coluna = document.querySelector('.nitro-right-side > div');
+        if (!(ctx.secao().caixa !== false) || !coluna) { if (caixaCmd) caixaCmd.remove(); return; }
+        if (!caixaCmd) caixaCmd = montarCaixa();
+        if (caixaCmd.parentNode !== coluna) coluna.appendChild(caixaCmd);
+      }
+      // Só na página do hotel (os testes rodam o módulo sem a página).
+      if (typeof document.querySelector === 'function' && typeof camada.estiloPagina === 'function') {
+        if (typeof MutationObserver === 'function' && document.body) {
+          let pendente = false;
+          const obs = new MutationObserver(() => { if (pendente) return; pendente = true; setTimeout(() => { pendente = false; cuidarDaCaixa(); }, 300); });
+          obs.observe(document.body, { childList: true, subtree: true });
+          ctx.aoParar(() => obs.disconnect());
+        }
+        cuidarDaCaixa();
+        const pararCaixa = typeof nucleo.ouvir === 'function' ? nucleo.ouvir('modulo', () => caixaCmd && caixaCmd.redesenhar()) : () => {};
+        ctx.aoConfig(() => { cuidarDaCaixa(); if (caixaCmd) caixaCmd.redesenhar(); });
+        ctx.aoParar(() => { pararCaixa(); if (caixaCmd) caixaCmd.remove(); caixaCmd = null; });
+        ctx.aoParar(camada.estiloPagina('caixa-comandos',
+          '.nitro-right-side .vl-cx { pointer-events: auto; }'
+          + '.nitro-right-side .vl-cx .vl-cx-icone { width: 18px; height: 18px; flex: none; background: url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' shape-rendering='crispEdges'><rect x='1' y='3' width='16' height='12' fill='#141a24'/><rect x='2' y='4' width='14' height='10' fill='#2b3445'/><rect x='2' y='4' width='14' height='2' fill='#3e4a63'/><rect x='4' y='7' width='1' height='1' fill='#d6f24a'/><rect x='5' y='8' width='1' height='1' fill='#d6f24a'/><rect x='4' y='9' width='1' height='1' fill='#d6f24a'/><rect x='7' y='9' width='4' height='1' fill='#e8ff7a'/><rect x='13' y='11' width='2' height='2' fill='#d6f24a'/></svg>") + '") center / 18px 18px no-repeat; image-rendering: pixelated; }'
+          + '.nitro-right-side .vl-cx .vl-cx-corpo { gap: 4px; }'
+          + '.nitro-right-side .vl-cx .vl-cx-corpo[hidden] { display: none !important; }'
+          + '.nitro-right-side .vl-cx .vl-cx-grupo { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: rgba(255,255,255,.6); margin-top: 2px; }'
+          + '.nitro-right-side .vl-cx .vl-cx-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; }'
+          + '.nitro-right-side .vl-cx .vl-cx-bt { display: flex; align-items: center; gap: 4px; min-width: 0; height: 28px; padding: 0 4px; border-radius: 6px; border: 1px solid rgba(255,255,255,.14); background: rgba(0,0,0,.28); color: #fff; font: 600 10.5px/1.1 Ubuntu, system-ui, sans-serif; text-align: left; cursor: pointer; }'
+          + '.nitro-right-side .vl-cx .vl-cx-bt:hover { background: rgba(255,255,255,.14); border-color: var(--vl-acento, #d6f24a); }'
+          + '.nitro-right-side .vl-cx .vl-cx-bt:focus-visible { outline: 2px solid var(--vl-acento, #d6f24a); outline-offset: 1px; }'
+          + '.nitro-right-side .vl-cx .vl-cx-bt span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }'
+          + '.nitro-right-side .vl-cx .vl-cx-ilus { display: grid; place-items: center; flex: none; width: 18px; height: 18px; overflow: hidden; }'
+          + '.nitro-right-side .vl-cx .vl-cx-ilus img { max-width: 18px; max-height: 18px; }'
+          + '.nitro-right-side .vl-cx .vl-cx-ilus img.pixel { image-rendering: pixelated; }'
+          + '.nitro-right-side .vl-cx .vl-cx-ilus.falhou { display: none; }'
+          + '.nitro-right-side .vl-cx .vl-cx-todos { margin-top: 2px; padding: 3px 0; border: 0; background: none; color: var(--vl-acento, #d6f24a); font: 700 10.5px/1.2 Ubuntu, system-ui, sans-serif; text-align: right; cursor: pointer; }'
+          + '.nitro-right-side .vl-cx .vl-cx-todos:hover { text-decoration: underline; }'));
+      }
+
       ctx.aba({
         id: 'comandos',
         titulo: 'Comandos',

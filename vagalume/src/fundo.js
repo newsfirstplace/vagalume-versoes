@@ -4,7 +4,7 @@
 // Credenciais cifradas, capturas e histórico permanecem apenas nos bancos locais da extensão.
 'use strict';
 
-importScripts('core/temas.js','core/arquivo-pessoal.js','core/login-formulario.js','core/padroes.js', 'core/atalhos.js', 'core/texto.js', 'core/config.js', 'core/lastfm.js', 'core/conexoes-perfil.js', 'core/youtube-busca.js', 'core/historico-local.js', 'core/avatar-miniatura.js', 'captura/recorte.js');
+importScripts('core/temas.js','core/arquivo-pessoal.js','core/login-formulario.js','core/padroes.js', 'core/atalhos.js', 'core/texto.js', 'core/config.js', 'core/lastfm.js', 'core/conexoes-perfil.js', 'core/youtube-busca.js', 'core/navegacao.js', 'core/historico-local.js', 'core/avatar-miniatura.js', 'captura/recorte.js');
 
 const armazem = self.VL.config.criarArmazem(chrome.storage);
 const REGRAS = ['anuncios', 'medicao']; // ids dos conjuntos declarados no manifesto
@@ -293,6 +293,18 @@ async function discordEntrar() {
 
 // A busca por nome fica no painel; a extensão lê os dados públicos da pesquisa do YouTube sem cookies.
 const YOUTUBE_BUSCA = 'https://www.youtube.com/results?search_query=';
+// Sugestões de pesquisa da barra do navegador do Vagalume (pedido do usuário em 2026-12-18), como nos navegadores:
+// o que se digita vai só ao buscador escolhido (Google, Bing ou DuckDuckGo), sem cookies. Precisa da permissão
+// de sites que o próprio navegador do Vagalume já pede; sem ela, fica sem sugestões.
+async function sugestoesDeBusca(motor, q) {
+  const N = self.VL.navegacao, texto = String(q || '').trim().slice(0, 200);
+  if (!texto) return { sugestoes: [] };
+  const urlSugestoes = (N.SUGESTOES[motor] || N.SUGESTOES.google) + encodeURIComponent(texto);
+  const r = await fetch(urlSugestoes, { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(4000) });
+  if (!r.ok) return { sugestoes: [] };
+  const corpo = await r.text();
+  return { sugestoes: corpo.length < 20000 ? N.lerSugestoes(JSON.parse(corpo), texto) : [] };
+}
 async function youtubePesquisar(valor) {
   const B = self.VL.youtubeBusca;
   const termo = B.termo(valor);
@@ -656,6 +668,17 @@ chrome.runtime.onMessage.addListener(function (mensagem, remetente, responder) {
     return undefined;
   }
 
+  if (mensagem.tipo === 'historico:permitir') {
+    if (!remetente || !String(remetente.url || '').startsWith(chrome.runtime.getURL('src/visor/'))) { responder({ ok: false }); return undefined; }
+    chrome.windows.create({ url: chrome.runtime.getURL('src/permissao/permissao.html') + '?historico=1', type: 'popup', width: 460, height: 330 })
+      .then(function () { responder({ ok: true }); }, function () { responder({ ok: false }); });
+    return true;
+  }
+  if (mensagem.tipo === 'visor:sugestoes') {
+    if (!remetente || !String(remetente.url || '').startsWith(chrome.runtime.getURL('src/visor/'))) { responder({ sugestoes: [] }); return undefined; }
+    sugestoesDeBusca(String(mensagem.motor || ''), String(mensagem.q || '')).then(responder, function () { responder({ sugestoes: [] }); });
+    return true;
+  }
   // Visor (página do site dentro do Habblet): só para sites que o usuário permitiu.
   if (mensagem.tipo === 'visor:preparar') {
     prepararVisor(String(mensagem.url || ''), remetente && remetente.tab ? remetente.tab.id : null).then(responder, function (erro) { responder({ ok: false, erro: 'falha', detalhe: String((erro && erro.message) || erro) }); });

@@ -21,12 +21,12 @@
   let relogioEstado = 0;
   function dizer(t) { estadoEl.textContent = t; clearTimeout(relogioEstado); relogioEstado = setTimeout(function () { estadoEl.textContent = ''; }, 4000); }
 
-  // ---------- som: o volume é o do próprio site; cada guia pode ser silenciada, como num navegador, e
-  // minimizado tudo fica mudo (pedido do usuário em 2026-12-17: sem o volume master) ----------
+  // ---------- som: o volume é o do próprio site e cada guia pode ser silenciada, como num navegador (pedido do
+  // usuário em 2026-12-17: sem o volume master). Minimizado, continua tocando (pedido de 2026-12-18). ----------
   const btMudo = $('mudo');
   function enviarVolume(alvo) {
     for (const g of alvo ? [alvo] : guias) {
-      if (g.quadro && g.quadro.contentWindow) { try { g.quadro.contentWindow.postMessage({ vagalume: 'volume', valor: minimizado || g.mudo ? 0 : 1, livre }, '*'); } catch (erro) { /* quadro fechado */ } }
+      if (g.quadro && g.quadro.contentWindow) { try { g.quadro.contentWindow.postMessage({ vagalume: 'volume', valor: g.mudo ? 0 : 1, livre }, '*'); } catch (erro) { /* quadro fechado */ } }
     }
   }
   const SVG = 'http://www.w3.org/2000/svg';
@@ -239,6 +239,168 @@
   }
   $('formEndereco').addEventListener('submit', function (ev) { ev.preventDefault(); campo.blur(); navegar(campo.value); });
   $('formBusca').addEventListener('submit', function (ev) { ev.preventDefault(); navegar(campoBusca.value); campoBusca.value = ''; });
+
+  // ---------- barra de endereço como a dos navegadores (pedido do usuário em 2026-12-18): completa o endereço
+  // pelo histórico deste navegador (permissão opcional "history", pedida num clique; lido só aqui) e mostra as
+  // sugestões de pesquisa do buscador escolhido (pelo fundo da extensão, sem cookies; dá para desligar). ----------
+  let historicoLiberado = false, sugestoesLigadas = true;
+  chrome.storage.local.get('vl.navegadorSugestoes').then(function (r) { sugestoesLigadas = r['vl.navegadorSugestoes'] !== false; desenharMotores(); }, function () {});
+  function conferirHistorico() {
+    if (!chrome.permissions) return;
+    chrome.permissions.contains({ permissions: ['history'] }).then(function (ok) { historicoLiberado = ok && !!chrome.history; }, function () {});
+  }
+  conferirHistorico();
+  function pedirHistorico(depois) {
+    chrome.permissions.request({ permissions: ['history'] }).then(function (ok) {
+      historicoLiberado = ok && !!chrome.history;
+      if (ok && !chrome.history) dizer('Permitido. Abra o navegador de novo para usar o histórico.');
+      if (depois) depois();
+    }, function () {
+      // Fora de um clique direto o Chrome pode recusar: pede pela janelinha da extensão.
+      chrome.runtime.sendMessage({ tipo: 'historico:permitir' }).catch(function () {});
+      dizer('Responda na janelinha que abriu.');
+    });
+  }
+  // A busca de texto do Chrome só casa palavras inteiras ("pt.wi" não acha pt.wikipedia.org), então junta
+  // os sites mais recentes (lidos de novo a cada 30 s) e o filtro fica com N.doHistorico / N.completar.
+  let recentes = null, recentesEm = 0;
+  function historicoDe(q) {
+    if (!historicoLiberado || !chrome.history) return Promise.resolve([]);
+    const busca = function (o) { return chrome.history.search(o).then(function (l) { return l || []; }, function () { return []; }); };
+    if (!recentes || Date.now() - recentesEm > 30000) { recentesEm = Date.now(); recentes = busca({ text: '', maxResults: 1000, startTime: 0 }); }
+    return Promise.all([recentes, busca({ text: q, maxResults: 60, startTime: 0 })]).then(function (r) {
+      const vistos = new Set();
+      return r[0].concat(r[1]).filter(function (h) { return h && !vistos.has(h.url) && vistos.add(h.url); });
+    });
+  }
+  function pesquisasDe(q) {
+    if (!sugestoesLigadas) return Promise.resolve([]);
+    return chrome.runtime.sendMessage({ tipo: 'visor:sugestoes', motor, q }).then(function (r) { return (r && r.sugestoes) || []; }, function () { return []; });
+  }
+  function ligarSugestoes(input, aoIr) {
+    const caixa = document.createElement('div');
+    caixa.className = 'sugestoes';
+    caixa.id = input.id + 'Sugestoes';
+    caixa.setAttribute('role', 'listbox');
+    caixa.hidden = true;
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-autocomplete', 'both');
+    input.setAttribute('aria-controls', caixa.id);
+    input.setAttribute('aria-expanded', 'false');
+    input.form.appendChild(caixa);
+    let itens = [], escolhido = -1, digitado = '', pedido = 0, relogio = 0, historico = [], pesquisas = [];
+    function fechar() { caixa.hidden = true; input.setAttribute('aria-expanded', 'false'); escolhido = -1; }
+    function negrito(no, texto, q) {
+      const i = q ? texto.toLowerCase().indexOf(q.toLowerCase()) : -1;
+      if (i < 0) { no.textContent = texto; return; }
+      const b = document.createElement('b');
+      b.textContent = texto.slice(i, i + q.length);
+      no.append(texto.slice(0, i), b, texto.slice(i + q.length));
+    }
+    function montar() {
+      const q = digitado.trim();
+      if (!q) { itens = []; return; }
+      const completo = N.completar(digitado, historico);
+      const alvo = N.endereco(completo || q, motor), ehBusca = alvo.indexOf(N.BUSCAS[motor].url) === 0;
+      const lista = [ehBusca ? { tipo: 'busca', texto: q, valor: q, sub: 'Pesquisar no ' + N.BUSCAS[motor].nome } : { tipo: 'ir', texto: completo || q, valor: completo || q, sub: 'Abrir o site' }];
+      const vistos = new Set([N.semEsquema(alvo).toLowerCase()]);
+      for (const h of N.doHistorico(q, historico)) {
+        const s = N.semEsquema(h.url);
+        if (vistos.has(s.toLowerCase())) continue;
+        vistos.add(s.toLowerCase());
+        lista.push({ tipo: 'historico', texto: h.title || s, valor: h.url, sub: s });
+      }
+      for (const p of pesquisas) if (lista.length < 10 && p.toLowerCase() !== q.toLowerCase()) lista.push({ tipo: 'busca', texto: p, valor: p, sub: '' });
+      itens = lista;
+    }
+    function desenhar() {
+      montar();
+      caixa.replaceChildren();
+      itens.forEach(function (it, i) {
+        const linha = document.createElement('div');
+        linha.className = 'sug' + (i === escolhido ? ' sel' : '');
+        linha.id = caixa.id + '-' + i;
+        linha.setAttribute('role', 'option');
+        linha.setAttribute('aria-selected', String(i === escolhido));
+        const ico = document.createElement('span');
+        ico.className = 'sug-ico ' + it.tipo;
+        ico.setAttribute('aria-hidden', 'true');
+        const txt = document.createElement('span');
+        txt.className = 'sug-texto';
+        negrito(txt, it.texto, digitado.trim());
+        linha.append(ico, txt);
+        if (it.sub) { const sub = document.createElement('span'); sub.className = 'sug-sub'; sub.textContent = it.sub; linha.append(sub); }
+        linha.addEventListener('mousedown', function (ev) { ev.preventDefault(); }); // a barra não perde o foco
+        linha.addEventListener('click', function () { abrirItem(it); });
+        caixa.append(linha);
+      });
+      if (itens.length && !historicoLiberado && chrome.permissions) {
+        const pe = document.createElement('div');
+        pe.className = 'sug-rodape';
+        const t = document.createElement('span');
+        t.textContent = 'Completar endereços com o histórico deste navegador';
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = 'Permitir';
+        b.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
+        b.addEventListener('click', function () { pedirHistorico(function () { atualizar(true); input.focus(); }); });
+        pe.append(t, b);
+        caixa.append(pe);
+      }
+      caixa.hidden = !itens.length;
+      input.setAttribute('aria-expanded', String(!caixa.hidden));
+      if (escolhido >= 0) input.setAttribute('aria-activedescendant', caixa.id + '-' + escolhido); else input.removeAttribute('aria-activedescendant');
+    }
+    function abrirItem(it) { input.value = it.valor; fechar(); aoIr(it.tipo === 'busca' ? N.BUSCAS[motor].url + encodeURIComponent(it.valor) : it.valor); }
+    // Novo texto: histórico na hora (completa na própria barra, com o resto selecionado) e pesquisas logo depois.
+    function atualizar(apagando) {
+      digitado = input.value.slice(0, input.selectionStart === input.selectionEnd ? input.value.length : input.selectionStart);
+      escolhido = -1;
+      const n = ++pedido, q = digitado.trim();
+      clearTimeout(relogio);
+      if (!q) { historico = []; pesquisas = []; fechar(); return; }
+      historicoDe(q).then(function (l) {
+        if (n !== pedido) return;
+        historico = l;
+        const completo = apagando ? null : N.completar(digitado, historico);
+        if (completo && input.value === digitado && document.activeElement === input) {
+          input.value = completo;
+          input.setSelectionRange(digitado.length, completo.length);
+        }
+        desenhar();
+      });
+      relogio = setTimeout(function () {
+        pesquisasDe(q).then(function (l) { if (n === pedido) { pesquisas = l; desenhar(); } });
+      }, 140);
+    }
+    input.addEventListener('input', function (ev) { atualizar(/^delete/.test(ev.inputType || '')); });
+    input.addEventListener('keydown', function (ev) {
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        if (caixa.hidden || !itens.length) return;
+        ev.preventDefault();
+        escolhido = ev.key === 'ArrowDown' ? (escolhido + 1) % itens.length : (escolhido <= 0 ? itens.length - 1 : escolhido - 1);
+        input.value = itens[escolhido].tipo === 'historico' ? itens[escolhido].sub : itens[escolhido].valor;
+        desenhar();
+      } else if (ev.key === 'Enter' && escolhido >= 0 && itens[escolhido]) {
+        ev.preventDefault();
+        abrirItem(itens[escolhido]);
+      } else if (ev.key === 'Escape' && !caixa.hidden) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        input.value = digitado;
+        fechar();
+      } else if ((ev.key === 'Tab' || ev.key === 'ArrowRight') && input.selectionStart < input.value.length && input.selectionEnd === input.value.length && !ev.shiftKey) {
+        // aceita o complemento sem sair da barra
+        ev.preventDefault();
+        input.setSelectionRange(input.value.length, input.value.length);
+        digitado = input.value;
+      }
+    });
+    input.addEventListener('blur', function () { setTimeout(fechar, 120); });
+    input.form.addEventListener('submit', fechar);
+  }
+  ligarSugestoes(campo, function (url) { campo.blur(); navegar(url); });
+  ligarSugestoes(campoBusca, function (url) { navegar(url); campoBusca.value = ''; });
   campo.addEventListener('focus', function () { campo.select(); });
   btVoltar.addEventListener('click', function () {
     const g = ativa;
@@ -274,6 +436,12 @@
       b.addEventListener('click', function () { motor = id; chrome.storage.local.set({ 'vl.navegadorBusca': id }).catch(function () {}); desenharMotores(); campoBusca.focus(); });
       caixa.append(b);
     }
+    const sug = document.createElement('button');
+    sug.type = 'button'; sug.className = 'sug-chave'; sug.setAttribute('aria-pressed', String(sugestoesLigadas));
+    sug.textContent = sugestoesLigadas ? 'Sugestões ligadas' : 'Sugestões desligadas';
+    sug.title = 'Sugestões de pesquisa do ' + N.BUSCAS[motor].nome + ' enquanto você digita (o texto vai ao buscador, como num navegador)';
+    sug.addEventListener('click', function () { sugestoesLigadas = !sugestoesLigadas; chrome.storage.local.set({ 'vl.navegadorSugestoes': sugestoesLigadas }).catch(function () {}); desenharMotores(); });
+    caixa.append(sug);
     const dica = 'Pesquise no ' + N.BUSCAS[motor].nome + ' ou digite um endereço';
     campo.placeholder = dica; campoBusca.placeholder = dica;
   }

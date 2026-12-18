@@ -687,6 +687,13 @@
           const sil = silenciado(nome);
           lista.push({ rotulo: sil ? 'Desbloquear' : 'Bloquear', dica: sil ? 'Voltar a mostrar esta pessoa' : 'A pessoa some do quarto, do chat e das suas listas, só na sua tela', fazer() { rodar(sil ? 'desbloquear' : 'bloquear', [nome]); setTimeout(cuidar, 400); } });
         }
+      } else {
+        // No próprio avatar (pedido de 2026-12-18): o que é do seu avatar, sem digitar comando.
+        const congelado = document.documentElement.hasAttribute('data-vl-congelado');
+        if (comandos.achar('congelar')) lista.push({ rotulo: congelado ? 'Descongelar' : 'Congelar', dica: congelado ? 'Voltar a andar' : 'Ficar parado: o avatar não anda ao clicar no chão', fazer() { rodar('congelar', []); } });
+        if (comandos.achar('gerarvisual')) lista.push({ rotulo: 'Gerar visual', dica: 'Um visual novo a partir dos seus', fazer() { rodar('gerarvisual', []); } });
+        if (comandos.achar('efeitos')) lista.push({ rotulo: 'Efeitos', dica: 'Escolher um efeito para o avatar', fazer() { rodar('efeitos', []); } });
+        if (comandos.achar('handitens')) lista.push({ rotulo: 'Itens de mão', dica: 'Escolher um item para segurar', fazer() { rodar('handitens', []); } });
       }
       return lista;
     }
