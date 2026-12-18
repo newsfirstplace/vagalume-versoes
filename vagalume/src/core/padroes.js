@@ -129,6 +129,9 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'Ranking dos jogos: ganhe e perca pontos a cada partida contra outra pessoa, em todos os jogos. Veja a tabela de cada jogo no botão Ranking da janela de Jogos. Contra bots e entre contas na mesma conexão não vale.',
+    'Placas do Vagalume iguais às do jogo: o boneco levanta o braço com a placa, como nas placas do Habblet. São 18 novas, com cores e ícones, e a TO MUTADO sobe sozinha quando o antiflood segura as suas falas.',
+    'Lista de bloqueados na barra do jogo, ao lado dos amigos, com o botão de desbloquear. No perfil das pessoas tem o botão Bloquear, e o Copiar visual ficou em destaque.',
     'Bloquear: quem você bloqueia some da sua tela — do quarto, do chat, das mensagens, do perfil e das listas do jogo. Use Vagalume › Bloquear no menu da pessoa ou /bloquear e /desbloquear.',
     'Copiar visual de qualquer pessoa, até de quem está offline: /copiarvisual apelido ou o botão Copiar visual no perfil.',
     'Placas do Vagalume: placas coloridas novas no menu Sinais do seu avatar. Quando o antiflood segura as suas falas, a placa TO MUTADO sobe sozinha.',
@@ -151,7 +154,7 @@
     'E mais: construção com a altura sem :up e a ferramenta do próprio hotel, /acompanhar entre quartos, tradução melhor, tela de carregamento na cor do seu tema e, nos efeitos e itens de mão, clicar de novo tira o que está usando.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.82' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.83' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

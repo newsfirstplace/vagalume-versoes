@@ -135,6 +135,83 @@
     return { cabecas: saida };
   }
 
+  // ---------- placas do Vagalume (core/placas.js) ----------
+  // Cada placa vira imagem da biblioteca de itens do avatar com o número dela (h_sig_li_<número>_<dir>_0), feita
+  // da tábua da placa do coração do jogo: o próprio motor levanta o braço e desenha, como nas placas do jogo.
+  // A placa do jogo que o servidor espalha (a "nativa" de reserva) vira a do Vagalume para quem usa a extensão.
+  let placasProntas = false, placasQuarto = null;
+  const placasAtivas = new Map(); // índice no quarto -> { numero, nativa, ate }
+  function pixelsDe(t) {
+    const base = t && t.baseTexture, fonte = base && base.resource && base.resource.source, f = t && t.frame;
+    if (!fonte || !f || !f.width || !f.height) return null;
+    const c = document.createElement('canvas');
+    c.width = f.width; c.height = f.height;
+    const g = c.getContext('2d');
+    g.drawImage(fonte, f.x, f.y, f.width, f.height, 0, 0, f.width, f.height);
+    return g.getImageData(0, 0, f.width, f.height);
+  }
+  function registrarPlacas() {
+    if (placasProntas) return true;
+    const D = window.VL && window.VL.placasDados;
+    const loader = motor && motor.roomContentLoader;
+    const col = loader && typeof loader.getCollection === 'function' && loader.getCollection('hh_human_item');
+    if (!D || !col || !pixi || !pixi.Texture || typeof col.addAsset !== 'function') return false;
+    const modelos = [];
+    for (let d = 0; d < 8; d++) {
+      const a = col.getAsset('h_sig_li_' + D.MODELO + '_' + d + '_0');
+      const img = a && pixelsDe(a.texture);
+      if (img) modelos.push({ d, a, img });
+    }
+    if (!modelos.length) return false;
+    for (const p of D.PLACAS) for (const { d, a, img } of modelos) {
+      const g = D.gerar(img, p), c = document.createElement('canvas');
+      c.width = g.width; c.height = g.height;
+      c.getContext('2d').putImageData(new ImageData(g.data, g.width, g.height), 0, 0);
+      const tex = pixi.Texture.from(c);
+      if (tex.baseTexture && pixi.SCALE_MODES) tex.baseTexture.scaleMode = pixi.SCALE_MODES.NEAREST;
+      col.addAsset('h_sig_li_' + p.numero + '_' + d + '_0', tex, true, a.x, a.y, a.flipH, a.flipV);
+    }
+    placasProntas = true;
+    return true;
+  }
+  // A placa do jogo que chega do servidor (a de reserva) vira a do Vagalume enquanto ela vale; outra placa
+  // do jogo cancela. Troca a mensagem antes de o jogo processar, então não pisca.
+  function remendarLogica(logica) {
+    const proto = Object.getPrototypeOf(logica);
+    if (!proto || proto.__vlPlacas || typeof proto.processUpdateMessage !== 'function') return;
+    const original = proto.processUpdateMessage;
+    proto.processUpdateMessage = function (m) {
+      if (m && typeof m.signType === 'number' && placasAtivas.size) {
+        try {
+          const id = this.object && this.object.id, a = placasAtivas.get(id);
+          if (a && m.signType !== a.numero) {
+            if (a.ate <= Date.now() || m.signType !== a.nativa) placasAtivas.delete(id);
+            else {
+              const r = original.call(this, new m.constructor(a.numero));
+              this._signEndTimestamp = Math.max(this._signEndTimestamp || 0, this.time + (a.ate - Date.now()));
+              return r;
+            }
+          }
+        } catch (e) { /* segue com a mensagem do jogo */ }
+      }
+      return original.apply(this, arguments);
+    };
+    Object.defineProperty(proto, '__vlPlacas', { value: true });
+  }
+  function aplicarPlaca(d) {
+    if (!Number.isInteger(d.indice) || d.indice < 0 || !Number.isInteger(d.numero) || !Number.isInteger(d.nativa)) return false;
+    if (!registrarPlacas()) return false;
+    if (placasQuarto !== motor.activeRoomId) { placasAtivas.clear(); placasQuarto = motor.activeRoomId; }
+    const o = motor.getRoomObject(motor.activeRoomId, d.indice, 100);
+    if (!o || !o.model || !o.logic) return false;
+    remendarLogica(o.logic);
+    const ms = Math.max(1000, Math.min(300000, Math.round(d.ms) || 5000));
+    placasAtivas.set(d.indice, { numero: d.numero, nativa: d.nativa, ate: Date.now() + ms });
+    o.model.setValue('figure_sign', d.numero);
+    o.logic._signEndTimestamp = o.logic.time + ms;
+    return true;
+  }
+
   function informarMapa() {
     const c = cena();
     if (!c || !c.geometry) return;
@@ -426,6 +503,8 @@
         case 'ocultar': if (!motor) preparar(); ok = !!motor && ocultar(d.ids); break;
         case 'fotoZoom': pedirFoto(); break;
         case 'cabecas': if (!motor) preparar(); extra = motor ? cabecas(d.ids) : null; ok = !!extra; break;
+        case 'placas': if (!motor) preparar(); ok = !!motor && registrarPlacas(); break;
+        case 'placa': if (!motor) preparar(); ok = !!motor && aplicarPlaca(d); break;
         case 'cancelar': pararSelecao(); pararPrevia(); break;
         case 'desativar':
           ativo = false; pararSelecao(); pararPrevia(); pararColocacao(); ocultar([]);

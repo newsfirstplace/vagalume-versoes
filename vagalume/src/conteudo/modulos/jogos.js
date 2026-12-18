@@ -44,6 +44,26 @@
   const VS = '︎'; // mostra o símbolo como texto, não como emoji
 
   const CSS = `
+  .vl-jg .vl-rk-entrada { display: flex; justify-content: flex-end; margin: 0 0 10px; }
+  .vl-jg .vl-rk { display: flex; flex-direction: column; gap: 10px; }
+  .vl-jg .vl-rk-abas { display: flex; flex-wrap: wrap; gap: 6px; }
+  .vl-jg .vl-rk-aba { padding: 5px 11px; border-radius: 999px; border: 1px solid var(--n-borda, rgba(255,255,255,.18)); background: rgba(255,255,255,.06); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+  .vl-jg .vl-rk-aba:hover { background: rgba(255,255,255,.12); }
+  .vl-jg .vl-rk-aba[aria-selected="true"] { background: var(--n-acento, #d6f24a); color: var(--n-acento-texto, #10140a); border-color: transparent; font-weight: 700; }
+  .vl-jg .vl-rk-nota { margin: 0; font-size: 12px; color: var(--n-suave, #aeb8c9); }
+  .vl-jg .vl-rk-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .vl-jg .vl-rk-linha { display: grid; grid-template-columns: 40px 36px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 10px;
+    background: rgba(0,0,0,.25); border: 1px solid var(--n-cartao-borda, rgba(255,255,255,.08)); }
+  .vl-jg .vl-rk-linha.minha { border-color: var(--n-acento, #d6f24a); box-shadow: 0 0 0 1px var(--n-acento, #d6f24a) inset; }
+  .vl-jg .vl-rk-linha.top1 { background: linear-gradient(90deg, rgba(255,204,51,.24), rgba(0,0,0,.25) 70%); }
+  .vl-jg .vl-rk-linha.top2 { background: linear-gradient(90deg, rgba(200,210,225,.2), rgba(0,0,0,.25) 70%); }
+  .vl-jg .vl-rk-linha.top3 { background: linear-gradient(90deg, rgba(205,127,50,.22), rgba(0,0,0,.25) 70%); }
+  .vl-jg .vl-rk-pos { font-weight: 800; font-size: 15px; text-align: center; }
+  .vl-jg .vl-rk-nome { display: flex; flex-direction: column; min-width: 0; }
+  .vl-jg .vl-rk-nome b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vl-jg .vl-rk-nome small { color: var(--n-suave, #aeb8c9); font-size: 11px; }
+  .vl-jg .vl-rk-pontos { font-size: 16px; color: var(--n-acento, #d6f24a); }
+  .vl-jg .vl-rk-vazio { margin: 24px 0; text-align: center; color: var(--n-suave, #aeb8c9); }
   .vl-jg { pointer-events: auto; position: fixed; z-index: 30; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(calc(820px + var(--jg-chat, 0px)), calc((100vw - 24px) / var(--jg-z, 1)));
     max-height: calc((100vh - 24px) / var(--jg-z, 1)); display: flex; flex-direction: column; color: #e9eef7; font: 13px/1.4 system-ui, 'Segoe UI', sans-serif;
     background: linear-gradient(180deg, #1a1f2b, #10131b); border: 1px solid rgba(214,242,74,.35);
@@ -691,6 +711,7 @@
       // Mesa de jogos para mais pessoas (Corrida de Digitação e os próximos): conteudo/mesa.js.
       const mesaApi = VL.mesa ? VL.mesa.iniciar(ctx, {
         voltar: () => abrirHub(),
+        ranking: (jogo) => abrirRanking(jogo),
         cabeca: (nome) => cabeca(nome),
         // Fim da partida na mesa: a mesma festa e a mesma fanfarra do xadrez e das damas.
         festa(alvo, resultado, titulo, sub) { if (ctx.secao().som !== false) fanfarra(resultado); if (alvo) festejarEm(alvo, resultado, titulo, sub); },
@@ -717,6 +738,7 @@
       const chat1 = VL.mesa && VL.mesa.criarChat ? VL.mesa.criarChat({ mandar: falarNaPartida }) : null;
       let chatDa = null;
       let escolha = { jogo: 'xadrez', nivel: 'medio', cor: 'w', ritmo: 'livre' };
+      let verRanking = null, rankingDados = null, rankingPedido = 0; // tela do ranking (jogo escolhido)
       let partida = null;   // a partida em andamento (ver comecar)
       let convidando = null; // convite que eu mandei: { via, nome, id, sessao, jogo, cor, amigo, relogio }
       let chamada = null;    // convite recebido na tela: { sessao, cartao, relogio, pararToque }
@@ -752,6 +774,7 @@
         janela.focus();
       }
       function fechar() {
+        rankingDesistencia(partida);
         if (partida && partida.modo === 'rede' && !partida.fim) enviar({ t: 'jg:fim', m: 'saiu' });
         partida = null;
         if (convidando) cancelarConvite();
@@ -834,18 +857,19 @@
       }
       function pintar() {
         if (!janela) return;
-        const jogo = partida ? partida.jogo : escolha.jogo;
+        const rk = !partida && verRanking;
+        const jogo = partida ? partida.jogo : rk ? null : escolha.jogo;
         janela.classList.toggle('damas', jogo === 'damas');
         for (const c of [...janela.classList]) if (c.indexOf('tema-') === 0) janela.classList.remove(c);
         janela.classList.add('vl-nativo', 'tema-' + (jogo || 'hub'));
-        janela.querySelector('.vl-jg-titulo').textContent = jogo ? NOMES[jogo] : 'Jogos';
-        janela.querySelector('.vl-jg-ic').replaceChildren(jogo ? iconeJogo(jogo) : document.createTextNode('🎮'));
-        janela.querySelector('.vl-jg-voltar').hidden = !jogo || !!(partida && !partida.fim);
+        janela.querySelector('.vl-jg-titulo').textContent = rk ? 'Ranking' : jogo ? NOMES[jogo] : 'Jogos';
+        janela.querySelector('.vl-jg-ic').replaceChildren(jogo ? iconeJogo(jogo) : document.createTextNode(rk ? '🏆' : '🎮'));
+        janela.querySelector('.vl-jg-voltar').hidden = !(jogo || rk) || !!(partida && !partida.fim);
         if (chat1) {
           if (partida && chatDa !== partida) { chatDa = partida; chat1.limpar(); }
           chat1.mostrar(!!partida); // em todas as partidas (contra o bot também: quem assiste pode chegar)
         }
-        camada.trocar(corpo, partida ? (partida.jogo === 'pingpong' ? (partida.modo === 'assistir' ? telaPlacarPP() : telaPingPong()) : telaPartida()) : jogo ? telaInicio() : telaHub());
+        camada.trocar(corpo, partida ? (partida.jogo === 'pingpong' ? (partida.modo === 'assistir' ? telaPlacarPP() : telaPingPong()) : telaPartida()) : rk ? telaRanking() : jogo ? telaInicio() : telaHub());
         const fimPP = !!(partida && partida.jogo === 'pingpong' && partida.fim && partida.modo !== 'assistir');
         corpo.classList.toggle('com-fim', fimPP);
         if (fimPP) corpo.scrollTop = 0;
@@ -869,17 +893,62 @@
       // Voltar para a lista de todos os jogos (aba Jogos do painel).
       function voltarAosJogos() {
         if (partida && !partida.fim) return;
+        if (verRanking) { verRanking = null; desenhar(); return; }
         if (partida) sairDaPartida();
         escolha.jogo = null;
         abrir();
       }
       // Lista de todos os jogos (o ícone de controle na barra do hotel abre aqui).
       function abrirHub() {
+        verRanking = null;
         if (partida && !partida.fim) { abrir(); return; }
         if (partida) sairDaPartida();
         escolha.jogo = null;
         abrir();
       }
+      // ---------- ranking (conteudo/ranking.js) ----------
+      function abrirRanking(jogoId) {
+        if (partida && !partida.fim) return;
+        if (partida) sairDaPartida();
+        verRanking = VL.ranking && VL.ranking.JOGOS[jogoId] ? jogoId : 'xadrez';
+        rankingDados = null;
+        abrir();
+        desenhar();
+        carregarRanking();
+      }
+      function carregarRanking() {
+        const pedido = ++rankingPedido;
+        if (!VL.ranking) { rankingDados = { erro: 'O ranking não carregou. Recarregue o hotel.' }; desenhar(); return; }
+        VL.ranking.lista(verRanking).then(function (r) { if (pedido === rankingPedido) { rankingDados = r; desenhar(); } },
+          function () { if (pedido === rankingPedido) { rankingDados = { erro: 'Não deu para abrir o ranking agora. Tente de novo em instantes.' }; desenhar(); } });
+      }
+      function linhaRanking(j, minha) {
+        return el('li', { class: 'vl-rk-linha' + (j.pos <= 3 ? ' top' + j.pos : '') + (minha ? ' minha' : '') }, [
+          el('span', { class: 'vl-rk-pos', texto: j.pos <= 3 ? ['🥇', '🥈', '🥉'][j.pos - 1] : '#' + j.pos }),
+          cabeca(j.nome, j.visual),
+          el('span', { class: 'vl-rk-nome' }, [el('b', { texto: minha ? j.nome + ' (você)' : j.nome }), el('small', { texto: j.vitorias + (j.vitorias === 1 ? ' vitória · ' : ' vitórias · ') + j.partidas + (j.partidas === 1 ? ' partida' : ' partidas') })]),
+          el('b', { class: 'vl-rk-pontos', texto: Number(j.pontos).toLocaleString('pt-BR') }),
+        ]);
+      }
+      function telaRanking() {
+        const jogos = Object.entries(VL.ranking ? VL.ranking.JOGOS : {});
+        const abas = el('div', { class: 'vl-rk-abas', role: 'tablist', 'aria-label': 'Jogo do ranking' }, jogos.map(([id, nome]) => el('button', {
+          type: 'button', role: 'tab', 'aria-selected': String(id === verRanking), 'data-foco': 'rk-' + id, class: 'vl-rk-aba', texto: nome,
+          onclick() { if (id === verRanking) return; verRanking = id; rankingDados = null; desenhar(); carregarRanking(); },
+        })));
+        const d = rankingDados;
+        const lista = !d ? el('p', { class: 'vl-rk-vazio', texto: 'Carregando…' })
+          : d.erro ? el('p', { class: 'vl-rk-vazio', texto: d.erro })
+          : !(Array.isArray(d.topo) && d.topo.length) ? el('p', { class: 'vl-rk-vazio', texto: 'Ninguém pontuou ainda neste jogo. Jogue contra alguém para entrar no ranking!' })
+          : el('ol', { class: 'vl-rk-lista' }, d.topo.map((j) => linhaRanking(j, !!(d.eu && d.eu.pos === j.pos))));
+        return [el('div', { class: 'vl-rk' }, [
+          abas,
+          el('p', { class: 'vl-rk-nota', texto: 'Ganhe e perca pontos a cada partida contra outra pessoa. Contra bots e entre contas na mesma conexão não vale.' }),
+          d && d.eu && d.eu.pos > 50 ? el('ol', { class: 'vl-rk-lista eu' }, [linhaRanking(d.eu, true)]) : null,
+          lista,
+        ])];
+      }
+
       // Textos curtos dos cartões (cabem em duas linhas).
       const CURTOS = {
         xadrez: 'O clássico de estratégia, com relógio e bot em três níveis.',
@@ -917,6 +986,7 @@
           el('div', { class: 'vl-hub-grade' + (classe ? ' ' + classe : '') }, lista.map(cartao)),
         ]);
         return [el('div', { class: 'vl-jg-hub' }, [
+          el('div', { class: 'vl-rk-entrada' }, [el('button', { type: 'button', class: 'vl-jg-botao', 'data-foco': 'ranking', onclick() { abrirRanking('xadrez'); } }, [el('span', { 'aria-hidden': 'true', texto: '🏆' }), ' Ranking dos jogos'])]),
           aoVivoNoQuarto(),
           secao('Um contra um', 'Contra o bot, no quarto ou com um amigo', doisJogadores),
           emGrupo.length ? secao('Em grupo', 'Para jogar com quem está no quarto', emGrupo, 'grupo') : null,
@@ -1004,6 +1074,7 @@
               segmento('Com quem jogar', [['quarto', 'No quarto (' + noQuarto.length + ')'], ['amigos', 'Amigos online (' + amigos.length + ')']], aba, (id) => { abaPessoas = id; desenhar(); }, 'aba'),
               el('div', { class: 'vl-jg-gente' }, lista),
               el('p', { class: 'vl-jg-nota', texto: nota }),
+              el('button', { type: 'button', class: 'vl-jg-botao', 'data-foco': 'ver-ranking', onclick() { abrirRanking(jogo); } }, [el('span', { 'aria-hidden': 'true', texto: '🏆' }), ' Ver o ranking']),
             ]),
           ]),
           pp ? null : el('div', { class: 'vl-jg-rodape' }, [el('span', { texto: 'Animação das jogadas' }), seletorVelocidade()]),
@@ -1028,6 +1099,8 @@
         const tempo = TEMPO[partida.ritmo];
         if (tempo) partida.relogio = { w: tempo[0] * 1000, b: tempo[0] * 1000, inc: tempo[1] * 1000, desde: Date.now() };
         avisoInicio = '';
+        verRanking = null;
+        rankingEntrar(partida);
         if (!janela) montarJanela();
         abrir();
         desenhar();
@@ -1042,6 +1115,8 @@
           ppSeq: 0, ppRecebido: 0, ppPendentes: new Map(), ppFila: new Map(), plateia: new Map(), plateiaId: novaSessao(),
         };
         avisoInicio = '';
+        verRanking = null;
+        rankingEntrar(p);
         p.pp = VL.pingPongTela.criar({
           minhaCor: o.minhaCor, modo: o.modo, nivel: o.nivel, primeiro: 'w',
           nome: (cor) => nomeDe(cor),
@@ -1546,9 +1621,22 @@
         desenhar();
         if (p.estado.vez !== p.minhaCor) setTimeout(vezDoBot, 200);
       }
+      // Ranking: só partidas pela rede contra outra pessoa (registradas no começo, resultado no fim).
+      const idRanking = (p) => ('j-' + String(p.sessao || '')).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 48);
+      function rankingEntrar(p) { if (VL.ranking && p && p.modo === 'rede' && p.sessao) VL.ranking.entrar(p.jogo, idRanking(p)); }
+      function rankingFim(p, vencedor) {
+        if (!VL.ranking || !p || p.modo !== 'rede' || !p.sessao || p.rankingFeito) return;
+        p.rankingFeito = true;
+        const meu = (VL.pessoas && VL.pessoas.eu && VL.pessoas.eu()) || '', nome = (cor) => (cor === p.minhaCor ? meu : p.oponente || '');
+        const w = nome('w'), b = nome('b');
+        if (w && b) VL.ranking.fim(p.jogo, idRanking(p), !vencedor ? [[w, b]] : vencedor === 'w' ? [[w], [b]] : [[b], [w]], false);
+      }
+      // Saiu no meio da partida: conta a própria derrota (quem ficou conta a vitória).
+      function rankingDesistencia(p) { if (p && p.modo === 'rede' && !p.fim) rankingFim(p, p.minhaCor === 'w' ? 'b' : 'w'); }
       function encerrar(st) {
         if (!partida || partida.fim) return;
         partida.fim = st;
+        rankingFim(partida, st.vencedor);
         partida.pensando = false;
         mandarPlateia(partida);
         desenhar();
@@ -1569,6 +1657,7 @@
         desenhar();
       }
       function sairDaPartida() {
+        rankingDesistencia(partida);
         if (partida && partida.modo === 'rede' && !partida.fim) enviar({ t: 'jg:fim', m: 'saiu' });
         if (partida) escolha.jogo = partida.jogo;
         partida = null;
@@ -1683,6 +1772,7 @@
       function largarPartida(canalQueFica) {
         if (convidando) cancelarConvite();
         const p = partida;
+        rankingDesistencia(p);
         if (p && p.modo === 'rede' && !p.fim) enviar({ t: 'jg:fim', m: 'saiu' });
         if (canal && canal.id !== canalQueFica) sairDoCanal();
       }

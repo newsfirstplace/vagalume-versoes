@@ -1197,12 +1197,14 @@
       });
       ctx.comando({
         nome: 'placa',
-        uso: 'placa <0-' + codigos.MAX_PLACA + '>',
-        descricao: 'Levanta uma placa (0 a 10 são números; acima, os ícones).',
+        uso: 'placa <0-' + codigos.MAX_PLACA + ' ou nome>',
+        descricao: 'Levanta uma placa do jogo (0 a 10 são números; acima, os ícones) ou do Vagalume pelo nome (ex.: /placa estrela).',
         executar(pedido) {
           const n = numeroEntre(pedido.args[0], 0, codigos.MAX_PLACA);
-          if (n == null) camada.aviso('Use um número de 0 a ' + codigos.MAX_PLACA + '.', { tipo: 'erro' });
-          else mandar(SAIDA.PLACA, [['i', n]]);
+          const nova = n == null && VL.placasDados ? VL.placasDados.procurar(pedido.args.join(' ')) : null;
+          if (n != null) mandar(SAIDA.PLACA, [['i', n]]);
+          else if (nova && VL.placas && VL.placas.levantar) VL.placas.levantar(nova.id);
+          else camada.aviso('Use um número de 0 a ' + codigos.MAX_PLACA + ' ou o nome de uma placa do Vagalume: ' + (VL.placasDados ? VL.placasDados.PLACAS.map((p) => p.id).join(', ') : '') + '.', { tipo: 'erro' });
         },
       });
       ctx.comando({

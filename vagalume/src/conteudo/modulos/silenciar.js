@@ -190,7 +190,7 @@
       });
 
       // Para os outros módulos (mídia, comunidade, jogos, listas do quarto): saber se alguém está bloqueado.
-      VL.bloqueio = { dono: ctx, bloqueado(nome) { return nomes.has(chave(nome)); }, lista() { return [...nomes]; } };
+      VL.bloqueio = { dono: ctx, bloqueado(nome) { return nomes.has(chave(nome)); }, lista() { return [...nomes]; }, bloquear: (n) => bloquear(n), desbloquear: (n) => desbloquear(n) };
 
       function prefixo() { return VL.comandos ? VL.comandos.inicioDigitado(ctx.secao('comandos').prefixo) : '/'; }
       function semArroba(texto) { return String(texto || '').trim().replace(/^@+/, '').trim(); }
@@ -246,7 +246,9 @@
           const lista = (ctx.secao().apelidos || []).slice().sort((a, b) => String(a).localeCompare(String(b)));
           if (!lista.length) { corpo.replaceChildren(el('p', { class: 'vl-nota', texto: 'Ninguém está bloqueado. Para bloquear, use o item Vagalume › Bloquear no menu da pessoa ou ' + prefixo() + 'bloquear <apelido>.' })); return; }
           corpo.replaceChildren(...lista.map(function (apelido) {
-            const foto = el('div', { class: 'vl-amigo-foto', 'data-letra': String(apelido).slice(0, 1).toUpperCase() });
+            const visual = visualDe(apelido);
+            const foto = el('div', { class: 'vl-amigo-foto', 'data-letra': visual ? '' : String(apelido).slice(0, 1).toUpperCase() });
+            if (visual) foto.append(cabeca(visual));
             const tirar = el('button', { type: 'button', class: 'vl-amigo-botao', texto: 'Desbloquear', title: 'Voltar a mostrar ' + apelido });
             tirar.addEventListener('click', function () {
               tirar.disabled = true;
@@ -257,8 +259,84 @@
           }));
         }
         desenhar();
-        camada.dialogo({ titulo: 'Bloqueados', texto: (ctx.secao().apelidos || []).length + ' pessoa(s) bloqueada(s). Só você deixa de ver; elas continuam vendo você.', conteudo: el('div', { class: 'vl-amigos' }, [corpo]), largo: true });
+        // Rosto de quem ainda não tem visual conhecido: procura a conta na busca de pessoas, uma por vez.
+        const semRosto = (ctx.secao().apelidos || []).filter((n) => !visualDe(n)).slice(0, 30);
+        if (semRosto.length && VL.pessoas && VL.pessoas.buscarConta) {
+          semRosto.reduce(function (cadeia, n) {
+            return cadeia.then(function () { return VL.pessoas.buscarConta(n).then(function (conta) { if (conta && conta.visual) visuais.set(chave(n), conta.visual); }, function () {}); });
+          }, Promise.resolve()).then(function () { if (corpo.isConnected) desenhar(); });
+        }
+        camada.dialogo({ titulo: 'Bloqueados', texto: 'Só você deixa de ver essas pessoas; elas continuam vendo você.', conteudo: el('div', { class: 'vl-amigos' }, [corpo]), largo: true });
       }
+      const visuais = new Map(); // apelido em minúsculas -> visual achado na busca
+      function visualDe(apelido) {
+        const k = chave(apelido);
+        if (visuais.has(k)) return visuais.get(k);
+        const v = VL.pessoas && VL.pessoas.visualDe ? VL.pessoas.visualDe(apelido) : null;
+        return v && v.visual ? v.visual : '';
+      }
+      function cabeca(visual) {
+        const img = document.createElement('img');
+        img.className = 'vl-amigo-cabeca';
+        img.alt = '';
+        img.src = 'https://imaging.habblet.city/avatarimage?figure=' + encodeURIComponent(visual) + '&headonly=1&direction=2&head_direction=3';
+        return img;
+      }
+
+      // Ícone da lista de bloqueados na barra do jogo, à esquerda do botão da lista de amigos (pedido do
+      // usuário em 2026-12-18): abre a janela com todos os bloqueados e o botão de desbloquear.
+      // Pessoa com a placa de proibido por cima, em pixel art 15 x 15 (fica nítida no dobro, 30 px).
+      const PESSOA = ['...kkkkk...', '..kpppppk..', '.kpppppppk.', '.kpppppppk.', '.kpppppppk.', '..kpppppk..', '...kkkkk...',
+        '..kkkkkkk..', '.kpppppppk.', 'kpppppppppk', 'kpppppppppk', 'kpppppppppk', 'kkkkkkkkkkk'];
+      const PROIBIDO = ['..RRRRR..', '.RrrrrrR.', 'RrrwwwrrR', 'RrwrwwwrR', 'RrwwrwwrR', 'RrwwwrwrR', 'RrrwwwrrR', '.RrrrrrR.', '..RRRRR..'];
+      const CORES_ICONE = { k: '#0e1118', p: '#d4dbe8', R: '#5a0808', r: '#e0312f', w: '#ffffff' };
+      function svgBloqueados() {
+        let r = '';
+        const desenhar = (mapa, x0, y0) => mapa.forEach((linha, y) => [...linha].forEach((c, x) => {
+          if (CORES_ICONE[c]) r += '<rect x="' + (x + x0) + '" y="' + (y + y0) + '" width="1" height="1" fill="' + CORES_ICONE[c] + '"/>';
+        }));
+        desenhar(PESSOA, 0, 0);
+        desenhar(PROIBIDO, 6, 6);
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 15 15" shape-rendering="crispEdges">' + r + '</svg>');
+      }
+      const tirarEstiloIcone = camada.estiloPagina('bloqueados-icone',
+        '.nitro-toolbar .vl-icone-bloqueados { position: relative; width: 32px; height: 32px; flex: none; align-self: center; cursor: pointer; '
+        + 'background: url("' + svgBloqueados() + '") center / 30px 30px no-repeat; image-rendering: pixelated; }'
+        + '.nitro-toolbar .vl-icone-bloqueados[data-n]::after { content: attr(data-n); position: absolute; right: -3px; top: -3px; min-width: 15px; height: 15px; padding: 0 3px; box-sizing: border-box; '
+        + 'border-radius: 8px; background: #e0312f; border: 1px solid #000; color: #fff; font: 700 9px/13px Ubuntu, system-ui, sans-serif; text-align: center; }');
+      let icone = null;
+      function cuidarDoIcone() {
+        if (typeof document.querySelector !== 'function') return;
+        const amigos = document.querySelector('.nitro-toolbar .navigation-item.icon-friendall');
+        if (!amigos) { if (icone) icone.remove(); return; }
+        if (!icone) {
+          icone = document.createElement('div');
+          icone.className = 'navigation-item vl-icone-bloqueados';
+          icone.setAttribute('role', 'button');
+          icone.tabIndex = 0;
+          icone.addEventListener('click', function (ev) { ev.stopPropagation(); abrirBloqueados(); });
+          icone.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); abrirBloqueados(); } });
+        }
+        const n = (ctx.secao().apelidos || []).length;
+        const titulo = 'Bloqueados' + (n ? ' (' + n + ')' : ': ninguém');
+        if (icone.title !== titulo) { icone.title = titulo; icone.setAttribute('aria-label', titulo); }
+        if (n) icone.dataset.n = n > 99 ? '99+' : String(n); else delete icone.dataset.n;
+        if (amigos.previousElementSibling !== icone) amigos.before(icone);
+      }
+      let iconePendente = false;
+      const observarBarra = typeof MutationObserver === 'function' && document.body ? new MutationObserver(function () {
+        if (iconePendente) return;
+        iconePendente = true;
+        setTimeout(function () { iconePendente = false; cuidarDoIcone(); }, 300);
+      }) : null;
+      if (observarBarra) observarBarra.observe(document.body, { childList: true, subtree: true });
+      cuidarDoIcone();
+      ctx.aoConfig(function (secao) { if (secao === 'silenciar') cuidarDoIcone(); });
+      ctx.aoParar(function () {
+        if (observarBarra) observarBarra.disconnect();
+        if (icone) icone.remove();
+        if (typeof tirarEstiloIcone === 'function') tirarEstiloIcone();
+      });
       ctx.comando({
         nome: 'bloqueados',
         apelidos: ['silenciados'],

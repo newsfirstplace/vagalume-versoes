@@ -550,6 +550,19 @@
       filaGrupos = p.catch(function () {});
       return p;
     }
+    if (m.tipo.startsWith('ranking:')) {
+      // Ranking dos jogos: a tabela de cada jogo fica no servidor do Vagalume (só pontos, apelido e visual).
+      const jogo = String(m.jogo || '');
+      if (!/^[a-z]{3,10}$/.test(jogo)) throw new Error('pedido');
+      const base = '/ranking/' + jogo, json = { 'Content-Type': 'application/json' };
+      switch (m.tipo) {
+        case 'ranking:entrar': return (await rede(base + '/entrar', { method: 'POST', headers: json, body: JSON.stringify({ partida: String(m.partida || ''), id: String(m.id || ''), nome: String(m.nome || '').slice(0, 30), visual: String(m.visual || '').slice(0, 300) }) })).json();
+        case 'ranking:fim': return (await rede(base + '/fim', { method: 'POST', headers: json, body: JSON.stringify({ partida: String(m.partida || ''), id: String(m.id || ''), ordem: m.ordem, times: !!m.times }) })).json();
+        case 'ranking:partida': return (await rede(base + '/partida?p=' + encodeURIComponent(String(m.partida || '')) + '&id=' + encodeURIComponent(String(m.id || '')))).json();
+        case 'ranking:lista': return (await rede(base + '?id=' + encodeURIComponent(String(m.id || '')))).json();
+        default: throw new Error('pedido');
+      }
+    }
     switch (m.tipo) {
       case 'midia:enviar': return enviar(deBase64(m.base64), m.mime, m.autor, m.miniatura ? deBase64(m.miniatura) : null);
       case 'midia:baixar': return baixar(m.id);

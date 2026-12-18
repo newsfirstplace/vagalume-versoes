@@ -222,6 +222,12 @@
           avatar: (visual,pedir=false) => { if(pedir)pedirAvatar(visual,false);return avatares.get(chaveVisual(visual,false))?.url||''; },
           banner: f => banner(j, f), missao: () => missao(j), configurar: () => configurar(j),
           copiarVisual: (d) => { if (VL.visualTela) VL.visualTela.copiar(d.nome, d.visual); else camada.aviso('Ligue o módulo "Visual e avatar" para copiar visuais.', { tipo: 'erro' }); },
+          bloqueado: (nome) => !!(VL.bloqueio && VL.bloqueio.bloqueado(nome)),
+          bloquear: (d, quer) => {
+            if (!VL.bloqueio || !VL.bloqueio.bloquear) { camada.aviso('Ligue a função "Bloquear pessoas" no painel para bloquear.', { tipo: 'erro' }); return; }
+            // A lista nova chega pela configuração logo depois de gravar; aí o botão troca de rótulo.
+            Promise.resolve(quer ? VL.bloqueio.bloquear(d.nome) : VL.bloqueio.desbloquear(d.nome)).then(() => setTimeout(() => { if (vivo(j)) atualizar(j); }, 200));
+          },
           arrastar: (e, alca) => arrastar(j, e, alca),
           // "Jogando …" pelo Steam (módulo Comunidade).
           extra: (d) => (VL.comunidade && VL.comunidade.jogoNoPerfil ? VL.comunidade.jogoNoPerfil(d) : null) });

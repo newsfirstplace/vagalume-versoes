@@ -296,6 +296,23 @@
     return (a && a.visual) || VISUAL_PADRAO;
   }
   // o: { icone, titulo, sub, eu, ordem (1º, 2º, …), vencedores (time inteiro no degrau de ouro), detalhe(nome), figura(nome), botoes }
+  // Resultado da mesa para o ranking: grupos de apelidos (só pessoas), do melhor para o pior. Com "vencedores"
+  // (times e facções, ou um vencedor contra a mesa), quem venceu é um grupo e o resto outro, sem duelo dentro do
+  // grupo; sem isso, cada um na sua colocação.
+  function ordemRanking(fim, jogadores) {
+    const pessoas = new Map((jogadores || []).filter((p) => p && !p.bot && p.nome).map((p) => [String(p.nome).toLowerCase(), p.nome]));
+    const dentro = (n) => pessoas.get(String(n).toLowerCase());
+    if (Array.isArray(fim.vencedores) && fim.vencedores.length) {
+      const venceu = fim.vencedores.map(dentro).filter(Boolean), ja = new Set(venceu.map((n) => n.toLowerCase()));
+      const resto = [];
+      for (const n of (fim.ordem || []).concat([...pessoas.values()])) { const p = dentro(n); if (p && !ja.has(p.toLowerCase())) { ja.add(p.toLowerCase()); resto.push(p); } }
+      return { ordem: [venceu, resto].filter((g) => g.length), times: true };
+    }
+    const ja = new Set(), ordem = [];
+    for (const n of fim.ordem || []) { const p = dentro(n); if (p && !ja.has(p.toLowerCase())) { ja.add(p.toLowerCase()); ordem.push([p]); } }
+    return { ordem, times: false };
+  }
+
   function vitoria(o) {
     const igual = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
     const nomeVisto = (n) => (o.eu && igual(n, o.eu) ? 'Você' : n);
@@ -778,6 +795,7 @@
             el('p', { texto: def.texto }),
             def.fatos ? el('div', { class: 'vl-jg-fatos' }, def.fatos.map((x) => el('span', { class: 'vl-jg-fato', texto: x }))) : null,
           ]),
+          op.ranking ? el('button', { type: 'button', class: 'vl-jg-trocar', 'data-foco': 'ver-ranking', texto: '🏆 Ver o ranking ›', onclick() { op.ranking(jogo); } }) : null,
         ]),
         opcoes,
         el('div', { class: 'vl-jg-colunas' }, [blocoJogadores, blocoLado]),
@@ -862,6 +880,8 @@
       if (def.podeComecar && !def.podeComecar(mesa.opcoes, mesa.jogadores.length)) return;
       mesa.estado = def.nova(mesa.jogadores, opcoesValidas(def, mesa.opcoes));
       mesa.fase = 'jogo'; mesa.versao = 0; mesa.tela = null; mesa.resultado = null; mesa.festejado = false;
+      mesa.partida = mesa.sessao + '-' + Date.now().toString(36); // código desta partida no ranking (vai a todos no estado)
+      registrarRanking();
       publicar();
       clearInterval(relogio);
       relogio = setInterval(function () {
@@ -880,7 +900,7 @@
       mesa.publicadoEm = Date.now();
       const fim = def.fim(mesa.estado);
       if (fim && mesa.fase === 'jogo') { mesa.fase = 'fim'; mesa.resultado = fim; clearInterval(relogio); }
-      for (const p of pessoas()) mandar(p.nome, { t: 'ms:estado', j: mesa.jogo, v: mesa.versao, vi: def.visao(mesa.estado, p.nome), f: mesa.fase === 'fim' ? fim : null, js: mesa.jogadores, a: mesa.anfitriao });
+      for (const p of pessoas()) mandar(p.nome, { t: 'ms:estado', j: mesa.jogo, v: mesa.versao, vi: def.visao(mesa.estado, p.nome), f: mesa.fase === 'fim' ? fim : null, js: mesa.jogadores, a: mesa.anfitriao, pt: mesa.partida });
       // Quem assiste vê o que ninguém esconde (sem a mão de ninguém).
       if (mesa.plateia && mesa.plateia.size) {
         const agora = Date.now();
@@ -889,7 +909,20 @@
         for (const x of mesa.plateia.values()) mandar(x.nome, { t: 'ms:estado', j: mesa.jogo, v: mesa.versao, vi: vista, f: mesa.fase === 'fim' ? fim : null, js: mesa.jogadores, a: mesa.anfitriao });
       }
       mesa.visao = def.visao(mesa.estado, eu());
+      contarRanking();
       desenhar();
+    }
+    // ---------- ranking (conteudo/ranking.js): só pessoas contam; partida sem outra pessoa não vale ----------
+    function registrarRanking() {
+      if (!VL.ranking || !mesa || mesa.assistindo || !mesa.partida) return;
+      const gente = mesa.jogadores.filter((p) => !p.bot);
+      if (gente.length >= 2 && gente.some((p) => mesmo(p.nome, eu()))) VL.ranking.entrar(mesa.jogo, mesa.partida);
+    }
+    function contarRanking() {
+      if (!VL.ranking || !mesa || mesa.assistindo || mesa.fase !== 'fim' || !mesa.resultado || !mesa.partida || mesa.rankingFeito === mesa.partida) return;
+      mesa.rankingFeito = mesa.partida;
+      const r = ordemRanking(mesa.resultado, mesa.jogadores);
+      if (r.ordem.length > 1 || (!r.times && (r.ordem[0] || []).length > 1)) VL.ranking.fim(mesa.jogo, mesa.partida, r.ordem, r.times);
     }
     function agir(acao) {
       if (!mesa || mesa.fase !== 'jogo') return;
@@ -964,8 +997,9 @@
         desenhar();
       } else if (d.t === 'ms:estado' && Number(d.v) > (mesa.versao || 0)) {
         mesa.versao = Number(d.v); mesa.visao = d.vi; mesa.jogadores = Array.isArray(d.js) ? d.js.slice(0, 12) : mesa.jogadores;
+        if (typeof d.pt === 'string' && d.pt !== mesa.partida) { mesa.partida = d.pt.slice(0, 48); mesa.rankingFeito = null; registrarRanking(); }
         if (mesa.fase === 'sala') { mesa.fase = 'jogo'; mesa.tela = null; mesa.festejado = false; }
-        if (d.f) { mesa.fase = 'fim'; mesa.resultado = d.f; }
+        if (d.f) { mesa.fase = 'fim'; mesa.resultado = d.f; contarRanking(); }
         else if (mesa.fase === 'fim') { mesa.fase = 'jogo'; mesa.resultado = null; mesa.festejado = false; }
         desenhar();
       } else if (d.t === 'ms:chat' && typeof d.de === 'string') {
@@ -1071,5 +1105,5 @@
       if (Math.abs(l - r.left) > 1 || Math.abs(t - r.top) > 1) { janela.style.left = l / z + 'px'; janela.style.top = t / z + 'px'; }
     }).observe(janela);
   }
-  VL.mesa = { regulador, registrar, iniciar, arte, JOGOS, criarChat, limparFala, vitoria, figuraDe, visualDoBot };
+  VL.mesa = { regulador, registrar, iniciar, arte, JOGOS, criarChat, limparFala, vitoria, figuraDe, visualDoBot, ordemRanking };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

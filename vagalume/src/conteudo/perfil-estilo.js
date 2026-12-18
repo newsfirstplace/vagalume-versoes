@@ -218,6 +218,8 @@ dialog textarea{resize:vertical;min-height:72px}
     .room-card .button{margin-left:auto}
     .mission{overflow-wrap:anywhere}.mission a{color:var(--lume);text-decoration:underline;text-underline-offset:2px}.mission a:hover{color:var(--texto)}
     .profile-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;margin-bottom:8px}.profile-actions .button{font-size:12px;padding:6px 10px}
+    .profile-actions .button.destaque{background:var(--lume);color:#10140a;border-color:color-mix(in srgb,var(--lume) 55%,#000);font-weight:700}
+    .profile-actions .button.perigo{background:#7d2430;color:#fff;border-color:#c04a57}
     .panels.tab-friends,.panels.tab-rooms{height:270px;max-height:38vh}
     .profile-list{height:100%;min-height:0;display:flex;flex-direction:column}
     .friends-content{height:100%;min-height:0;display:flex;flex-direction:column}

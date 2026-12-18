@@ -314,7 +314,7 @@
       if(dado.emblemas?.length)resumo.append(el('div',{class:'profile-badges','aria-label':'Emblemas'},dado.emblemas.map(e=>el('img',{src:imagemValida(e.imagem),alt:e.nome,title:e.nome}))));
       const acoesPerfil=el('div',{class:'profile-actions'});
       // Copiar visual de qualquer perfil, online ou offline (pedido do usuário em 2026-12-17).
-      if(!op.meu(dado)&&op.copiarVisual&&dado.visual)acoesPerfil.append(botao('Copiar visual',()=>op.copiarVisual(dado),'button'));
+      if(!op.meu(dado)&&op.copiarVisual&&dado.visual)acoesPerfil.append(botao('Copiar visual',()=>op.copiarVisual(dado),'button destaque'));
       if(!op.meu(dado)&&!dado.meuAmigo){
         const adicionar=botao(dado.pedidoEnviado?'Pedido enviado':'Adicionar amigo',()=>op.acao('adicionar-amigo'),'button');
         adicionar.disabled=dado.pedidoEnviado||!dado.podeAdicionar;
@@ -325,6 +325,8 @@
         ...(dado.mensagem?[botao('Enviar mensagem',()=>op.acao('mensagem-amigo'))]:[]),
         ...(dado.removerAmigo?[botao('Remover amigo',()=>op.acao('remover-amigo'))]:[]),
       ]);
+      // Bloquear pelo Vagalume, dentro do perfil (pedido do usuário em 2026-12-18).
+      if(!op.meu(dado)&&op.bloquear){const bloqueado=!!(op.bloqueado&&op.bloqueado(dado.nome));acoesPerfil.append(botao(bloqueado?'Desbloquear':'Bloquear',()=>op.bloquear(dado,!bloqueado),bloqueado?'button':'button perigo'));}
       if(acoesPerfil.children.length)identidade.querySelector('.identity-text').append(acoesPerfil);
       const abas=el('nav',{class:'main-tabs',role:'tablist','aria-label':'Conteúdo do perfil'});
       const ids=['groups','friends','rooms'],titulos=['Grupos','Amigos'+(dado.amigos==null?'':' ('+dado.amigos+')'),'Quartos'];

@@ -1,94 +1,74 @@
-// Vagalume — placas do Vagalume no jogo (pedido do usuário em 2026-12-17). No menu Sinais do próprio
-// avatar, "Placas do Vagalume ›" abre as placas coloridas (core/placas.js); a escolhida aparece em cima da
-// sua cabeça e na tela de quem usa o Vagalume no quarto (pela sala de presença). Quem não usa o Vagalume
-// não vê: o jogo só conhece as placas dele. A "TO MUTADO" sobe sozinha quando o antiflood do jogo segura
-// as falas, pelo tempo que ele disser (sempre, sem ajuste). Iniciado pelo módulo Conexão.
+// Vagalume — placas do Vagalume no jogo (pedido do usuário em 2026-12-17 e 2026-12-18). No menu Sinais do
+// próprio avatar, "Placas do Vagalume ›" abre as placas novas (core/placas.js). Elas são do mesmo jeito das do
+// jogo: o boneco levanta o braço com a placa, desenhada pelo próprio motor (principal/construcao.js registra as
+// imagens). Ao levantar, vai ao servidor a placa do jogo parecida (quem não usa o Vagalume vê essa) e, pela sala
+// de presença, qual é a do Vagalume: quem usa a extensão vê a nova no lugar. A "TO MUTADO" sobe sozinha quando
+// o antiflood do jogo segura as falas, pelo tempo que ele disser (sempre, sem ajuste). Iniciado pelo módulo Conexão.
 (function (raiz) {
   'use strict';
   const VL = raiz.VL;
   if (!VL || !VL.camada || !VL.placasDados) return;
   const D = VL.placasDados;
-  const POR_PAGINA = 6;
+  const POR_PAGINA = 9;
 
-  const CSS = `
-  .vl-placa-sobre { position: fixed; left: 0; top: 0; z-index: 19; pointer-events: none; display: flex; flex-direction: column; align-items: center;
-    transform: translate(-50%, calc(-100% + 8px)); animation: vl-placa-sobe .22s cubic-bezier(.2, 1.5, .4, 1); }
-  .vl-placa-sobre[hidden] { display: none !important; }
-  .vl-placa-tabua { padding: 4px 8px 5px; border: 2px solid var(--b); background: var(--f); color: var(--c); border-radius: 3px; white-space: nowrap;
-    font: 700 12px/1 Volter, Goldfish, Ubuntu, system-ui, sans-serif; letter-spacing: .5px;
-    box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35), inset 0 -2px 0 rgba(0, 0, 0, .18), 0 2px 0 rgba(0, 0, 0, .5); }
-  .vl-placa-cabo { width: 4px; height: 12px; background: #9a6a36; border: 1px solid #3d2410; border-top: 0; }
-  @keyframes vl-placa-sobe { from { opacity: 0; margin-top: 12px; } to { opacity: 1; margin-top: 0; } }
-  @media (prefers-reduced-motion: reduce) { .vl-placa-sobre { animation: none; } }`;
   // Menu Sinais do jogo (página): o item novo e a lista, no lugar dos itens do jogo enquanto aberta.
   const CSS_MENU = `
   .nitro-context-menu[data-vl-placas-aberto] > :not(.vl-placas-lista) { display: none !important; }
   .nitro-context-menu .vl-placas-lista { display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 2px 0; }
-  .nitro-context-menu .vl-placas-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 0 2px; }
-  .nitro-context-menu .vl-placa-botao { min-width: 0; padding: 4px 2px 5px; border: 2px solid var(--b); background: var(--f); color: var(--c); border-radius: 3px; cursor: pointer;
-    font: 700 9px/1 Volter, Goldfish, Ubuntu, system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 1px 0 rgba(0, 0, 0, .5); }
-  .nitro-context-menu .vl-placa-botao[data-vl-placa="mutado"] { grid-column: 1 / -1; }
-  .nitro-context-menu .vl-placa-botao:hover, .nitro-context-menu .vl-placa-botao:focus-visible { filter: brightness(1.15); outline: 1px solid #fff; }
+  .nitro-context-menu .vl-placas-grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 0 2px; }
+  .nitro-context-menu .vl-placa-botao { display: flex; align-items: center; justify-content: center; min-width: 0; height: 36px; padding: 0; border: 1px solid transparent;
+    background: rgba(0, 0, 0, .18); border-radius: 4px; cursor: pointer; }
+  .nitro-context-menu .vl-placa-botao img { width: 34px; height: 29px; image-rendering: pixelated; pointer-events: none; }
+  .nitro-context-menu .vl-placa-botao:hover, .nitro-context-menu .vl-placa-botao:focus-visible { border-color: #fff; background: rgba(255, 255, 255, .16); outline: 0; }
   .nitro-context-menu .vl-placas-controle { font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer; min-height: 24px; padding: 2px 5px; }
   .nitro-context-menu .vl-placas-controle:disabled { opacity: .35; cursor: default; }
   .nitro-context-menu .vl-placas-paginas { display: flex; align-items: center; justify-content: space-between; font-size: 11px; }`;
 
+  // Miniatura de cada placa (a tábua de frente com o desenho), feita uma vez.
+  const miniaturas = new Map();
+  function miniatura(p) {
+    if (miniaturas.has(p.id)) return miniaturas.get(p.id);
+    let url = '';
+    try {
+      const g = D.gerar(D.modeloPlano(), p), c = document.createElement('canvas');
+      c.width = g.width; c.height = g.height;
+      c.getContext('2d').putImageData(new ImageData(g.data, g.width, g.height), 0, 0);
+      url = c.toDataURL('image/png');
+    } catch (e) { /* sem canvas: fica só o nome */ }
+    miniaturas.set(p.id, url);
+    return url;
+  }
+
   function iniciar(ctx, api) {
     const camada = VL.camada;
-    const el = camada.el;
-    const estilo = el('style', { texto: CSS });
-    camada.area().appendChild(estilo);
     const tirarEstiloMenu = camada.estiloPagina('placas', CSS_MENU);
-    const ativos = new Map(); // índice no quarto -> { no, ate, id }
-    let quadro = 0, ultimo = 0, pagina = 0;
+    let pagina = 0;
 
-    // ---------- placa em cima da cabeça ----------
-    function cabecasNaTela(ids) {
+    // ---------- ponte com o motor do jogo ----------
+    function ponte(acao, dados) {
       let r = null;
-      const ouvir = (ev) => { try { const d = JSON.parse(ev.detail); if (d && d.tipo === 'resposta' && d.id === 'vl-placas') r = d; } catch (e) { /* outra resposta */ } };
+      const id = 'vl-placas-' + Math.random().toString(36).slice(2);
+      const ouvir = (ev) => { try { const d = JSON.parse(ev.detail); if (d && d.tipo === 'resposta' && d.id === id) r = d; } catch (e) { /* outra resposta */ } };
       document.addEventListener('vl:construcao:pagina', ouvir);
-      try { document.dispatchEvent(new CustomEvent('vl:construcao:extensao', { detail: JSON.stringify({ acao: 'cabecas', id: 'vl-placas', ids }) })); } finally { document.removeEventListener('vl:construcao:pagina', ouvir); }
-      return r && r.ok ? r.cabecas : null;
+      try { document.dispatchEvent(new CustomEvent('vl:construcao:extensao', { detail: JSON.stringify(Object.assign({ acao, id }, dados)) })); } finally { document.removeEventListener('vl:construcao:pagina', ouvir); }
+      return !!(r && r.ok);
     }
-    function canvasDoQuarto() {
-      for (const sel of (VL.jogo && VL.jogo.SELETORES && VL.jogo.SELETORES.quarto) || ['canvas']) { const c = document.querySelector(sel); if (c && c.offsetWidth > 100) return c; }
-      return null;
+    // As imagens das placas entram no jogo quando o motor e a biblioteca de itens do avatar estão prontos.
+    let prontas = false, tentativas = 0, relogioPreparo = 0;
+    function preparar() {
+      relogioPreparo = 0;
+      prontas = ponte('placas');
+      if (!prontas && tentativas++ < 120) relogioPreparo = setTimeout(preparar, 2500);
     }
-    function desenhar(t) {
-      quadro = 0;
-      const agora = Date.now();
-      for (const [i, a] of ativos) if (a.ate <= agora) { a.no.remove(); ativos.delete(i); }
-      if (!ativos.size) return;
-      quadro = requestAnimationFrame(desenhar);
-      if (t - ultimo < 33) return; // uns 30 quadros por segundo bastam para seguir o avatar e a câmera
-      ultimo = t;
-      const pos = cabecasNaTela([...ativos.keys()]), c = canvasDoQuarto();
-      const r = c && c.getBoundingClientRect(), escala = r && r.width ? c.offsetWidth / r.width : 1;
-      for (const [i, a] of ativos) {
-        const p = pos && pos[i];
-        if (!p || !r) { a.no.hidden = true; continue; }
-        a.no.hidden = false;
-        a.no.style.left = Math.round(r.left + p[0] / escala) + 'px';
-        a.no.style.top = Math.round(r.top + p[1] / escala) + 'px';
-      }
-    }
+    preparar();
     function mostrar(indice, placa, segundos) {
-      if (indice == null) return;
-      const antes = ativos.get(indice);
-      if (antes) antes.no.remove();
-      const no = el('div', { class: 'vl-placa-sobre', hidden: true, role: 'img', 'aria-label': 'Placa: ' + placa.texto }, [
-        el('div', { class: 'vl-placa-tabua', texto: placa.texto }), el('div', { class: 'vl-placa-cabo' }),
-      ]);
-      no.style.setProperty('--f', placa.fundo); no.style.setProperty('--b', placa.borda); no.style.setProperty('--c', placa.cor);
-      camada.area().appendChild(no);
-      ativos.set(indice, { no, ate: Date.now() + segundos * 1000, id: placa.id });
-      if (!quadro) quadro = requestAnimationFrame(desenhar);
+      if (indice == null) return false;
+      if (!prontas) prontas = ponte('placas');
+      return ponte('placa', { indice, numero: placa.numero, nativa: placa.nativa, ms: segundos * 1000 });
     }
-    function limpar() { for (const a of ativos.values()) a.no.remove(); ativos.clear(); }
 
     // ---------- levantar uma placa (a minha) e contar aos outros Vagalumes do quarto ----------
-    let ultimoAviso = 0, avisoPendente = null;
+    let ultimoAviso = 0, avisoPendente = null, ultimaNativa = 0;
     function contar(dado) {
       // A sala aceita uma ação por pessoa a cada 1,5 s: a mais nova espera a vez.
       clearTimeout(avisoPendente);
@@ -100,19 +80,19 @@
       const s = Math.min(D.MAX_SEGUNDOS, Math.max(1, Math.round(segundos || D.SEGUNDOS_PADRAO)));
       const meu = VL.pessoas && VL.pessoas.meuIndice ? VL.pessoas.meuIndice() : null;
       if (!placa) return false;
-      if (meu == null) { VL.camada.aviso('Entre num quarto para levantar uma placa.'); return false; }
-      mostrar(meu, placa, s);
+      if (meu == null) { camada.aviso('Entre num quarto para levantar uma placa.'); return false; }
+      mostrar(meu, placa, s); // se as imagens ainda não entraram no jogo, aparece a placa de reserva
+      // A placa do jogo de reserva vai ao servidor (no máximo uma a cada 4 s): quem não usa o Vagalume vê essa.
+      if (api && api.conexao && api.codigos && api.conexao.disponivel() && Date.now() - ultimaNativa > 4000) {
+        ultimaNativa = Date.now();
+        api.conexao.enviar(api.codigos.SAIDA.PLACA, [['i', placa.nativa]]);
+      }
       contar({ t: 'placa', p: placa.id, s });
       return true;
     }
-    // Antiflood: a "TO MUTADO" sobe sozinha e fica pelo tempo do bloqueio (o jogo manda de novo se a pessoa
-    // insistir; aí só estica o tempo, sem repetir o aviso aos outros toda hora).
+    // Antiflood: a "TO MUTADO" sobe sozinha e fica pelo tempo do bloqueio.
     function mutado(segundos) {
-      const meu = VL.pessoas && VL.pessoas.meuIndice ? VL.pessoas.meuIndice() : null;
-      const atual = meu != null ? ativos.get(meu) : null;
-      const s = Math.min(D.MAX_SEGUNDOS, Math.max(5, Math.round(segundos) || 5));
-      if (atual && atual.id === 'mutado' && atual.ate - Date.now() > 4000) { atual.ate = Math.max(atual.ate, Date.now() + s * 1000); return; }
-      levantar('mutado', s);
+      levantar('mutado', Math.max(5, Math.round(segundos) || 5));
     }
 
     // ---------- placas dos outros Vagalumes ----------
@@ -131,7 +111,6 @@
     }
     ouvirComunidade();
     const relogioComunidade = setInterval(ouvirComunidade, 2000); // a Comunidade pode começar depois ou reiniciar
-    if (api && api.conexao && api.codigos) ctx.aoParar(api.conexao.ouvir('entrada', api.codigos.ENTRADA.QUARTO_PRONTO, limpar));
 
     // ---------- menu Sinais do jogo ----------
     function itemDeMenu(texto, acao, rotulo) {
@@ -156,10 +135,11 @@
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'vl-placa-botao';
-        b.textContent = p.texto;
-        b.title = 'Levantar a placa ' + p.texto + ' (quem usa o Vagalume vê)';
+        b.title = 'Levantar a placa ' + p.nome;
+        b.setAttribute('aria-label', 'Levantar a placa ' + p.nome);
         b.dataset.vlPlaca = p.id;
-        b.style.setProperty('--f', p.fundo); b.style.setProperty('--b', p.borda); b.style.setProperty('--c', p.cor);
+        const url = miniatura(p);
+        if (url) { const img = document.createElement('img'); img.src = url; img.alt = ''; b.append(img); } else b.textContent = p.nome;
         grade.append(b);
       }
       const paginas = document.createElement('div');
@@ -225,7 +205,7 @@
     cuidarDoMenu();
 
     ctx.aoParar(function () {
-      cancelAnimationFrame(quadro);
+      clearTimeout(relogioPreparo);
       clearInterval(relogioComunidade);
       clearTimeout(avisoPendente);
       if (pararOuvir) pararOuvir();
@@ -236,8 +216,6 @@
       document.querySelectorAll('.vl-placas-lista, .vl-placas-abrir').forEach((e) => e.remove());
       document.querySelectorAll('[data-vl-placas-aberto]').forEach((e) => e.removeAttribute('data-vl-placas-aberto'));
       tirarEstiloMenu();
-      estilo.remove();
-      limpar();
       if (VL.placas && VL.placas.levantar === levantar) { delete VL.placas.levantar; delete VL.placas.mutado; }
     });
     VL.placas.levantar = levantar;
