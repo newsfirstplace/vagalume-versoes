@@ -41,7 +41,7 @@
       jogos: true,
     },
     painel: { atalho: 'Alt+V', mostrarBotao: true },
-    comandos: { prefixo: '/', sugestoes: true, novidades: true, caixa: true },
+    comandos: { prefixo: '/', sugestoes: true, novidades: true },
     macros: { intervaloMs: 800, lista: [] },
     historico: { limite: 500 },
     mencoes: { apelido: '', soComArroba: true, termos: [], som: true, volume: 60, destacar: true, corNoBalao: true, sugerirApelidos: true, console: true },
@@ -131,7 +131,6 @@
   const NOVIDADES = [
     'Navegador do Shift+Tab como um navegador de verdade: a barra de endereço sugere pesquisas e completa endereços pelo histórico deste navegador (se você permitir). Dá para mudar o tamanho pelo canto, o fundo escurece atrás e o som continua minimizado.',
     'Ranking ao lado de cada jogo: a sala de cada jogo já abre com o pódio (com o rosto de cada um, em ouro, prata e bronze), a lista e a sua posição. Clique em ‹ para recolher.',
-    'Caixa de comandos no canto direito, embaixo da carteira: os comandos do dia a dia em botões, sem digitar. Clique no título para recolher.',
     'No menu do seu avatar tem Vagalume ›, com Congelar, Gerar visual, Efeitos e Itens de mão.',
     'Ícone novo da lista de bloqueados na barra do jogo.',
     'Ranking dos jogos: ganhe e perca pontos a cada partida contra outra pessoa, em todos os jogos. Veja a tabela de cada jogo no botão Ranking da janela de Jogos. Contra bots e entre contas na mesma conexão não vale.',
