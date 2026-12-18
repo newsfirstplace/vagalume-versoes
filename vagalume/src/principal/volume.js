@@ -14,6 +14,21 @@
   if (nivelNoVisor < 0) return;
   const ORIGEM_DO_VISOR = pais[nivelNoVisor];
   const direto = nivelNoVisor === 0;
+  // Transições de visualização (View Transitions) num site dentro do visor derrubam o quadro no Chrome 159
+  // (checagem do compositor em draw_property_utils.cc; o YouTube trava ao abrir um vídeo). Pulamos a
+  // animação: a página muda igual, só sem o efeito (2026-12-18).
+  for (const tipo of ['pageswap', 'pagereveal']) {
+    window.addEventListener(tipo, function (ev) { if (ev.viewTransition) ev.viewTransition.skipTransition(); }, true);
+  }
+  for (const P of [window.Document && Document.prototype, window.Element && Element.prototype]) {
+    if (!P || typeof P.startViewTransition !== 'function') continue;
+    const original = P.startViewTransition;
+    P.startViewTransition = function () {
+      const t = original.apply(this, arguments);
+      try { t.skipTransition(); } catch (erro) { /* transição já acabou */ }
+      return t;
+    };
+  }
   let livre = false; // o visor avisa quando há permissão de todos os sites (links do mesmo site ficam com o site)
 
   // Shift+Tab dentro do site (ou de um player dentro dele) também abre e minimiza o navegador do visor

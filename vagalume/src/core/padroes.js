@@ -129,6 +129,7 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'Correção: vídeos do YouTube (e outros sites com efeito de transição) não travam mais no navegador do Vagalume.',
     'Correção: a janela de Jogos voltou a abrir no meio da tela e a aceitar cliques e arraste.',
     'Navegador do Shift+Tab como um navegador de verdade: a barra de endereço sugere pesquisas e completa endereços pelo histórico deste navegador (se você permitir). Dá para mudar o tamanho pelo canto, o fundo escurece atrás e o som continua minimizado.',
     'Ranking ao lado de cada jogo: a sala de cada jogo já abre com o pódio (com o rosto de cada um, em ouro, prata e bronze), a lista e a sua posição. Clique em ‹ para recolher.',
@@ -159,7 +160,7 @@
     'E mais: construção com a altura sem :up e a ferramenta do próprio hotel, /acompanhar entre quartos, tradução melhor, tela de carregamento na cor do seu tema e, nos efeitos e itens de mão, clicar de novo tira o que está usando.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.85' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.86' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
