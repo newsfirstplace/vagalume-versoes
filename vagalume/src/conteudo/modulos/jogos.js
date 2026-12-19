@@ -28,6 +28,11 @@
   const GLIFO = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
   const NOME_PECA = { k: 'rei', q: 'dama', r: 'torre', b: 'bispo', n: 'cavalo', p: 'peão' };
   const COR_NOME = { w: 'brancas', b: 'pretas' };
+  // Tipos de lance na revisão da partida (core/xadrez.js analisarLance).
+  const CLASSE_LANCE = {
+    unico: { nome: 'Lance único', sinal: '' }, melhor: { nome: 'Melhor lance', sinal: '' }, bom: { nome: 'Bom lance', sinal: '' },
+    imprecisao: { nome: 'Imprecisão', sinal: '?!' }, erro: { nome: 'Erro', sinal: '?' }, grave: { nome: 'Erro grave', sinal: '??' },
+  };
   const TORRES = { K: [63, 61], Q: [56, 59], k: [7, 5], q: [0, 3] }; // roque: de onde para onde a torre anda
   // Jogos da janela e da aba Jogos (os próximos entram aqui).
   const JOGOS = [
@@ -291,6 +296,41 @@
   .vl-jg-revendo { font: 600 12px system-ui, sans-serif; color: #9fc4ff; text-align: center; }
   .vl-jg-lances span[data-ply] { cursor: pointer; border-radius: 4px; padding: 0 3px; } .vl-jg-lances span[data-ply]:hover { background: rgba(214,242,74,.15); }
   .vl-jg-lances .vendo { background: rgba(90,160,255,.35); color: #fff; }
+  /* revisão: cores dos tipos de lance */
+  .vl-jg-lances .rv-imprecisao, .vl-jg-analise .rv-imprecisao, .vl-jg-revendo.rv-imprecisao b { color: #f2c94c; }
+  .vl-jg-lances .rv-erro, .vl-jg-analise .rv-erro, .vl-jg-revendo.rv-erro b { color: #f2994a; }
+  .vl-jg-lances .rv-grave, .vl-jg-analise .rv-grave, .vl-jg-revendo.rv-grave b { color: #ff5a5f; font-weight: 700; }
+  .vl-jg-lances .rv-melhor, .vl-jg-revendo.rv-melhor b, .vl-jg-revendo.rv-unico b { color: #6fdc7a; }
+  .vl-jg-revendo.rv { text-align: left; padding: 6px 8px; border-radius: 8px; background: rgba(0,0,0,.25); font-weight: 500; color: inherit; }
+  .vl-jg-analise { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.25); font: 12px system-ui, sans-serif; }
+  .vl-jg-analise .tit { opacity: .7; }
+  .vl-jg-analise .barra { display: block; height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; }
+  .vl-jg-analise .barra i { display: block; height: 100%; background: var(--n-acento, #d6f24a); transition: width .2s; }
+  .vl-jg-analise-lado { display: flex; align-items: center; gap: 6px; }
+  .vl-jg-analise-lado b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vl-jg-analise-lado .marcas { display: flex; gap: 6px; font: 600 11.5px ui-monospace, Consolas, monospace; }
+  .vl-jg-analise-lado .prec { min-width: 42px; text-align: right; font: 800 15px system-ui, sans-serif; }
+  .vl-jg-meu-rating { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12.5px; padding-top: 2px; }
+  .vl-jg-meu-rating b { font-size: 14px; }
+  .vl-jg-meu-rating .vl-jg-botao { padding: 4px 10px; font-size: 12px; }
+  /* histórico das partidas */
+  .vl-hub-topo { display: flex; justify-content: flex-end; }
+  .vl-hub-topo .vl-jg-botao { display: inline-flex; gap: 6px; align-items: center; }
+  .vl-hist { display: flex; flex-direction: column; gap: 12px; }
+  .vl-hist-cab h2 { margin: 0; font-size: 20px; }
+  .vl-hist-cab small { opacity: .75; }
+  .vl-hist .vl-jg-seg { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+  .vl-hist-lista { display: flex; flex-direction: column; gap: 6px; max-height: min(460px, 55vh); overflow: auto; padding-right: 4px; }
+  .vl-hist-linha { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.22); border: 1px solid rgba(255,255,255,.06); }
+  .vl-hist-res { flex: none; min-width: 74px; text-align: center; padding: 4px 8px; border-radius: 999px; font: 700 12px system-ui, sans-serif; }
+  .vl-hist-res.v { background: rgba(111,220,122,.18); color: #7fe38a; } .vl-hist-res.d { background: rgba(255,90,95,.16); color: #ff8589; } .vl-hist-res.e { background: rgba(255,255,255,.1); color: #c9d3e2; }
+  .vl-hist-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .vl-hist-info b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vl-hist-info small { font-size: 11.5px; opacity: .7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vl-hist-acoes { display: flex; gap: 6px; flex: none; }
+  .vl-hist-acoes .vl-jg-botao { padding: 5px 10px; font-size: 12px; }
+  .vl-hist-rodape { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .vl-hist-rodape small { opacity: .6; font-size: 11.5px; }
   .vl-jg-festa { position: absolute; inset: 0; z-index: 40; pointer-events: none; overflow: hidden; border-radius: inherit; }
   .vl-jg-festa canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   .vl-jg-festa-faixa { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); text-align: center; animation: vl-jg-faixa 3.6s cubic-bezier(.2,1.4,.4,1) forwards; }
@@ -856,13 +896,13 @@
         janela.classList.add('vl-nativo', 'tema-' + (jogo || 'hub'));
         janela.querySelector('.vl-jg-titulo').textContent = jogo ? NOMES[jogo] : 'Jogos';
         janela.querySelector('.vl-jg-ic').replaceChildren(jogo ? iconeJogo(jogo) : document.createTextNode('🎮'));
-        janela.querySelector('.vl-jg-voltar').hidden = !jogo || !!(partida && !partida.fim);
+        janela.querySelector('.vl-jg-voltar').hidden = !(jogo || vendoHistorico) || !!(partida && !partida.fim);
         if (rank1) rank1.mostrar(!partida && jogo ? jogo : null); // ranking do jogo ao lado da sala
         if (chat1) {
           if (partida && chatDa !== partida) { chatDa = partida; chat1.limpar(); }
-          chat1.mostrar(!!partida); // em todas as partidas (contra o bot também: quem assiste pode chegar)
+          chat1.mostrar(!!partida && partida.modo !== 'revisao'); // em todas as partidas (contra o bot também: quem assiste pode chegar)
         }
-        camada.trocar(corpo, partida ? (partida.jogo === 'pingpong' ? (partida.modo === 'assistir' ? telaPlacarPP() : telaPingPong()) : telaPartida()) : jogo ? telaInicio() : telaHub());
+        camada.trocar(corpo, partida ? (partida.jogo === 'pingpong' ? (partida.modo === 'assistir' ? telaPlacarPP() : telaPingPong()) : telaPartida()) : jogo ? telaInicio() : vendoHistorico ? telaHistorico() : telaHub());
         const fimPP = !!(partida && partida.jogo === 'pingpong' && partida.fim && partida.modo !== 'assistir');
         corpo.classList.toggle('com-fim', fimPP);
         if (fimPP) corpo.scrollTop = 0;
@@ -886,8 +926,10 @@
       // Voltar para a lista de todos os jogos (aba Jogos do painel).
       function voltarAosJogos() {
         if (partida && !partida.fim) return;
+        const daRevisao = !!(partida && partida.modo === 'revisao');
         if (partida) sairDaPartida();
         escolha.jogo = null;
+        vendoHistorico = daRevisao; // da revisão de uma partida antiga, volta ao histórico
         abrir();
       }
       // Lista de todos os jogos (o ícone de controle na barra do hotel abre aqui).
@@ -895,6 +937,7 @@
         if (partida && !partida.fim) { abrir(); return; }
         if (partida) sairDaPartida();
         escolha.jogo = null;
+        vendoHistorico = false;
         abrir();
       }
       // Textos curtos dos cartões (cabem em duas linhas).
@@ -934,6 +977,7 @@
           el('div', { class: 'vl-hub-grade' + (classe ? ' ' + classe : '') }, lista.map(cartao)),
         ]);
         return [el('div', { class: 'vl-jg-hub' }, [
+          el('div', { class: 'vl-hub-topo' }, [el('button', { type: 'button', class: 'vl-jg-botao discreto', 'data-foco': 'historico', onclick() { vendoHistorico = true; desenhar(); } }, [el('span', { 'aria-hidden': 'true', texto: '🕘' }), el('span', { texto: 'Minhas partidas' })])]),
           aoVivoNoQuarto(),
           secao('Um contra um', 'Contra o bot, no quarto ou com um amigo', doisJogadores),
           emGrupo.length ? secao('Em grupo', 'Para jogar com quem está no quarto', emGrupo, 'grupo') : null,
@@ -1028,6 +1072,70 @@
         ])];
       }
       let avisoInicio = '';
+      // ---------- histórico das partidas (conteudo/partidas.js) ----------
+      let vendoHistorico = false, filtroHistorico = 'todos', historico = null, ratingBot = null;
+      if (VL.partidas) ctx.aoParar(VL.partidas.aoMudar(function () { historico = null; ratingBot = null; if (janela && !partida && (vendoHistorico || escolha.jogo === 'xadrez')) desenhar(); }));
+      function quando(ms) {
+        const d = new Date(ms), dois = (n) => String(n).padStart(2, '0'), h = dois(d.getHours()) + ':' + dois(d.getMinutes());
+        const dia = (x) => x.toDateString();
+        if (dia(d) === dia(new Date())) return 'hoje ' + h;
+        if (dia(d) === dia(new Date(Date.now() - 86400000))) return 'ontem ' + h;
+        return dois(d.getDate()) + '/' + dois(d.getMonth() + 1) + ' ' + h;
+      }
+      function pgnDe(x) {
+        const eu = (VL.pessoas && VL.pessoas.eu && VL.pessoas.eu()) || 'Você', outro = x.contra[0] || '?';
+        const venceu = x.resultado === 'v' ? x.cor : x.resultado === 'd' ? (x.cor === 'w' ? 'b' : 'w') : null;
+        return X.pgn({ lances: x.lances, brancas: x.cor === 'b' ? outro : eu, pretas: x.cor === 'b' ? eu : outro, data: x.em, resultado: !venceu ? '1/2-1/2' : venceu === 'w' ? '1-0' : '0-1' });
+      }
+      function telaHistorico() {
+        if (!VL.partidas) return [vazio('Histórico indisponível', 'Recarregue o hotel.')];
+        if (!historico) { VL.partidas.lista().then(function (l) { historico = l; if (vendoHistorico && !partida) desenhar(); }); return [el('div', { class: 'vl-jg-vazio' }, [el('b', { texto: 'Carregando suas partidas…' })])]; }
+        const jogos = [...new Set(historico.map((x) => x.jogo))];
+        if (filtroHistorico !== 'todos' && !jogos.includes(filtroHistorico)) filtroHistorico = 'todos';
+        const lista = historico.filter((x) => filtroHistorico === 'todos' || x.jogo === filtroHistorico);
+        const conta = (r, um, varios) => { const n = lista.filter((x) => x.resultado === r).length; return n + ' ' + (n === 1 ? um : varios); };
+        const linha = function (x) {
+          const grupo = x.posicao && x.total > 2;
+          const res = grupo ? x.posicao + 'º de ' + x.total : { v: 'Vitória', d: 'Derrota', e: 'Empate' }[x.resultado];
+          const contra = !x.contra.length ? 'sozinho' : (x.contra.length === 1 ? 'contra ' : 'com ') + x.contra.join(', ');
+          const detalhes = [quando(x.em), x.motivo,
+            Number.isFinite(x.pontos) ? (x.pontos > 0 ? '+' : '') + x.pontos + ' no ranking' : '',
+            x.rating ? 'seu rating ' + x.rating.antes + ' → ' + x.rating.depois : ''].filter(Boolean);
+          const acoes = x.jogo === 'xadrez' && x.lances && x.lances.length > 1 ? [
+            el('button', { type: 'button', class: 'vl-jg-botao', texto: 'Revisar', onclick() { abrirRevisao(x); } }),
+            el('button', { type: 'button', class: 'vl-jg-botao discreto', title: 'Baixar a partida em PGN (abre em outros sites de xadrez)', texto: 'PGN', onclick() { camada.baixar('xadrez-' + camada.carimbo(false, x.em) + '.pgn', pgnDe(x), 'application/x-chess-pgn'); } }),
+          ] : [];
+          return el('div', { class: 'vl-hist-linha' }, [
+            el('span', { class: 'vl-hist-res ' + x.resultado, texto: res }),
+            el('span', { class: 'vl-hist-info' }, [el('b', { texto: nomeDoJogo(x.jogo) + ' · ' + contra }), el('small', { texto: detalhes.join(' · ') })]),
+            acoes.length ? el('span', { class: 'vl-hist-acoes' }, acoes) : null,
+          ]);
+        };
+        return [el('div', { class: 'vl-hist' }, [
+          el('div', { class: 'vl-hist-cab' }, [el('h2', { texto: 'Minhas partidas' }),
+            el('small', { texto: lista.length + (lista.length === 1 ? ' partida' : ' partidas') + ' · ' + conta('v', 'vitória', 'vitórias') + ' · ' + conta('d', 'derrota', 'derrotas') + ' · ' + conta('e', 'empate', 'empates') })]),
+          jogos.length > 1 ? segmento('Jogo', [['todos', 'Todos']].concat(jogos.map((j) => [j, nomeDoJogo(j)])), filtroHistorico, (id) => { filtroHistorico = id; desenhar(); }, 'hist') : null,
+          lista.length ? el('div', { class: 'vl-hist-lista' }, lista.map(linha))
+            : vazio('Nenhuma partida ainda', 'As partidas que você terminar, em qualquer jogo, aparecem aqui (só neste navegador).'),
+          historico.length ? el('div', { class: 'vl-hist-rodape' }, [el('small', { texto: 'Guardado só neste navegador, até as ' + VL.partidas.MAX + ' últimas partidas.' }),
+            el('button', { type: 'button', class: 'vl-jg-botao discreto', texto: 'Apagar histórico', onclick() {
+              camada.confirmar('Apagar o histórico de todas as suas partidas? Isso não muda o ranking nem o seu rating contra os bots.', { titulo: 'Apagar histórico', sim: 'Apagar' })
+                .then(function (ok) { if (ok) VL.partidas.apagar(); });
+            } })]) : null,
+        ])];
+      }
+      // Rating de quem joga contra os bots de xadrez (sobe e desce a cada partida terminada).
+      function linhaMeuRating() {
+        if (!VL.partidas) return null;
+        if (!ratingBot) { VL.partidas.ratingBot().then(function (r) { ratingBot = r; if (!partida && escolha.jogo === 'xadrez') desenhar(); }); return null; }
+        const sugerido = X.ratingValido(ratingBot.r);
+        return el('div', { class: 'vl-jg-meu-rating' }, [
+          el('span', null, ['Seu rating contra bots: ', el('b', { texto: String(ratingBot.r) + (ratingBot.n < 10 ? '?' : '') }),
+            el('small', { texto: ratingBot.n ? ' · ' + ratingBot.n + (ratingBot.n === 1 ? ' partida' : ' partidas') + (ratingBot.n < 10 ? ' (provisório)' : '') : ' · ainda sem partidas' })]),
+          sugerido !== escolha.rating ? el('button', { type: 'button', class: 'vl-jg-botao discreto', 'data-foco': 'rating-sugerido', texto: 'Bot do meu nível (' + sugerido + ')',
+            onclick() { escolha.rating = sugerido; escolha.ratingLivre = !RATINGS.some(([r]) => r === sugerido); guardarRating(); desenhar(); } }) : null,
+        ]);
+      }
       // Rating do bot de xadrez: botões prontos e, em "Outro", uma barra de 250 a 2000 (de 50 em 50).
       function escolhaRating() {
         const atual = escolha.ratingLivre ? 'outro' : escolha.rating;
@@ -1046,6 +1154,7 @@
             el('button', { type: 'button', class: 'vl-jg-botao discreto', 'data-foco': 'rating-mais', 'aria-label': 'Mais 50', texto: '+', onclick() { mudar(escolha.rating + 50); } }),
           ]) : null,
           legenda,
+          linhaMeuRating(),
         ]);
       }
 
@@ -1132,7 +1241,7 @@
       }
       function nomeDe(cor) {
         if (!partida) return '';
-        if (partida.modo === 'assistir') return partida.nomes[cor] || '?';
+        if (partida.modo === 'assistir' || partida.modo === 'revisao') return partida.nomes[cor] || '?';
         if (cor === partida.minhaCor) return (VL.pessoas && VL.pessoas.eu && VL.pessoas.eu()) || 'Você';
         if (partida.modo !== 'bot') return partida.oponente;
         return typeof partida.nivel === 'number' ? 'Bot ' + partida.nivel : 'Bot ' + NIVEIS.find(([id]) => id === partida.nivel)[1].toLowerCase();
@@ -1156,7 +1265,7 @@
         p.sel = null; p.caminho = null; p.promocao = null;
         p.ply++;
         const st = regras.situacao(p.estado);
-        if (st.fim) p.fim = st;
+        if (st.fim) { p.fim = st; terminou(p); }
         if (meu && p.modo === 'rede') mandarLance(regras.texto(lance), sobrou);
         p.fila.push({ antes, lance, depois: p.estado });
         if (!p.animando) proximaAnimacao(p);
@@ -1359,6 +1468,17 @@
         ponta.appendChild(novo('path', { d: 'M0,0 L4,2 L0,4 Z', fill: 'rgba(255,170,0,.85)' }));
         defs.appendChild(ponta);
         filhos.push(defs);
+        // Revisão: seta verde com o melhor lance de onde o lance visto foi jogado.
+        const visto = p.analise && p.ver ? p.analise.itens[p.ver - 1] : null;
+        const melhor = visto && visto.classe !== 'melhor' && visto.classe !== 'unico' && p.estados[p.ver - 1] ? X.lanceDe(p.estados[p.ver - 1], visto.melhor) : null;
+        if (melhor) {
+          const pontaV = novo('marker', { id: 'vl-jg-ponta-v', viewBox: '0 0 4 4', refX: '1.6', refY: '2', markerWidth: '3.2', markerHeight: '3.2', orient: 'auto' });
+          pontaV.appendChild(novo('path', { d: 'M0,0 L4,2 L0,4 Z', fill: 'rgba(80,200,90,.9)' }));
+          defs.appendChild(pontaV);
+          const [x0, y0] = centro(melhor.de), [x1, y1] = centro(melhor.para);
+          const d = Math.hypot(x1 - x0, y1 - y0), fimV = (d - 0.42) / d;
+          filhos.push(novo('line', { x1: x0, y1: y0, x2: x0 + (x1 - x0) * fimV, y2: y0 + (y1 - y0) * fimV, stroke: 'rgba(80,200,90,.85)', 'stroke-width': '.17', 'stroke-linecap': 'round', 'marker-end': 'url(#vl-jg-ponta-v)' }));
+        }
         for (const i of p.circulos) { const [x, y] = centro(i); filhos.push(novo('circle', { cx: x, cy: y, r: '.44', fill: 'none', stroke: 'rgba(255,170,0,.85)', 'stroke-width': '.08' })); }
         for (const a of p.setas) {
           const [x0, y0] = centro(a.de), [x1, y1] = centro(a.para);
@@ -1463,7 +1583,7 @@
         const tomadas = (cor) => el('div', { class: 'vl-jg-tomadas ' + (cor === 'w' ? 'pretas' : 'brancas'), title: 'Peças tomadas', texto: tomadasPor(cor) });
         const vez = (p.mostrado || p.estado).vez; // a vez de verdade, mesmo revendo lances antigos
         const jogador = (cor) => el('div', { class: 'vl-jg-jogador' + (!p.fim && vez === cor ? ' vez' : '') }, [
-          (p.modo === 'bot' && cor !== eu) || (p.modo === 'assistir' && /^Bot /.test(nomeDe(cor))) ? el('span', { class: 'vl-jg-cabeca', 'aria-hidden': 'true', texto: '🤖' }) : cabeca(nomeDe(cor)),
+          (p.modo === 'bot' && cor !== eu) || ((p.modo === 'assistir' || p.modo === 'revisao') && /^Bot /.test(nomeDe(cor))) ? el('span', { class: 'vl-jg-cabeca', 'aria-hidden': 'true', texto: '🤖' }) : cabeca(nomeDe(cor)),
           el('span', { class: 'nome' }, [el('b', { texto: nomeDe(cor) }), el('small', { texto: (cor === 'w' ? 'Brancas' : 'Pretas') + (!p.fim && vez === cor ? ' · jogando' : '') })]),
           p.relogio ? el('span', { class: 'vl-jg-relogio', 'data-cor': cor, role: 'timer', 'aria-label': 'Relógio das ' + (cor === 'w' ? 'brancas' : 'pretas') }) : null,
           el('span', { class: 'vl-jg-cor ' + cor, 'aria-hidden': 'true' }),
@@ -1478,10 +1598,12 @@
         if (p.empateProposto === 'deles' && !p.fim) estado += ' ' + p.oponente + ' propôs empate.';
         if (p.pre && !revendo) estado += ' Pré-lance marcado.';
         const total = p.historico.length, vendo = revendo ? p.ver : total;
+        const analise = p.analise ? p.analise.itens : [];
         const itemLance = (k) => {
           if (!p.historico[k]) return el('span', { texto: '' });
-          const cls = (k === total - 1 ? 'ult' : '') + (revendo && k === p.ver - 1 ? ' vendo' : '');
-          return el('span', { class: cls, 'data-ply': String(k + 1), title: 'Ver a posição depois deste lance', texto: p.historico[k].nota, onclick() { verLance(k + 1); } });
+          const a = analise[k];
+          const cls = (k === total - 1 ? 'ult' : '') + (revendo && k === p.ver - 1 ? ' vendo' : '') + (a ? ' rv-' + a.classe : '');
+          return el('span', { class: cls, 'data-ply': String(k + 1), title: a ? CLASSE_LANCE[a.classe].nome : 'Ver a posição depois deste lance', texto: p.historico[k].nota + (a ? CLASSE_LANCE[a.classe].sinal : ''), onclick() { verLance(k + 1); } });
         };
         const lances = [];
         for (let k = 0; k < total; k += 2) {
@@ -1498,9 +1620,12 @@
           bRev('▶', 'Próximo lance (→)', vendo + 1, !revendo),
           bRev('⏭', 'Voltar ao jogo', null, !revendo),
         ]);
-        const avisoRevisao = revendo ? el('div', { class: 'vl-jg-revendo', texto: 'Revendo: ' + (p.ver ? 'depois do lance ' + p.ver : 'início') + ' de ' + total + '. Só você vê.' }) : null;
+        const vendoAnalise = revendo && p.ver && analise[p.ver - 1];
+        const avisoRevisao = vendoAnalise ? avisoDoLance(p, p.ver - 1)
+          : revendo ? el('div', { class: 'vl-jg-revendo', texto: 'Revendo: ' + (p.ver ? 'depois do lance ' + p.ver : 'início') + ' de ' + total + '.' + (p.modo === 'revisao' ? '' : ' Só você vê.') }) : null;
         const acoes = [];
-        if (p.modo === 'assistir') acoes.push(el('button', { type: 'button', class: 'vl-jg-botao discreto', texto: 'Parar de assistir', onclick: sairDaPartida }));
+        if (p.modo === 'revisao') acoes.push(el('button', { type: 'button', class: 'vl-jg-botao discreto', texto: 'Minhas partidas', onclick: voltarAosJogos }));
+        else if (p.modo === 'assistir') acoes.push(el('button', { type: 'button', class: 'vl-jg-botao discreto', texto: 'Parar de assistir', onclick: sairDaPartida }));
         else if (!p.fim) {
           if (p.modo === 'bot' && !p.relogio) acoes.push(el('button', { type: 'button', class: 'vl-jg-botao discreto', texto: 'Voltar lance', disabled: !p.estados.length || p.pensando || p.animando, onclick: voltarLance }));
           if (p.modo === 'rede') {
@@ -1513,14 +1638,16 @@
         } else {
           acoes.push(el('button', { type: 'button', class: 'vl-jg-botao forte', texto: p.modo === 'bot' ? 'Jogar de novo' : 'Revanche', onclick: revanche }));
         }
+        if (p.fim && p.jogo === 'xadrez' && p.modo !== 'assistir' && !p.analise && !p.semLances && p.lances && p.lances.length > 1) acoes.push(el('button', { type: 'button', class: 'vl-jg-botao', texto: 'Revisar partida', onclick() { comecarAnalise(p); } }));
         acoes.push(el('button', { type: 'button', class: 'vl-jg-botao discreto', texto: 'Virar tabuleiro', onclick() { p.virado = !p.virado; desenhar(); } }));
-        if (p.modo !== 'assistir') acoes.push(el('button', { type: 'button', class: 'vl-jg-botao discreto', texto: 'Menu', title: 'Voltar ao menu do jogo', onclick: sairDaPartida }));
+        if (p.modo !== 'assistir' && p.modo !== 'revisao') acoes.push(el('button', { type: 'button', class: 'vl-jg-botao discreto', texto: 'Menu', title: 'Voltar ao menu do jogo', onclick: sairDaPartida }));
         return [el('div', { class: 'vl-jg-partida' }, [
           tab,
           el('div', { class: 'vl-jg-lado' }, [
             p.modo === 'assistir' ? el('div', { class: 'vl-ms-assistindo', role: 'status' }, [el('i', { 'aria-hidden': 'true' }), el('span', null, ['Assistindo ao vivo · pela tela de ', el('b', { texto: p.fonte })])]) : null,
             jogador(p.virado ? 'w' : 'b'), tomadas(p.virado ? 'w' : 'b'),
             el('div', { class: 'vl-jg-estado' + (p.fim ? ' fim' : ''), role: 'status', 'aria-live': 'polite', texto: estado }),
+            p.analise ? resumoAnalise(p) : null,
             listaLances,
             p.semRevisao ? null : revisao, avisoRevisao,
             tomadas(p.virado ? 'b' : 'w'), jogador(p.virado ? 'b' : 'w'),
@@ -1572,9 +1699,70 @@
         }
       }, 200);
       ctx.aoParar(() => clearInterval(relogioXadrez));
+      // ---------- revisão da partida de xadrez ----------
+      // O bot do Vagalume analisa um lance por vez (cerca de 0,2 s cada, com pausas para o hotel não travar).
+      function comecarAnalise(p) {
+        if (!p || p.analise || !p.lances) return;
+        const n = Math.min(p.lances.length, p.estados.length);
+        const a = p.analise = { itens: [], total: n, relogio: null };
+        const passo = function () {
+          if (partida !== p || p.analise !== a) return;
+          const k = a.itens.length;
+          if (k >= n) return;
+          a.itens.push(X.analisarLance(p.estados[k], p.lances[k], 220) || { classe: 'bom', perda: 0, precisao: 100, melhor: p.lances[k], melhorNota: p.historico[k].nota });
+          if (k % 4 === 3 || k + 1 >= n) desenhar();
+          if (k + 1 < n) a.relogio = setTimeout(passo, 30);
+        };
+        p.ver = 0; // começa do início; ← → andam lance a lance
+        desenhar();
+        a.relogio = setTimeout(passo, 60);
+      }
+      function resumoAnalise(p) {
+        const a = p.analise, feitos = a.itens.length;
+        if (feitos < a.total) return el('div', { class: 'vl-jg-analise' }, [el('span', { texto: 'Analisando a partida… ' + feitos + ' de ' + a.total + ' lances' }),
+          el('span', { class: 'barra', 'aria-hidden': 'true' }, [el('i', { style: 'width:' + Math.round((100 * feitos) / Math.max(1, a.total)) + '%' })])]);
+        const lado = function (cor) {
+          const meus = a.itens.filter((x, k) => p.historico[k] && p.historico[k].cor === cor);
+          const prec = meus.length ? Math.round(meus.reduce((s, x) => s + x.precisao, 0) / meus.length) : 0;
+          const n = (c) => meus.filter((x) => x.classe === c).length;
+          const marca = (c, rotulo) => el('span', { class: 'rv-' + c, title: CLASSE_LANCE[c].nome, texto: n(c) + ' ' + rotulo });
+          return el('div', { class: 'vl-jg-analise-lado' }, [el('span', { class: 'vl-jg-cor ' + cor, 'aria-hidden': 'true' }), el('b', { texto: nomeDe(cor) }),
+            el('span', { class: 'marcas' }, [marca('grave', '??'), marca('erro', '?'), marca('imprecisao', '?!')]), el('span', { class: 'prec', title: 'Precisão', texto: prec + '%' })]);
+        };
+        return el('div', { class: 'vl-jg-analise' }, [el('small', { class: 'tit', texto: 'Precisão · use ← → para ver cada lance' }), lado('w'), lado('b')]);
+      }
+      function avisoDoLance(p, k) {
+        const a = p.analise.itens[k], c = CLASSE_LANCE[a.classe];
+        const num = Math.floor(k / 2) + 1 + (p.historico[k].cor === 'b' ? '...' : '.');
+        return el('div', { class: 'vl-jg-revendo rv rv-' + a.classe }, [
+          el('b', { texto: num + ' ' + p.historico[k].nota + ' — ' + c.nome + (c.sinal ? ' (' + c.sinal + ')' : '') }),
+          a.classe !== 'melhor' && a.classe !== 'unico' ? el('span', { texto: ' Melhor era ' + a.melhorNota + ' (seta verde).' }) : null,
+        ]);
+      }
+      // Revisão de uma partida guardada no histórico: refaz as posições pelos lances e analisa.
+      function abrirRevisao(x) {
+        let e = X.novo();
+        const estados = [], historicoLances = [], lances = [];
+        for (const t of x.lances || []) {
+          const m = X.lanceDe(e, t);
+          if (!m) break;
+          estados.push(e); historicoLances.push({ nota: X.notacao(e, m), cor: e.vez, ultimo: [m.de, m.para] }); lances.push(t);
+          e = X.jogar(e, m);
+        }
+        const eu = (VL.pessoas && VL.pessoas.eu && VL.pessoas.eu()) || 'Você', outro = x.contra[0] || '?', cor = x.cor === 'b' ? 'b' : 'w';
+        const venc = x.resultado === 'v' ? cor : x.resultado === 'd' ? (cor === 'w' ? 'b' : 'w') : null;
+        partida = { jogo: 'xadrez', modo: 'revisao', minhaCor: cor, nomes: cor === 'w' ? { w: eu, b: outro } : { w: outro, b: eu },
+          estado: e, estados, historico: historicoLances, lances, ultimo: historicoLances.length ? historicoLances[historicoLances.length - 1].ultimo : [], tomou: { w: 0, b: 0 },
+          virado: cor === 'b', fim: { fim: true, vencedor: venc, motivo: x.motivo || 'fim da partida' }, festejado: true, terminou: true, setas: [], circulos: [], ver: null,
+          sel: null, caminho: null, promocao: null, fila: [], animando: false, mostrado: null, pre: null, preSel: null, ritmo: 'livre', relogio: null, plateia: null, ply: historicoLances.length };
+        vendoHistorico = false;
+        abrir();
+        comecarAnalise(partida);
+      }
       function voltarLance() {
         const p = partida;
         if (!p || p.modo !== 'bot' || !p.estados.length) return;
+        p.voltou = true; // partida com lance desfeito não muda o rating contra os bots
         clearTimeout(p.relogioAnim); p.fila = []; p.job = null; p.animando = false; p.mostrado = null;
         // Volta até a última vez sua (o seu lance e a resposta do bot).
         do {
@@ -1597,12 +1785,29 @@
         const w = nome('w'), b = nome('b');
         if (w && b) VL.ranking.fim(p.jogo, idRanking(p), !vencedor ? [[w, b]] : vencedor === 'w' ? [[w], [b]] : [[b], [w]], false);
       }
-      // Saiu no meio da partida: conta a própria derrota (quem ficou conta a vitória).
-      function rankingDesistencia(p) { if (p && p.modo === 'rede' && !p.fim) rankingFim(p, p.minhaCor === 'w' ? 'b' : 'w'); }
+      // Toda partida que acaba (no tabuleiro, por desistência, tempo ou acordo) passa por aqui uma vez: ranking,
+      // histórico e o rating contra os bots de xadrez. Antes, xeque-mate e afogamento não contavam no ranking.
+      function terminou(p) {
+        if (!p || p.terminou || !p.fim || p.modo === 'assistir' || p.modo === 'revisao') return;
+        p.terminou = true;
+        rankingFim(p, p.fim.vencedor);
+        if (!VL.partidas) return;
+        const v = p.fim.vencedor, resultado = !v ? 'e' : v === p.minhaCor ? 'v' : 'd';
+        const dados = { jogo: p.jogo, codigo: p.modo === 'rede' && p.sessao ? idRanking(p) : 'b-' + Date.now().toString(36), modo: p.modo === 'bot' ? 'bot' : 'rede', resultado,
+          contra: [nomeDe(p.minhaCor === 'w' ? 'b' : 'w')], motivo: String(p.fim.motivo || ''), cor: p.minhaCor,
+          lances: p.jogo === 'xadrez' && !p.semLances ? (p.lances || []).slice() : null };
+        // Rating contra os bots: só xadrez, partida com pelo menos um lance seu e sem "Voltar lance".
+        const contaRating = p.jogo === 'xadrez' && p.modo === 'bot' && typeof p.nivel === 'number' && !p.voltou && p.historico.some((h) => h.cor === p.minhaCor);
+        if (!contaRating) { VL.partidas.guardar(dados); return; }
+        VL.partidas.contarBot(p.nivel, resultado === 'v' ? 1 : resultado === 'e' ? 0.5 : 0).then(function (r) {
+          if (r) { dados.rating = { antes: r.antes, depois: r.depois, bot: p.nivel }; const d = r.depois - r.antes; camada.aviso('Seu rating contra bots: ' + r.antes + ' → ' + r.depois + ' (' + (d >= 0 ? '+' : '') + d + ').', { tipo: d >= 0 ? 'ok' : undefined }); }
+          VL.partidas.guardar(dados);
+        });
+      }
       function encerrar(st) {
         if (!partida || partida.fim) return;
         partida.fim = st;
-        rankingFim(partida, st.vencedor);
+        terminou(partida);
         partida.pensando = false;
         mandarPlateia(partida);
         desenhar();
@@ -1623,8 +1828,10 @@
         desenhar();
       }
       function sairDaPartida() {
-        rankingDesistencia(partida);
-        if (partida && partida.modo === 'rede' && !partida.fim) enviar({ t: 'jg:fim', m: 'saiu' });
+        const p = partida;
+        if (p && p.analise) clearTimeout(p.analise.relogio);
+        // Saiu no meio da partida contra alguém: conta a própria derrota (quem ficou conta a vitória).
+        if (p && p.modo === 'rede' && !p.fim) { enviar({ t: 'jg:fim', m: 'saiu' }); p.fim = { fim: true, vencedor: p.minhaCor === 'w' ? 'b' : 'w', motivo: 'você saiu da partida' }; terminou(p); }
         if (partida) escolha.jogo = partida.jogo;
         partida = null;
         if (!(convidando && convidando.amigo)) sairDoCanal();
@@ -2015,9 +2222,10 @@
             p.ply = n;
             p.ultimo = Array.isArray(d.u) ? d.u.filter((x) => Number.isInteger(x) && x >= 0 && x < 64) : [];
             p.historico.push({ nota: '(sincronizado)', cor: '' });
+            p.semLances = true; // a lista de lances ficou com um buraco: sem revisão nem PGN desta partida
             if (p.pendente) { clearTimeout(p.pendente.relogio); p.pendente = null; }
             const st = regras.situacao(p.estado);
-            if (st.fim) p.fim = st;
+            if (st.fim) { p.fim = st; terminou(p); }
             desenhar();
           } catch (e) { /* posição inválida: ignora */ }
           return;

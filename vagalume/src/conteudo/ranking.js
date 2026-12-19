@@ -66,7 +66,7 @@
       let r = await pedir('fim', { jogo, partida, id: quem.id, ordem, times: !!times });
       for (let i = 0; r && r.aguardando && i < 5; i++) { await espera(2500); r = await pedir('partida', { jogo, partida, id: quem.id }); }
       if (r && r.aguardando) { if (VL.camada) VL.camada.aviso('Ranking: o resultado vale quando o outro jogador também confirmar (ele precisa estar com o Vagalume atualizado).'); }
-      else if (r) avisar(jogo, r);
+      else if (r) { avisar(jogo, r); if (VL.partidas && !r.motivo && r.delta != null) VL.partidas.pontos(jogo, partida, r.delta, r.pontos); }
       return r;
     }).catch(function () { return null; });
   }

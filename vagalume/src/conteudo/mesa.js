@@ -1067,6 +1067,7 @@
       mesa.estado = def.nova(mesa.jogadores, opcoesValidas(def, mesa.opcoes));
       mesa.fase = 'jogo'; mesa.versao = 0; mesa.tela = null; mesa.resultado = null; mesa.festejado = false;
       mesa.partida = mesa.sessao + '-' + Date.now().toString(36); // código desta partida no ranking (vai a todos no estado)
+      mesa.naPartida = mesa.jogadores.slice(); // quem começou (para o histórico, mesmo se alguém sair no meio)
       registrarRanking();
       publicar();
       clearInterval(relogio);
@@ -1097,6 +1098,7 @@
       }
       mesa.visao = def.visao(mesa.estado, eu());
       contarRanking();
+      guardarHistorico();
       desenhar();
     }
     // Quem assiste: quem abriu a mesa sabe (pedem a cada 20 s; quem parou há 50 s saiu); os outros recebem a lista.
@@ -1117,6 +1119,18 @@
       mesa.rankingFeito = mesa.partida;
       const r = ordemRanking(mesa.resultado, mesa.jogadores);
       if (r.ordem.length > 1 || (!r.times && (r.ordem[0] || []).length > 1)) VL.ranking.fim(mesa.jogo, mesa.partida, r.ordem, r.times);
+    }
+    // Histórico das partidas (conteudo/partidas.js): quem jogou guarda a sua colocação, também contra bots.
+    function guardarHistorico() {
+      if (!VL.partidas || !mesa || mesa.assistindo || mesa.fase !== 'fim' || !mesa.resultado || !mesa.partida || mesa.historicoFeito === mesa.partida) return;
+      mesa.historicoFeito = mesa.partida;
+      const f = mesa.resultado, euMesmo = eu();
+      const ordem = (Array.isArray(f.ordem) ? f.ordem : []).map(String), venc = (Array.isArray(f.vencedores) ? f.vencedores : []).map(String);
+      const pos = ordem.findIndex((n) => mesmo(n, euMesmo));
+      const ganhou = venc.length ? venc.some((n) => mesmo(n, euMesmo)) : pos === 0;
+      const todos = mesa.naPartida || mesa.jogadores, outros = todos.filter((p) => !mesmo(p.nome, euMesmo));
+      VL.partidas.guardar({ jogo: mesa.jogo, codigo: mesa.partida, modo: outros.some((p) => !p.bot) ? 'rede' : 'bot', resultado: ganhou ? 'v' : 'd',
+        posicao: !venc.length && pos >= 0 ? pos + 1 : null, total: todos.length, contra: outros.map((p) => p.nome), motivo: String(f.texto || f.motivo || '') });
     }
     function agir(acao) {
       if (!mesa || mesa.fase !== 'jogo') return;
@@ -1192,9 +1206,9 @@
       } else if (d.t === 'ms:estado' && Number(d.v) > (mesa.versao || 0)) {
         mesa.versao = Number(d.v); mesa.visao = d.vi; mesa.jogadores = Array.isArray(d.js) ? d.js.slice(0, 12) : mesa.jogadores;
         mesa.plNomes = Array.isArray(d.pl) ? d.pl.filter((n) => typeof n === 'string').slice(0, 12) : [];
-        if (typeof d.pt === 'string' && d.pt !== mesa.partida) { mesa.partida = d.pt.slice(0, 48); mesa.rankingFeito = null; registrarRanking(); }
+        if (typeof d.pt === 'string' && d.pt !== mesa.partida) { mesa.partida = d.pt.slice(0, 48); mesa.rankingFeito = null; mesa.naPartida = mesa.jogadores.slice(); registrarRanking(); }
         if (mesa.fase === 'sala') { mesa.fase = 'jogo'; mesa.tela = null; mesa.festejado = false; }
-        if (d.f) { mesa.fase = 'fim'; mesa.resultado = d.f; contarRanking(); }
+        if (d.f) { mesa.fase = 'fim'; mesa.resultado = d.f; contarRanking(); guardarHistorico(); }
         else if (mesa.fase === 'fim') { mesa.fase = 'jogo'; mesa.resultado = null; mesa.festejado = false; }
         desenhar();
       } else if (d.t === 'ms:chat' && typeof d.de === 'string') {

@@ -382,6 +382,54 @@
     return escolhido || todos[0];
   }
 
+  // ---------- revisão da partida ----------
+  // Cada lance é comparado com o melhor da posição: a nota vira chance de vencer (0 a 100) e a diferença
+  // diz o tipo do lance (como nas revisões dos sites de xadrez). Precisão de 0 a 100 por lance.
+  const LIMITE_NOTA = 1500;
+  const chance = (cp) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-LIMITE_NOTA, Math.min(LIMITE_NOTA, cp)))) - 1);
+  function analisarLance(estado, jogado, ms) {
+    const e = copiar(estado), todos = lances(e);
+    if (!todos.length) return null;
+    const busca = buscador(ms || 250);
+    let notas = null;
+    for (let prof = 1; prof <= 6; prof++) {
+      const r = busca.raiz(e, prof, notas ? notas[0][0] : null, true);
+      if (!r.completo && notas) break;
+      if (r.notas.length) notas = r.notas.slice().sort((a, b) => b[1] - a[1]);
+      if (!r.completo) break;
+    }
+    if (!notas) return null;
+    const melhor = notas[0], meu = notas.find(([m]) => uci(m) === jogado);
+    if (!meu) return null;
+    const perda = Math.max(0, chance(melhor[1]) - chance(meu[1]));
+    const classe = todos.length === 1 ? 'unico' : uci(melhor[0]) === jogado || perda < 2 ? 'melhor' : perda < 10 ? 'bom' : perda < 20 ? 'imprecisao' : perda < 30 ? 'erro' : 'grave';
+    return { classe, perda: Math.round(perda * 10) / 10, precisao: Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * perda) - 3.1669)), melhor: uci(melhor[0]), melhorNota: notacao(e, melhor[0]) };
+  }
+  // Rating de quem joga contra os bots (Elo, com o rating do bot): muda mais nas 10 primeiras partidas.
+  const RATING_INICIAL = 800;
+  function novoRating(meu, bot, pontos, partidas) {
+    const k = partidas < 10 ? 40 : 20, esperado = 1 / (1 + Math.pow(10, (bot - meu) / 400));
+    return Math.max(100, Math.round(meu + k * (pontos - esperado)));
+  }
+  // Partida no formato PGN (o dos sites de xadrez), com as letras das peças em inglês.
+  const PECA_PGN = { R: 'K', D: 'Q', T: 'R', B: 'B', C: 'N' };
+  function pgn(o) {
+    let e = novo();
+    const partes = [];
+    for (let k = 0; k < (o.lances || []).length; k++) {
+      const m = lanceDe(e, o.lances[k]);
+      if (!m) break;
+      const san = notacao(e, m).replace(/^[RDTC]/, (x) => PECA_PGN[x]).replace(/=([DTBC])/, (_, x) => '=' + PECA_PGN[x]);
+      partes.push((k % 2 === 0 ? k / 2 + 1 + '. ' : '') + san);
+      e = jogar(e, m);
+    }
+    const d = o.data ? new Date(o.data) : new Date(), dois = (n) => String(n).padStart(2, '0');
+    const tag = (n, v) => '[' + n + ' "' + String(v == null ? '?' : v).replace(/["\\\]\r\n]/g, '') + '"]';
+    const res = o.resultado || '*';
+    return [tag('Event', 'Vagalume'), tag('Site', 'Habblet'), tag('Date', d.getFullYear() + '.' + dois(d.getMonth() + 1) + '.' + dois(d.getDate())),
+      tag('White', o.brancas), tag('Black', o.pretas), tag('Result', res)].join('\n') + '\n\n' + partes.concat(res).join(' ') + '\n';
+  }
+
   // Contagem de posições (perft), para conferir o gerador de lances.
   function perft(e, prof) {
     if (prof === 0) return 1;
@@ -390,7 +438,7 @@
     return n;
   }
 
-  const api = { INICIAL, novo, deFen, paraFen, lances, jogar, lanceDe, uci, casa, indice, corDe, emXeque, situacao, notacao, melhorLance, avaliar, perft, materialInsuficiente, NIVEIS, RATING, ratingValido, nivelDoRating };
+  const api = { INICIAL, novo, deFen, paraFen, lances, jogar, lanceDe, uci, casa, indice, corDe, emXeque, situacao, notacao, melhorLance, avaliar, perft, materialInsuficiente, NIVEIS, RATING, ratingValido, nivelDoRating, analisarLance, novoRating, RATING_INICIAL, pgn };
   raiz.VL = raiz.VL || {};
   raiz.VL.xadrez = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
