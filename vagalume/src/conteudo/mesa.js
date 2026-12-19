@@ -186,7 +186,40 @@
       mostrar(sim) { if (mostrado === !!sim) return; mostrado = !!sim; botao.hidden = !sim; painel.hidden = !sim; largura(false); },
     };
   }
+  // Quem está assistindo a partida: olho com o número no cabeçalho da janela; com o mouse em cima, os apelidos.
+  // Some quando ninguém assiste (a lista vem de quem guarda a plateia e é refeita a cada poucos segundos).
+  function criarOlho() {
+    const num = el('b'), lista = el('span', { class: 'vl-olho-lista', role: 'tooltip' });
+    const no = el('span', { class: 'vl-olho', tabindex: '0', hidden: true }, [el('i', { 'aria-hidden': 'true' }), num, lista]);
+    let chave = '';
+    return {
+      no,
+      mostrar(nomes) {
+        const vistos = new Map();
+        for (const n of nomes || []) if (typeof n === 'string' && n && !vistos.has(n.toLowerCase())) vistos.set(n.toLowerCase(), n.slice(0, 40));
+        const l = [...vistos.values()].slice(0, 12), k = l.join('\n');
+        if (k === chave) return;
+        chave = k;
+        no.hidden = !l.length;
+        num.textContent = String(l.length);
+        const titulo = l.length === 1 ? '1 pessoa assistindo' : l.length + ' pessoas assistindo';
+        no.setAttribute('aria-label', titulo + ': ' + l.join(', '));
+        lista.replaceChildren(el('b', { texto: titulo }), ...l.map((n) => el('span', { texto: n })));
+      },
+    };
+  }
   const CSS_CHAT = `
+  .vl-olho { position: relative; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; background: rgba(0,0,0,.35);
+    border: 1px solid rgba(255,255,255,.14); color: inherit; font: 700 12.5px system-ui, sans-serif; cursor: default; flex: none; }
+  .vl-olho[hidden] { display: none; }
+  .vl-olho i { width: 17px; height: 11px; background: currentColor; -webkit-mask: var(--vl-olho) center / contain no-repeat; mask: var(--vl-olho) center / contain no-repeat;
+    --vl-olho: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16'%3E%3Cpath d='M12 0C6.5 0 2.1 3.4 0 8c2.1 4.6 6.5 8 12 8s9.9-3.4 12-8C21.9 3.4 17.5 0 12 0zm0 13a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z'/%3E%3C/svg%3E"); }
+  .vl-olho-lista { display: none; position: absolute; top: calc(100% + 8px); right: 0; z-index: 5; min-width: 150px; max-width: 230px; padding: 8px 11px; border-radius: 10px;
+    background: #10151d; color: #e8edf5; border: 1px solid rgba(255,255,255,.16); box-shadow: 0 10px 30px rgba(0,0,0,.55); flex-direction: column; gap: 3px;
+    font: 500 12.5px system-ui, sans-serif; text-align: left; white-space: nowrap; }
+  .vl-olho .vl-olho-lista b { font: 700 10.5px system-ui, sans-serif; text-transform: uppercase; letter-spacing: .5px; color: #8f9bb0; margin-bottom: 2px; text-shadow: none; }
+  .vl-olho-lista span { overflow: hidden; text-overflow: ellipsis; }
+  .vl-olho:hover .vl-olho-lista, .vl-olho:focus-visible .vl-olho-lista { display: flex; }
   .vl-jg-chat-bt { position: relative; }
   .vl-jg-chat-bt.novas { animation: vl-chat-pisca .9s ease-in-out infinite alternate; }
   @keyframes vl-chat-pisca { to { box-shadow: 0 0 0 2px var(--n-acento, #d6f24a), 0 0 12px var(--n-acento, #d6f24a); } }
@@ -528,7 +561,7 @@
     const op = opcoesMesa || {};
     const estilo = el('style', { texto: CSS + CSS_CHAT + Object.values(JOGOS).map((d) => d.cssArte || '').join('\n') });
     camada.area().appendChild(estilo);
-    let janela = null, corpo = null, titulo = null, icone = null, voltarBotao = null, fase = null, minimizada = false, chat = null, ranking = null, chatDaMesa = null;
+    let janela = null, corpo = null, titulo = null, icone = null, voltarBotao = null, fase = null, minimizada = false, chat = null, ranking = null, chatDaMesa = null, olho = null;
     function alternarMinimizada() {
       if (!janela) return;
       minimizada = !minimizada;
@@ -762,7 +795,8 @@
       fase = el('span', { class: 'vl-jg-fase', role: 'status', title: 'Abrir', onclick: alternarMinimizada });
       chat = criarChat({ mandar: falar });
       ranking = criarRanking();
-      const cab = el('div', { class: 'vl-jg-cab' }, [voltarBotao, icone, titulo, fase, el('span', { class: 'vl-jg-esp' }),
+      olho = criarOlho();
+      const cab = el('div', { class: 'vl-jg-cab' }, [voltarBotao, icone, titulo, fase, el('span', { class: 'vl-jg-esp' }), olho.no,
         el('button', { type: 'button', class: 'vl-jg-min', title: 'Minimizar', 'aria-label': 'Minimizar', texto: '−', onclick: alternarMinimizada }),
         el('button', { type: 'button', title: 'Fechar', 'aria-label': 'Fechar', texto: '×', onclick: sair })]);
       cab.addEventListener('dblclick', function (ev) { if (!ev.target.closest('button')) alternarMinimizada(); });
@@ -793,6 +827,7 @@
       voltarBotao.hidden = mesa.fase === 'jogo';
       if (chatDaMesa !== mesa.sessao) { chatDaMesa = mesa.sessao; chat.limpar(); }
       chat.mostrar(true); // em todos os jogos, também na sala de espera
+      olho.mostrar(quemAssiste());
       ranking.mostrar(mesa.fase === 'sala' ? mesa.jogo : null); // ranking do jogo ao lado da sala de espera
       if (mesa.fase === 'sala') { camada.trocar(corpo, telaSala(def)); mostrarFase(); return; }
       if (mesa.assistindo && !mesa.visao) { camada.trocar(corpo, [el('div', { class: 'vl-jg-vazio' }, [el('b', { texto: 'Entrando para assistir…' }), el('span', { texto: 'Pedindo a partida a ' + mesa.anfitriao + '.' })])]); mostrarFase(); return; }
@@ -1051,17 +1086,25 @@
       mesa.publicadoEm = Date.now();
       const fim = def.fim(mesa.estado);
       if (fim && mesa.fase === 'jogo') { mesa.fase = 'fim'; mesa.resultado = fim; clearInterval(relogio); }
-      for (const p of pessoas()) mandar(p.nome, { t: 'ms:estado', j: mesa.jogo, v: mesa.versao, vi: def.visao(mesa.estado, p.nome), f: mesa.fase === 'fim' ? fim : null, js: mesa.jogadores, a: mesa.anfitriao, pt: mesa.partida });
+      const pl = quemAssiste();
+      for (const p of pessoas()) mandar(p.nome, { t: 'ms:estado', j: mesa.jogo, v: mesa.versao, vi: def.visao(mesa.estado, p.nome), f: mesa.fase === 'fim' ? fim : null, js: mesa.jogadores, a: mesa.anfitriao, pt: mesa.partida, pl });
       // Quem assiste vê o que ninguém esconde (sem a mão de ninguém).
       if (mesa.plateia && mesa.plateia.size) {
         const agora = Date.now();
         for (const [k, x] of mesa.plateia) if (agora - x.em > 50000) mesa.plateia.delete(k); // não pediu de novo: foi embora
         const vista = def.visao(mesa.estado, '');
-        for (const x of mesa.plateia.values()) mandar(x.nome, { t: 'ms:estado', j: mesa.jogo, v: mesa.versao, vi: vista, f: mesa.fase === 'fim' ? fim : null, js: mesa.jogadores, a: mesa.anfitriao });
+        for (const x of mesa.plateia.values()) mandar(x.nome, { t: 'ms:estado', j: mesa.jogo, v: mesa.versao, vi: vista, f: mesa.fase === 'fim' ? fim : null, js: mesa.jogadores, a: mesa.anfitriao, pl });
       }
       mesa.visao = def.visao(mesa.estado, eu());
       contarRanking();
       desenhar();
+    }
+    // Quem assiste: quem abriu a mesa sabe (pedem a cada 20 s; quem parou há 50 s saiu); os outros recebem a lista.
+    function quemAssiste() {
+      if (!mesa) return [];
+      if (!mesa.souAnfitriao) return Array.isArray(mesa.plNomes) ? mesa.plNomes : [];
+      const agora = Date.now();
+      return mesa.plateia ? [...mesa.plateia.values()].filter((x) => agora - x.em <= 50000).map((x) => x.nome) : [];
     }
     // ---------- ranking (conteudo/ranking.js): só pessoas contam; partida sem outra pessoa não vale ----------
     function registrarRanking() {
@@ -1112,7 +1155,7 @@
           else avisarSala();
           camada.aviso(de + ' saiu da mesa.');
         } else if (d.t === 'ms:sair' && mesa.plateia && mesa.plateia.delete(de.toLowerCase())) {
-          desenhar();
+          if (mesa.fase === 'jogo') publicar(); else desenhar(); // todos veem na hora que a pessoa parou de assistir
         } else if (d.t === 'ms:assistir' && !p) {
           const k = de.toLowerCase(), novo = !mesa.plateia.has(k);
           if (novo && mesa.plateia.size >= 12) return;
@@ -1148,6 +1191,7 @@
         desenhar();
       } else if (d.t === 'ms:estado' && Number(d.v) > (mesa.versao || 0)) {
         mesa.versao = Number(d.v); mesa.visao = d.vi; mesa.jogadores = Array.isArray(d.js) ? d.js.slice(0, 12) : mesa.jogadores;
+        mesa.plNomes = Array.isArray(d.pl) ? d.pl.filter((n) => typeof n === 'string').slice(0, 12) : [];
         if (typeof d.pt === 'string' && d.pt !== mesa.partida) { mesa.partida = d.pt.slice(0, 48); mesa.rankingFeito = null; registrarRanking(); }
         if (mesa.fase === 'sala') { mesa.fase = 'jogo'; mesa.tela = null; mesa.festejado = false; }
         if (d.f) { mesa.fase = 'fim'; mesa.resultado = d.f; contarRanking(); }
@@ -1256,5 +1300,5 @@
       if (Math.abs(l - r.left) > 1 || Math.abs(t - r.top) > 1) { janela.style.left = l / z + 'px'; janela.style.top = t / z + 'px'; }
     }).observe(janela);
   }
-  VL.mesa = { regulador, registrar, iniciar, arte, JOGOS, criarChat, criarRanking, limparFala, vitoria, figuraDe, visualDoBot, ordemRanking };
+  VL.mesa = { regulador, registrar, iniciar, arte, JOGOS, criarChat, criarRanking, criarOlho, limparFala, vitoria, figuraDe, visualDoBot, ordemRanking };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -129,6 +129,9 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'Quem está assistindo: na janela do jogo aparece um olho com o número de pessoas assistindo a partida. Passe o mouse para ver os apelidos. Ele some quando ninguém mais assiste.',
+    'Ranking mais confiável: se o registro de um jogador falhar no começo da partida, o Vagalume tenta de novo, e a mensagem de "contra bot" não aparece mais por engano numa partida contra outra pessoa.',
+    'Xadrez contra o bot pelo rating, como nos sites de xadrez: escolha 400, 800, 1200, 1600 ou 2000, ou qualquer rating de 250 a 2000 em Outro. O rating é aproximado. Com relógio, o bot também joga no tempo.',
     'Correção: vídeos do YouTube (e outros sites com efeito de transição) não travam mais no navegador do Vagalume.',
     'Correção: a janela de Jogos voltou a abrir no meio da tela e a aceitar cliques e arraste.',
     'Navegador do Shift+Tab como um navegador de verdade: a barra de endereço sugere pesquisas e completa endereços pelo histórico deste navegador (se você permitir). Dá para mudar o tamanho pelo canto, o fundo escurece atrás e o som continua minimizado.',
@@ -160,7 +163,7 @@
     'E mais: construção com a altura sem :up e a ferramenta do próprio hotel, /acompanhar entre quartos, tradução melhor, tela de carregamento na cor do seu tema e, nos efeitos e itens de mão, clicar de novo tira o que está usando.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.86' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.87' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

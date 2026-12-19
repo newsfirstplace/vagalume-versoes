@@ -340,20 +340,39 @@
   }
   // Níveis: fácil (1 lance à frente, sorteando entre os parecidos), médio (2) e difícil (até 4, com tempo).
   const NIVEIS = { facil: { prof: 1, ms: 300, folga: 120 }, medio: { prof: 2, ms: 700, folga: 25 }, dificil: { prof: 4, ms: 1500, folga: 0 } };
-  function melhorLance(estado, nivel, sorteio) {
-    const n = NIVEIS[nivel] || NIVEIS.medio;
+  // Força pelo rating (aproximado, 250 a 2000): quanto maior, mais lances à frente e menos "ruído" na nota de
+  // cada lance. O ruído imita o erro humano: com pouco rating o bot às vezes escolhe um lance bem pior.
+  const RATING = Object.freeze({ min: 250, max: 2000, padrao: 1200 });
+  function ratingValido(r) { const n = Number(r); return Number.isFinite(n) ? Math.max(RATING.min, Math.min(RATING.max, Math.round(n / 50) * 50)) : RATING.padrao; }
+  function nivelDoRating(rating) {
+    const r = ratingValido(rating);
+    const prof = r < 550 ? 1 : r < 950 ? 2 : r < 1350 ? 3 : r < 1750 ? 4 : 5;
+    return { prof, ms: [0, 500, 600, 900, 1400, 2000][prof], folga: 0, ruido: r >= 1950 ? 0 : Math.round(320 * Math.pow((2000 - r) / 1750, 1.6)) };
+  }
+  // nivel: 'facil' | 'medio' | 'dificil' ou o rating (número). msMax: teto de tempo (com relógio na partida).
+  function melhorLance(estado, nivel, sorteio, msMax) {
+    const n = typeof nivel === 'number' ? nivelDoRating(nivel) : NIVEIS[nivel] || NIVEIS.medio;
     const aleatorio = sorteio || Math.random;
     const e = copiar(estado);
     const todos = lances(e);
     if (!todos.length) return null;
     if (todos.length === 1) return todos[0];
-    const busca = buscador(n.ms);
+    const busca = buscador(msMax ? Math.min(n.ms, msMax) : n.ms);
+    const exato = n.folga > 0 || n.ruido > 0;
     let escolhido = null, notas = null;
     for (let prof = 1; prof <= n.prof; prof++) {
-      const r = busca.raiz(e, prof, escolhido, n.folga > 0);
+      const r = busca.raiz(e, prof, escolhido, exato);
       if (!r.completo) { if (!escolhido && r.melhor) escolhido = r.melhor; break; }
       escolhido = r.melhor;
       notas = r.notas;
+    }
+    if (n.ruido > 0 && notas && notas.length) {
+      let melhor = null, nota = -Infinity;
+      for (const [m, v] of notas) {
+        const ruido = Math.sqrt(-2 * Math.log(1 - aleatorio())) * Math.cos(2 * Math.PI * aleatorio()); // normal (Box-Muller)
+        if (v + n.ruido * ruido > nota) { nota = v + n.ruido * ruido; melhor = m; }
+      }
+      return melhor;
     }
     if (n.folga > 0 && notas && notas.length) {
       const topo = Math.max(...notas.map(([, v]) => v));
@@ -371,7 +390,7 @@
     return n;
   }
 
-  const api = { INICIAL, novo, deFen, paraFen, lances, jogar, lanceDe, uci, casa, indice, corDe, emXeque, situacao, notacao, melhorLance, avaliar, perft, materialInsuficiente, NIVEIS };
+  const api = { INICIAL, novo, deFen, paraFen, lances, jogar, lanceDe, uci, casa, indice, corDe, emXeque, situacao, notacao, melhorLance, avaliar, perft, materialInsuficiente, NIVEIS, RATING, ratingValido, nivelDoRating };
   raiz.VL = raiz.VL || {};
   raiz.VL.xadrez = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

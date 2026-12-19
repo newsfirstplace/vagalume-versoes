@@ -12,7 +12,7 @@
     ludo: 'Ludo', sinuca: 'Sinuca', impostor: 'Impostor', cidade: 'Cidade dorme', adedonha: 'Adedonha', desenho: 'Desenha e adivinha',
   });
   const MOTIVOS = {
-    'poucos': 'Contra bot não vale pontos no ranking.',
+    'poucos': 'Esta partida não valeu pontos: o outro jogador não entrou no ranking (ele precisa estar com o Vagalume atualizado).',
     'mesmo-ip': 'Não valeu pontos no ranking: duas contas na mesma conexão.',
     'rapida': 'A partida foi rápida demais para valer pontos no ranking.',
     'limite-diario': 'Vocês já jogaram muitas vezes hoje: esta não vale pontos no ranking.',
@@ -34,27 +34,39 @@
   }
   const partidaValida = (p) => typeof p === 'string' && /^[a-z0-9-]{8,48}$/.test(p);
 
-  // Registro no começo da partida (só partidas contra outra pessoa). Falhar aqui só tira a partida do ranking.
-  const registradas = new Set();
-  function entrar(jogo, partida) {
+  // Registro no começo da partida (só partidas contra outra pessoa). Se falhar (conexão, conta ainda não
+  // reconhecida), tenta de novo em 3 s e em 10 s, e mais uma vez antes de contar o resultado.
+  const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+  const registradas = new Map(); // jogo+partida -> Promise<boolean>
+  function registrar(jogo, partida, falta) {
     const quem = eu();
-    if (!JOGOS[jogo] || !partidaValida(partida) || !quem || registradas.has(jogo + partida)) return Promise.resolve(null);
-    registradas.add(jogo + partida);
-    if (registradas.size > 200) registradas.delete(registradas.values().next().value);
-    return pedir('entrar', { jogo, partida, id: quem.id, nome: quem.nome, visual: quem.visual }).catch(function () { return null; });
+    const pedido = quem ? pedir('entrar', { jogo, partida, id: quem.id, nome: quem.nome, visual: quem.visual }).then(() => true, () => false) : Promise.resolve(false);
+    return pedido.then((ok) => (ok || !falta ? ok : espera(falta === 2 ? 3000 : 10000).then(() => registrar(jogo, partida, falta - 1))));
+  }
+  function entrar(jogo, partida) {
+    const k = jogo + partida;
+    if (!JOGOS[jogo] || !partidaValida(partida)) return Promise.resolve(null);
+    if (registradas.has(k)) return registradas.get(k);
+    const p = registrar(jogo, partida, 2);
+    registradas.set(k, p);
+    if (registradas.size > 200) registradas.delete(registradas.keys().next().value);
+    return p;
   }
 
   // Resultado no fim: grupos de apelidos do melhor para o pior (no mesmo grupo, empate ou mesmo time).
   // Espera os outros contarem também (até uns 12 s) e avisa os pontos.
   const contadas = new Set();
   function fim(jogo, partida, ordem, times) {
-    const quem = eu();
-    if (!JOGOS[jogo] || !partidaValida(partida) || !quem || !registradas.has(jogo + partida) || contadas.has(jogo + partida)) return Promise.resolve(null);
-    contadas.add(jogo + partida);
-    const espera = (ms) => new Promise((r) => setTimeout(r, ms));
-    return pedir('fim', { jogo, partida, id: quem.id, ordem, times: !!times }).then(async function (r) {
+    const k = jogo + partida;
+    if (!JOGOS[jogo] || !partidaValida(partida) || !registradas.has(k) || contadas.has(k)) return Promise.resolve(null);
+    contadas.add(k);
+    return registradas.get(k).then((ok) => ok || registrar(jogo, partida, 0)).then(async function (ok) {
+      const quem = eu();
+      if (!ok || !quem) return null;
+      let r = await pedir('fim', { jogo, partida, id: quem.id, ordem, times: !!times });
       for (let i = 0; r && r.aguardando && i < 5; i++) { await espera(2500); r = await pedir('partida', { jogo, partida, id: quem.id }); }
-      if (r && !r.aguardando) avisar(jogo, r);
+      if (r && r.aguardando) { if (VL.camada) VL.camada.aviso('Ranking: o resultado vale quando o outro jogador também confirmar (ele precisa estar com o Vagalume atualizado).'); }
+      else if (r) avisar(jogo, r);
       return r;
     }).catch(function () { return null; });
   }
