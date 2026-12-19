@@ -129,6 +129,7 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'Correção: a janela de Jogos voltou a fechar pelo × e pelo Esc.',
     'Minhas partidas: na lista de Jogos, o botão Minhas partidas mostra as suas últimas partidas em todos os jogos, com o resultado, contra quem, os pontos do ranking e o filtro por jogo. Fica só neste navegador.',
     'Revisão da partida de xadrez: no fim da partida (ou pelo histórico), Revisar partida analisa cada lance, marca imprecisões (?!), erros (?) e erros graves (??), mostra a precisão de cada lado e o melhor lance com uma seta verde. Dá também para baixar a partida em PGN e abrir em outros sites de xadrez.',
     'Seu rating contra os bots de xadrez: começa em 800, sobe quando você ganha e desce quando perde (mais rápido nas 10 primeiras partidas). Na sala do Xadrez aparece o seu rating e o botão Bot do meu nível. Partidas com Voltar lance não contam.',
@@ -167,7 +168,7 @@
     'E mais: construção com a altura sem :up e a ferramenta do próprio hotel, /acompanhar entre quartos, tradução melhor, tela de carregamento na cor do seu tema e, nos efeitos e itens de mão, clicar de novo tira o que está usando.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.88' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.89' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

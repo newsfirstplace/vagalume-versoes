@@ -807,8 +807,8 @@
         janela.focus();
       }
       function fechar() {
-        rankingDesistencia(partida);
-        if (partida && partida.modo === 'rede' && !partida.fim) enviar({ t: 'jg:fim', m: 'saiu' });
+        largarPartidaEmAndamento(partida);
+        if (partida && partida.analise) clearTimeout(partida.analise.relogio);
         partida = null;
         if (convidando) cancelarConvite();
         sairDoCanal();
@@ -1804,6 +1804,13 @@
           VL.partidas.guardar(dados);
         });
       }
+      // Saiu no meio da partida contra alguém (Menu, ‹ ou fechar a janela): conta a própria derrota.
+      function largarPartidaEmAndamento(p) {
+        if (!p || p.modo !== 'rede' || p.fim) return;
+        enviar({ t: 'jg:fim', m: 'saiu' });
+        p.fim = { fim: true, vencedor: p.minhaCor === 'w' ? 'b' : 'w', motivo: 'você saiu da partida' };
+        terminou(p);
+      }
       function encerrar(st) {
         if (!partida || partida.fim) return;
         partida.fim = st;
@@ -1830,8 +1837,7 @@
       function sairDaPartida() {
         const p = partida;
         if (p && p.analise) clearTimeout(p.analise.relogio);
-        // Saiu no meio da partida contra alguém: conta a própria derrota (quem ficou conta a vitória).
-        if (p && p.modo === 'rede' && !p.fim) { enviar({ t: 'jg:fim', m: 'saiu' }); p.fim = { fim: true, vencedor: p.minhaCor === 'w' ? 'b' : 'w', motivo: 'você saiu da partida' }; terminou(p); }
+        largarPartidaEmAndamento(p);
         if (partida) escolha.jogo = partida.jogo;
         partida = null;
         if (!(convidando && convidando.amigo)) sairDoCanal();
@@ -1944,9 +1950,7 @@
       // Antes de começar outra partida: desiste do convite que estava esperando e avisa o adversário da atual.
       function largarPartida(canalQueFica) {
         if (convidando) cancelarConvite();
-        const p = partida;
-        rankingDesistencia(p);
-        if (p && p.modo === 'rede' && !p.fim) enviar({ t: 'jg:fim', m: 'saiu' });
+        largarPartidaEmAndamento(partida);
         if (canal && canal.id !== canalQueFica) sairDoCanal();
       }
       // ---------- ping-pong pela rede ----------
