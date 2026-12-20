@@ -3,10 +3,11 @@
 // Vagalume — Visão 3D (protótipo pedido pelo usuário em 2026-12-20). O quarto desenhado em 3D pelo próprio
 // Vagalume, por cima do desenho do jogo, com duas câmeras: primeira pessoa (nos olhos do seu avatar) e terceira
 // pessoa (atrás e acima dele, inclinada). Os dados vêm da conexão (planta do quarto, mobis, pessoas e posições);
-// os mobis são os desenhos do próprio jogo de pé no lugar deles, virados para a câmera e na direção certa para
-// quem olha; os avatares vêm do servidor de imagens do Habblet. Só na sua tela: os outros veem o jogo normal.
-// Limites do protótipo: mobis de parede, bichos, danças e efeitos não aparecem; o jogo continua desenhando
-// por baixo. Contas em core/visao3d.js (testadas).
+// os mobis são os desenhos do próprio jogo: os baixos (tapetes, pisos) deitados no chão, os de parede na parede
+// e o resto de pé no lugar deles, virados para a câmera e na direção certa para quem olha; os avatares vêm do
+// servidor de imagens do Habblet (andando, dançando, sentados, com efeito e item na mão); as falas aparecem em
+// balões em cima das cabeças. Só na sua tela: os outros veem o jogo normal. Limites: bichos não aparecem; o jogo
+// continua desenhando por baixo. Contas em core/visao3d.js (testadas).
 (function (raiz) {
   'use strict';
   const VL = raiz.VL;
@@ -25,8 +26,10 @@
   const MODOS = { primeira: { fov: 1.12, pitch: [-0.95, 0.95] }, terceira: { fov: 0.98, pitch: [0.12, 1.25] } };
 
   const CSS_PAGINA = [
-    // Balões, nomes e menus do jogo ficam no lugar do desenho de cima: com o 3D, somem (o 3D mostra os seus).
-    'html[data-vl-3d] .nitro-chat-widget, html[data-vl-3d] .nitro-context-menu, html[data-vl-3d] .vl-jg-sobre { visibility: hidden !important; }',
+    // Balões, nomes, menus e avisos que o jogo prende aos avatares ficam no lugar do desenho de cima: com o 3D,
+    // somem (o 3D mostra os seus). Cada balão do jogo tem visibility no próprio estilo, por isso vale para os filhos.
+    ['.nitro-chat-widget', '.nitro-chat-widget *', '.nitro-context-menu', '.nitro-context-menu *', '.object-location', '.object-location *', '.vl-jg-sobre']
+      .map((x) => 'html[data-vl-3d] ' + x).join(', ') + ' { visibility: hidden !important; }',
     '.vl-3d-tela { position: fixed; display: block; cursor: grab; touch-action: none; outline: none; }',
     '.vl-3d-tela.arrastando { cursor: grabbing; }',
   ].join('\n');
@@ -41,6 +44,7 @@
     '.vl-3d-botao:focus-visible { outline: 2px solid var(--vl-acento, #d6f24a); outline-offset: 2px; }',
     '.vl-3d-botao.sair { background: transparent; border-color: var(--vl-borda, #2c3442); }',
     '.vl-3d-dica { font: 500 11px/1.35 system-ui, sans-serif; color: #fff; text-shadow: 0 1px 2px #000, 0 0 6px #000; opacity: .9; text-align: center; max-width: 92vw; }',
+    '.vl-3d-carga { font: 600 11px/1.3 system-ui, sans-serif; color: var(--vl-acento, #d6f24a); text-shadow: 0 1px 2px #000, 0 0 6px #000; }',
   ].join('\n');
 
   // Cor de uma face com a luz dela e a névoa da distância.
@@ -56,18 +60,20 @@
       const conexao = VL.conexao;
       let geo = null;               // planta do quarto atual (V.geometria)
       const mobis = new Map();      // id -> mobi do chão (codigos.lerMobi)
+      const paredes = new Map();    // id -> mobi de parede (codigos.lerMobiParede)
       const gente = new Map();      // índice -> pessoa, com a posição de onde veio e para onde vai
-      const falas = new Map();      // índice -> { texto, ate }
+      const falas = new Map();      // índice -> [{ texto, tipo, t0, ate }]: as últimas falas, a mais nova no fim
+      const digitando = new Map();  // índice -> até quando mostrar o "..." de quem está digitando
       let visao = null;             // a visão aberta
 
       // ---------- o quarto, pela conexão (o tempo todo, para já estar pronto quando o 3D abrir) ----------
       function ouvir(codigo, fn) {
-        if (!conexao || !conexao.ouvir) return;
+        if (!conexao || !conexao.ouvir || codigo == null) return;
         ctx.aoParar(conexao.ouvir('entrada', codigo, function (l) { try { fn(l); } catch (erro) { /* formato inesperado: ignora */ } }));
       }
       function novaPessoa(u) {
         const z = Number(u.z) || 0;
-        return { indice: u.indice, id: u.id, nome: u.nome, visual: u.visual, tipo: u.tipo, de: [u.x, u.y, z], para: [u.x, u.y, z], t0: 0, dur: 1, dir: u.direcao, cabeca: u.direcao, andando: false, sentar: null, deitar: null, ultima: null };
+        return { indice: u.indice, id: u.id, nome: u.nome, visual: u.visual, tipo: u.tipo, de: [u.x, u.y, z], para: [u.x, u.y, z], t0: 0, dur: 1, dir: u.direcao, cabeca: u.direcao, andando: false, sentar: null, deitar: null, danca: 0, efeito: 0, item: 0, dormindo: false, falandoAte: 0, ultima: null };
       }
       function posicao(p, agora) {
         const t = p.t0 ? Math.min(1, (agora - p.t0) / p.dur) : 1;
@@ -87,86 +93,137 @@
         }
         p.t0 = agora;
       }
-      ouvir(ENTRADA.QUARTO_PRONTO, function () { mobis.clear(); gente.clear(); falas.clear(); if (visao) visao.quartoNovo(); });
-      ouvir(ENTRADA.PLANTA, function (l) { geo = V.geometria(V.lerMapa(codigos.lerPlanta(l).mapa)); if (visao) visao.quartoNovo(); });
+      ouvir(ENTRADA.QUARTO_PRONTO, function () { mobis.clear(); paredes.clear(); gente.clear(); falas.clear(); digitando.clear(); if (visao) visao.quartoNovo(); });
+      ouvir(ENTRADA.PLANTA, function (l) { const p = codigos.lerPlanta(l); geo = V.geometria(V.lerMapa(p.mapa), p.alturaParede); if (visao) visao.quartoNovo(); });
+      ouvir(ENTRADA.MOBIS_PAREDE, function (l) { for (const m of codigos.lerMobisParede(l)) paredes.set(m.id, m); });
+      ouvir(ENTRADA.MOBI_PAREDE_COLOCADO, function (l) { const m = codigos.lerMobiParede(l); paredes.set(m.id, m); });
+      ouvir(ENTRADA.MOBI_PAREDE_ATUALIZADO, function (l) { const m = codigos.lerMobiParede(l); paredes.set(m.id, m); });
+      ouvir(ENTRADA.MOBI_PAREDE_RETIRADO, function (l) { paredes.delete(parseInt(l.texto(), 10)); });
       ouvir(ENTRADA.MOBIS_DO_QUARTO, function (l) { for (const m of codigos.lerMobisDoQuarto(l).mobis) mobis.set(m.id, m); });
       ouvir(ENTRADA.MOBI_COLOCADO, function (l) { const m = codigos.lerMobi(l, true); mobis.set(m.id, m); });
       ouvir(ENTRADA.MOBI_ATUALIZADO, function (l) { const m = codigos.lerMobi(l, true); mobis.set(m.id, m); });
       ouvir(ENTRADA.MOBI_RETIRADO, function (l) { mobis.delete(Number(l.texto())); });
       ouvir(ENTRADA.ESTADO_MOBI, function (l) { const m = mobis.get(Number(l.texto())); l.inteiro(); if (m) m.estado = l.texto(); });
       ouvir(ENTRADA.USUARIOS, function (l) { for (const u of codigos.lerUsuarios(l).lista) gente.set(u.indice, novaPessoa(u)); });
-      ouvir(ENTRADA.SAIU, function (l) { const i = Number(l.texto()); gente.delete(i); falas.delete(i); });
+      ouvir(ENTRADA.SAIU, function (l) { const i = Number(l.texto()); gente.delete(i); falas.delete(i); digitando.delete(i); });
       ouvir(ENTRADA.ESTADOS, function (l) { const agora = performance.now(); for (const e of codigos.lerEstados(l)) mover(e, agora); });
       ouvir(ENTRADA.INFO_UNIDADE, function (l) { const p = gente.get(l.inteiro()); const visual = l.texto(); if (p && visual) p.visual = visual; });
-      for (const codigo of [ENTRADA.FALA, ENTRADA.GRITO, ENTRADA.SUSSURRO]) {
-        ouvir(codigo, function (l) { const f = codigos.lerFala(l); if (f.texto) falas.set(f.indice, { texto: String(f.texto).slice(0, 240), ate: performance.now() + 7000 }); });
+      // dança (só as 4 do jogo: o servidor de imagens não conhece as outras), efeito, item na mão e dormindo
+      const pessoa = (l) => gente.get(l.inteiro());
+      const numero = (n, max) => (n > 0 && n < max ? n : 0);
+      ouvir(ENTRADA.DANCA, function (l) { const p = pessoa(l), n = l.inteiro(); if (p) p.danca = numero(n, 5); });
+      ouvir(ENTRADA.EFEITO, function (l) { const p = pessoa(l), n = l.inteiro(); if (p) p.efeito = numero(n, 10000); });
+      ouvir(ENTRADA.ITEM_MAO, function (l) { const p = pessoa(l), n = l.inteiro(); if (p) p.item = numero(n, 10000); });
+      ouvir(ENTRADA.INATIVO, function (l) { const p = pessoa(l), b = l.booleano(); if (p) p.dormindo = b; });
+      ouvir(ENTRADA.DIGITANDO, function (l) { const i = l.inteiro(); if (l.inteiro()) digitando.set(i, performance.now() + 12000); else digitando.delete(i); });
+      for (const [codigo, tipo] of [[ENTRADA.FALA, 'fala'], [ENTRADA.GRITO, 'grito'], [ENTRADA.SUSSURRO, 'sussurro']]) {
+        ouvir(codigo, function (l) {
+          const f = codigos.lerFala(l);
+          if (!f.texto) return;
+          const agora = performance.now(), texto = String(f.texto).slice(0, 240);
+          const lista = falas.get(f.indice) || [];
+          lista.push({ texto, tipo, t0: agora, ate: agora + 9000 });
+          if (lista.length > 4) lista.shift();
+          falas.set(f.indice, lista);
+          digitando.delete(f.indice);
+          const p = gente.get(f.indice);
+          if (p) p.falandoAte = agora + Math.min(3200, 700 + texto.length * 45); // mexe a boca enquanto "fala"
+        });
       }
 
       // ---------- imagens: mobis do arquivo do jogo, avatares do servidor de imagens ----------
-      let classes = null;          // tipo -> { classe, largura, comprimento }
+      // As filas atendem primeiro o que está mais perto da câmera. Os mobis do quarto todo entram na fila assim que
+      // o 3D abre (pela direção real deles); a direção de quem olha é pedida quando o mobi aparece na tela.
+      let classes = null, classesParede = null; // tipo -> { classe, largura, comprimento }
       let pedidoClasses = null;
       function carregarClasses() {
         if (classes || pedidoClasses || !VL.dadosJogo) return;
-        pedidoClasses = VL.dadosJogo.mobis().then(function (d) { classes = d.chao; }).catch(function () { pedidoClasses = null; });
+        pedidoClasses = VL.dadosJogo.mobis().then(function (d) { classes = d.chao; classesParede = d.parede; }).catch(function () { pedidoClasses = null; });
       }
-      const direcoesDe = new Map();  // classe -> [direções] | 'pedido' | 'erro'
-      const filaMobis = [];
+      const direcoesDe = new Map();  // classe -> [direções] | 'erro'
+      const filaMobis = new Map();   // chave -> { prio, fn }
+      const pedidosMobi = new Set(); // chaves já pedidas (na fila, baixando ou prontas)
       let baixandoMobis = 0;
+      function pedirMobi(chave, prio, fn) {
+        const r = filaMobis.get(chave);
+        if (r) { if (prio < r.prio) r.prio = prio; return; }
+        if (pedidosMobi.has(chave)) return;
+        pedidosMobi.add(chave);
+        filaMobis.set(chave, { prio, fn });
+        puxarMobis();
+      }
       function puxarMobis() {
-        while (baixandoMobis < 6 && filaMobis.length) {
-          const t = filaMobis.pop();
+        while (baixandoMobis < 8 && filaMobis.size) {
+          let chave = null, melhor = null;
+          for (const [k, r] of filaMobis) if (!melhor || r.prio < melhor.prio) { chave = k; melhor = r; }
+          filaMobis.delete(chave);
           baixandoMobis++;
-          t().catch(function () {}).then(function () { baixandoMobis--; puxarMobis(); });
+          Promise.resolve().then(melhor.fn).catch(function () {}).then(function () { baixandoMobis--; puxarMobis(); });
         }
       }
-      const pedidosDesenho = new Set();
-      function desenhoMobi(classe, dVista, estado) {
+      // O desenho do mobi na direção que ele tem mais perto da pedida ({ c, ox, oy, dir }), ou null enquanto carrega.
+      function desenhoMobi(classe, dPedida, estado, prio) {
         if (!VL.mobisArte) return null;
         const dirs = direcoesDe.get(classe);
         if (!dirs) {
-          direcoesDe.set(classe, 'pedido');
-          filaMobis.push(() => VL.mobisArte.direcoes(classe).then((l) => { direcoesDe.set(classe, l); }, () => { direcoesDe.set(classe, 'erro'); }));
-          puxarMobis();
+          pedirMobi('d|' + classe, prio, () => VL.mobisArte.direcoes(classe).then((l) => { direcoesDe.set(classe, l); }, () => { direcoesDe.set(classe, 'erro'); }));
           return null;
         }
         if (!Array.isArray(dirs)) return null;
-        const op = { dir: V.maisPerto(dVista, dirs), estado, sombra: false };
+        const op = { dir: V.maisPerto(dPedida, dirs), estado, sombra: false };
         const pronto = VL.mobisArte.pronto(classe, op);
         if (pronto) return pronto;
-        const chave = classe + '|' + op.dir + '|' + estado;
-        if (!pedidosDesenho.has(chave)) {
-          pedidosDesenho.add(chave);
-          filaMobis.push(() => VL.mobisArte.desenhar(classe, op).catch(() => { if (estado) return VL.mobisArte.desenhar(classe, Object.assign({}, op, { estado: 0 })); }));
-          puxarMobis();
-        }
+        pedirMobi(classe + '|' + op.dir + '|' + estado, prio, () => VL.mobisArte.desenhar(classe, op).catch(() => { if (estado) return VL.mobisArte.desenhar(classe, Object.assign({}, op, { estado: 0 })); }));
         return estado ? VL.mobisArte.pronto(classe, Object.assign({}, op, { estado: 0 })) : null;
       }
-      const imagens = new Map();   // endereço -> { img, ok }
-      const filaImagens = [];
-      let baixandoImagens = 0;
+      const imagens = new Map();     // endereço -> { url, img, ok, prio, vez }; as usadas há mais tempo ficam no começo
+      const filaImagens = new Set();
+      let baixandoImagens = 0, vez = 0; // vez: conta os quadros desenhados
       function puxarImagens() {
-        while (baixandoImagens < 3 && filaImagens.length) {
-          const r = filaImagens.pop(); // a mais nova primeiro: é a que a câmera vê agora
+        while (baixandoImagens < 4 && filaImagens.size) {
+          let melhor = null;
+          for (const r of filaImagens) {
+            if (vez - r.vez > 240) { filaImagens.delete(r); imagens.delete(r.url); continue; } // ninguém mais pede
+            if (!melhor || r.prio + (vez - r.vez) < melhor.prio + (vez - melhor.vez)) melhor = r;
+          }
+          if (!melhor) return;
+          filaImagens.delete(melhor);
           baixandoImagens++;
-          const img = new Image();
+          const r = melhor, img = new Image();
           img.decoding = 'async';
           img.onload = function () { baixandoImagens--; r.img = img; r.ok = true; puxarImagens(); };
           img.onerror = function () { baixandoImagens--; setTimeout(function () { imagens.delete(r.url); }, 8000); puxarImagens(); };
           img.src = r.url;
         }
       }
-      function imagemAvatar(p, dir, cab, acao) {
-        const url = IMAGER + encodeURIComponent(p.visual) + '&size=l&direction=' + dir + '&head_direction=' + cab + (acao ? '&action=' + acao : '');
+      function imagemAvatar(url, prio) {
         let r = imagens.get(url);
-        if (!r) {
-          if (imagens.size > 900) imagens.clear();
-          r = { url, img: null, ok: false };
+        if (r) { imagens.delete(url); imagens.set(url, r); } // vai para o fim: os do começo saem primeiro
+        else {
+          r = { url, img: null, ok: false, prio, vez };
           imagens.set(url, r);
-          filaImagens.push(r);
-          if (filaImagens.length > 60) filaImagens.splice(0, filaImagens.length - 60).forEach((v) => imagens.delete(v.url));
-          puxarImagens();
+          filaImagens.add(r);
+          if (imagens.size > 1600) for (const [k, v] of imagens) { if (imagens.size <= 1400) break; if (!filaImagens.has(v)) imagens.delete(k); }
         }
+        r.vez = vez;
+        r.prio = prio;
         return r.ok ? r.img : null;
+      }
+      // Endereço da imagem do avatar como ele está agora: postura, item na mão, dança, efeito, olhos e boca, e o
+      // quadro da animação de andar ou dançar quando está perto da câmera.
+      function urlAvatar(p, dir, cab, agora, dist) {
+        const perto = dist < 12, andando = p.andando && agora - p.t0 < p.dur + 80;
+        let acao = p.sentar != null ? 'sit' : p.deitar != null ? 'lay' : andando ? 'wlk' : 'std';
+        const dancando = !!p.danca && acao === 'std';
+        if (p.item) acao += ',crr=' + p.item;
+        let q = '&size=l&direction=' + dir + '&head_direction=' + cab + '&action=' + acao;
+        if (dancando) q += '&dance=' + p.danca;
+        if (p.efeito) q += '&effect=' + p.efeito;
+        if (p.dormindo) q += '&gesture=eyb';
+        else if (perto && p.falandoAte > agora && Math.floor(agora / 170) % 2) q += '&gesture=spk';
+        if (perto && andando) q += '&frame_num=' + (Math.floor(agora / 120) % 4);
+        else if (perto && dancando) q += '&frame_num=' + 2 * (Math.floor(agora / 170) % 4);
+        return IMAGER + encodeURIComponent(p.visual) + q;
       }
 
       // ---------- a visão ----------
@@ -227,9 +284,12 @@
           botoes.terceira = el('button', { type: 'button', class: 'vl-3d-botao', texto: '3ª pessoa', onclick: () => trocarModo('terceira') }),
           el('button', { type: 'button', class: 'vl-3d-botao sair', texto: 'Sair', onclick: fechar }),
         ]);
-        const hud = el('div', { class: 'vl-3d-hud' }, [estilo, barra, dica]);
+        const carga = el('div', { class: 'vl-3d-carga' });
+        carga.hidden = true;
+        const hud = el('div', { class: 'vl-3d-hud' }, [estilo, barra, dica, carga]);
         camada.area().appendChild(hud);
 
+        let dicaAte = 0; // a dica some sozinha depois de uns segundos
         function trocarModo(m) {
           if (!MODOS[m]) return;
           modo = m;
@@ -238,6 +298,7 @@
           dica.textContent = m === 'primeira'
             ? 'Arraste para olhar · ↑ ↓ ou W S andam · A D de lado · ← → ou Q E viram · clique no chão para andar · Enter para conversar · roda para trás: 3ª pessoa'
             : 'Arraste para girar · roda aproxima e afasta · ↑ ↓ ou W S andam · ← → ou Q E giram · clique no chão para andar · dois cliques num mobi usam ele';
+          dicaAte = performance.now() + 9000;
         }
         trocarModo(modo);
 
@@ -260,14 +321,12 @@
           const p = i != null ? gente.get(i) : null;
           return p ? { p, pos: posicao(p, agora) } : null;
         }
-        function ajusteSentado(p) {
-          const h = p.sentar != null ? p.sentar : p.deitar;
-          return h != null && h > 0.5 ? (h - 0.5) * V.ALTURA : 0;
-        }
+        // Linha dos pés da imagem do avatar no mundo (sentado e deitado descem como no jogo).
+        const pesDaImagem = (p, pos) => (pos[2] + V.ajustePostura(p.sentar, p.deitar)) * V.ALTURA;
         function montarCamera(agora, dt) {
           const m = eu(agora);
           let pos;
-          if (m) pos = [m.pos[0], m.pos[1], m.pos[2] * V.ALTURA + ajusteSentado(m.p)];
+          if (m) pos = [m.pos[0], m.pos[1], pesDaImagem(m.p, m.pos)];
           else if (geo && geo.pisos.length) { const p = geo.pisos[Math.floor(geo.pisos.length / 2)]; pos = [p.x, p.y, p.z]; }
           else pos = [0, 0, 0];
           if (!est.iniciado && m) { est.yaw = V.anguloDe(m.p.dir); est.iniciado = true; }
@@ -304,8 +363,97 @@
           return pts;
         }
 
+        // ---------- desenhos deitados (no chão) e na parede: a imagem do jogo pintada num plano do mundo ----------
+        const fatias = new WeakMap(); // imagem -> recortes pequenos (não passa a imagem inteira a cada pedaço)
+        function fatia(img, x, y, w, h) {
+          let m = fatias.get(img);
+          if (!m) { m = new Map(); fatias.set(img, m); }
+          const k = x + ',' + y + ',' + w + ',' + h;
+          let c = m.get(k);
+          if (!c) {
+            c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            c.getContext('2d').drawImage(img, -x, -y);
+            m.set(k, c);
+          }
+          return c;
+        }
+        // Os quatro cantos s (pixels da imagem) pintados nos quatro cantos w (mundo), em dois triângulos: cada um é
+        // uma transformação afim, então a perspectiva fica certa nos cantos.
+        function quadTex(img, s, w) {
+          let sx0 = Infinity, sy0 = Infinity, sx1 = -Infinity, sy1 = -Infinity;
+          for (const p of s) { if (p[0] < sx0) sx0 = p[0]; if (p[0] > sx1) sx1 = p[0]; if (p[1] < sy0) sy0 = p[1]; if (p[1] > sy1) sy1 = p[1]; }
+          const fx = Math.max(0, Math.floor(sx0) - 1), fy = Math.max(0, Math.floor(sy0) - 1);
+          const fw = Math.min(img.width, Math.ceil(sx1) + 1) - fx, fh = Math.min(img.height, Math.ceil(sy1) + 1) - fy;
+          if (fw <= 0 || fh <= 0) return; // este pedaço cai fora do desenho
+          const t = [];
+          for (const p of w) {
+            const c = cam.paraCamera(p[0], p[1], p[2]);
+            if (c[2] < 0.12) return;
+            t.push(cam.naTela(c));
+          }
+          let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+          for (const p of t) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
+          if (x1 < 0 || x0 > W || y1 < 0 || y0 > H) return;
+          const f = fatia(img, fx, fy, fw, fh);
+          const l = s.map((p) => [p[0] - fx, p[1] - fy]);
+          triTex(f, l[0], l[1], l[2], t[0], t[1], t[2]);
+          triTex(f, l[0], l[2], l[3], t[0], t[2], t[3]);
+        }
+        function triTex(img, s0, s1, s2, d0, d1, d2) {
+          const m = V.afim(s0, s1, s2, d0, d1, d2);
+          if (!m) return;
+          const cx = (d0[0] + d1[0] + d2[0]) / 3, cy = (d0[1] + d1[1] + d2[1]) / 3;
+          g.save();
+          g.beginPath();
+          [d0, d1, d2].forEach(function (p, i) { // um pouco maior que o triângulo: sem frestas entre os pedaços
+            const dx = p[0] - cx, dy = p[1] - cy, n = Math.hypot(dx, dy) || 1;
+            if (i) g.lineTo(p[0] + dx / n * 0.6, p[1] + dy / n * 0.6); else g.moveTo(p[0] + dx / n * 0.6, p[1] + dy / n * 0.6);
+          });
+          g.closePath();
+          g.clip();
+          g.setTransform(dpr * m[0], dpr * m[1], dpr * m[2], dpr * m[3], dpr * m[4], dpr * m[5]);
+          g.imageSmoothingEnabled = Math.abs(m[0] * m[3] - m[1] * m[2]) < 1;
+          g.drawImage(img, 0, 0);
+          g.restore();
+        }
+        // Pedaço de um mobi deitado num retângulo do chão; perto dos olhos, divide em quatro (o que fica atrás some).
+        function pecaNoChao(pc, x0, y0, x1, y1, z, nivel) {
+          const cantos = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+          if (nivel < 2 && cantos.some((k) => cam.paraCamera(k[0], k[1], z)[2] < 0.12)) {
+            const xm = (x0 + x1) / 2, ym = (y0 + y1) / 2;
+            pecaNoChao(pc, x0, y0, xm, ym, z, nivel + 1); pecaNoChao(pc, xm, y0, x1, ym, z, nivel + 1);
+            pecaNoChao(pc, xm, ym, x1, y1, z, nivel + 1); pecaNoChao(pc, x0, ym, xm, y1, z, nivel + 1);
+            return;
+          }
+          const s = [], w = [];
+          for (const k of cantos) {
+            const px = V.pixelDoPiso(k[0] - pc.mx, k[1] - pc.my);
+            s.push([pc.ox + px[0], pc.oy + px[1]]);
+            w.push([k[0], k[1], z]);
+          }
+          quadTex(pc.img, s, w);
+        }
+        // Pedaço de um mobi de parede no trecho de parede f (um piso de largura).
+        function pecaNaParede(pc, f) {
+          const r = pc.lado === 'r', i = r ? 0 : 1;
+          const a0 = Math.max(Math.min(f.a[i], f.b[i]), pc.s0), a1 = Math.min(Math.max(f.a[i], f.b[i]), pc.s1);
+          const zb = Math.max(f.z0 / V.ALTURA, pc.zb), zt = Math.min(f.z1 / V.ALTURA, pc.zt);
+          if (a1 <= a0 || zt <= zb) return;
+          const s = [], w = [];
+          for (const k of [[a0, zt], [a1, zt], [a1, zb], [a0, zb]]) {
+            const px = V.pixelDaParede(pc.lado, k[0] - (r ? pc.ax : pc.ay), k[1] - pc.az);
+            s.push([pc.ox + px[0], pc.oy + px[1]]);
+            w.push(r ? [k[0], pc.ay, k[1] * V.ALTURA] : [pc.ax, k[0], k[1] * V.ALTURA]);
+          }
+          quadTex(pc.img, s, w);
+        }
+
+        // A cena em três listas: o chão (com o que está deitado nele), as paredes (com os mobis delas) e o resto
+        // (degraus, mobis de pé, avatares), que vai por cima, do mais longe para o mais perto.
         function montarCena(agora) {
-          const lista = [];
+          const bordas = [], chao = [], paredesVis = [], lista = [];
+          const pisoEm = new Map(), porPlano = new Map();
           for (const p of geo.pisos) {
             if (cam.z <= p.z + 0.02) continue; // de baixo não se vê o chão de cima
             const dist = Math.hypot(p.x - cam.x, p.y - cam.y);
@@ -313,50 +461,97 @@
             const c = cam.paraCamera(p.x, p.y, p.z);
             if (c[2] < -0.8) continue;
             const pts = poligono([[p.x - 0.5, p.y - 0.5, p.z], [p.x + 0.5, p.y - 0.5, p.z], [p.x + 0.5, p.y + 0.5, p.z], [p.x - 0.5, p.y + 0.5, p.z]]);
-            if (pts) lista.push({ k: 0, d: c[2], z: p.z, pts, fill: cor(CORES.piso, (p.x + p.y) & 1 ? 0.95 : 1, dist), linha: true });
+            if (!pts) continue;
+            const it = { d: c[2], z: p.z, x: p.x, y: p.y, pts, fill: cor(CORES.piso, (p.x + p.y) & 1 ? 0.95 : 1, dist), linha: true, pecas: null };
+            (p.z > geo.chao + 1e-6 ? paredesVis : chao).push(it); // piso elevado vai com as paredes: tampa a parede atrás dele
+            pisoEm.set(p.x + ',' + p.y, it);
           }
           for (const f of geo.faces) {
             const mx = (f.a[0] + f.b[0]) / 2, my = (f.a[1] + f.b[1]) / 2;
             const frente = (cam.x - mx) * f.nx + (cam.y - my) * f.ny; // > 0: a câmera está do lado para onde a face olha
-            let z1 = f.z1, base = CORES[f.tipo];
-            if (f.tipo === 'parede') { if (frente > 0) { z1 = f.z0 + 0.22; base = CORES.corte; } } // de fora, só um rodapé: dá para ver o quarto
+            let z1 = f.z1, base = CORES[f.tipo], cortada = false;
+            if (f.tipo === 'parede') { if (frente > 0) { z1 = f.z0 + 0.22; base = CORES.corte; cortada = true; } } // de fora, só um rodapé: dá para ver o quarto
             else if (frente <= 0) continue;
             const dist = Math.hypot(mx - cam.x, my - cam.y);
             if (dist > ALCANCE) continue;
             const pts = poligono([[f.a[0], f.a[1], f.z0], [f.b[0], f.b[1], f.z0], [f.b[0], f.b[1], z1], [f.a[0], f.a[1], z1]]);
             if (!pts) continue;
             const c = cam.paraCamera(mx, my, (f.z0 + z1) / 2);
-            lista.push({ k: 1, d: c[2], z: f.z0, pts, fill: cor(base, f.nx ? 0.92 : 0.76, dist) });
+            const it = { d: c[2], z: f.z0, pts, fill: cor(base, f.nx ? 0.92 : 0.76, dist), face: f, pecas: null };
+            if (f.tipo === 'degrau') { lista.push(it); continue; }
+            if (f.tipo === 'borda') { bordas.push(it); continue; } // fica abaixo do chão: vai antes dele
+            paredesVis.push(it);
+            if (f.tipo === 'parede' && !cortada && (f.nx === -1 || f.ny === -1)) { // as paredes de trás, que levam mobis
+              const k = f.nx ? 'x' + f.a[0] : 'y' + f.a[1];
+              if (!porPlano.has(k)) porPlano.set(k, []);
+              porPlano.get(k).push(it);
+            }
           }
           if (classes) for (const m of mobis.values()) {
             const info = classes.get(m.tipo);
             if (!info || !info.classe) continue;
             const gira = m.direcao === 2 || m.direcao === 6; // virado de lado, troca largura e comprimento
-            const w = gira ? info.comprimento : info.largura, l = gira ? info.largura : info.comprimento;
+            const w = (gira ? info.comprimento : info.largura) || 1, l = (gira ? info.largura : info.comprimento) || 1;
             const x = m.x + (w - 1) / 2, y = m.y + (l - 1) / 2, z = m.altura * V.ALTURA;
-            if (Math.hypot(x - cam.x, y - cam.y) > ALCANCE) continue;
+            const dist = Math.hypot(x - cam.x, y - cam.y);
+            if (dist - Math.max(w, l) > ALCANCE) continue;
+            const estado = estadoNum(m.estado);
+            const real = desenhoMobi(info.classe, m.direcao, estado, dist); // a direção dele de verdade
+            if (!real) continue;
+            if (V.ehPlano(real)) { // baixo (tapete, piso, gelo): deitado, um pedaço em cada piso da pegada
+              const pc = { img: real.c, ox: real.ox, oy: real.oy, mx: m.x, my: m.y, z: z + 0.004 };
+              let solto = null;
+              for (let ty = m.y; ty < m.y + l; ty++) for (let tx = m.x; tx < m.x + w; tx++) {
+                const piso = pisoEm.get(tx + ',' + ty);
+                if (piso && Math.abs(z - piso.z) < 0.18) (piso.pecas || (piso.pecas = [])).push(pc);
+                else (solto || (solto = [])).push([tx, ty]); // no alto (em cima de outro mobi) ou fora do chão
+              }
+              if (solto) lista.push({ d: cam.paraCamera(x, y, z)[2], z, pc, solto });
+              continue;
+            }
             const c = cam.paraCamera(x, y, z);
-            if (c[2] < 0.3 || Math.abs(c[0]) > c[2] * 2.2 + 4) continue;
-            const d = desenhoMobi(info.classe, V.direcaoVista(m.direcao, x, y, cam.x, cam.y), estadoNum(m.estado));
-            if (d) lista.push({ k: 2, d: c[2] - 0.2, z, x, y, base: z, img: d.c, larg: d.c.width * V.PX, alt: d.c.height * V.PX, alvo: { tipo: 'mobi', id: m.id, c: d.c } });
+            if (c[2] < 0.3 || Math.abs(c[0]) > c[2] * 2.2 + 6) continue;
+            const d = desenhoMobi(info.classe, V.direcaoVista(m.direcao, x, y, cam.x, cam.y), estado, dist) || real;
+            const giraD = d.dir === 2 || d.dir === 6;
+            // de pé, encostado no chão pelo centro da pegada (e não pelo pé da imagem)
+            const anc = V.ancoraMobi(d, (giraD ? info.comprimento : info.largura) || 1, (giraD ? info.largura : info.comprimento) || 1);
+            lista.push({ k: 2, d: c[2] - 0.2, z, x, y, base: z - (d.c.height - anc[1]) * V.PX, img: d.c, larg: d.c.width * V.PX, alt: d.c.height * V.PX, esq: anc[0] * V.PX, alvo: { tipo: 'mobi', id: m.id, c: d.c } });
+          }
+          if (classesParede && porPlano.size) for (const m of paredes.values()) {
+            const info = classesParede.get(m.tipo);
+            const a = info && info.classe ? V.localParede(m.local, geo.topoU) : null;
+            if (!a) continue;
+            const faces = porPlano.get(a.lado === 'r' ? 'y' + a.y : 'x' + a.x);
+            if (!faces) continue; // a parede dele não está à vista
+            const d = desenhoMobi(info.classe, a.dir, estadoNum(m.estado), Math.hypot(a.x - cam.x, a.y - cam.y));
+            if (!d) continue;
+            const r = a.lado === 'r', lw = d.c.width, lh = d.c.height;
+            let zb = Infinity, zt = -Infinity; // até onde o desenho vai na altura e ao longo da parede
+            for (const du of [-d.ox, lw - d.ox]) for (const dv of [-d.oy, lh - d.oy]) {
+              const dz = ((r ? du : -du) / 2 - dv) / 32;
+              if (dz < zb) zb = dz;
+              if (dz > zt) zt = dz;
+            }
+            const s0 = r ? a.x - d.ox / 32 : a.y - (lw - d.ox) / 32, s1 = r ? a.x + (lw - d.ox) / 32 : a.y + d.ox / 32;
+            const pc = { img: d.c, ox: d.ox, oy: d.oy, lado: a.lado, ax: a.x, ay: a.y, az: a.z, s0, s1, zb: a.z + zb, zt: a.z + zt };
+            for (const f of faces) (f.pecas || (f.pecas = [])).push(pc);
           }
           const meu = meuIndice();
           for (const p of gente.values()) {
             if (p.tipo === 2 || !p.visual) continue; // bichos: o servidor de imagens não desenha
             if (p.indice === meu && modo === 'primeira') continue;
             const pos = posicao(p, agora);
-            const z = pos[2] * V.ALTURA + ajusteSentado(p);
+            const z = pesDaImagem(p, pos);
             const c = cam.paraCamera(pos[0], pos[1], z);
             if (c[2] < 0.3 || Math.abs(c[0]) > c[2] * 2.2 + 3) continue;
-            const dv = V.direcaoVista(p.dir, pos[0], pos[1], cam.x, cam.y);
-            const dc = V.direcaoVista(p.cabeca, pos[0], pos[1], cam.x, cam.y);
-            const acao = p.sentar != null ? 'sit' : p.deitar != null ? 'lay' : p.andando && agora - p.t0 < p.dur + 80 ? 'wlk' : '';
-            const img = imagemAvatar(p, dv, dc, acao) || p.ultima;
-            if (img) p.ultima = img;
-            lista.push({ k: 3, d: c[2] - 0.25, z, x: pos[0], y: pos[1], pes: z, base: z - (AV_A - PE_Y) * ESC_AV, img, larg: AV_L * ESC_AV, alt: AV_A * ESC_AV, alvo: { tipo: 'avatar', p } });
+            const dist = Math.hypot(pos[0] - cam.x, pos[1] - cam.y);
+            const url = urlAvatar(p, V.direcaoVista(p.dir, pos[0], pos[1], cam.x, cam.y), V.direcaoVista(p.cabeca, pos[0], pos[1], cam.x, cam.y), agora, dist);
+            let img = imagemAvatar(url, dist + (url.indexOf('frame_num=') > 0 ? 3 : 0));
+            if (img) p.ultima = img; else img = p.ultima; // enquanto a nova chega, fica a anterior (sem piscar)
+            lista.push({ k: 3, d: c[2] - 0.25, z, x: pos[0], y: pos[1], pes: pos[2] * V.ALTURA, sombra: p.sentar == null && p.deitar == null, base: z - (AV_A - PE_Y) * ESC_AV, img, larg: AV_L * ESC_AV, alt: AV_A * ESC_AV, esq: AV_L / 2 * ESC_AV, alvo: { tipo: 'avatar', p } });
           }
-          lista.sort((a, b) => b.d - a.d || a.z - b.z || a.k - b.k);
-          return lista;
+          puxarImagens();
+          return { bordas, chao, paredes: paredesVis, lista };
         }
 
         function caminho(pts) {
@@ -364,6 +559,13 @@
           g.moveTo(pts[0], pts[1]);
           for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]);
           g.closePath();
+        }
+        function poli(it) {
+          caminho(it.pts);
+          g.fillStyle = it.fill;
+          g.fill();
+          if (it.linha) { g.strokeStyle = 'rgba(0, 0, 0, .1)'; g.lineWidth = 1; g.stroke(); }
+          else { g.strokeStyle = it.fill; g.lineWidth = 0.75; g.stroke(); } // fecha as frestas entre faces vizinhas
         }
         function sombra(x, y, z) {
           const pts = [];
@@ -374,15 +576,16 @@
           g.fillStyle = 'rgba(0, 0, 0, .28)';
           g.fill();
         }
+        // Imagem de pé (mobi ou avatar) num plano virado para a câmera, com o ponto de apoio no chão.
         function cartaz(it) {
           const b = cam.paraCamera(it.x, it.y, it.base);
           if (b[2] < 0.25) return;
           const pb = cam.naTela(b), esc = cam.f / b[2];
           const t = cam.paraCamera(it.x, it.y, it.base + it.alt);
           const y0 = t[2] > 0.25 ? cam.naTela(t)[1] : pb[1] - it.alt * esc;
-          const w = it.larg * esc, h = pb[1] - y0, x0 = pb[0] - w / 2;
+          const w = it.larg * esc, h = pb[1] - y0, x0 = pb[0] - it.esq * esc;
           if (h < 1 || x0 > W || x0 + w < 0 || y0 > H || pb[1] < 0) return;
-          if (it.k === 3) sombra(it.x, it.y, it.pes);
+          if (it.sombra) sombra(it.x, it.y, it.pes);
           if (it.img) {
             // perto da câmera fica transparente, para não tampar a visão (na 3ª pessoa, o que está entre a câmera e você)
             const alfa = modo === 'terceira' ? (b[2] - 1.2) / 2.2 : (b[2] - 0.4) / 1.1;
@@ -392,72 +595,162 @@
             g.globalAlpha = 1;
           }
           alvos.push(Object.assign({ x0, y0, x1: x0 + w, y1: pb[1] }, it.alvo));
-          if (it.k === 3) rotulos.push({ p: it.alvo.p, x: pb[0], y: y0 + h * 0.25, dist: b[2] });
+          if (it.k === 3) rotulos.push({ p: it.alvo.p, x: x0 + w / 2, y: y0 + h * 0.27, dist: b[2] });
         }
-        function desenharCena(lista) {
+        function pisoComPecas(it) {
+          poli(it);
+          if (!it.pecas) return;
+          it.pecas.sort((a, b) => a.z - b.z);
+          for (const pc of it.pecas) pecaNoChao(pc, it.x - 0.5, it.y - 0.5, it.x + 0.5, it.y + 0.5, pc.z, 0);
+        }
+        // Ordem: bordas (abaixo do chão), o chão de baixo, pisos elevados e paredes (do longe para o perto) e por
+        // fim o que fica de pé.
+        function desenharCena(cena) {
           g.lineJoin = 'round';
-          for (const it of lista) {
-            if (it.pts) {
-              caminho(it.pts);
-              g.fillStyle = it.fill;
-              g.fill();
-              if (it.linha) { g.strokeStyle = 'rgba(0, 0, 0, .1)'; g.lineWidth = 1; g.stroke(); }
-              else { g.strokeStyle = it.fill; g.lineWidth = 0.75; g.stroke(); } // fecha as frestas entre faces vizinhas
-            } else cartaz(it);
+          cena.bordas.sort((a, b) => b.d - a.d);
+          for (const it of cena.bordas) poli(it);
+          cena.chao.sort((a, b) => b.d - a.d || a.z - b.z);
+          for (const it of cena.chao) pisoComPecas(it);
+          cena.paredes.sort((a, b) => b.d - a.d);
+          for (const it of cena.paredes) {
+            if (!it.face) { pisoComPecas(it); continue; }
+            poli(it);
+            if (it.pecas) for (const pc of it.pecas) pecaNaParede(pc, it.face);
+          }
+          cena.lista.sort((a, b) => b.d - a.d || a.z - b.z || (a.k || 0) - (b.k || 0));
+          for (const it of cena.lista) {
+            if (it.pts) poli(it);
+            else if (it.solto) for (const t of it.solto) pecaNoChao(it.pc, t[0] - 0.5, t[1] - 0.5, t[0] + 0.5, t[1] + 0.5, it.pc.z, 0);
+            else cartaz(it);
           }
         }
 
-        function linhasDe(texto, max) {
+        // ---------- nomes e balões, como no Roblox: em cima da cabeça, a fala mais nova embaixo com o rabinho ----------
+        const BAL = { larg: 236, padX: 11, padY: 7, linha: 18, raio: 11, gap: 5, cauda: 7 };
+        const FONTE = { fala: '600 14px system-ui, sans-serif', grito: '800 15px system-ui, sans-serif', sussurro: 'italic 500 13px system-ui, sans-serif' };
+        const digitandoBalao = new Map(); // índice -> o balão do "..." (guarda a posição entre os quadros)
+        function linhasDe(texto, max, limite) {
           const palavras = String(texto).split(/\s+/), linhas = [];
           let atual = '';
-          for (const p of palavras) {
+          for (let p of palavras) {
+            while (p.length > 1 && g.measureText(p).width > max) { // palavra enorme (kkkkkk…): quebra no meio
+              let n = p.length - 1;
+              while (n > 1 && g.measureText(p.slice(0, n)).width > max) n--;
+              if (atual) { linhas.push(atual); atual = ''; }
+              linhas.push(p.slice(0, n));
+              p = p.slice(n);
+            }
             const teste = atual ? atual + ' ' + p : p;
             if (g.measureText(teste).width > max && atual) { linhas.push(atual); atual = p; } else atual = teste;
-            if (linhas.length === 3) break;
           }
-          if (linhas.length < 3 && atual) linhas.push(atual);
+          if (atual) linhas.push(atual);
+          if (linhas.length > limite) { linhas.length = limite; linhas[limite - 1] += '…'; }
           return linhas;
         }
-        function desenharRotulos(agora) {
-          g.textAlign = 'center';
-          g.textBaseline = 'alphabetic';
-          rotulos.sort((a, b) => b.dist - a.dist);
-          for (const r of rotulos) {
-            let y = r.y - 4;
-            if (r.dist < 12) {
-              g.font = '700 12px system-ui, sans-serif';
-              g.lineWidth = 3; g.strokeStyle = 'rgba(0, 0, 0, .75)'; g.strokeText(r.p.nome, r.x, y);
-              g.fillStyle = '#fff'; g.fillText(r.p.nome, r.x, y);
-              y -= 18;
-            }
-            const fala = falas.get(r.p.indice);
-            if (fala && fala.ate > agora) balao(fala, r.x, y, agora);
+        function prepararFala(f) {
+          if (!f.linhas) {
+            g.font = FONTE[f.tipo] || FONTE.fala;
+            f.linhas = linhasDe(f.texto, BAL.larg - BAL.padX * 2, 5);
+            let w = 0;
+            for (const l of f.linhas) w = Math.max(w, g.measureText(l).width);
+            f.w = Math.ceil(w) + BAL.padX * 2;
+            f.h = f.linhas.length * BAL.linha + BAL.padY * 2;
           }
-          const minha = modo === 'primeira' ? falas.get(meuIndice()) : null; // na 1ª pessoa você não se vê: a sua fala fica embaixo
-          if (minha && minha.ate > agora) balao(minha, W / 2, H - 70, agora);
+          return f;
         }
-        function balao(fala, x, y, agora) {
-          g.font = '500 13px system-ui, sans-serif';
-          const linhas = linhasDe(fala.texto, 220);
-          const largura = Math.min(240, Math.max(...linhas.map((l) => g.measureText(l).width))) + 18, altura = linhas.length * 17 + 10;
-          const x0 = x - largura / 2, y0 = y - altura - 6;
-          g.globalAlpha = Math.min(1, (fala.ate - agora) / 600);
-          g.beginPath();
-          g.roundRect(x0, y0, largura, altura, 8);
-          g.moveTo(x - 6, y0 + altura); g.lineTo(x, y0 + altura + 7); g.lineTo(x + 6, y0 + altura);
-          g.fillStyle = '#fff'; g.fill();
-          g.strokeStyle = '#1b1f27'; g.lineWidth = 1.5; g.stroke();
-          g.fillStyle = '#14181f';
-          linhas.forEach((l, i) => g.fillText(l, x, y0 + 19 + i * 17));
+        const voltar = (t) => { const c1 = 1.70158, u = t - 1; return 1 + (c1 + 1) * u * u * u + c1 * u * u; }; // cresce, passa um pouco e volta
+        function balao(f, x, yb, s, rabo, agora) {
+          g.setTransform(dpr * s, 0, 0, dpr * s, dpr * x, dpr * yb); // (0, 0) = ponta de baixo do balão
+          // perto da beira da tela o balão entra para dentro; o rabinho continua apontando para a cabeça
+          const meio = f.w * s / 2, dx = (Math.max(meio + 4, Math.min(W - meio - 4, x)) - x) / s;
+          const cauda = rabo ? BAL.cauda : 0, x0 = dx - f.w / 2, y0 = -f.h - cauda;
+          g.fillStyle = 'rgba(0, 0, 0, .2)';
+          g.beginPath(); g.roundRect(x0 + 1, y0 + 2, f.w, f.h, BAL.raio); g.fill();
+          g.beginPath(); g.roundRect(x0, y0, f.w, f.h, BAL.raio);
+          if (rabo) { const bx = Math.max(x0 + 14, Math.min(x0 + f.w - 14, 0)); g.moveTo(bx - 7, -cauda - 0.5); g.lineTo(0, 0); g.lineTo(bx + 7, -cauda - 0.5); g.closePath(); }
+          g.fillStyle = f.tipo === 'sussurro' ? 'rgba(232, 238, 255, .96)' : 'rgba(255, 255, 255, .97)';
+          g.fill();
+          if (f.digitando) {
+            g.fillStyle = '#7d8696';
+            for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(dx + (i - 1) * 9, y0 + f.h / 2 - Math.max(0, Math.sin(agora / 140 - i * 0.9)) * 3, 3, 0, Math.PI * 2); g.fill(); }
+          } else {
+            g.font = FONTE[f.tipo] || FONTE.fala;
+            g.fillStyle = f.tipo === 'sussurro' ? '#3c4a66' : '#1b1e24';
+            g.textAlign = 'center';
+            g.textBaseline = 'middle';
+            f.linhas.forEach((l, i) => g.fillText(l, dx, y0 + BAL.padY + BAL.linha * (i + 0.5)));
+          }
+          g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        // A pilha de uma pessoa: até 3 falas e o "..." de quem digita; a mais nova entra crescendo e as outras sobem.
+        function pilha(indice, x, yb, esc, agora, dt) {
+          const itens = (falas.get(indice) || []).filter((f) => f.ate > agora).slice(-3).map(prepararFala);
+          if (digitando.get(indice) > agora) {
+            let b = digitandoBalao.get(indice);
+            if (!b) { b = { digitando: true, w: 46, h: 26, t0: agora, ate: Infinity }; digitandoBalao.set(indice, b); }
+            itens.push(b);
+          } else digitandoBalao.delete(indice);
+          if (!itens.length) return;
+          let acum = 0;
+          for (let i = itens.length - 1; i >= 0; i--) {
+            const f = itens[i];
+            f.y = f.y == null ? acum : f.y + (acum - f.y) * Math.min(1, dt * 14);
+            acum += f.h + BAL.gap + (i === itens.length - 1 ? BAL.cauda : 0);
+          }
+          for (let i = 0; i < itens.length; i++) {
+            const f = itens[i], idade = itens.length - 1 - i;
+            const pop = Math.min(1, (agora - f.t0) / 240);
+            g.globalAlpha = Math.max(0, Math.min(1, (f.ate - agora) / 600, pop * 2)) * (idade ? (idade === 1 ? 0.92 : 0.8) : 1);
+            balao(f, x, yb - f.y * esc, esc * (0.6 + 0.4 * voltar(pop)), idade === 0, agora);
+          }
           g.globalAlpha = 1;
+        }
+        function mini(r, agora) { // longe: só um balãozinho de "..." quando a pessoa fala ou digita
+          const lista = falas.get(r.p.indice), ultima = lista && lista[lista.length - 1];
+          if (!(ultima && ultima.ate > agora) && !(digitando.get(r.p.indice) > agora)) return;
+          g.setTransform(dpr * 0.75, 0, 0, dpr * 0.75, dpr * r.x, dpr * (r.y - 6));
+          g.fillStyle = 'rgba(255, 255, 255, .9)';
+          g.beginPath(); g.roundRect(-14, -16, 28, 13, 6); g.moveTo(-4, -3.5); g.lineTo(0, 0); g.lineTo(4, -3.5); g.fill();
+          g.fillStyle = '#7d8696';
+          for (let i = -1; i <= 1; i++) { g.beginPath(); g.arc(i * 6, -9.5, 2, 0, Math.PI * 2); g.fill(); }
+          g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        function desenharRotulos(agora, dt) {
+          rotulos.sort((a, b) => b.dist - a.dist); // os de perto por cima
+          for (const r of rotulos) {
+            const perto = r.dist < 14;
+            if (perto) {
+              g.font = '700 12px system-ui, sans-serif';
+              g.textAlign = 'center';
+              g.textBaseline = 'alphabetic';
+              g.lineWidth = 3; g.strokeStyle = 'rgba(0, 0, 0, .75)'; g.strokeText(r.p.nome, r.x, r.y - 4);
+              g.fillStyle = '#fff'; g.fillText(r.p.nome, r.x, r.y - 4);
+            }
+            if (r.dist > 40) continue;
+            if (r.dist > 24) { mini(r, agora); continue; }
+            pilha(r.p.indice, r.x, r.y - (perto ? 22 : 8), Math.max(0.62, Math.min(1.05, 9 / r.dist)), agora, dt);
+          }
+          if (modo === 'primeira') pilha(meuIndice(), W / 2, H - 96, 1, agora, dt); // na 1ª pessoa você não se vê: a sua fala fica embaixo
+        }
+
+        let cargaTexto = '', cargaVez = 0;
+        function mostrarCarga(agora) {
+          if (agora - cargaVez < 400) return;
+          cargaVez = agora;
+          const m = filaMobis.size + baixandoMobis, a = filaImagens.size + baixandoImagens;
+          const partes = [m ? m + (m > 1 ? ' mobis' : ' mobi') : '', a ? a + (a > 1 ? ' avatares' : ' avatar') : ''].filter(Boolean);
+          const t = !classes ? 'Carregando a lista de mobis…' : partes.length ? 'Carregando ' + partes.join(' e ') + '…' : '';
+          if (t !== cargaTexto) { cargaTexto = t; carga.textContent = t; carga.hidden = !t; }
         }
 
         function quadro(agora) {
           raf = requestAnimationFrame(quadro);
           const dt = Math.min(0.05, (agora - antes) / 1000);
           antes = agora;
+          vez++;
           if (!pai.isConnected || !pai.offsetWidth) { hud.hidden = true; return; } // fora do quarto (vista do hotel)
           hud.hidden = false;
+          dica.hidden = agora > dicaAte;
           ajustarTamanho();
           g.setTransform(dpr, 0, 0, dpr, 0, 0);
           g.fillStyle = fundo;
@@ -472,7 +765,8 @@
           girarPelasTeclas(dt);
           cam = montarCamera(agora, dt);
           desenharCena(montarCena(agora));
-          desenharRotulos(agora);
+          desenharRotulos(agora, dt);
+          mostrarCarga(agora);
         }
 
         // ---------- andar e olhar ----------

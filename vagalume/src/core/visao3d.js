@@ -10,7 +10,8 @@
   // √2/64 do mundo; uma unidade de altura do Habbo (32 px na tela do jogo) vale 32 desses pixels.
   const PX = Math.SQRT2 / 64;
   const ALTURA = 32 * PX;
-  const PAREDE = 2.6;     // altura das paredes acima do piso mais alto (o avatar tem uns 1,9)
+  const PAREDE = 2.6;     // (antigo) altura das paredes acima do piso mais alto
+  const PAREDE_JOGO = 3.6; // o jogo põe o topo das paredes 3,6 unidades acima do piso mais alto (ou da altura fixa)
   const ESPESSURA = 0.35; // grossura do chão, vista de fora do quarto
   const PERTO = 0.08;     // nada é desenhado mais perto que isso dos olhos
   const VIZ = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -55,17 +56,20 @@
 
   // Pisos ({x, y, z}: o centro do piso é (x, y)) e faces de pé ({tipo, a, b, z0, z1, nx, ny}: de a até b no chão,
   // de z0 até z1, com a frente virada para (nx, ny)): degraus entre alturas, paredes e a borda do chão.
-  function geometria(m) {
+  // alturaParede: a altura fixa das paredes do quarto (no 1301; -1 = a do jogo, pela maior altura do piso).
+  function geometria(m, alturaParede) {
     const pisos = [], faces = [];
-    let max = 0;
+    let maxU = 0, minU = Infinity;
     for (let y = 0; y < m.altura; y++) for (let x = 0; x < m.largura; x++) {
       const h = m.em(x, y);
       if (!Number.isFinite(h)) continue;
-      const z = h * ALTURA;
-      pisos.push({ x, y, z });
-      if (z > max) max = z;
+      pisos.push({ x, y, z: h * ALTURA });
+      if (h > maxU) maxU = h;
+      if (h < minU) minU = h;
     }
-    const topo = max + PAREDE;
+    // como no jogo (createWallPlanes): topo = (altura fixa, se houver, ou a maior do piso) + 3,6
+    const topoU = Math.min(20, Number.isFinite(alturaParede) && alturaParede >= 0 ? alturaParede : maxU) + PAREDE_JOGO;
+    const topo = topoU * ALTURA;
     const fora = ladoDeFora(m);
     for (const p of pisos) for (const [dx, dy] of VIZ) {
       const cx = p.x + dx / 2, cy = p.y + dy / 2;
@@ -78,7 +82,45 @@
         faces.push({ tipo: 'degrau', a, b, z0: viz * ALTURA, z1: p.z, nx: dx, ny: dy });
       }
     }
-    return { pisos, faces, topo, mapa: m };
+    return { pisos, faces, topo, topoU, chao: Number.isFinite(minU) ? minU * ALTURA : 0, mapa: m };
+  }
+
+  // Mobi de parede (":w=x,y l=a,b r"): onde fica a origem do desenho no mundo (z em unidades de altura), pela
+  // conta do jogo (LegacyWallGeometry.getLocation, com a altura das paredes = topoU). 'r' fica na parede do plano
+  // y fixo (anda em x) e usa o desenho da direção 4; 'l' fica no plano x fixo (anda em y) e usa a direção 2.
+  function localParede(local, topoU) {
+    const r = /^:w=(-?\d+),(-?\d+) l=(-?\d+),(-?\d+) ([lr])$/.exec(String(local || '').trim());
+    if (!r) return null;
+    const wx = Number(r[1]), wy = Number(r[2]), lx = Number(r[3]), ly = Number(r[4]), lado = r[5];
+    if (lado === 'r') return { lado, x: wx + lx / 32 - 0.5, y: wy + 0.5, z: topoU - (ly - lx / 2) / 32, dir: 4 };
+    return { lado, x: wx + 0.5, y: wy + (32 - lx) / 32 - 0.5, z: topoU - (ly - (32 - lx) / 2) / 32, dir: 2 };
+  }
+  // Pixels do desenho do jogo (du, dv a partir da origem, tamanho 64) e o mundo: no chão, a conta isométrica
+  // (du = 32·(dx − dy), dv = 16·(dx + dy)); na parede, s anda ao longo dela e dz sobe (unidades de altura).
+  const pixelDoPiso = (dx, dy) => [32 * (dx - dy), 16 * (dx + dy)];
+  const pisoDoPixel = (du, dv) => [du / 64 + dv / 32, dv / 32 - du / 64];
+  const pixelDaParede = (lado, s, dz) => [lado === 'r' ? 32 * s : -32 * s, 16 * s - 32 * dz];
+  // Mobi baixo (tapete, piso, gelo): o desenho quase não passa do canto de trás da pegada (que fica 16 px acima
+  // da origem). Vai deitado no chão em vez de ficar de pé.
+  const ehPlano = (d) => !!d && d.oy - 16 <= 12;
+  // Pixel do desenho que fica no centro da pegada (w × l pisos na direção do desenho): é onde ele encosta no mundo.
+  const ancoraMobi = (d, w, l) => [d.ox + 32 * ((w - 1) / 2 - (l - 1) / 2), d.oy + 16 * ((w - 1) / 2 + (l - 1) / 2)];
+  // Sentado ou deitado: o jogo põe o avatar em z + altura do assento e desce o desenho uma unidade (postureOffset);
+  // deitado, a imagem do servidor de imagens fica alta no quadro, então desce mais (o corpo fica no colchão).
+  function ajustePostura(sentar, deitar) {
+    if (sentar != null) return sentar - 1;
+    if (deitar != null) return deitar - 1.75;
+    return 0;
+  }
+  // Transformação afim que leva o triângulo s (pixels de uma imagem) ao triângulo d (tela): [a, b, c, d, e, f].
+  function afim(s0, s1, s2, d0, d1, d2) {
+    const u1 = s1[0] - s0[0], v1 = s1[1] - s0[1], u2 = s2[0] - s0[0], v2 = s2[1] - s0[1];
+    const det = u1 * v2 - u2 * v1;
+    if (Math.abs(det) < 1e-9) return null;
+    const x1 = d1[0] - d0[0], y1 = d1[1] - d0[1], x2 = d2[0] - d0[0], y2 = d2[1] - d0[1];
+    const a = (x1 * v2 - x2 * v1) / det, c = (x2 * u1 - x1 * u2) / det;
+    const b = (y1 * v2 - y2 * v1) / det, d = (y2 * u1 - y1 * u2) / det;
+    return [a, b, c, d, d0[0] - a * s0[0] - c * s0[1], d0[1] - b * s0[0] - d * s0[1]];
   }
 
   // Câmera em (x, y, z) olhando para yaw (no chão: 0 = +x, π/2 = +y, como as direções do jogo) e pitch (para
@@ -173,7 +215,7 @@
     return null;
   }
 
-  const api = { PX, ALTURA, PAREDE, PERTO, lerMapa, geometria, camera, recortar, anguloDe, direcaoDoAngulo, direcaoVista, maisPerto, pisoNoRaio, lerAcoes, pisoAFrente };
+  const api = { PX, ALTURA, PAREDE, PAREDE_JOGO, PERTO, localParede, pixelDoPiso, pisoDoPixel, pixelDaParede, ehPlano, ancoraMobi, ajustePostura, afim, lerMapa, geometria, camera, recortar, anguloDe, direcaoDoAngulo, direcaoVista, maisPerto, pisoNoRaio, lerAcoes, pisoAFrente };
   raiz.VL = raiz.VL || {};
   raiz.VL.visao3d = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
