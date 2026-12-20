@@ -577,6 +577,8 @@
       }
       case 'gifs:salvar': return (await rede('/gifs/salvar', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vagalume-Autor': String(m.autor || '') }, body: JSON.stringify({ id: m.id }) })).json();
       case 'servidor:info': return (await rede('/')).json();
+      // "Criar com IA" do guarda-roupa: o texto do pedido vai ao servidor, que devolve a intenção do visual.
+      case 'visual-ia:pedir': return (await rede('/visual-ia', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto: String(m.texto || '').slice(0, 200), genero: m.genero === 'F' ? 'F' : 'M' }) })).json();
       case 'audio:gravar': return gravar();
       case 'audio:parar': return pararGravacao(!!m.enviar, m.autor);
       case 'audio:tocar': return tocar(m.id, m.volume);
