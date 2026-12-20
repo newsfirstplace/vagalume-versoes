@@ -271,7 +271,7 @@
         if (!ctx.secao().roda || ev.shiftKey || ev.ctrlKey || ev.altKey || ev.metaKey) return;
         const alvo = ev.target;
         // Só sobre o desenho do quarto, nunca sobre janelas, barra ou a camada do Vagalume.
-        if (!alvo || alvo.tagName !== 'CANVAS' || camada.contem(ev)) return;
+        if (!alvo || alvo.tagName !== 'CANVAS' || alvo.classList.contains('vl-3d-tela') || camada.contem(ev)) return;
         if (typeof alvo.closest === 'function' && alvo.closest('.nitro-card, .nitro-toolbar')) return;
         if (ctx.secao().modo !== 'jogo') {
           // Afastar além do normal: no tamanho 1, girar para afastar usa o "zoom longe" do jogo; girar

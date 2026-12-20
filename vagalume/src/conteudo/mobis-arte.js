@@ -9,7 +9,7 @@
   const LETRAS = 'abcdefghijklmnopqrstuvwxyz';
   const prontos = new Map(); // chave -> { c, ox, oy }: o desenho e onde fica a origem do piso dentro dele
   const pedidos = new Map();
-  const chaveDe = (classe, op) => classe + '|' + (op.dir == null ? 2 : op.dir) + '|' + (op.estado || 0) + '|' + (op.quadro || 0);
+  const chaveDe = (classe, op) => classe + '|' + (op.dir == null ? 2 : op.dir) + '|' + (op.estado || 0) + '|' + (op.quadro || 0) + (op.sombra === false ? '|s' : '');
 
   function sequencia(vis, camada, estado) {
     const an = vis.animations && vis.animations[estado];
@@ -106,5 +106,11 @@
     for (let i = 0; i < (Number(vis.layerCount) || 0); i++) n = Math.max(n, sequencia(vis, i, estado || 0).length);
     return n;
   }
-  VL.mobisArte = { desenhar, pronto, quadros };
+  // Direções que o desenho tem (a Visão 3D escolhe a mais perto de como a câmera vê o mobi).
+  async function direcoes(classe) {
+    const { dados } = await VL.dadosJogo.mobiNitro(classe);
+    const vis = (dados.visualizations || []).find((v) => Number(v.size) === 64);
+    return Object.keys((vis && vis.directions) || { 0: {} }).map(Number).sort((a, b) => a - b);
+  }
+  VL.mobisArte = { desenhar, pronto, quadros, direcoes };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

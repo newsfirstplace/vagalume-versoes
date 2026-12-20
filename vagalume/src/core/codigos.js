@@ -463,10 +463,10 @@
       const indice = leitor.inteiro();
       const x = leitor.inteiro();
       const y = leitor.inteiro();
-      leitor.texto(); // altura
+      const z = Number(leitor.texto()) || 0; // altura
       const direcao = leitor.inteiro();
       const tipo = leitor.inteiro();
-      const entidade = { id, nome, indice, x, y, direcao, tipo, visual, genero: '', pontos: null, grupo: -1, grupoNome: '', missao, inicio, fim: null };
+      const entidade = { id, nome, indice, x, y, z, direcao, tipo, visual, genero: '', pontos: null, grupo: -1, grupoNome: '', missao, inicio, fim: null };
       lista.push(entidade);
       // 2 pet, 3 bot, 4 bot alugável: formatos lidos no cliente do jogo em 2026-11-13 (não vistos ao vivo).
       if (tipo === 2) {
@@ -530,7 +530,7 @@
     return b;
   }
 
-  // Estados dos avatares (1640): [{ indice, x, y, acoes }].
+  // Estados dos avatares (1640): [{ indice, x, y, z, cabeca, corpo, acoes }].
   function lerEstados(leitor) {
     const quantidade = leitor.inteiro();
     const lista = [];
@@ -540,11 +540,11 @@
       const indice = leitor.inteiro();
       const x = leitor.inteiro();
       const y = leitor.inteiro();
-      leitor.texto();   // altura
-      leitor.inteiro(); // direção da cabeça
-      leitor.inteiro(); // direção do corpo
+      const z = Number(leitor.texto()) || 0; // altura
+      const cabeca = leitor.inteiro(); // direção da cabeça
+      const corpo = leitor.inteiro();  // direção do corpo
       const acoes = leitor.texto();
-      lista.push({ indice, x, y, acoes, inicio, fim: temPosicao ? leitor.posicao() : null });
+      lista.push({ indice, x, y, z, cabeca, corpo, acoes, inicio, fim: temPosicao ? leitor.posicao() : null });
     }
     return lista;
   }

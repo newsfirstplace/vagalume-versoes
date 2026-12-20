@@ -544,6 +544,7 @@
           { rotulo: 'Entrar de novo', cmd: 'reentrar', desc: 'Recarrega o quarto em que você está.' },
           { rotulo: 'Últimos quartos', cmd: 'quartos', desc: 'Lista os quartos desta sessão.' },
           { rotulo: 'Zoom normal', cmd: 'zoom', args: ['normal'], desc: 'Volta o quarto ao tamanho normal.' },
+          { rotulo: 'Visão 3D', cmd: '3d', desc: 'Protótipo: o quarto em 3D, em 1ª ou 3ª pessoa.' },
         ] },
         { titulo: 'Pessoas', itens: [
           { rotulo: 'Só amigos', cmd: 'soamigos', desc: 'Esconde quem não é seu amigo.', estado: () => !!(ctx.config().amigos || {}).soAmigos },
