@@ -857,106 +857,6 @@
           gerarVisual();
         },
       });
-      // ---------- "Criar com IA" (pedido do usuário em 2026-12-20) ----------
-      // A pessoa descreve o visual; a IA do servidor do Vagalume devolve a intenção (estilos, tipo de cada peça, cores) e
-      // core/visual-ia.js escolhe as peças do jogo pelos rótulos de core/pecas-ia.js. Sem servidor ou sem a cota do dia, a
-      // leitura simples por palavras (VL.visualIA.entender) faz o mesmo papel.
-      const EXEMPLOS_IA = ['pirata do espaço, roxo e prata', 'cavaleiro medieval com capa vermelha', 'praia colorida', 'elegante preto e dourado', 'fada lilás', 'punk com jaqueta preta'];
-      const ACENTOS_IA = { espaco: 'espaço', robo: 'robô', demonio: 'demônio', gotico: 'gótico', medico: 'médico', heroi: 'herói', palhaco: 'palhaço', operario: 'operário', engracado: 'engraçado', pascoa: 'páscoa', musica: 'música', grego: 'grego', egito: 'Egito', lilas: 'lilás', 'verde-limao': 'verde-limão', chapeu: 'chapéu', bone: 'boné', oculos: 'óculos', tenis: 'tênis', calca: 'calça', sandalia: 'sandália', tunica: 'túnica', aureola: 'auréola', monoculo: 'monóculo' };
-      const nomeIA = (x) => ACENTOS_IA[x] || String(x).replace(/-/g, ' ');
-      const estiloIa = camada.el('style', { texto: '.vl-ia-dialogo.largo{width:min(760px,100%)}.vl-ia{display:grid;gap:10px}.vl-ia-pedido{display:grid;gap:8px}'
-        + '.vl-ia-campo{width:100%;min-height:54px;resize:vertical;font:inherit;padding:8px 10px;box-sizing:border-box}'
-        + '.vl-ia-linha{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}'
-        + '.vl-ia-exemplos{display:flex;flex-wrap:wrap;gap:6px}.vl-ia-exemplo{all:unset;cursor:pointer;padding:4px 10px;border-radius:999px;border:1px solid var(--vl-borda,#2c3445);font-size:11px;color:var(--vl-suave,#8d99ad)}'
-        + '.vl-ia-exemplo:hover,.vl-ia-exemplo:focus-visible{border-color:var(--vl-acento,#d6f24a);color:var(--vl-texto,#e8edf5)}'
-        + '.vl-ia-estado{margin:0;min-height:14px}.vl-ia-entendi{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.vl-ia-entendi strong{margin-right:4px}'
-        + '.vl-ia-chip{padding:2px 8px;border-radius:999px;border:1px solid var(--vl-borda,#2c3445);font-size:11px}.vl-ia-chip i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:1px solid rgba(0,0,0,.35)}'
-        + '.vl-ia-grade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.vl-ia-cartao{display:grid;gap:8px;justify-items:center;padding:10px;border:1px solid var(--vl-borda,#2c3445);border-radius:10px}'
-        + '.vl-ia-previa{height:150px;display:grid;place-items:end center;overflow:hidden}.vl-ia-previa .vl-visual-gerado{width:auto;height:150px}.vl-ia-acoes{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}'
-        + '@media(max-width:560px){.vl-ia-grade{grid-template-columns:repeat(2,minmax(0,1fr))}}' });
-      camada.area().appendChild(estiloIa);
-      ctx.aoParar(function () { estiloIa.remove(); });
-      function pedirIntencaoIA(texto, genero) {
-        const resposta = chrome.runtime.sendMessage({ tipo: 'sala:visual-ia:pedir', texto, genero }).catch((e) => ({ erro: String((e && e.message) || e) }));
-        return Promise.race([resposta, new Promise((r) => setTimeout(() => r({ erro: 'tempo' }), 15000))]);
-      }
-      function criarComIA(textoInicial) {
-        if (!VL.visualIA || !VL.pecasIA || !VL.dadosJogo || !VL.dadosJogo.figuras) { camada.aviso('O "Criar com IA" não carregou. Recarregue o hotel.', { tipo: 'erro' }); return; }
-        const E = camada.el;
-        const eu = VL.pessoas && VL.pessoas.eu ? VL.pessoas.eu() : null;
-        const meu = eu ? acharVisual(eu) : null;
-        let genero = meu && String(meu.genero).toUpperCase() === 'F' ? 'F' : 'M';
-        let intencao = null, catalogo = null, fechar = null;
-        const campo = E('textarea', { class: 'vl-campo vl-ia-campo', maxlength: '200', rows: '2', placeholder: 'Ex.: pirata do espaço, roxo e prata', 'aria-label': 'Descreva o visual' });
-        campo.value = textoInicial || '';
-        campo.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); criar(); } });
-        const estado = E('p', { class: 'vl-nota vl-ia-estado', role: 'status' });
-        const botaoCriar = E('button', { type: 'button', class: 'vl-botao primario', texto: 'Criar visual', onclick: criar });
-        const generos = E('div', { class: 'vl-gr-modo', role: 'group', 'aria-label': 'Corpo do avatar' }, ['M', 'F'].map((g) => E('button', { type: 'button', class: 'vl-gr-modo-botao' + (g === genero ? ' ativo' : ''), texto: g === 'M' ? 'Masculino' : 'Feminino', onclick(ev) { genero = g; for (const b of generos.children) b.classList.toggle('ativo', b === ev.currentTarget); } })));
-        const exemplos = E('div', { class: 'vl-ia-exemplos' }, EXEMPLOS_IA.map((x) => E('button', { type: 'button', class: 'vl-ia-exemplo', texto: x, onclick() { campo.value = x; criar(); } })));
-        const pedido = E('div', { class: 'vl-ia-pedido' }, [campo, E('div', { class: 'vl-ia-linha' }, [generos, botaoCriar]), exemplos]);
-        const resultado = E('div', { class: 'vl-ia-resultado', hidden: '' });
-        async function criar() {
-          const texto = campo.value.replace(/\s+/g, ' ').trim();
-          if (texto.length < 3) { estado.textContent = 'Escreva um pouco mais sobre o visual.'; campo.focus(); return; }
-          botaoCriar.disabled = true;
-          estado.textContent = 'Pensando no visual…';
-          const [cat, r] = await Promise.all([VL.dadosJogo.figuras().catch(() => null), pedirIntencaoIA(texto, genero)]);
-          botaoCriar.disabled = false;
-          if (!cat) { estado.textContent = 'O catálogo de roupas do jogo não carregou. Tente de novo.'; return; }
-          catalogo = cat;
-          const local = VL.visualIA.entender(texto);
-          let i = r && r.ok && r.intencao ? VL.visualIA.validar(r.intencao) : null;
-          let nota = '';
-          if (!i || (!i.temas.length && !i.cores.length && !Object.keys(i.pecas).length)) {
-            i = local;
-            nota = r && r.erro === 'cota' ? 'A IA já respondeu muitos pedidos hoje; usei a leitura simples do pedido.' : 'A IA não respondeu agora; usei a leitura simples do pedido.';
-          } else {
-            // O que a leitura simples achou e a IA deixou de fora (uma cor dita, uma peça citada) entra também.
-            for (const c of local.cores) if (!i.cores.includes(c) && i.cores.length < 4) i.cores.push(c);
-            for (const [p, v] of Object.entries(local.pecas)) if (!i.pecas[p]) i.pecas[p] = v;
-          }
-          if (!i.temas.length && !i.cores.length && !Object.keys(i.pecas).length) { estado.textContent = 'Não entendi o pedido. Tente um estilo e cores, como "pirata roxo e preto".'; return; }
-          intencao = i;
-          estado.textContent = nota;
-          mostrar();
-        }
-        function mostrar() {
-          const vistos = new Set(), lista = [];
-          for (let k = 0; k < 12 && lista.length < 3; k++) {
-            const v = VL.visualIA.montar(intencao, { catalogo, genero, atual: meu && meu.visual });
-            if (!vistos.has(v.visual)) { vistos.add(v.visual); lista.push(v); }
-          }
-          const chips = intencao.temas.map((t) => E('span', { class: 'vl-ia-chip', texto: nomeIA(t) }))
-            .concat(intencao.cores.map((c) => E('span', { class: 'vl-ia-chip' }, [E('i', { style: 'background:#' + VL.visualIA.CORES[c] }), nomeIA(c)])))
-            .concat(Object.values(intencao.pecas).filter((p) => p.tipo && p.tipo !== 'nenhum').map((p) => E('span', { class: 'vl-ia-chip', texto: nomeIA(p.tipo) })));
-          const cartoes = lista.map((v) => E('div', { class: 'vl-ia-cartao' }, [
-            E('div', { class: 'vl-ia-previa' }, [imagemDoVisual(v.visual, v.genero)]),
-            E('button', { type: 'button', class: 'vl-botao primario', texto: 'Vestir', onclick() { if (!exigir()) return; vestir(v.visual, v.genero, 'criado com IA'); if (fechar) fechar(null); } }),
-          ]));
-          resultado.replaceChildren(
-            E('div', { class: 'vl-ia-entendi' }, [E('strong', { texto: intencao.titulo || 'O que entendi:' })].concat(chips)),
-            E('div', { class: 'vl-ia-grade' }, cartoes),
-            E('div', { class: 'vl-ia-acoes' }, [
-              E('button', { type: 'button', class: 'vl-botao', texto: 'Mudar o pedido', onclick() { resultado.hidden = true; pedido.hidden = false; estado.textContent = ''; campo.focus(); } }),
-              E('button', { type: 'button', class: 'vl-botao', texto: 'Outras ideias', onclick: mostrar }),
-            ]));
-          pedido.hidden = true;
-          resultado.hidden = false;
-        }
-        camada.dialogo({
-          titulo: 'Criar com IA', texto: 'Descreva o visual e o Vagalume monta com as roupas do jogo.',
-          conteudo: E('div', { class: 'vl-ia' }, [pedido, resultado, estado]),
-          largo: true, classe: 'vl-ia-dialogo', acimaDoHotel: true, fecharNoTopo: true, minimizar: true, fecharFora: false,
-          aoAbrir(api) { fechar = api.fechar; campo.focus(); if (textoInicial) criar(); },
-        });
-      }
-      ctx.comando({
-        nome: 'visualia',
-        uso: 'visualia [descrição]',
-        descricao: 'Cria um visual a partir de uma descrição (ex.: "pirata do espaço, roxo e prata"), só com roupas do jogo.',
-        executar(pedido) { criarComIA(pedido.args.join(' ')); },
-      });
       // Botão "Gerar visual" no guarda-roupa do jogo, acima do "Salvar mudanças".
       function botaoNoGuardaRoupa() {
         for (const card of document.querySelectorAll('.nitro-card')) {
@@ -965,17 +865,13 @@
           if (card.querySelector('.vl-gerar-visual')) continue;
           const salvar = [...card.querySelectorAll('button, .btn')].find((b) => /salvar mudan/i.test(b.textContent));
           if (!salvar) continue;
-          const novoBotao = function (texto, dica, classe, acao) {
-            const b = document.createElement(salvar.tagName.toLowerCase() === 'button' ? 'button' : 'div');
-            if (b.tagName === 'BUTTON') b.type = 'button';
-            b.className = salvar.className + ' ' + classe;
-            b.textContent = texto;
-            b.title = dica;
-            b.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); acao(); });
-            salvar.before(b);
-          };
-          novoBotao('Gerar visual', 'Criar um visual novo no seu estilo (Vagalume)', 'vl-gerar-visual', function () { gerarVisual(); });
-          novoBotao('Criar com IA', 'Descrever o visual com palavras e o Vagalume montar (Vagalume)', 'vl-gerar-visual vl-criar-ia', function () { criarComIA(); });
+          const b = document.createElement(salvar.tagName.toLowerCase() === 'button' ? 'button' : 'div');
+          if (b.tagName === 'BUTTON') b.type = 'button';
+          b.className = salvar.className + ' vl-gerar-visual';
+          b.textContent = 'Gerar visual';
+          b.title = 'Criar um visual novo no seu estilo (Vagalume)';
+          b.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); gerarVisual(); });
+          salvar.before(b);
         }
       }
       let pendenteGR = false;
