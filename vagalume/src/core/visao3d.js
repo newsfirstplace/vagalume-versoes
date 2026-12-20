@@ -112,6 +112,71 @@
     if (deitar != null) return deitar - 1.75;
     return 0;
   }
+  // Pixel do desenho do jogo onde cai o ponto q (x, y a partir do centro da pegada W × L do desenho; z em unidades
+  // de altura acima da base do mobi). d: { ox, oy } (a origem é o centro do piso de origem, o canto de trás).
+  function pixelDoMobi(d, W, L, qx, qy, z) {
+    const dx = qx + (W - 1) / 2, dy = qy + (L - 1) / 2;
+    return [d.ox + 32 * (dx - dy), d.oy + 16 * (dx + dy) - 32 * z];
+  }
+  // Forma de um mobi de pé pelo desenho do jogo. A é a vista na direção dele (a câmera do jogo fica do lado +x+y)
+  // e C, se houver, a vista de 180° (a câmera do outro lado); sem C, o mobi é tido como igual girado (por isso o
+  // jogo só tem duas direções dele). Cada vista: { w, h, ox, oy, alfa } (alfa = transparência de cada pixel).
+  // Começa pela caixa da pegada inteira (x, y a partir do centro da pegada; z em unidades de altura) e encolhe cada
+  // face enquanto o desenho do jogo ainda couber nela: a frente pela vista A, o fundo pela C. Assim uma parede fina
+  // fica fina e no lugar dela, um bloco fica inteiro e o tampo de uma mesa não é cortado. `caixa`: o desenho cabe
+  // bem nela (quase nada para fora e bem cheio por dentro); se não, o mobi fica de pé virado para a câmera.
+  function formaDoMobi(A, C, w, l) {
+    const alto = Math.max(0.125, (A.oy - 16) / 32);
+    const pontos = (d) => { // pixels cheios (no máximo uns 6000, pulando de forma regular)
+      if (d.pontos) return d.pontos;
+      let n = 0;
+      for (let i = 0; i < d.alfa.length; i++) if (d.alfa[i] > 100) n++;
+      const pulo = Math.max(1, Math.ceil(n / 6000)), lista = [];
+      let k = 0;
+      for (let i = 0; i < d.alfa.length; i++) if (d.alfa[i] > 100 && k++ % pulo === 0) lista.push((i % d.w) + 0.5, Math.floor(i / d.w) + 0.5);
+      d.pontos = lista;
+      return lista;
+    };
+    // hexágono da caixa vista em d (girada 180° se `virada`) e a fração do desenho que fica fora dele
+    function hexagono(d, c, virada) {
+      const b = virada ? [-c.x1, -c.x0, -c.y1, -c.y0] : [c.x0, c.x1, c.y0, c.y1];
+      return [[b[0], b[2], c.z1], [b[1], b[2], c.z1], [b[1], b[2], c.z0], [b[1], b[3], c.z0], [b[0], b[3], c.z0], [b[0], b[3], c.z1]].map((q) => pixelDoMobi(d, w, l, q[0], q[1], q[2]));
+    }
+    function contar(d, hex) {
+      let area = 0;
+      for (let i = 0; i < 6; i++) { const p = hex[i], q = hex[(i + 1) % 6]; area += p[0] * q[1] - q[0] * p[1]; }
+      const sinal = area > 0 ? 1 : -1, lista = pontos(d);
+      let dentro = 0;
+      for (let k = 0; k < lista.length; k += 2) {
+        const x = lista[k], y = lista[k + 1];
+        let ok = true;
+        for (let i = 0; i < 6 && ok; i++) {
+          const p = hex[i], q = hex[(i + 1) % 6];
+          if (sinal * ((q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0])) < -0.75) ok = false;
+        }
+        if (ok) dentro++;
+      }
+      const total = lista.length / 2;
+      return { fora: total ? 1 - dentro / total : 1, dentro, area: Math.abs(area) / 2 };
+    }
+    const D = C || A, PASSO = 0.125;
+    let caixa = { x0: -w / 2, x1: w / 2, y0: -l / 2, y1: l / 2, z0: 0, z1: alto };
+    const baseA = contar(A, hexagono(A, caixa, false)).fora, baseD = contar(D, hexagono(D, caixa, true)).fora;
+    // frente (x1, y1) pela vista A; fundo (x0, y0) pela vista de 180°, onde o fundo vira a frente
+    for (const [lado, oposto, d, virada, base, sentido] of [['y1', 'y0', A, false, baseA, -1], ['x1', 'x0', A, false, baseA, -1], ['y0', 'y1', D, true, baseD, 1], ['x0', 'x1', D, true, baseD, 1]]) {
+      for (;;) {
+        const v = caixa[lado] + sentido * PASSO;
+        if (sentido < 0 ? v < caixa[oposto] + PASSO : v > caixa[oposto] - PASSO) break;
+        const prova = Object.assign({}, caixa, { [lado]: v });
+        if (contar(d, hexagono(d, prova, virada)).fora > base + 0.02) break;
+        caixa = prova;
+      }
+    }
+    const fim = contar(A, hexagono(A, caixa, false));
+    const ponto = pontos(A).length / 2 ? (A.alfa.reduce((n, a) => n + (a > 100), 0) / (pontos(A).length / 2)) : 1; // cada ponto vale tantos pixels
+    caixa.caixa = fim.dentro > 0 && fim.fora <= 0.06 && fim.dentro * ponto >= 0.42 * fim.area;
+    return caixa;
+  }
   // Transformação afim que leva o triângulo s (pixels de uma imagem) ao triângulo d (tela): [a, b, c, d, e, f].
   function afim(s0, s1, s2, d0, d1, d2) {
     const u1 = s1[0] - s0[0], v1 = s1[1] - s0[1], u2 = s2[0] - s0[0], v2 = s2[1] - s0[1];
@@ -215,7 +280,7 @@
     return null;
   }
 
-  const api = { PX, ALTURA, PAREDE, PAREDE_JOGO, PERTO, localParede, pixelDoPiso, pisoDoPixel, pixelDaParede, ehPlano, ancoraMobi, ajustePostura, afim, lerMapa, geometria, camera, recortar, anguloDe, direcaoDoAngulo, direcaoVista, maisPerto, pisoNoRaio, lerAcoes, pisoAFrente };
+  const api = { PX, ALTURA, PAREDE, PAREDE_JOGO, PERTO, pixelDoMobi, formaDoMobi, localParede, pixelDoPiso, pisoDoPixel, pixelDaParede, ehPlano, ancoraMobi, ajustePostura, afim, lerMapa, geometria, camera, recortar, anguloDe, direcaoDoAngulo, direcaoVista, maisPerto, pisoNoRaio, lerAcoes, pisoAFrente };
   raiz.VL = raiz.VL || {};
   raiz.VL.visao3d = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

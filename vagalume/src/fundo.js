@@ -380,6 +380,25 @@ function corpoInteiro(figura) {
   return pedido;
 }
 
+// Imagem de avatar para a Visão 3D, que é desenhada pela placa de vídeo: ela não aceita imagem de outro site sem
+// CORS, e o servidor de imagens do hotel não manda CORS. Só parâmetros conhecidos, no servidor público; volta em data:.
+function avatar3d(m) {
+  const figura = m && m.figura;
+  if (!self.VL.avatarMiniatura.figuraValida(figura)) return Promise.reject(new Error('figura inválida'));
+  const n = (v, max) => (Number.isInteger(v) && v >= 0 && v <= max ? v : 0);
+  const acao = ['std', 'wlk', 'sit', 'lay'].includes(m.acao) ? m.acao : 'std';
+  const item = n(m.item, 9999), danca = n(m.danca, 4), efeito = n(m.efeito, 9999), quadro = n(m.quadro, 7);
+  const gesto = m.gesto === 'spk' || m.gesto === 'eyb' ? m.gesto : '';
+  const urlAvatar = 'https://imaging.habblet.city/avatarimage?figure=' + encodeURIComponent(figura) + '&size=l&direction=' + n(m.direcao, 7) + '&head_direction=' + n(m.cabeca, 7)
+    + '&action=' + acao + (item ? ',crr=' + item : '') + (danca ? '&dance=' + danca : '') + (efeito ? '&effect=' + efeito : '') + (gesto ? '&gesture=' + gesto : '') + (quadro ? '&frame_num=' + quadro : '');
+  return fetch(urlAvatar, { credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(12000) }).then(async (r) => {
+    if (!r.ok || !/^image\/png\b/i.test(r.headers.get('Content-Type') || '')) throw new Error('imagem indisponível');
+    const buf = await r.arrayBuffer();
+    if (buf.byteLength < 8 || buf.byteLength > 2000000) throw new Error('imagem inválida');
+    return 'data:image/png;base64,' + bytesParaBase64(buf);
+  });
+}
+
 // Cabeça sem redução (só recortada), no desenho do servidor que fica mais perto de 22 px na tela.
 // O conteúdo mostra cada pixel do desenho como um pixel físico: nada de ampliação borrada.
 const cacheNitidas = new Map();
@@ -480,6 +499,11 @@ chrome.runtime.onMessage.addListener(function (mensagem, remetente, responder) {
     const url=remetente.url||'',propria=url.startsWith(chrome.runtime.getURL('src/')),hotel=remetente.tab&&remetente.frameId===0&&ehHotel(url);
     if(!propria&&!hotel){responder({ok:false});return;}
     const A=self.VL.arquivoPessoal;Promise.resolve().then(()=>{switch(mensagem.acao){case 'salvar':return A.salvarCaptura(mensagem.dataUrl,mensagem.nome);case 'listar':return A.listarCapturas();case 'obter':return A.obterCaptura(mensagem.id);case 'apagar':return A.apagarCaptura(mensagem.id);case 'limpar':return A.limparCapturas();default:throw Error('Ação inválida');}}).then(dados=>responder({ok:true,dados}),()=>responder({ok:false}));return true;
+  }
+  if (mensagem.tipo === 'visao3d:avatar') {
+    if (!remetente.tab || !/^https?:\/\/(?:[a-z\d-]+\.)*habblet\.city\/hotel(?:[/?#]|$)/i.test(remetente.url || '')) return undefined;
+    avatar3d(mensagem).then((url) => responder({ ok: true, url }), () => responder({ ok: false }));
+    return true;
   }
   if (mensagem.tipo === 'avatar:miniatura') {
     if (!remetente.tab || !/^https?:\/\/(?:[a-z\d-]+\.)*habblet\.city\/hotel(?:[/?#]|$)/i.test(remetente.url || '')) return undefined;

@@ -15,7 +15,6 @@
   const { nucleo, camada, codigos } = VL;
   const V = VL.visao3d;
   const { SAIDA, ENTRADA } = codigos;
-  const IMAGER = 'https://imaging.habblet.city/avatarimage?figure=';
   // Imagem grande do servidor de imagens: 180 × 260 com os pés na linha 236 (medido); cada pixel vale meio do jogo.
   const AV_L = 180, AV_A = 260, PE_Y = 236, ESC_AV = V.PX / 2;
   const OLHOS = 1.5;      // altura dos olhos acima dos pés
@@ -30,7 +29,8 @@
     // somem (o 3D mostra os seus). Cada balão do jogo tem visibility no próprio estilo, por isso vale para os filhos.
     ['.nitro-chat-widget', '.nitro-chat-widget *', '.nitro-context-menu', '.nitro-context-menu *', '.object-location', '.object-location *', '.vl-jg-sobre']
       .map((x) => 'html[data-vl-3d] ' + x).join(', ') + ' { visibility: hidden !important; }',
-    '.vl-3d-tela { position: fixed; display: block; cursor: grab; touch-action: none; outline: none; }',
+    '.vl-3d-tela { position: fixed; display: block; cursor: grab; touch-action: none; outline: none; background: linear-gradient(#1d2a45, #111a2b 55%, #0a0f19); }',
+    '.vl-3d-sobre { position: fixed; display: block; pointer-events: none; }',
     '.vl-3d-tela.arrastando { cursor: grabbing; }',
   ].join('\n');
   const CSS_CAMADA = [
@@ -65,11 +65,12 @@
       const falas = new Map();      // índice -> [{ texto, tipo, t0, ate }]: as últimas falas, a mais nova no fim
       const digitando = new Map();  // índice -> até quando mostrar o "..." de quem está digitando
       let visao = null;             // a visão aberta
+      let versaoQuarto = 0, versaoDesenhos = 0; // mudam quando o quarto ou os desenhos mudam (a cena fixa se refaz)
 
       // ---------- o quarto, pela conexão (o tempo todo, para já estar pronto quando o 3D abrir) ----------
-      function ouvir(codigo, fn) {
+      function ouvir(codigo, fn, mudaQuarto) {
         if (!conexao || !conexao.ouvir || codigo == null) return;
-        ctx.aoParar(conexao.ouvir('entrada', codigo, function (l) { try { fn(l); } catch (erro) { /* formato inesperado: ignora */ } }));
+        ctx.aoParar(conexao.ouvir('entrada', codigo, function (l) { try { fn(l); } catch (erro) { /* formato inesperado: ignora */ } if (mudaQuarto) versaoQuarto++; }));
       }
       function novaPessoa(u) {
         const z = Number(u.z) || 0;
@@ -93,17 +94,17 @@
         }
         p.t0 = agora;
       }
-      ouvir(ENTRADA.QUARTO_PRONTO, function () { mobis.clear(); paredes.clear(); gente.clear(); falas.clear(); digitando.clear(); if (visao) visao.quartoNovo(); });
-      ouvir(ENTRADA.PLANTA, function (l) { const p = codigos.lerPlanta(l); geo = V.geometria(V.lerMapa(p.mapa), p.alturaParede); if (visao) visao.quartoNovo(); });
-      ouvir(ENTRADA.MOBIS_PAREDE, function (l) { for (const m of codigos.lerMobisParede(l)) paredes.set(m.id, m); });
-      ouvir(ENTRADA.MOBI_PAREDE_COLOCADO, function (l) { const m = codigos.lerMobiParede(l); paredes.set(m.id, m); });
-      ouvir(ENTRADA.MOBI_PAREDE_ATUALIZADO, function (l) { const m = codigos.lerMobiParede(l); paredes.set(m.id, m); });
-      ouvir(ENTRADA.MOBI_PAREDE_RETIRADO, function (l) { paredes.delete(parseInt(l.texto(), 10)); });
-      ouvir(ENTRADA.MOBIS_DO_QUARTO, function (l) { for (const m of codigos.lerMobisDoQuarto(l).mobis) mobis.set(m.id, m); });
-      ouvir(ENTRADA.MOBI_COLOCADO, function (l) { const m = codigos.lerMobi(l, true); mobis.set(m.id, m); });
-      ouvir(ENTRADA.MOBI_ATUALIZADO, function (l) { const m = codigos.lerMobi(l, true); mobis.set(m.id, m); });
-      ouvir(ENTRADA.MOBI_RETIRADO, function (l) { mobis.delete(Number(l.texto())); });
-      ouvir(ENTRADA.ESTADO_MOBI, function (l) { const m = mobis.get(Number(l.texto())); l.inteiro(); if (m) m.estado = l.texto(); });
+      ouvir(ENTRADA.QUARTO_PRONTO, function () { mobis.clear(); paredes.clear(); gente.clear(); falas.clear(); digitando.clear(); if (visao) visao.quartoNovo(); }, true);
+      ouvir(ENTRADA.PLANTA, function (l) { const p = codigos.lerPlanta(l); geo = V.geometria(V.lerMapa(p.mapa), p.alturaParede); if (visao) visao.quartoNovo(); }, true);
+      ouvir(ENTRADA.MOBIS_PAREDE, function (l) { for (const m of codigos.lerMobisParede(l)) paredes.set(m.id, m); }, true);
+      ouvir(ENTRADA.MOBI_PAREDE_COLOCADO, function (l) { const m = codigos.lerMobiParede(l); paredes.set(m.id, m); }, true);
+      ouvir(ENTRADA.MOBI_PAREDE_ATUALIZADO, function (l) { const m = codigos.lerMobiParede(l); paredes.set(m.id, m); }, true);
+      ouvir(ENTRADA.MOBI_PAREDE_RETIRADO, function (l) { paredes.delete(parseInt(l.texto(), 10)); }, true);
+      ouvir(ENTRADA.MOBIS_DO_QUARTO, function (l) { for (const m of codigos.lerMobisDoQuarto(l).mobis) mobis.set(m.id, m); }, true);
+      ouvir(ENTRADA.MOBI_COLOCADO, function (l) { const m = codigos.lerMobi(l, true); mobis.set(m.id, m); }, true);
+      ouvir(ENTRADA.MOBI_ATUALIZADO, function (l) { const m = codigos.lerMobi(l, true); mobis.set(m.id, m); }, true);
+      ouvir(ENTRADA.MOBI_RETIRADO, function (l) { mobis.delete(Number(l.texto())); }, true);
+      ouvir(ENTRADA.ESTADO_MOBI, function (l) { const m = mobis.get(Number(l.texto())); l.inteiro(); if (m) m.estado = l.texto(); }, true);
       ouvir(ENTRADA.USUARIOS, function (l) { for (const u of codigos.lerUsuarios(l).lista) gente.set(u.indice, novaPessoa(u)); });
       ouvir(ENTRADA.SAIU, function (l) { const i = Number(l.texto()); gente.delete(i); falas.delete(i); digitando.delete(i); });
       ouvir(ENTRADA.ESTADOS, function (l) { const agora = performance.now(); for (const e of codigos.lerEstados(l)) mover(e, agora); });
@@ -158,7 +159,7 @@
           for (const [k, r] of filaMobis) if (!melhor || r.prio < melhor.prio) { chave = k; melhor = r; }
           filaMobis.delete(chave);
           baixandoMobis++;
-          Promise.resolve().then(melhor.fn).catch(function () {}).then(function () { baixandoMobis--; puxarMobis(); });
+          Promise.resolve().then(melhor.fn).catch(function () {}).then(function () { baixandoMobis--; versaoDesenhos++; puxarMobis(); });
         }
       }
       // O desenho do mobi na direção que ele tem mais perto da pedida ({ c, ox, oy, dir }), ou null enquanto carrega.
@@ -176,32 +177,40 @@
         pedirMobi(classe + '|' + op.dir + '|' + estado, prio, () => VL.mobisArte.desenhar(classe, op).catch(() => { if (estado) return VL.mobisArte.desenhar(classe, Object.assign({}, op, { estado: 0 })); }));
         return estado ? VL.mobisArte.pronto(classe, Object.assign({}, op, { estado: 0 })) : null;
       }
-      const imagens = new Map();     // endereço -> { url, img, ok, prio, vez }; as usadas há mais tempo ficam no começo
+      // A imagem do avatar vem pelo fundo da extensão: a placa de vídeo não aceita imagem de outro site sem CORS,
+      // e o servidor de imagens do hotel não manda CORS. O fundo monta o endereço só com os parâmetros conhecidos.
+      const imagens = new Map();     // chave -> { chave, params, img, ok, prio, vez }; as usadas há mais tempo no começo
       const filaImagens = new Set();
       let baixandoImagens = 0, vez = 0; // vez: conta os quadros desenhados
       function puxarImagens() {
         while (baixandoImagens < 4 && filaImagens.size) {
           let melhor = null;
           for (const r of filaImagens) {
-            if (vez - r.vez > 240) { filaImagens.delete(r); imagens.delete(r.url); continue; } // ninguém mais pede
+            if (vez - r.vez > 240) { filaImagens.delete(r); imagens.delete(r.chave); continue; } // ninguém mais pede
             if (!melhor || r.prio + (vez - r.vez) < melhor.prio + (vez - melhor.vez)) melhor = r;
           }
           if (!melhor) return;
           filaImagens.delete(melhor);
           baixandoImagens++;
-          const r = melhor, img = new Image();
-          img.decoding = 'async';
-          img.onload = function () { baixandoImagens--; r.img = img; r.ok = true; puxarImagens(); };
-          img.onerror = function () { baixandoImagens--; setTimeout(function () { imagens.delete(r.url); }, 8000); puxarImagens(); };
-          img.src = r.url;
+          const r = melhor;
+          const falhou = function () { baixandoImagens--; setTimeout(function () { imagens.delete(r.chave); }, 8000); puxarImagens(); };
+          let pedido;
+          try { pedido = chrome.runtime.sendMessage(Object.assign({ tipo: 'visao3d:avatar' }, r.params)); } catch (erro) { falhou(); continue; }
+          Promise.resolve(pedido).then(function (resp) {
+            if (!resp || !resp.ok || typeof resp.url !== 'string') { falhou(); return; }
+            const img = new Image();
+            img.onload = function () { baixandoImagens--; r.img = img; r.ok = true; puxarImagens(); };
+            img.onerror = falhou;
+            img.src = resp.url;
+          }, falhou);
         }
       }
-      function imagemAvatar(url, prio) {
-        let r = imagens.get(url);
-        if (r) { imagens.delete(url); imagens.set(url, r); } // vai para o fim: os do começo saem primeiro
+      function imagemAvatar(ped, prio) {
+        let r = imagens.get(ped.chave);
+        if (r) { imagens.delete(ped.chave); imagens.set(ped.chave, r); } // vai para o fim: os do começo saem primeiro
         else {
-          r = { url, img: null, ok: false, prio, vez };
-          imagens.set(url, r);
+          r = { chave: ped.chave, params: ped.params, img: null, ok: false, prio, vez };
+          imagens.set(ped.chave, r);
           filaImagens.add(r);
           if (imagens.size > 1600) for (const [k, v] of imagens) { if (imagens.size <= 1400) break; if (!filaImagens.has(v)) imagens.delete(k); }
         }
@@ -209,21 +218,16 @@
         r.prio = prio;
         return r.ok ? r.img : null;
       }
-      // Endereço da imagem do avatar como ele está agora: postura, item na mão, dança, efeito, olhos e boca, e o
-      // quadro da animação de andar ou dançar quando está perto da câmera.
-      function urlAvatar(p, dir, cab, agora, dist) {
+      // O avatar como ele está agora: postura, item na mão, dança, efeito, olhos e boca, e o quadro da animação de
+      // andar ou dançar quando está perto da câmera.
+      function pedidoAvatar(p, dir, cab, agora, dist) {
         const perto = dist < 12, andando = p.andando && agora - p.t0 < p.dur + 80;
-        let acao = p.sentar != null ? 'sit' : p.deitar != null ? 'lay' : andando ? 'wlk' : 'std';
-        const dancando = !!p.danca && acao === 'std';
-        if (p.item) acao += ',crr=' + p.item;
-        let q = '&size=l&direction=' + dir + '&head_direction=' + cab + '&action=' + acao;
-        if (dancando) q += '&dance=' + p.danca;
-        if (p.efeito) q += '&effect=' + p.efeito;
-        if (p.dormindo) q += '&gesture=eyb';
-        else if (perto && p.falandoAte > agora && Math.floor(agora / 170) % 2) q += '&gesture=spk';
-        if (perto && andando) q += '&frame_num=' + (Math.floor(agora / 120) % 4);
-        else if (perto && dancando) q += '&frame_num=' + 2 * (Math.floor(agora / 170) % 4);
-        return IMAGER + encodeURIComponent(p.visual) + q;
+        const acao = p.sentar != null ? 'sit' : p.deitar != null ? 'lay' : andando ? 'wlk' : 'std';
+        const danca = acao === 'std' ? p.danca || 0 : 0;
+        const gesto = p.dormindo ? 'eyb' : perto && p.falandoAte > agora && Math.floor(agora / 170) % 2 ? 'spk' : '';
+        const quadro = perto && andando ? Math.floor(agora / 120) % 4 : perto && danca ? 2 * (Math.floor(agora / 170) % 4) : 0;
+        const params = { figura: p.visual, direcao: dir, cabeca: cab, acao, item: p.item || 0, danca, efeito: p.efeito || 0, gesto, quadro };
+        return { chave: [p.visual, dir, cab, acao, params.item, danca, params.efeito, gesto, quadro].join('|'), params };
       }
 
       // ---------- a visão ----------
@@ -243,7 +247,9 @@
         if (visao) { visao.modo(modo); return; }
         const jogo = canvasDoJogo();
         if (!jogo) { camada.aviso('Entre num quarto para ver em 3D.', { tipo: 'erro' }); return; }
-        visao = criarVisao(jogo, modo);
+        const nova = criarVisao(jogo, modo);
+        if (!nova) return;
+        visao = nova;
         if (!geo) camada.aviso('Ainda não tenho a planta deste quarto: entre de novo no quarto (/reentrar) para ver em 3D.');
       }
       function fechar() { if (visao) { const v = visao; visao = null; v.parar(); } }
@@ -253,18 +259,25 @@
         carregarClasses();
         const html = document.documentElement;
         const pai = jogo.parentElement;
-        const tela = document.createElement('canvas');
+        const tela = document.createElement('canvas'); // a cena, desenhada pela placa de vídeo
         tela.className = 'vl-3d-tela';
         tela.tabIndex = -1;
         tela.setAttribute('aria-label', 'Visão 3D do quarto');
-        // Primeiro filho do quarto: os menus do jogo (posicionados depois dele) continuam por cima.
-        pai.insertBefore(tela, pai.firstChild);
+        let gl3d = null;
+        try { gl3d = VL.visao3dGL ? VL.visao3dGL.criar(tela) : null; } catch (erro) { gl3d = null; }
+        if (!gl3d) { camada.aviso('A visão 3D precisa da aceleração de vídeo do navegador (WebGL), que está desligada ou indisponível aqui.', { tipo: 'erro' }); return null; }
+        const sobre = document.createElement('canvas'); // nomes e balões, por cima da cena
+        sobre.className = 'vl-3d-sobre';
+        sobre.setAttribute('aria-hidden', 'true');
+        // Primeiros filhos do quarto: os menus do jogo (posicionados depois) continuam por cima.
+        pai.insertBefore(sobre, pai.firstChild);
+        pai.insertBefore(tela, sobre);
         const visivelAntes = jogo.style.visibility;
         jogo.style.visibility = 'hidden';
         html.setAttribute('data-vl-3d', '');
         const tirarEstilo = camada.estiloPagina ? camada.estiloPagina('visao3d', CSS_PAGINA) : null;
-        const g = tela.getContext('2d');
-        let W = 0, H = 0, dpr = 1, fundo = null;
+        const g = sobre.getContext('2d');
+        let W = 0, H = 0, dpr = 1;
         let modo = MODOS[modoInicial] ? modoInicial : 'primeira';
         const est = { yaw: 0, pitch: { primeira: 0.12, terceira: 0.55 }, dist: 6, alvo: null, iniciado: false };
         const teclas = new Set();
@@ -307,13 +320,11 @@
           const novoDpr = Math.min(window.devicePixelRatio || 1, 1.5);
           if (r.width === W && r.height === H && novoDpr === dpr) return;
           W = r.width; H = r.height; dpr = novoDpr;
-          Object.assign(tela.style, { left: r.left + 'px', top: r.top + 'px', width: W + 'px', height: H + 'px' });
-          tela.width = Math.max(1, Math.round(W * dpr));
-          tela.height = Math.max(1, Math.round(H * dpr));
-          fundo = g.createLinearGradient(0, 0, 0, H);
-          fundo.addColorStop(0, '#1d2a45');
-          fundo.addColorStop(0.55, '#111a2b');
-          fundo.addColorStop(1, '#0a0f19');
+          for (const c of [tela, sobre]) {
+            Object.assign(c.style, { left: r.left + 'px', top: r.top + 'px', width: W + 'px', height: H + 'px' });
+            c.width = Math.max(1, Math.round(W * dpr));
+            c.height = Math.max(1, Math.round(H * dpr));
+          }
         }
 
         function eu(agora) {
@@ -346,283 +357,222 @@
           return V.camera({ x: est.alvo[0] - F[0] * est.dist, y: est.alvo[1] - F[1] * est.dist, z, yaw: est.yaw, pitch, fov: ajuste.fov, w: W, h: H });
         }
 
-        // pontos do mundo -> tela, cortando o que fica atrás dos olhos (null se não aparece)
-        function poligono(lista) {
-          const c = [];
-          for (const p of lista) c.push(cam.paraCamera(p[0], p[1], p[2]));
-          const r = V.recortar(c);
-          if (r.length < 3) return null;
-          const pts = new Array(r.length * 2);
-          let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-          for (let i = 0; i < r.length; i++) {
-            const s = cam.naTela(r[i]);
-            pts[i * 2] = s[0]; pts[i * 2 + 1] = s[1];
-            if (s[0] < x0) x0 = s[0]; if (s[0] > x1) x1 = s[0]; if (s[1] < y0) y0 = s[1]; if (s[1] > y1) y1 = s[1];
-          }
-          if (x1 < -2 || x0 > W + 2 || y1 < -2 || y0 > H + 2) return null;
-          return pts;
+        // ---------- a cena, pela placa de vídeo ----------
+        // Pronto de uma vez (e de novo quando o quarto ou os desenhos mudam): o chão, bordas, degraus, o que está deitado
+        // e os mobis de parede. A cada quadro: paredes, mobis de pé (caixas e figuras) e avatares.
+        function imagemLisa(w, h, pintar) { const c = document.createElement('canvas'); c.width = w; c.height = h; pintar(c.getContext('2d')); return c; }
+        const tinta = imagemLisa(1, 1, (x) => { x.fillStyle = '#fff'; x.fillRect(0, 0, 1, 1); });
+        const ladrilho = imagemLisa(32, 32, (x) => { x.fillStyle = '#fff'; x.fillRect(0, 0, 32, 32); x.fillStyle = 'rgba(0, 0, 0, .1)'; x.fillRect(0, 0, 32, 1); x.fillRect(0, 0, 1, 32); });
+        const sombraImg = imagemLisa(32, 32, (x) => { const r = x.createRadialGradient(16, 16, 2, 16, 16, 16); r.addColorStop(0, 'rgba(0, 0, 0, .42)'); r.addColorStop(1, 'rgba(0, 0, 0, 0)'); x.fillStyle = r; x.fillRect(0, 0, 32, 32); });
+        const MEIO = [[0.5, 0.5], [0.5, 0.5], [0.5, 0.5], [0.5, 0.5]];
+        const cantosUV = (f) => [gl3d.uv(f, 0, 0), gl3d.uv(f, f.width, 0), gl3d.uv(f, f.width, f.height), gl3d.uv(f, 0, f.height)];
+        const cor4 = (rgb, luz) => [rgb[0] / 255 * luz, rgb[1] / 255 * luz, rgb[2] / 255 * luz, 1];
+        const bordaL = gl3d.novoLote(), chaoL = gl3d.novoLote(), degrauL = gl3d.novoLote(), sombrasL = gl3d.novoLote();
+        const decais = new Map(), fixos = new Map(), dinamicos = new Map(); // imagem -> lote
+        let objetos = [], caixasMundo = [], planos = new Set(), geoPlanos = null, feito = '', feitoEm = 0;
+        function loteDe(mapa, fonte) {
+          let l = mapa.get(fonte);
+          if (!l) { l = gl3d.novoLote(); l.parado = 0; mapa.set(fonte, l); }
+          return l;
         }
-
-        // ---------- desenhos deitados (no chão) e na parede: a imagem do jogo pintada num plano do mundo ----------
-        const fatias = new WeakMap(); // imagem -> recortes pequenos (não passa a imagem inteira a cada pedaço)
-        function fatia(img, x, y, w, h) {
-          let m = fatias.get(img);
-          if (!m) { m = new Map(); fatias.set(img, m); }
-          const k = x + ',' + y + ',' + w + ',' + h;
-          let c = m.get(k);
-          if (!c) {
-            c = document.createElement('canvas');
-            c.width = w; c.height = h;
-            c.getContext('2d').drawImage(img, -x, -y);
-            m.set(k, c);
+        function montarFixo(agora) {
+          const chave = versaoQuarto + ':' + versaoDesenhos;
+          if (chave === feito || agora - feitoEm < 300) return;
+          feito = chave;
+          feitoEm = agora;
+          for (const l of [bordaL, chaoL, degrauL]) gl3d.zerar(l);
+          for (const m of [decais, fixos]) for (const l of m.values()) gl3d.zerar(l);
+          objetos = [];
+          if (geoPlanos !== geo) { // as paredes de trás (as que levam mobis de parede)
+            geoPlanos = geo;
+            planos = new Set();
+            for (const f of geo.faces) if (f.tipo === 'parede' && (f.nx === -1 || f.ny === -1)) planos.add(f.nx ? 'x' + f.a[0] : 'y' + f.a[1]);
           }
-          return c;
-        }
-        // Os quatro cantos s (pixels da imagem) pintados nos quatro cantos w (mundo), em dois triângulos: cada um é
-        // uma transformação afim, então a perspectiva fica certa nos cantos.
-        function quadTex(img, s, w) {
-          let sx0 = Infinity, sy0 = Infinity, sx1 = -Infinity, sy1 = -Infinity;
-          for (const p of s) { if (p[0] < sx0) sx0 = p[0]; if (p[0] > sx1) sx1 = p[0]; if (p[1] < sy0) sy0 = p[1]; if (p[1] > sy1) sy1 = p[1]; }
-          const fx = Math.max(0, Math.floor(sx0) - 1), fy = Math.max(0, Math.floor(sy0) - 1);
-          const fw = Math.min(img.width, Math.ceil(sx1) + 1) - fx, fh = Math.min(img.height, Math.ceil(sy1) + 1) - fy;
-          if (fw <= 0 || fh <= 0) return; // este pedaço cai fora do desenho
-          const t = [];
-          for (const p of w) {
-            const c = cam.paraCamera(p[0], p[1], p[2]);
-            if (c[2] < 0.12) return;
-            t.push(cam.naTela(c));
-          }
-          let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-          for (const p of t) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
-          if (x1 < 0 || x0 > W || y1 < 0 || y0 > H) return;
-          const f = fatia(img, fx, fy, fw, fh);
-          const l = s.map((p) => [p[0] - fx, p[1] - fy]);
-          triTex(f, l[0], l[1], l[2], t[0], t[1], t[2]);
-          triTex(f, l[0], l[2], l[3], t[0], t[2], t[3]);
-        }
-        function triTex(img, s0, s1, s2, d0, d1, d2) {
-          const m = V.afim(s0, s1, s2, d0, d1, d2);
-          if (!m) return;
-          const cx = (d0[0] + d1[0] + d2[0]) / 3, cy = (d0[1] + d1[1] + d2[1]) / 3;
-          g.save();
-          g.beginPath();
-          [d0, d1, d2].forEach(function (p, i) { // um pouco maior que o triângulo: sem frestas entre os pedaços
-            const dx = p[0] - cx, dy = p[1] - cy, n = Math.hypot(dx, dy) || 1;
-            if (i) g.lineTo(p[0] + dx / n * 0.6, p[1] + dy / n * 0.6); else g.moveTo(p[0] + dx / n * 0.6, p[1] + dy / n * 0.6);
-          });
-          g.closePath();
-          g.clip();
-          g.setTransform(dpr * m[0], dpr * m[1], dpr * m[2], dpr * m[3], dpr * m[4], dpr * m[5]);
-          g.imageSmoothingEnabled = Math.abs(m[0] * m[3] - m[1] * m[2]) < 1;
-          g.drawImage(img, 0, 0);
-          g.restore();
-        }
-        // Pedaço de um mobi deitado num retângulo do chão; perto dos olhos, divide em quatro (o que fica atrás some).
-        function pecaNoChao(pc, x0, y0, x1, y1, z, nivel) {
-          const cantos = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-          if (nivel < 2 && cantos.some((k) => cam.paraCamera(k[0], k[1], z)[2] < 0.12)) {
-            const xm = (x0 + x1) / 2, ym = (y0 + y1) / 2;
-            pecaNoChao(pc, x0, y0, xm, ym, z, nivel + 1); pecaNoChao(pc, xm, y0, x1, ym, z, nivel + 1);
-            pecaNoChao(pc, xm, ym, x1, y1, z, nivel + 1); pecaNoChao(pc, x0, ym, xm, y1, z, nivel + 1);
-            return;
-          }
-          const s = [], w = [];
-          for (const k of cantos) {
-            const px = V.pixelDoPiso(k[0] - pc.mx, k[1] - pc.my);
-            s.push([pc.ox + px[0], pc.oy + px[1]]);
-            w.push([k[0], k[1], z]);
-          }
-          quadTex(pc.img, s, w);
-        }
-        // Pedaço de um mobi de parede no trecho de parede f (um piso de largura).
-        function pecaNaParede(pc, f) {
-          const r = pc.lado === 'r', i = r ? 0 : 1;
-          const a0 = Math.max(Math.min(f.a[i], f.b[i]), pc.s0), a1 = Math.min(Math.max(f.a[i], f.b[i]), pc.s1);
-          const zb = Math.max(f.z0 / V.ALTURA, pc.zb), zt = Math.min(f.z1 / V.ALTURA, pc.zt);
-          if (a1 <= a0 || zt <= zb) return;
-          const s = [], w = [];
-          for (const k of [[a0, zt], [a1, zt], [a1, zb], [a0, zb]]) {
-            const px = V.pixelDaParede(pc.lado, k[0] - (r ? pc.ax : pc.ay), k[1] - pc.az);
-            s.push([pc.ox + px[0], pc.oy + px[1]]);
-            w.push(r ? [k[0], pc.ay, k[1] * V.ALTURA] : [pc.ax, k[0], k[1] * V.ALTURA]);
-          }
-          quadTex(pc.img, s, w);
-        }
-
-        // A cena em três listas: o chão (com o que está deitado nele), as paredes (com os mobis delas) e o resto
-        // (degraus, mobis de pé, avatares), que vai por cima, do mais longe para o mais perto.
-        function montarCena(agora) {
-          const bordas = [], chao = [], paredesVis = [], lista = [];
-          const pisoEm = new Map(), porPlano = new Map();
+          const uvL = cantosUV(ladrilho);
           for (const p of geo.pisos) {
-            if (cam.z <= p.z + 0.02) continue; // de baixo não se vê o chão de cima
-            const dist = Math.hypot(p.x - cam.x, p.y - cam.y);
-            if (dist > ALCANCE) continue;
-            const c = cam.paraCamera(p.x, p.y, p.z);
-            if (c[2] < -0.8) continue;
-            const pts = poligono([[p.x - 0.5, p.y - 0.5, p.z], [p.x + 0.5, p.y - 0.5, p.z], [p.x + 0.5, p.y + 0.5, p.z], [p.x - 0.5, p.y + 0.5, p.z]]);
-            if (!pts) continue;
-            const it = { d: c[2], z: p.z, x: p.x, y: p.y, pts, fill: cor(CORES.piso, (p.x + p.y) & 1 ? 0.95 : 1, dist), linha: true, pecas: null };
-            (p.z > geo.chao + 1e-6 ? paredesVis : chao).push(it); // piso elevado vai com as paredes: tampa a parede atrás dele
-            pisoEm.set(p.x + ',' + p.y, it);
+            const q = [[p.x - 0.5, p.y - 0.5, p.z], [p.x + 0.5, p.y - 0.5, p.z], [p.x + 0.5, p.y + 0.5, p.z], [p.x - 0.5, p.y + 0.5, p.z]];
+            // o piso elevado grava a profundidade (tampa o que está atrás dele); o de baixo vai antes de tudo
+            gl3d.quad(p.z > geo.chao + 1e-6 ? loteDe(fixos, ladrilho) : chaoL, q, uvL, cor4(CORES.piso, (p.x + p.y) & 1 ? 0.95 : 1), [0, 0, 1], 0);
           }
           for (const f of geo.faces) {
-            const mx = (f.a[0] + f.b[0]) / 2, my = (f.a[1] + f.b[1]) / 2;
-            const frente = (cam.x - mx) * f.nx + (cam.y - my) * f.ny; // > 0: a câmera está do lado para onde a face olha
-            let z1 = f.z1, base = CORES[f.tipo], cortada = false;
-            if (f.tipo === 'parede') { if (frente > 0) { z1 = f.z0 + 0.22; base = CORES.corte; cortada = true; } } // de fora, só um rodapé: dá para ver o quarto
-            else if (frente <= 0) continue;
-            const dist = Math.hypot(mx - cam.x, my - cam.y);
-            if (dist > ALCANCE) continue;
-            const pts = poligono([[f.a[0], f.a[1], f.z0], [f.b[0], f.b[1], f.z0], [f.b[0], f.b[1], z1], [f.a[0], f.a[1], z1]]);
-            if (!pts) continue;
-            const c = cam.paraCamera(mx, my, (f.z0 + z1) / 2);
-            const it = { d: c[2], z: f.z0, pts, fill: cor(base, f.nx ? 0.92 : 0.76, dist), face: f, pecas: null };
-            if (f.tipo === 'degrau') { lista.push(it); continue; }
-            if (f.tipo === 'borda') { bordas.push(it); continue; } // fica abaixo do chão: vai antes dele
-            paredesVis.push(it);
-            if (f.tipo === 'parede' && !cortada && (f.nx === -1 || f.ny === -1)) { // as paredes de trás, que levam mobis
-              const k = f.nx ? 'x' + f.a[0] : 'y' + f.a[1];
-              if (!porPlano.has(k)) porPlano.set(k, []);
-              porPlano.get(k).push(it);
-            }
+            if (f.tipo === 'parede') continue; // as paredes mudam com a câmera (de fora viram rodapé)
+            const q = [[f.a[0], f.a[1], f.z0], [f.b[0], f.b[1], f.z0], [f.b[0], f.b[1], f.z1], [f.a[0], f.a[1], f.z1]];
+            gl3d.quad(f.tipo === 'borda' ? bordaL : degrauL, q, MEIO, cor4(CORES[f.tipo], f.nx ? 0.92 : 0.76), [f.nx, f.ny, 0], 0);
           }
           if (classes) for (const m of mobis.values()) {
             const info = classes.get(m.tipo);
             if (!info || !info.classe) continue;
             const gira = m.direcao === 2 || m.direcao === 6; // virado de lado, troca largura e comprimento
             const w = (gira ? info.comprimento : info.largura) || 1, l = (gira ? info.largura : info.comprimento) || 1;
-            const x = m.x + (w - 1) / 2, y = m.y + (l - 1) / 2, z = m.altura * V.ALTURA;
-            const dist = Math.hypot(x - cam.x, y - cam.y);
-            if (dist - Math.max(w, l) > ALCANCE) continue;
+            const cx = m.x + (w - 1) / 2, cy = m.y + (l - 1) / 2, z = m.altura * V.ALTURA;
             const estado = estadoNum(m.estado);
-            const real = desenhoMobi(info.classe, m.direcao, estado, dist); // a direção dele de verdade
-            if (!real) continue;
-            if (V.ehPlano(real)) { // baixo (tapete, piso, gelo): deitado, um pedaço em cada piso da pegada
-              const pc = { img: real.c, ox: real.ox, oy: real.oy, mx: m.x, my: m.y, z: z + 0.004 };
-              let solto = null;
-              for (let ty = m.y; ty < m.y + l; ty++) for (let tx = m.x; tx < m.x + w; tx++) {
-                const piso = pisoEm.get(tx + ',' + ty);
-                if (piso && Math.abs(z - piso.z) < 0.18) (piso.pecas || (piso.pecas = [])).push(pc);
-                else (solto || (solto = [])).push([tx, ty]); // no alto (em cima de outro mobi) ou fora do chão
-              }
-              if (solto) lista.push({ d: cam.paraCamera(x, y, z)[2], z, pc, solto });
+            const A = desenhoMobi(info.classe, m.direcao, estado, Math.hypot(cx - cam.x, cy - cam.y)); // a direção dele de verdade
+            if (!A) continue;
+            if (V.ehPlano(A)) { // baixo (tapete, piso, gelo): deitado, a imagem do jogo pintada na pegada
+              const q = [[m.x - 0.5, m.y - 0.5], [m.x + w - 0.5, m.y - 0.5], [m.x + w - 0.5, m.y + l - 0.5], [m.x - 0.5, m.y + l - 0.5]];
+              const t = q.map((k) => { const p = V.pixelDoPiso(k[0] - m.x, k[1] - m.y); return gl3d.uv(A.c, A.ox + p[0], A.oy + p[1]); });
+              gl3d.quad(loteDe(z <= geo.chao + 0.02 ? decais : fixos, A.c), q.map((k) => [k[0], k[1], z + 0.006]), t, [1, 1, 1, 1], [0, 0, 1], 0);
               continue;
             }
-            const c = cam.paraCamera(x, y, z);
-            if (c[2] < 0.3 || Math.abs(c[0]) > c[2] * 2.2 + 6) continue;
-            const d = desenhoMobi(info.classe, V.direcaoVista(m.direcao, x, y, cam.x, cam.y), estado, dist) || real;
-            const giraD = d.dir === 2 || d.dir === 6;
-            // de pé, encostado no chão pelo centro da pegada (e não pelo pé da imagem)
-            const anc = V.ancoraMobi(d, (giraD ? info.comprimento : info.largura) || 1, (giraD ? info.largura : info.comprimento) || 1);
-            lista.push({ k: 2, d: c[2] - 0.2, z, x, y, base: z - (d.c.height - anc[1]) * V.PX, img: d.c, larg: d.c.width * V.PX, alt: d.c.height * V.PX, esq: anc[0] * V.PX, alvo: { tipo: 'mobi', id: m.id, c: d.c } });
+            objetos.push({ m, info, cx, cy, z, estado, A });
           }
-          if (classesParede && porPlano.size) for (const m of paredes.values()) {
+          if (classesParede) for (const m of paredes.values()) {
             const info = classesParede.get(m.tipo);
             const a = info && info.classe ? V.localParede(m.local, geo.topoU) : null;
-            if (!a) continue;
-            const faces = porPlano.get(a.lado === 'r' ? 'y' + a.y : 'x' + a.x);
-            if (!faces) continue; // a parede dele não está à vista
+            if (!a || !planos.has(a.lado === 'r' ? 'y' + a.y : 'x' + a.x)) continue;
             const d = desenhoMobi(info.classe, a.dir, estadoNum(m.estado), Math.hypot(a.x - cam.x, a.y - cam.y));
             if (!d) continue;
             const r = a.lado === 'r', lw = d.c.width, lh = d.c.height;
             let zb = Infinity, zt = -Infinity; // até onde o desenho vai na altura e ao longo da parede
             for (const du of [-d.ox, lw - d.ox]) for (const dv of [-d.oy, lh - d.oy]) {
               const dz = ((r ? du : -du) / 2 - dv) / 32;
-              if (dz < zb) zb = dz;
-              if (dz > zt) zt = dz;
+              zb = Math.min(zb, dz);
+              zt = Math.max(zt, dz);
             }
             const s0 = r ? a.x - d.ox / 32 : a.y - (lw - d.ox) / 32, s1 = r ? a.x + (lw - d.ox) / 32 : a.y + d.ox / 32;
-            const pc = { img: d.c, ox: d.ox, oy: d.oy, lado: a.lado, ax: a.x, ay: a.y, az: a.z, s0, s1, zb: a.z + zb, zt: a.z + zt };
-            for (const f of faces) (f.pecas || (f.pecas = [])).push(pc);
+            const q = [[s0, a.z + zt], [s1, a.z + zt], [s1, a.z + zb], [s0, a.z + zb]];
+            const t = q.map((k) => { const p = V.pixelDaParede(a.lado, k[0] - (r ? a.x : a.y), k[1] - a.z); return gl3d.uv(d.c, d.ox + p[0], d.oy + p[1]); });
+            const pos = q.map((k) => (r ? [k[0], a.y + 0.008, k[1] * V.ALTURA] : [a.x + 0.008, k[0], k[1] * V.ALTURA]));
+            gl3d.quad(loteDe(fixos, d.c), pos, t, [1, 1, 1, 1], r ? [0, 1, 0] : [1, 0, 0], 0);
+          }
+        }
+
+        // Forma (caixa) de cada mobi de pé: calculada uma vez por desenho, alguns por quadro (sem travar).
+        const formas = new Map();
+        let orcamento = 0;
+        function alfaDe(d) {
+          if (!d.alfaV) {
+            const x = d.c.getContext('2d').getImageData(0, 0, d.c.width, d.c.height).data, a = new Uint8Array(d.c.width * d.c.height);
+            for (let i = 0; i < a.length; i++) a[i] = x[i * 4 + 3];
+            d.alfaV = { w: d.c.width, h: d.c.height, ox: d.ox, oy: d.oy, alfa: a };
+          }
+          return d.alfaV;
+        }
+        function formaDe(o, dist) {
+          const { info, A, estado } = o;
+          const gA = A.dir === 2 || A.dir === 6;
+          const w = (gA ? info.comprimento : info.largura) || 1, l = (gA ? info.largura : info.comprimento) || 1;
+          const k = info.classe + '|' + A.dir + '|' + estado + '|' + w + '|' + l;
+          const pronta = formas.get(k);
+          if (pronta) return pronta;
+          const dirs = direcoesDe.get(info.classe), dC = (A.dir + 4) % 8;
+          let C = null; // a vista de 180°; sem ela o mobi é tido como igual girado (o jogo só tem duas direções dele)
+          if (Array.isArray(dirs) && dirs.includes(dC) && dC !== A.dir) { C = desenhoMobi(info.classe, dC, estado, dist + 1); if (!C) return null; }
+          if (performance.now() > orcamento) return null; // sem tempo neste quadro: fica de pé por enquanto
+          let forma;
+          try { forma = V.formaDoMobi(alfaDe(A), C ? alfaDe(C) : null, w, l); } catch (erro) { forma = { caixa: false }; }
+          forma.w = w;
+          forma.l = l;
+          formas.set(k, forma);
+          return forma;
+        }
+        // Mobi em caixa: as faces com o desenho da direção em que a câmera está. O jogo desenha tudo visto do lado
+        // +x+y; com a câmera em outro quarto em volta do mobi, é como girar o mobi 90° por quarto.
+        function caixaNaCena(o, f, dist) {
+          const { info, cx, cy, z, estado } = o;
+          const k = ((Math.round((Math.atan2(cam.y - cy, cam.x - cx) - Math.PI / 4) / (Math.PI / 2)) % 4) + 4) % 4;
+          const dirs = direcoesDe.get(info.classe);
+          let dk = ((o.A.dir - 2 * k) % 8 + 8) % 8;
+          if (Array.isArray(dirs) && !dirs.includes(dk) && dirs.includes((dk + 4) % 8)) dk = (dk + 4) % 8; // igual girado 180°
+          const d = desenhoMobi(info.classe, dk, estado, dist);
+          if (!d) return false;
+          const impar = k % 2 === 1, W2 = impar ? f.l : f.w, L2 = impar ? f.w : f.l;
+          const giro = (x, y) => (k === 0 ? [x, y] : k === 1 ? [y, -x] : k === 2 ? [-x, -y] : [-y, x]);  // mundo -> girado
+          const volta = (x, y) => (k === 0 ? [x, y] : k === 1 ? [-y, x] : k === 2 ? [-x, -y] : [y, -x]); // girado -> mundo
+          const c1 = giro(f.x0, f.y0), c2 = giro(f.x1, f.y1);
+          const X0 = Math.min(c1[0], c2[0]), X1 = Math.max(c1[0], c2[0]), Y0 = Math.min(c1[1], c2[1]), Y1 = Math.max(c1[1], c2[1]);
+          const mundo = (q) => { const v = volta(q[0], q[1]); return [cx + v[0], cy + v[1], z + q[2] * V.ALTURA]; };
+          const textura = (q) => { const p = V.pixelDoMobi(d, W2, L2, q[0], q[1], q[2]); return gl3d.uv(d.c, p[0], p[1]); };
+          const l = loteDe(dinamicos, d.c);
+          for (const [q, n, luz] of [
+            [[[X0, Y0, f.z1], [X1, Y0, f.z1], [X1, Y1, f.z1], [X0, Y1, f.z1]], [0, 0, 1], 1],
+            [[[X1, Y0, f.z1], [X1, Y1, f.z1], [X1, Y1, f.z0], [X1, Y0, f.z0]], [1, 0, 0], 0.96],
+            [[[X1, Y1, f.z1], [X0, Y1, f.z1], [X0, Y1, f.z0], [X1, Y1, f.z0]], [0, 1, 0], 0.9],
+          ]) {
+            const nv = volta(n[0], n[1]);
+            gl3d.quad(l, q.map(mundo), q.map(textura), [luz, luz, luz, 1], [nv[0], nv[1], n[2]], 0);
+          }
+          caixasMundo.push({ id: o.m.id, min: [cx + f.x0, cy + f.y0, z + f.z0 * V.ALTURA], max: [cx + f.x1, cy + f.y1, z + f.z1 * V.ALTURA] });
+          return true;
+        }
+        // Figura de pé virada para a câmera (mobi solto como árvore e planta, e os avatares).
+        function figura(fonte, x, y, base, esq, larg, alt, vies, alfa, alvo) {
+          const rx = cam.R[0], ry = cam.R[1];
+          const x0 = x - rx * esq, y0 = y - ry * esq, x1 = x0 + rx * larg, y1 = y0 + ry * larg;
+          gl3d.quad(loteDe(dinamicos, fonte), [[x0, y0, base + alt], [x1, y1, base + alt], [x1, y1, base], [x0, y0, base]], cantosUV(fonte), [1, 1, 1, alfa], [0, 0, 0], vies);
+          if (!alvo) return;
+          const a = cam.paraCamera(x, y, base);
+          if (a[2] < 0.25) return;
+          const t = cam.paraCamera(x, y, base + alt), pa = cam.naTela(a), esc = cam.f / a[2];
+          const yt = t[2] > 0.25 ? cam.naTela(t)[1] : pa[1] - alt * esc;
+          alvos.push(Object.assign({ x0: pa[0] - esq * esc, y0: yt, x1: pa[0] + (larg - esq) * esc, y1: pa[1], prof: a[2] }, alvo));
+        }
+        function figuraNaCena(o, dist) {
+          const { m, info, cx, cy, z, estado } = o;
+          const d = desenhoMobi(info.classe, V.direcaoVista(m.direcao, cx, cy, cam.x, cam.y), estado, dist) || o.A;
+          const gd = d.dir === 2 || d.dir === 6;
+          // de pé, encostada no chão pelo centro da pegada (e não pelo pé da imagem)
+          const anc = V.ancoraMobi(d, (gd ? info.comprimento : info.largura) || 1, (gd ? info.largura : info.comprimento) || 1);
+          figura(d.c, cx, cy, z - (d.c.height - anc[1]) * V.PX, anc[0] * V.PX, d.c.width * V.PX, d.c.height * V.PX, 0.15, 1, { tipo: 'mobi', id: m.id, c: d.c, piso: [Math.round(cx), Math.round(cy)] });
+        }
+        function montarDinamico(agora) {
+          for (const [f, l] of dinamicos) { // lote parado há uns 10 s (imagem que não aparece mais) sai da placa
+            if (l.n) l.parado = 0;
+            else if (++l.parado > 600) { gl3d.liberarLote(l); dinamicos.delete(f); continue; }
+            gl3d.zerar(l);
+          }
+          gl3d.zerar(sombrasL);
+          alvos.length = 0;
+          rotulos.length = 0;
+          caixasMundo = [];
+          orcamento = performance.now() + 6;
+          const pl = loteDe(dinamicos, tinta); // paredes: de dentro inteiras; com a câmera do lado de fora, só um rodapé
+          for (const f of geo.faces) {
+            if (f.tipo !== 'parede') continue;
+            const mx = (f.a[0] + f.b[0]) / 2, my = (f.a[1] + f.b[1]) / 2;
+            const fora = (cam.x - mx) * f.nx + (cam.y - my) * f.ny > 0;
+            const z1 = fora ? f.z0 + 0.22 : f.z1;
+            gl3d.quad(pl, [[f.a[0], f.a[1], f.z0], [f.b[0], f.b[1], f.z0], [f.b[0], f.b[1], z1], [f.a[0], f.a[1], z1]], MEIO, cor4(fora ? CORES.corte : CORES.parede, f.nx ? 0.92 : 0.76), [0, 0, 0], 0);
+          }
+          for (const o of objetos) {
+            const dist = Math.hypot(o.cx - cam.x, o.cy - cam.y);
+            if (dist > ALCANCE + 4) continue;
+            const f = formaDe(o, dist);
+            if (!(f && f.caixa && caixaNaCena(o, f, dist))) figuraNaCena(o, dist);
           }
           const meu = meuIndice();
           for (const p of gente.values()) {
             if (p.tipo === 2 || !p.visual) continue; // bichos: o servidor de imagens não desenha
             if (p.indice === meu && modo === 'primeira') continue;
             const pos = posicao(p, agora);
-            const z = pesDaImagem(p, pos);
-            const c = cam.paraCamera(pos[0], pos[1], z);
-            if (c[2] < 0.3 || Math.abs(c[0]) > c[2] * 2.2 + 3) continue;
             const dist = Math.hypot(pos[0] - cam.x, pos[1] - cam.y);
-            const url = urlAvatar(p, V.direcaoVista(p.dir, pos[0], pos[1], cam.x, cam.y), V.direcaoVista(p.cabeca, pos[0], pos[1], cam.x, cam.y), agora, dist);
-            let img = imagemAvatar(url, dist + (url.indexOf('frame_num=') > 0 ? 3 : 0));
+            if (dist > ALCANCE) continue;
+            const ped = pedidoAvatar(p, V.direcaoVista(p.dir, pos[0], pos[1], cam.x, cam.y), V.direcaoVista(p.cabeca, pos[0], pos[1], cam.x, cam.y), agora, dist);
+            let img = imagemAvatar(ped, dist + (ped.params.quadro ? 3 : 0));
             if (img) p.ultima = img; else img = p.ultima; // enquanto a nova chega, fica a anterior (sem piscar)
-            lista.push({ k: 3, d: c[2] - 0.25, z, x: pos[0], y: pos[1], pes: pos[2] * V.ALTURA, sombra: p.sentar == null && p.deitar == null, base: z - (AV_A - PE_Y) * ESC_AV, img, larg: AV_L * ESC_AV, alt: AV_A * ESC_AV, esq: AV_L / 2 * ESC_AV, alvo: { tipo: 'avatar', p } });
-          }
-          puxarImagens();
-          return { bordas, chao, paredes: paredesVis, lista };
-        }
-
-        function caminho(pts) {
-          g.beginPath();
-          g.moveTo(pts[0], pts[1]);
-          for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]);
-          g.closePath();
-        }
-        function poli(it) {
-          caminho(it.pts);
-          g.fillStyle = it.fill;
-          g.fill();
-          if (it.linha) { g.strokeStyle = 'rgba(0, 0, 0, .1)'; g.lineWidth = 1; g.stroke(); }
-          else { g.strokeStyle = it.fill; g.lineWidth = 0.75; g.stroke(); } // fecha as frestas entre faces vizinhas
-        }
-        function sombra(x, y, z) {
-          const pts = [];
-          for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; pts.push([x + Math.cos(a) * 0.32, y + Math.sin(a) * 0.32, z + 0.01]); }
-          const p = poligono(pts);
-          if (!p) return;
-          caminho(p);
-          g.fillStyle = 'rgba(0, 0, 0, .28)';
-          g.fill();
-        }
-        // Imagem de pé (mobi ou avatar) num plano virado para a câmera, com o ponto de apoio no chão.
-        function cartaz(it) {
-          const b = cam.paraCamera(it.x, it.y, it.base);
-          if (b[2] < 0.25) return;
-          const pb = cam.naTela(b), esc = cam.f / b[2];
-          const t = cam.paraCamera(it.x, it.y, it.base + it.alt);
-          const y0 = t[2] > 0.25 ? cam.naTela(t)[1] : pb[1] - it.alt * esc;
-          const w = it.larg * esc, h = pb[1] - y0, x0 = pb[0] - it.esq * esc;
-          if (h < 1 || x0 > W || x0 + w < 0 || y0 > H || pb[1] < 0) return;
-          if (it.sombra) sombra(it.x, it.y, it.pes);
-          if (it.img) {
+            if (p.sentar == null && p.deitar == null) {
+              const zc = pos[2] * V.ALTURA + 0.012;
+              gl3d.quad(sombrasL, [[pos[0] - 0.36, pos[1] - 0.36, zc], [pos[0] + 0.36, pos[1] - 0.36, zc], [pos[0] + 0.36, pos[1] + 0.36, zc], [pos[0] - 0.36, pos[1] + 0.36, zc]], cantosUV(sombraImg), [1, 1, 1, 1], [0, 0, 1], 0);
+            }
+            if (!img) continue;
+            const z = pesDaImagem(p, pos), base = z - (AV_A - PE_Y) * ESC_AV, alt = AV_A * ESC_AV;
+            const c = cam.paraCamera(pos[0], pos[1], z);
             // perto da câmera fica transparente, para não tampar a visão (na 3ª pessoa, o que está entre a câmera e você)
-            const alfa = modo === 'terceira' ? (b[2] - 1.2) / 2.2 : (b[2] - 0.4) / 1.1;
-            g.globalAlpha = it.alvo.p && it.alvo.p.indice === meuIndice() ? 1 : Math.max(0.28, Math.min(1, alfa));
-            g.imageSmoothingEnabled = w < it.img.width;
-            g.drawImage(it.img, x0, y0, w, h);
-            g.globalAlpha = 1;
+            const alfa = p.indice === meu ? 1 : Math.max(0.28, Math.min(1, modo === 'terceira' ? (c[2] - 1.2) / 2.2 : (c[2] - 0.4) / 1.1));
+            // viés: conta mais perto da câmera, para ficar na frente do sofá em que está sentado
+            figura(img, pos[0], pos[1], base, AV_L / 2 * ESC_AV, AV_L * ESC_AV, alt, 0.6, alfa, { tipo: 'avatar', p });
+            const h = cam.paraCamera(pos[0], pos[1], base + alt * 0.73);
+            if (h[2] > 0.25) { const s = cam.naTela(h); rotulos.push({ p, x: s[0], y: s[1], dist: h[2] }); }
           }
-          alvos.push(Object.assign({ x0, y0, x1: x0 + w, y1: pb[1] }, it.alvo));
-          if (it.k === 3) rotulos.push({ p: it.alvo.p, x: x0 + w / 2, y: y0 + h * 0.27, dist: b[2] });
         }
-        function pisoComPecas(it) {
-          poli(it);
-          if (!it.pecas) return;
-          it.pecas.sort((a, b) => a.z - b.z);
-          for (const pc of it.pecas) pecaNoChao(pc, it.x - 0.5, it.y - 0.5, it.x + 0.5, it.y + 0.5, pc.z, 0);
-        }
-        // Ordem: bordas (abaixo do chão), o chão de baixo, pisos elevados e paredes (do longe para o perto) e por
-        // fim o que fica de pé.
-        function desenharCena(cena) {
-          g.lineJoin = 'round';
-          cena.bordas.sort((a, b) => b.d - a.d);
-          for (const it of cena.bordas) poli(it);
-          cena.chao.sort((a, b) => b.d - a.d || a.z - b.z);
-          for (const it of cena.chao) pisoComPecas(it);
-          cena.paredes.sort((a, b) => b.d - a.d);
-          for (const it of cena.paredes) {
-            if (!it.face) { pisoComPecas(it); continue; }
-            poli(it);
-            if (it.pecas) for (const pc of it.pecas) pecaNaParede(pc, it.face);
-          }
-          cena.lista.sort((a, b) => b.d - a.d || a.z - b.z || (a.k || 0) - (b.k || 0));
-          for (const it of cena.lista) {
-            if (it.pts) poli(it);
-            else if (it.solto) for (const t of it.solto) pecaNoChao(it.pc, t[0] - 0.5, t[1] - 0.5, t[0] + 0.5, t[1] + 0.5, it.pc.z, 0);
-            else cartaz(it);
-          }
+        function desenharCena() {
+          gl3d.comecar(cam, FUNDO);
+          const baixo = [[bordaL, tinta], [chaoL, ladrilho]];
+          for (const [f, l] of decais) baixo.push([l, f]);
+          const solido = [[degrauL, tinta]];
+          for (const [f, l] of fixos) solido.push([l, f]);
+          for (const [f, l] of dinamicos) solido.push([l, f]);
+          gl3d.desenhar({ baixo, solido, sombras: [[sombrasL, sombraImg]] });
         }
 
         // ---------- nomes e balões, como no Roblox: em cima da cabeça, a fala mais nova embaixo com o rabinho ----------
@@ -753,20 +703,21 @@
           dica.hidden = agora > dicaAte;
           ajustarTamanho();
           g.setTransform(dpr, 0, 0, dpr, 0, 0);
-          g.fillStyle = fundo;
-          g.fillRect(0, 0, W, H);
-          alvos.length = 0;
-          rotulos.length = 0;
+          g.clearRect(0, 0, W, H);
           if (!geo) {
+            gl3d.limpar();
             g.fillStyle = '#e8edf2'; g.font = '600 15px system-ui, sans-serif'; g.textAlign = 'center';
             g.fillText('Esperando a planta do quarto… entre de novo no quarto para ver em 3D.', W / 2, H / 2);
             return;
           }
           girarPelasTeclas(dt);
           cam = montarCamera(agora, dt);
-          desenharCena(montarCena(agora));
+          montarFixo(agora);
+          montarDinamico(agora);
+          desenharCena();
           desenharRotulos(agora, dt);
           mostrarCarga(agora);
+          puxarImagens();
         }
 
         // ---------- andar e olhar ----------
@@ -824,21 +775,43 @@
         window.addEventListener('blur', soltarTudo);
 
         let arraste = null;
+        // O que está sob o mouse: avatares e figuras de pé (retângulo na tela) e as caixas dos mobis (raio da câmera);
+        // ganha o mais perto da câmera.
         function escolher(mx, my) {
-          for (let i = alvos.length - 1; i >= 0; i--) {
-            const a = alvos[i];
-            if (mx < a.x0 || mx > a.x1 || my < a.y0 || my > a.y1) continue;
+          let melhor = null;
+          for (const a of alvos) {
+            if (mx < a.x0 || mx > a.x1 || my < a.y0 || my > a.y1 || (melhor && a.prof >= melhor.prof)) continue;
             if (a.tipo === 'avatar') {
               const meio = (a.x0 + a.x1) / 2;
-              if (Math.abs(mx - meio) <= (a.x1 - a.x0) * 0.2 && my >= a.y0 + (a.y1 - a.y0) * 0.26) return a;
-              continue;
+              if (Math.abs(mx - meio) > (a.x1 - a.x0) * 0.2 || my < a.y0 + (a.y1 - a.y0) * 0.26) continue;
+            } else {
+              try {
+                const px = Math.floor((mx - a.x0) / (a.x1 - a.x0) * a.c.width), py = Math.floor((my - a.y0) / (a.y1 - a.y0) * a.c.height);
+                if (a.c.getContext('2d').getImageData(px, py, 1, 1).data[3] <= 40) continue;
+              } catch (erro) { /* sem leitura: vale o retângulo */ }
             }
-            try {
-              const px = Math.floor((mx - a.x0) / (a.x1 - a.x0) * a.c.width), py = Math.floor((my - a.y0) / (a.y1 - a.y0) * a.c.height);
-              if (a.c.getContext('2d').getImageData(px, py, 1, 1).data[3] > 40) return a;
-            } catch (erro) { return a; }
+            melhor = a;
           }
-          return null;
+          const caixa = caixaNoRaio(mx, my);
+          return caixa && (!melhor || caixa.prof < melhor.prof) ? caixa : melhor;
+        }
+        function caixaNoRaio(mx, my) {
+          const o = [cam.x, cam.y, cam.z], d = cam.raio(mx, my);
+          let melhor = null, tMin = Infinity;
+          for (const c of caixasMundo) {
+            let t0 = 0, t1 = tMin;
+            for (let i = 0; i < 3 && t0 <= t1; i++) {
+              if (Math.abs(d[i]) < 1e-9) { if (o[i] < c.min[i] || o[i] > c.max[i]) t0 = Infinity; continue; }
+              let a = (c.min[i] - o[i]) / d[i], b = (c.max[i] - o[i]) / d[i];
+              if (a > b) { const x = a; a = b; b = x; }
+              if (a > t0) t0 = a;
+              if (b < t1) t1 = b;
+            }
+            if (t0 <= t1 && t0 < tMin) { tMin = t0; melhor = c; }
+          }
+          if (!melhor) return null;
+          const p = [o[0] + d[0] * tMin, o[1] + d[1] * tMin, o[2] + d[2] * tMin];
+          return { tipo: 'mobi', id: melhor.id, prof: cam.paraCamera(p[0], p[1], p[2])[2], piso: [Math.round(p[0]), Math.round(p[1])] };
         }
         function clique(mx, my) {
           if (!cam || !geo) return;
@@ -847,8 +820,9 @@
             if (a.p.tipo === 1 && a.p.id && a.p.indice !== meuIndice()) conexao.enviar(SAIDA.PERFIL, [['i', a.p.id], ['b', true]]);
             return;
           }
-          if (a) return; // mobi: dois cliques usam
           const p = V.pisoNoRaio(geo, [cam.x, cam.y, cam.z], cam.raio(mx, my));
+          // mobi na frente do chão: anda até ele, como clicar num mobi no jogo (dois cliques usam)
+          if (a && a.piso && (!p || a.prof < cam.paraCamera(p.x, p.y, p.z)[2] - 0.2)) { andar(a.piso[0], a.piso[1]); return; }
           if (p) andar(p.x, p.y);
         }
         function ponto(ev) { const r = tela.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
@@ -896,7 +870,7 @@
         tela.focus({ preventScroll: true });
         return {
           modo: trocarModo,
-          quartoNovo() { ultimoAlvo = null; est.alvo = null; est.iniciado = false; },
+          quartoNovo() { ultimoAlvo = null; est.alvo = null; est.iniciado = false; feito = ''; },
           parar() {
             cancelAnimationFrame(raf);
             clearInterval(relogioAndar);
@@ -904,6 +878,8 @@
             window.removeEventListener('keyup', tecla, true);
             window.removeEventListener('blur', soltarTudo);
             tela.remove();
+            sobre.remove();
+            gl3d.liberar();
             hud.remove();
             jogo.style.visibility = visivelAntes;
             html.removeAttribute('data-vl-3d');

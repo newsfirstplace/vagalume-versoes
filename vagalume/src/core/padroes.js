@@ -133,6 +133,7 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'Visão 3D em 3D de verdade: agora é desenhada pela placa de vídeo, com profundidade (o que está na frente tampa o que está atrás). Os mobis viram blocos 3D com o desenho do jogo nas faces, que giram com a câmera e têm perspectiva; árvores, plantas e o que é solto continuam de pé virados para você.',
     'Visão 3D melhor: os balões de fala aparecem em cima de cada pessoa, empilhados como no Roblox (com o "..." de quem está digitando), tapetes e pisos ficam deitados no chão, quadros e janelas aparecem na parede, quem está sentado senta no lugar certo e os avatares andam e dançam com animação.',
     'Visão 3D (protótipo): digite /3d no chat e veja o quarto em 3D pelos olhos do seu avatar, ou /terceirapessoa para a câmera atrás dele. Arraste para olhar, ande com as setas ou W A S D e clique no chão para andar. Só você vê assim; os outros veem o jogo normal.',
     'Correção: a janela de Jogos voltou a fechar pelo × e pelo Esc.',
@@ -174,7 +175,7 @@
     'E mais: construção com a altura sem :up e a ferramenta do próprio hotel, /acompanhar entre quartos, tradução melhor, tela de carregamento na cor do seu tema e, nos efeitos e itens de mão, clicar de novo tira o que está usando.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.93' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.94' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
