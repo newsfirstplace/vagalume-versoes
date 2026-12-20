@@ -183,7 +183,6 @@
     '@keyframes vl-hv-subir { from { transform: translate(0, 10px); } to { transform: translate(-14px, -22px); } }',
     '@keyframes vl-hv-piscar { 0% { opacity: .35; } 60% { opacity: .95; } 100% { opacity: .6; } }',
     // Textos e botões das novidades no tema.
-    VISTA + ' .landing-widgets { position: relative; z-index: 2; }',
     VISTA + ' .landing-widgets .btn, ' + VISTA + ' .landing-widgets button { background: color-mix(in srgb,var(--vl-f1) 85%,transparent) !important; background-image: none !important; border: 1px solid var(--vl-acento) !important; border-image: none !important; color: var(--vl-acento) !important; border-radius: 8px !important; text-shadow: none !important; box-shadow: 0 0 10px color-mix(in srgb, var(--vl-acento) 18%, transparent) !important; }',
     VISTA + ' .landing-widgets .btn:hover, ' + VISTA + ' .landing-widgets button:hover { background: var(--vl-acento) !important; color: var(--vl-acento-txt) !important; }',
     '@media (prefers-reduced-motion: reduce) { ' + VISTA + '::before, ' + VISTA + '::after { animation: none !important; } }',
