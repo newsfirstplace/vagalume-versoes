@@ -521,17 +521,22 @@
           if (performance.now() > orcamento) return null; // sem tempo neste quadro: fica de pé por enquanto
           let forma;
           try { forma = V.formaDoMobi(alfaDe(A), C ? alfaDe(C) : null, w, l); } catch (erro) { forma = { caixa: false }; }
-          if (forma.caixa) { // a caixa vira blocos (assento, encosto, pernas, tampo…): o casco do mobi visto de todos os lados
-            const vistas = [{ d: alfaDe(A), giro: 0 }];
-            for (const dv of Array.isArray(dirs) ? dirs : []) {
-              const dif = ((dv - A.dir) % 8 + 8) % 8;
-              if (!dif || dif % 2) continue;
-              const D = desenhoMobi(info.classe, dv, estado, dist + 1);
-              if (!D) return null; // ainda chegando: fica de pé por enquanto
-              vistas.push({ d: alfaDe(D), giro: dif / 2 });
-            }
-            try { const b = V.cascoDoMobi(vistas, w, l, 40); if (b && b.length > 1) forma.blocos = b; } catch (erro) { /* fica a caixa */ }
+          forma.solido = forma.caixa === true; // bloco de verdade (pode pousar; ver V.assentarMobis)
+          // Todo mobi vira blocos presos no lugar (assento, encosto, pernas, tampo, tronco, folhas…): o casco dele visto
+          // de todos os lados. Direção que o jogo não tem = o mobi é igual girado 180° (por isso o jogo não a tem).
+          const vistas = [{ d: alfaDe(A), giro: 0 }], reais = Array.isArray(dirs) ? dirs : [A.dir];
+          for (let g = 1; g < 4; g++) {
+            let dv = (A.dir + 2 * g) % 8;
+            if (!reais.includes(dv)) { if (g === 2) dv = A.dir; else if (reais.includes((dv + 4) % 8)) dv = (dv + 4) % 8; else continue; }
+            const D = dv === A.dir ? A : desenhoMobi(info.classe, dv, estado, dist + 1);
+            if (!D) return null; // ainda chegando: fica de pé por enquanto
+            vistas.push({ d: alfaDe(D), giro: g });
           }
+          let b = null;
+          try { b = V.cascoDoMobi(vistas, w, l, forma.solido ? 40 : 160, forma.solido ? 0 : 1); } catch (erro) { b = null; }
+          if (b && b.cobertura >= 0.75 && (b.length > 1 || !forma.solido)) { forma.blocos = b; forma.caixa = true; }
+          // sem blocos fiéis (o mobi não é igual girado, e o jogo só tem uma direção dele): placa em pé, presa no lugar
+          else if (!forma.solido) forma.carta = true;
           forma.w = w;
           forma.l = l;
           formas.set(k, forma);
@@ -539,6 +544,7 @@
         }
         // Mobi em caixa: as faces com o desenho da direção em que a câmera está. O jogo desenha tudo visto do lado
         // +x+y; com a câmera em outro quarto em volta do mobi, é como girar o mobi 90° por quarto.
+        const lotesMobi = new Map(), doQuadro = []; // id do mobi -> os blocos dele já na placa de vídeo
         function caixaNaCena(o, f, dist) {
           const { info, cx, cy, z, estado } = o;
           const k = ((Math.round((Math.atan2(cam.y - cy, cam.x - cx) - Math.PI / 4) / (Math.PI / 2)) % 4) + 4) % 4;
@@ -547,12 +553,19 @@
           if (Array.isArray(dirs) && !dirs.includes(dk) && dirs.includes((dk + 4) % 8)) dk = (dk + 4) % 8; // igual girado 180°
           const d = desenhoMobi(info.classe, dk, estado, dist);
           if (!d) return false;
+          let e = lotesMobi.get(o.m.id);
+          if (!e) { e = { lote: gl3d.novoLote(), chave: '' }; lotesMobi.set(o.m.id, e); }
+          e.vez = vez;
+          const chave = k + '|' + dk + '|' + info.classe + '|' + estado + '|' + cx + ',' + cy + ',' + z + '|' + f.w + 'x' + f.l + '|' + (f.blocos ? f.blocos.length : 0);
+          if (e.chave === chave && e.c === d.c) { doQuadro.push([e.lote, d.c]); caixasMundo.push(e.caixa); return true; }
+          gl3d.zerar(e.lote);
+          e.chave = chave; e.c = d.c;
           const impar = k % 2 === 1, W2 = impar ? f.l : f.w, L2 = impar ? f.w : f.l;
           const giro = (x, y) => (k === 0 ? [x, y] : k === 1 ? [y, -x] : k === 2 ? [-x, -y] : [-y, x]);  // mundo -> girado
           const volta = (x, y) => (k === 0 ? [x, y] : k === 1 ? [-y, x] : k === 2 ? [-x, -y] : [y, -x]); // girado -> mundo
           const mundo = (q) => { const v = volta(q[0], q[1]); return [cx + v[0], cy + v[1], z + q[2] * V.ALTURA]; };
           const textura = (q) => { const p = V.pixelDoMobi(d, W2, L2, q[0], q[1], q[2]); return gl3d.uv(d.c, p[0], p[1]); };
-          const l = loteDe(dinamicos, d.c), partes = f.blocos || [f];
+          const l = e.lote, partes = f.blocos || [f];
           const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
           for (const b of partes) {
             const c1 = giro(b.x0, b.y0), c2 = giro(b.x1, b.y1);
@@ -572,10 +585,35 @@
             min[0] = Math.min(min[0], b.x0); min[1] = Math.min(min[1], b.y0); min[2] = Math.min(min[2], b.z0);
             max[0] = Math.max(max[0], b.x1); max[1] = Math.max(max[1], b.y1); max[2] = Math.max(max[2], b.z1);
           }
-          caixasMundo.push({ id: o.m.id, min: [cx + min[0], cy + min[1], z + min[2] * V.ALTURA], max: [cx + max[0], cy + max[1], z + max[2] * V.ALTURA] });
+          e.caixa = { id: o.m.id, min: [cx + min[0], cy + min[1], z + min[2] * V.ALTURA], max: [cx + max[0], cy + max[1], z + max[2] * V.ALTURA] };
+          caixasMundo.push(e.caixa);
+          doQuadro.push([e.lote, d.c]);
           return true;
         }
-        // Figura de pé virada para a câmera (mobi solto como árvore e planta, e os avatares).
+        // Placa em pé pelo meio da pegada, de frente para a câmera do jogo: vista de lá é igual ao desenho; não gira.
+        function cartaNaCena(o, f) {
+          const { cx, cy, z, A } = o;
+          let e = lotesMobi.get(o.m.id);
+          if (!e) { e = { lote: gl3d.novoLote(), chave: '' }; lotesMobi.set(o.m.id, e); }
+          e.vez = vez;
+          const chave = 'carta|' + cx + ',' + cy + ',' + z;
+          if (e.chave !== chave || e.c !== A.c) {
+            gl3d.zerar(e.lote);
+            e.chave = chave; e.c = A.c;
+            const u = (t) => V.pixelDoMobi(A, f.w, f.l, t, -t, 0)[0], v = (h) => V.pixelDoMobi(A, f.w, f.l, 0, 0, h)[1];
+            const u0 = u(0), du = u(1) - u0, v0 = v(0), dv = v(1) - v0;
+            const t0 = -u0 / du, t1 = (A.c.width - u0) / du, h1 = -v0 / dv, h0 = (A.c.height - v0) / dv;
+            const q = [[t0, -t0, h1], [t1, -t1, h1], [t1, -t1, h0], [t0, -t0, h0]];
+            const mundo = (k) => [cx + k[0], cy + k[1], z + k[2] * V.ALTURA];
+            const uv = q.map((k) => { const px = V.pixelDoMobi(A, f.w, f.l, k[0], k[1], k[2]); return gl3d.uv(A.c, px[0], px[1]); });
+            gl3d.quad(e.lote, q.map(mundo), uv, [1, 1, 1, 1], [Math.SQRT1_2, Math.SQRT1_2, 0], 0);
+            gl3d.quad(e.lote, [q[1], q[0], q[3], q[2]].map(mundo), [uv[1], uv[0], uv[3], uv[2]], [0.86, 0.86, 0.86, 1], [-Math.SQRT1_2, -Math.SQRT1_2, 0], 0);
+            e.caixa = { id: o.m.id, min: [cx + Math.min(t0, t1), cy - Math.max(t0, t1), z + Math.min(h0, h1) * V.ALTURA], max: [cx + Math.max(t0, t1), cy - Math.min(t0, t1), z + Math.max(h0, h1) * V.ALTURA] };
+          }
+          caixasMundo.push(e.caixa);
+          doQuadro.push([e.lote, A.c]);
+        }
+        // Figura de pé virada para a câmera (os avatares; um mobi só enquanto os desenhos dele chegam).
         function figura(fonte, x, y, base, esq, larg, alt, vies, alfa, alvo) {
           const rx = cam.R[0], ry = cam.R[1];
           const x0 = x - rx * esq, y0 = y - ry * esq, x1 = x0 + rx * larg, y1 = y0 + ry * larg;
@@ -605,6 +643,8 @@
           alvos.length = 0;
           rotulos.length = 0;
           caixasMundo = [];
+          doQuadro.length = 0;
+          if (vez % 600 === 0) for (const [id, e] of lotesMobi) if (vez - e.vez > 600) { gl3d.liberarLote(e.lote); lotesMobi.delete(id); }
           orcamento = performance.now() + 6;
           const pl = loteDe(dinamicos, tinta); // paredes: de dentro inteiras; com a câmera do lado de fora, só um rodapé
           for (const f of geo.faces) {
@@ -619,8 +659,9 @@
             if (dist > ALCANCE + 4) continue;
             const f = formaDe(o, dist);
             // um bloco que flutuava ou estava enterrado vai para onde pousa (os enfeites de pé ficam onde estão)
-            const p = f && f.caixa && o.aj ? Object.assign({}, o, { cx: o.cx + o.aj.x - o.m.x, cy: o.cy + o.aj.y - o.m.y, z: o.aj.h * V.ALTURA }) : o;
-            if (!(f && f.caixa && caixaNaCena(p, f, dist))) figuraNaCena(o, dist);
+            const p = f && f.solido && o.aj ? Object.assign({}, o, { cx: o.cx + o.aj.x - o.m.x, cy: o.cy + o.aj.y - o.m.y, z: o.aj.h * V.ALTURA }) : o;
+            if (f && f.carta) cartaNaCena(o, f);
+            else if (!(f && f.caixa && caixaNaCena(p, f, dist))) figuraNaCena(o, dist);
           }
           const meu = meuIndice();
           for (const p of gente.values()) {
@@ -654,6 +695,7 @@
           const solido = [[degrauL, tinta]];
           for (const [f, l] of fixos) solido.push([l, f]);
           for (const [f, l] of dinamicos) solido.push([l, f]);
+          for (const x of doQuadro) solido.push(x);
           gl3d.zerar(cursorL);
           if (mouse && !(arraste && arraste.mexeu)) { // o quadrado do piso em que o clique vai levar, como no jogo
             const a = escolher(mouse[0], mouse[1]), d = a && a.tipo === 'avatar' ? null : destinoSob(mouse[0], mouse[1], a);

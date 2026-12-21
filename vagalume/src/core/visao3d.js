@@ -240,13 +240,15 @@
   // todas as vistas formam o casco; cada coluna vira um bloco do mais baixo ao mais alto (de 1/4 em 1/4 de unidade)
   // e as colunas iguais vizinhas se juntam. Volta os blocos ({ x0, x1, y0, y1, z0, z1 } a partir do centro da
   // pegada, z em unidades de altura) ou null se passar de `max` (forma confusa: fica a caixa única).
-  function cascoDoMobi(vistas, w, l, max) {
-    const alto = Math.max(0.125, (vistas[0].d.oy - 16) / 32), PZ = 0.125;
-    for (const PH of w * l <= 4 ? [0.125, 0.25] : [0.25]) {
-      const nx = Math.round(w / PH), ny = Math.round(l / PH), nz = Math.max(1, Math.ceil(alto / PZ));
+  // margem: pisos a mais em volta da pegada (galhos e folhas que passam dela).
+  function cascoDoMobi(vistas, w, l, max, margem) {
+    const mg = margem || 0, W = w + 2 * mg, L = l + 2 * mg;
+    const alto = Math.max(0.125, (vistas[0].d.oy - 16) / 32 + mg), PZ = 0.125;
+    for (const PH of W * L <= 4 ? [0.125, 0.25, 0.5] : [0.25, 0.5]) {
+      const nx = Math.round(W / PH), ny = Math.round(L / PH), nz = Math.max(1, Math.ceil(alto / PZ));
       const lo = new Int16Array(nx * ny).fill(-1), hi = new Int16Array(nx * ny).fill(-1);
       for (let ix = 0; ix < nx; ix++) for (let iy = 0; iy < ny; iy++) {
-        const qx = -w / 2 + (ix + 0.5) * PH, qy = -l / 2 + (iy + 0.5) * PH;
+        const qx = -W / 2 + (ix + 0.5) * PH, qy = -L / 2 + (iy + 0.5) * PH;
         for (let iz = 0; iz < nz; iz++) {
           let cheio = true;
           for (const v of vistas) { // girado k·90°: (x, y) -> (−y, x) a cada giro; a pegada troca de lado nos ímpares
@@ -279,10 +281,26 @@
           jx++;
         }
         for (let i = ix; i <= jx; i++) for (let j = iy; j <= jy; j++) usado[i * ny + j] = 1;
-        caixas.push({ x0: -w / 2 + ix * PH, x1: -w / 2 + (jx + 1) * PH, y0: -l / 2 + iy * PH, y1: -l / 2 + (jy + 1) * PH, z0: a <= 2 ? 0 : a * PZ, z1: b * PZ });
+        caixas.push({ x0: -W / 2 + ix * PH, x1: -W / 2 + (jx + 1) * PH, y0: -L / 2 + iy * PH, y1: -L / 2 + (jy + 1) * PH, z0: a <= 2 ? 0 : a * PZ, z1: b * PZ });
         if (caixas.length > max) { demais = true; break; }
       }
-      if (!demais) return caixas.length ? caixas : null;
+      if (demais) continue;
+      if (!caixas.length) return null;
+      // quanto do desenho do jogo os blocos cobrem (se uma vista suposta tirou pedaços do mobi, cobre pouco)
+      const d0 = vistas[0].d, marca = new Uint8Array(d0.w * d0.h), rx = Math.ceil(32 * PH), ry = Math.ceil(16 * PH + 16 * PZ);
+      for (let ix = 0; ix < nx; ix++) for (let iy = 0; iy < ny; iy++) {
+        const c = ix * ny + iy;
+        if (lo[c] < 0) continue;
+        const qx = -W / 2 + (ix + 0.5) * PH, qy = -L / 2 + (iy + 0.5) * PH;
+        for (let iz = lo[c]; iz <= hi[c]; iz++) {
+          const p = pixelDoMobi(d0, w, l, qx, qy, (iz + 0.5) * PZ), x0 = Math.round(p[0]), y0 = Math.round(p[1]);
+          for (let y = Math.max(0, y0 - ry); y <= Math.min(d0.h - 1, y0 + ry); y++) for (let x = Math.max(0, x0 - rx); x <= Math.min(d0.w - 1, x0 + rx); x++) marca[y * d0.w + x] = 1;
+        }
+      }
+      let opacos = 0, cobertos = 0;
+      for (let i = 0; i < d0.alfa.length; i++) if (d0.alfa[i] > 100) { opacos++; if (marca[i]) cobertos++; }
+      caixas.cobertura = opacos ? cobertos / opacos : 1;
+      return caixas;
     }
     return null;
   }

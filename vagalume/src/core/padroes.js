@@ -133,6 +133,7 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'Visão 3D com todos os mobis presos no lugar: plantas, árvores, vidros e luminárias não giram mais junto com a câmera; viram blocos 3D (ou uma placa em pé, quando o jogo só tem um lado deles) e você anda em volta deles.',
     'Visão 3D mais fiel ao quarto: pisos e blocos que no jogo ficam no alto ou enterrados (o truque de altura que quem constrói usa para parecer que vão para trás ou para a frente) agora pousam no chão onde o desenho do jogo mostra; pisos na mesma altura não piscam mais um por cima do outro; a 1ª pessoa vê mais (campo de visão maior) e os nomes não se amontoam.',
     'Visão 3D: os balões de fala agora são os do próprio jogo (o estilo de cada pessoa, as cores e o rosto), em cima da cabeça; os mobis são remontados em blocos (assento, encosto, pernas, tampo) para ficarem certos também de perto, na 1ª pessoa; quartos com placar de cliques (como o Cafezinho) mostram todos os mobis; as bolas pretas de luz sumiram; o quarto que esconde as paredes fica sem elas; anda-se só pelo mouse, com o quadrado no piso mostrando para onde vai.',
     'Visão 3D: os mobis que o jogo manda pelo nome (comuns em quartos como o Cafezinho) agora aparecem, e com eles o resto do quarto; o andar ficou suave e as setas andam reto; /3d info mostra quantos mobis chegaram e quantos foram desenhados.',
@@ -178,7 +179,7 @@
     'E mais: construção com a altura sem :up e a ferramenta do próprio hotel, /acompanhar entre quartos, tradução melhor, tela de carregamento na cor do seu tema e, nos efeitos e itens de mão, clicar de novo tira o que está usando.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.97' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.98' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
