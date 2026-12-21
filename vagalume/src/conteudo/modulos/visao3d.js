@@ -21,7 +21,7 @@
   const ALCANCE = 46;     // até onde desenhar
   const FUNDO = [12, 17, 28];
   const CORES = { piso: [152, 148, 124], degrau: [116, 111, 92], borda: [74, 70, 60], parede: [196, 203, 210], corte: [126, 134, 142] };
-  const MODOS = { primeira: { fov: 1.12, pitch: [-0.95, 0.95] }, terceira: { fov: 0.98, pitch: [0.12, 1.25] } };
+  const MODOS = { primeira: { fov: 1.32, pitch: [-0.95, 0.95] }, terceira: { fov: 0.98, pitch: [0.12, 1.25] } };
 
   const CSS_PAGINA = [
     // Balões, nomes, menus e avisos que o jogo prende aos avatares ficam no lugar do desenho de cima: com o 3D,
@@ -437,6 +437,15 @@
             gl3d.quad(f.tipo === 'borda' ? bordaL : degrauL, q, MEIO, cor4(CORES[f.tipo], f.nx ? 0.92 : 0.76), [f.nx, f.ny, 0], 0);
           }
           Object.assign(diag, { semClasse: 0, carregando: 0, semDesenho: 0, deitados: 0, dePe: 0, parede: paredes.size, naParede: 0 });
+          // quem flutua ou está enterrado escorrega pela linha de visão do jogo até pousar (ver V.assentarMobis)
+          const base = geo.chao / V.ALTURA, lista = [];
+          if (classes) for (const m of mobis.values()) {
+            const info = infoDe(m);
+            if (!info || !info.classe) continue;
+            const gira = m.direcao === 2 || m.direcao === 6;
+            lista.push({ id: m.id, x: m.x, y: m.y, w: (gira ? info.comprimento : info.largura) || 1, l: (gira ? info.largura : info.comprimento) || 1, h: m.altura, topo: m.alturaMobi == null ? NaN : m.altura + m.alturaMobi });
+          }
+          const ajustes = V.assentarMobis(lista, (x, y) => geo.mapa.em(x, y), base), deitar = [];
           if (classes) for (const m of mobis.values()) {
             const info = infoDe(m);
             if (!info || !info.classe) { diag.semClasse++; continue; }
@@ -446,15 +455,25 @@
             const estado = estadoNum(m.estado);
             const A = desenhoMobi(info.classe, m.direcao, estado, Math.hypot(cx - cam.x, cy - cam.y)); // a direção dele de verdade
             if (!A) { if (direcoesDe.get(info.classe) === 'erro') diag.semDesenho++; else diag.carregando++; continue; }
-            if (V.ehPlano(A)) { // baixo (tapete, piso, gelo): deitado, a imagem do jogo pintada na pegada
-              const q = [[m.x - 0.5, m.y - 0.5], [m.x + w - 0.5, m.y - 0.5], [m.x + w - 0.5, m.y + l - 0.5], [m.x - 0.5, m.y + l - 0.5]];
-              const t = q.map((k) => { const p = V.pixelDoPiso(k[0] - m.x, k[1] - m.y); return gl3d.uv(A.c, A.ox + p[0], A.oy + p[1]); });
-              gl3d.quad(loteDe(z <= geo.chao + 0.02 ? decais : fixos, A.c), q.map((k) => [k[0], k[1], z + 0.006]), t, [1, 1, 1, 1], [0, 0, 1], 0);
-              diag.deitados++;
-              continue;
-            }
-            objetos.push({ m, info, cx, cy, z, estado, A });
+            const aj = ajustes.get(m.id) || null;
+            if (V.ehPlano(A)) { deitar.push({ m, A, w, l, x: aj ? aj.x : m.x, y: aj ? aj.y : m.y, h: aj ? aj.h : m.altura }); continue; }
+            objetos.push({ m, info, cx, cy, z, estado, A, aj });
             diag.dePe++;
+          }
+          // baixos (tapete, piso, gelo): deitados, a imagem do jogo pintada na pegada. Na mesma altura, o que o jogo desenha
+          // por cima fica um tiquinho mais alto (senão piscam um por cima do outro).
+          deitar.sort((a, b) => a.h - b.h || (a.x + a.y) - (b.x + b.y) || a.m.id - b.m.id);
+          const camadas = new Map();
+          for (const e of deitar) {
+            const nivel = Math.round(e.h * 10), chaves = [];
+            let camada = 0;
+            for (let i = 0; i < e.w; i++) for (let j = 0; j < e.l; j++) { const k = Math.round(e.x + i) + ',' + Math.round(e.y + j) + ',' + nivel; chaves.push(k); camada = Math.max(camada, camadas.get(k) || 0); }
+            for (const k of chaves) camadas.set(k, camada + 1);
+            const { A, w, l } = e, z = e.h * V.ALTURA + 0.006 + Math.min(camada, 12) * 0.004;
+            const q = [[e.x - 0.5, e.y - 0.5], [e.x + w - 0.5, e.y - 0.5], [e.x + w - 0.5, e.y + l - 0.5], [e.x - 0.5, e.y + l - 0.5]];
+            const t = q.map((k) => { const p = V.pixelDoPiso(k[0] - e.x, k[1] - e.y); return gl3d.uv(A.c, A.ox + p[0], A.oy + p[1]); });
+            gl3d.quad(loteDe(fixos, A.c), q.map((k) => [k[0], k[1], z]), t, [1, 1, 1, 1], [0, 0, 1], 0);
+            diag.deitados++;
           }
           if (classesParede) for (const m of paredes.values()) {
             const info = classesParede.get(m.tipo);
@@ -599,7 +618,9 @@
             const dist = Math.hypot(o.cx - cam.x, o.cy - cam.y);
             if (dist > ALCANCE + 4) continue;
             const f = formaDe(o, dist);
-            if (!(f && f.caixa && caixaNaCena(o, f, dist))) figuraNaCena(o, dist);
+            // um bloco que flutuava ou estava enterrado vai para onde pousa (os enfeites de pé ficam onde estão)
+            const p = f && f.caixa && o.aj ? Object.assign({}, o, { cx: o.cx + o.aj.x - o.m.x, cy: o.cy + o.aj.y - o.m.y, z: o.aj.h * V.ALTURA }) : o;
+            if (!(f && f.caixa && caixaNaCena(p, f, dist))) figuraNaCena(o, dist);
           }
           const meu = meuIndice();
           for (const p of gente.values()) {
@@ -687,12 +708,16 @@
           }
         }
         function desenharRotulos(agora, dt) {
-          rotulos.sort((a, b) => b.dist - a.dist); // os de perto por cima
-          const vistos = new Set();
+          rotulos.sort((a, b) => a.dist - b.dist); // o mais perto primeiro: o nome dele ganha o lugar
+          const vistos = new Set(), ocupados = [], limite = modo === 'primeira' ? 8 : 14;
+          g.font = '700 12px system-ui, sans-serif';
           for (const r of rotulos) {
-            const perto = r.dist < 14;
+            let perto = r.dist < limite;
+            if (perto) { // nomes não se amontoam: quem fica atrás de outro nome não mostra o seu
+              const w = g.measureText(r.p.nome).width + 6, c = [r.x - w / 2, r.y - 18, r.x + w / 2, r.y - 1];
+              if (ocupados.some((o) => c[0] < o[2] && o[0] < c[2] && c[1] < o[3] && o[1] < c[3])) perto = false; else ocupados.push(c);
+            }
             if (perto) {
-              g.font = '700 12px system-ui, sans-serif';
               g.textAlign = 'center';
               g.textBaseline = 'alphabetic';
               g.lineWidth = 3; g.strokeStyle = 'rgba(0, 0, 0, .75)'; g.strokeText(r.p.nome, r.x, r.y - 4);

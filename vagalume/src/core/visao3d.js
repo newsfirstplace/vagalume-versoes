@@ -177,6 +177,54 @@
     caixa.caixa = fim.dentro > 0 && fim.fora <= 0.06 && fim.dentro * ponto >= 0.42 * fim.area;
     return caixa;
   }
+  // "Entender" o quarto para o 3D. No desenho do jogo (de cima, de lado) um mobi em (x, y) na altura h aparece igual a
+  // um em (x − k, y − k) na altura h − k: quem constrói usa isso (pisos que sobem para parecer que vão para trás, alturas
+  // negativas para avançar). Em 3D isso vira mobi flutuando ou enterrado. Aqui, quem não está apoiado em nada escorrega
+  // por essa linha até pousar no chão (ou num mobi), e o desenho visto de cima continua o mesmo; quem está quase apoiado
+  // (até 0,3) só assenta; longe demais (mais de 16) fica onde está (escondido de propósito). lista: [{ id, x, y, w, l, h,
+  // topo }] (h e topo em unidades de altura; sem topo, conta h); chaoEm(x, y) = altura do piso (NaN fora do quarto);
+  // base = a altura do chão fora do quarto. Volta Map id -> { x, y, h } só dos que mudam (x, y podem ser quebrados).
+  function assentarMobis(lista, chaoEm, base) {
+    const porPiso = new Map();
+    for (const m of lista) {
+      const topo = Number.isFinite(m.topo) ? m.topo : m.h;
+      for (let i = 0; i < m.w; i++) for (let j = 0; j < m.l; j++) {
+        const k = (m.x + i) + ',' + (m.y + j);
+        let a = porPiso.get(k);
+        if (!a) porPiso.set(k, (a = []));
+        a.push({ id: m.id, topo });
+      }
+    }
+    function apoio(m, x, y, ate) { // a superfície mais alta, até a altura `ate`, debaixo da pegada
+      let s = -Infinity;
+      const xi = Math.round(x), yi = Math.round(y);
+      for (let i = 0; i < m.w; i++) for (let j = 0; j < m.l; j++) {
+        const c = chaoEm(xi + i, yi + j);
+        let t = Number.isFinite(c) ? c : base;
+        for (const e of porPiso.get((xi + i) + ',' + (yi + j)) || []) if (e.id !== m.id && e.topo <= ate + 0.05 && e.topo > t) t = e.topo;
+        if (t > s) s = t;
+      }
+      return s;
+    }
+    const saida = new Map();
+    for (const m of lista) {
+      const s0 = apoio(m, m.x, m.y, m.h), d = m.h - s0;
+      if (Math.abs(d) <= 0.05 || Math.abs(d) > 16) continue;
+      if (Math.abs(d) <= 0.3) { saida.set(m.id, { x: m.x, y: m.y, h: s0 }); continue; }
+      const passo = d > 0 ? -1 : 1;
+      for (let n = 1; n <= 20; n++) {
+        const hn = m.h + passo * n;
+        if (d > 0) { // flutuando: vai para trás e desce; pousa na superfície que cruzar entre o passo anterior e este
+          const sn = apoio(m, m.x - n, m.y - n, hn + 1);
+          if (sn >= hn - 0.05) { const k = m.h - sn; saida.set(m.id, { x: m.x - k, y: m.y - k, h: sn }); break; }
+        } else { // enterrado: vem para a frente e sobe até o chão
+          const sn = apoio(m, m.x + n, m.y + n, hn);
+          if (hn >= sn - 0.05) { const k = sn - m.h; saida.set(m.id, { x: m.x + k, y: m.y + k, h: sn }); break; }
+        }
+      }
+    }
+    return saida;
+  }
   // Pixel cheio (com 1 px de folga em volta) numa vista { w, h, alfa }.
   function opacoEm(d, x, y) {
     const cx = Math.round(x), cy = Math.round(y);
@@ -341,7 +389,7 @@
     return null;
   }
 
-  const api = { PX, ALTURA, PAREDE, PAREDE_JOGO, PERTO, pixelDoMobi, formaDoMobi, cascoDoMobi, localParede, pixelDoPiso, pisoDoPixel, pixelDaParede, ehPlano, ancoraMobi, ajustePostura, afim, lerMapa, geometria, camera, recortar, anguloDe, direcaoDoAngulo, direcaoVista, maisPerto, pisoNoRaio, lerAcoes, pisoAFrente };
+  const api = { PX, ALTURA, PAREDE, PAREDE_JOGO, PERTO, pixelDoMobi, formaDoMobi, cascoDoMobi, assentarMobis, localParede, pixelDoPiso, pisoDoPixel, pixelDaParede, ehPlano, ancoraMobi, ajustePostura, afim, lerMapa, geometria, camera, recortar, anguloDe, direcaoDoAngulo, direcaoVista, maisPerto, pisoNoRaio, lerAcoes, pisoAFrente };
   raiz.VL = raiz.VL || {};
   raiz.VL.visao3d = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
