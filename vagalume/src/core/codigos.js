@@ -376,18 +376,20 @@
     const alturaMobi = textoAlturaMobi === '' ? null : Number(textoAlturaMobi);
     l.inteiro(); // extra
     const det = {};
-    let estado = '', dono = 0;
+    let estado = '', dono = 0, classe = null;
     try {
       estado = lerDadosExtras(l, det);
       l.inteiro(); // validade
       l.inteiro(); // uso
       dono = l.inteiro();
+      if (tipo < 0) classe = l.texto(); // mobi pelo nome (tipo negativo): o jogo manda o nome da classe (lido no cliente)
     } catch (erro) {
       if (!tolerante) throw erro;
     }
     const m = { id, tipo, x, y, direcao, altura: Number.isFinite(altura) ? altura : 0, alturaMobi: Number.isFinite(alturaMobi) ? alturaMobi : null, estado, dono };
     if (det.numeros) m.numeros = det.numeros; // toner de fundo: [ligado, matiz, saturação, claridade]
     if (det.mapa) m.mapa = det.mapa;          // imagem de fundo e afins: imageUrl, offsetX…
+    if (classe) m.classe = classe;
     return m;
   }
 

@@ -27,12 +27,14 @@
     const sd = nome + '_64_sd_' + dir + '_0';
     if (dados.assets[sd] && op.sombra !== false) partes.push({ id: sd, a: dados.assets[sd], z: -1e9, ordem: -1, alfa: 0.22 });
     for (let i = 0; i < (Number(vis.layerCount) || 0); i++) {
-      const lc = (vis.layers && vis.layers[i]) || {}, seq = sequencia(vis, i, op.estado || 0);
+      // a camada pode ter ajustes próprios da direção (tinta de brilho, transparência…), por cima dos gerais
+      const ld = vis.directions && vis.directions[dir] && vis.directions[dir].layers && vis.directions[dir].layers[i];
+      const lc = Object.assign({}, (vis.layers && vis.layers[i]) || {}, ld || {}), seq = sequencia(vis, i, op.estado || 0);
       const id = nome + '_64_' + LETRAS[i] + '_' + dir + '_' + seq[(op.quadro || 0) % seq.length];
       const a = dados.assets[id] || dados.assets[nome + '_64_' + LETRAS[i] + '_' + dir + '_0'];
       if (!a) continue;
       const cl = cor && vis.colors && vis.colors[cor] && vis.colors[cor].layers && vis.colors[cor].layers[i];
-      partes.push({ id, a, z: Number(lc.z) || 0, ordem: i, alfa: lc.alpha != null ? Number(lc.alpha) / 255 : 1, somar: lc.ink === 'ADD', tinta: cl && cl.color ? '#' + cl.color : null });
+      partes.push({ id, a, z: Number(lc.z) || 0, ordem: i, alfa: lc.alpha != null ? Number(lc.alpha) / 255 : 1, somar: String(lc.ink || '').toUpperCase() === 'ADD', tinta: cl && cl.color ? '#' + cl.color : null });
     }
     partes.sort((p, q) => p.z - q.z || p.ordem - q.ordem);
     const quadros = (dados.spritesheet && dados.spritesheet.frames) || {};

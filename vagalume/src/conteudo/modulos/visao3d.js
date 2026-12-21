@@ -18,7 +18,6 @@
   // Imagem grande do servidor de imagens: 180 × 260 com os pés na linha 236 (medido); cada pixel vale meio do jogo.
   const AV_L = 180, AV_A = 260, PE_Y = 236, ESC_AV = V.PX / 2;
   const OLHOS = 1.5;      // altura dos olhos acima dos pés
-  const PASSO_MS = 500;   // o jogo anda um piso a cada meio segundo
   const ALCANCE = 46;     // até onde desenhar
   const FUNDO = [12, 17, 28];
   const CORES = { piso: [152, 148, 124], degrau: [116, 111, 92], borda: [74, 70, 60], parede: [196, 203, 210], corte: [126, 134, 142] };
@@ -66,6 +65,13 @@
       const digitando = new Map();  // índice -> até quando mostrar o "..." de quem está digitando
       let visao = null;             // a visão aberta
       let versaoQuarto = 0, versaoDesenhos = 0; // mudam quando o quarto ou os desenhos mudam (a cena fixa se refaz)
+      const diag = { incompleta: 0, semClasse: 0, carregando: 0, semDesenho: 0, deitados: 0, dePe: 0, parede: 0, naParede: 0 }; // /3d info
+      let porNome = null; // classe -> dados (mobi que vem pelo nome, com tipo negativo)
+      function infoDe(m) {
+        if (m.tipo >= 0 || !m.classe) return classes && classes.get(m.tipo);
+        if (!porNome && classes) { porNome = new Map(); for (const v of classes.values()) if (v && v.classe) porNome.set(v.classe, v); }
+        return (porNome && porNome.get(m.classe)) || { classe: m.classe, largura: 1, comprimento: 1 };
+      }
 
       // ---------- o quarto, pela conexão (o tempo todo, para já estar pronto quando o 3D abrir) ----------
       function ouvir(codigo, fn, mudaQuarto) {
@@ -74,11 +80,22 @@
       }
       function novaPessoa(u) {
         const z = Number(u.z) || 0;
-        return { indice: u.indice, id: u.id, nome: u.nome, visual: u.visual, tipo: u.tipo, de: [u.x, u.y, z], para: [u.x, u.y, z], t0: 0, dur: 1, dir: u.direcao, cabeca: u.direcao, andando: false, sentar: null, deitar: null, danca: 0, efeito: 0, item: 0, dormindo: false, falandoAte: 0, ultima: null };
+        return { indice: u.indice, id: u.id, nome: u.nome, visual: u.visual, tipo: u.tipo, alvo: [u.x, u.y, z], pos: [u.x, u.y, z], tPos: 0, dir: u.direcao, cabeca: u.direcao, andando: false, sentar: null, deitar: null, danca: 0, efeito: 0, item: 0, dormindo: false, falandoAte: 0, ultima: null };
       }
+      // Posição na tela: persegue o piso para onde o jogo mandou ir, na velocidade de quem anda (o jogo anda 2 pisos
+      // por segundo). Não volta nem para a cada piso quando a mensagem atrasa; atrasado mais de um piso, alcança.
       function posicao(p, agora) {
-        const t = p.t0 ? Math.min(1, (agora - p.t0) / p.dur) : 1;
-        return [p.de[0] + (p.para[0] - p.de[0]) * t, p.de[1] + (p.para[1] - p.de[1]) * t, p.de[2] + (p.para[2] - p.de[2]) * t];
+        const dt = Math.max(0, Math.min(0.25, (agora - (p.tPos || agora)) / 1000));
+        p.tPos = agora;
+        const dx = p.alvo[0] - p.pos[0], dy = p.alvo[1] - p.pos[1], d = Math.hypot(dx, dy);
+        if (d > 3) { p.pos[0] = p.alvo[0]; p.pos[1] = p.alvo[1]; } // longe demais: pulou (teleporte)
+        else if (d > 1e-4) {
+          const passo = Math.min(d, (d > 1.2 ? 3.4 : 2.15) * dt);
+          p.pos[0] += dx / d * passo;
+          p.pos[1] += dy / d * passo;
+        }
+        p.pos[2] += (p.alvo[2] - p.pos[2]) * Math.min(1, dt * 12);
+        return p.pos;
       }
       function mover(e, agora) {
         const p = gente.get(e.indice);
@@ -86,13 +103,8 @@
         const a = V.lerAcoes(e.acoes);
         p.dir = e.corpo; p.cabeca = e.cabeca; p.sentar = a.sentar; p.deitar = a.deitar;
         const z = Number(e.z) || 0;
-        if (a.mv) { p.de = [e.x, e.y, z]; p.para = [a.mv.x, a.mv.y, a.mv.z]; p.dur = PASSO_MS; p.andando = true; }
-        else {
-          const aqui = posicao(p, agora);
-          p.de = Math.hypot(aqui[0] - e.x, aqui[1] - e.y) > 2 ? [e.x, e.y, z] : aqui; // longe demais: pulou (teleporte)
-          p.para = [e.x, e.y, z]; p.dur = 140; p.andando = false;
-        }
-        p.t0 = agora;
+        posicao(p, agora);
+        p.alvo = a.mv ? [a.mv.x, a.mv.y, a.mv.z] : [e.x, e.y, z];
       }
       ouvir(ENTRADA.QUARTO_PRONTO, function () { mobis.clear(); paredes.clear(); gente.clear(); falas.clear(); digitando.clear(); if (visao) visao.quartoNovo(); }, true);
       ouvir(ENTRADA.PLANTA, function (l) { const p = codigos.lerPlanta(l); geo = V.geometria(V.lerMapa(p.mapa), p.alturaParede); if (visao) visao.quartoNovo(); }, true);
@@ -100,7 +112,7 @@
       ouvir(ENTRADA.MOBI_PAREDE_COLOCADO, function (l) { const m = codigos.lerMobiParede(l); paredes.set(m.id, m); }, true);
       ouvir(ENTRADA.MOBI_PAREDE_ATUALIZADO, function (l) { const m = codigos.lerMobiParede(l); paredes.set(m.id, m); }, true);
       ouvir(ENTRADA.MOBI_PAREDE_RETIRADO, function (l) { paredes.delete(parseInt(l.texto(), 10)); }, true);
-      ouvir(ENTRADA.MOBIS_DO_QUARTO, function (l) { for (const m of codigos.lerMobisDoQuarto(l).mobis) mobis.set(m.id, m); }, true);
+      ouvir(ENTRADA.MOBIS_DO_QUARTO, function (l) { const r = codigos.lerMobisDoQuarto(l); if (r.incompleto) diag.incompleta++; for (const m of r.mobis) mobis.set(m.id, m); }, true);
       ouvir(ENTRADA.MOBI_COLOCADO, function (l) { const m = codigos.lerMobi(l, true); mobis.set(m.id, m); }, true);
       ouvir(ENTRADA.MOBI_ATUALIZADO, function (l) { const m = codigos.lerMobi(l, true); mobis.set(m.id, m); }, true);
       ouvir(ENTRADA.MOBI_RETIRADO, function (l) { mobis.delete(Number(l.texto())); }, true);
@@ -221,7 +233,7 @@
       // O avatar como ele está agora: postura, item na mão, dança, efeito, olhos e boca, e o quadro da animação de
       // andar ou dançar quando está perto da câmera.
       function pedidoAvatar(p, dir, cab, agora, dist) {
-        const perto = dist < 12, andando = p.andando && agora - p.t0 < p.dur + 80;
+        const perto = dist < 12, andando = Math.hypot(p.alvo[0] - p.pos[0], p.alvo[1] - p.pos[1]) > 0.04;
         const acao = p.sentar != null ? 'sit' : p.deitar != null ? 'lay' : andando ? 'wlk' : 'std';
         const danca = acao === 'std' ? p.danca || 0 : 0;
         const gesto = p.dormindo ? 'eyb' : perto && p.falandoAte > agora && Math.floor(agora / 170) % 2 ? 'spk' : '';
@@ -399,22 +411,25 @@
             const q = [[f.a[0], f.a[1], f.z0], [f.b[0], f.b[1], f.z0], [f.b[0], f.b[1], f.z1], [f.a[0], f.a[1], f.z1]];
             gl3d.quad(f.tipo === 'borda' ? bordaL : degrauL, q, MEIO, cor4(CORES[f.tipo], f.nx ? 0.92 : 0.76), [f.nx, f.ny, 0], 0);
           }
+          Object.assign(diag, { semClasse: 0, carregando: 0, semDesenho: 0, deitados: 0, dePe: 0, parede: paredes.size, naParede: 0 });
           if (classes) for (const m of mobis.values()) {
-            const info = classes.get(m.tipo);
-            if (!info || !info.classe) continue;
+            const info = infoDe(m);
+            if (!info || !info.classe) { diag.semClasse++; continue; }
             const gira = m.direcao === 2 || m.direcao === 6; // virado de lado, troca largura e comprimento
             const w = (gira ? info.comprimento : info.largura) || 1, l = (gira ? info.largura : info.comprimento) || 1;
             const cx = m.x + (w - 1) / 2, cy = m.y + (l - 1) / 2, z = m.altura * V.ALTURA;
             const estado = estadoNum(m.estado);
             const A = desenhoMobi(info.classe, m.direcao, estado, Math.hypot(cx - cam.x, cy - cam.y)); // a direção dele de verdade
-            if (!A) continue;
+            if (!A) { if (direcoesDe.get(info.classe) === 'erro') diag.semDesenho++; else diag.carregando++; continue; }
             if (V.ehPlano(A)) { // baixo (tapete, piso, gelo): deitado, a imagem do jogo pintada na pegada
               const q = [[m.x - 0.5, m.y - 0.5], [m.x + w - 0.5, m.y - 0.5], [m.x + w - 0.5, m.y + l - 0.5], [m.x - 0.5, m.y + l - 0.5]];
               const t = q.map((k) => { const p = V.pixelDoPiso(k[0] - m.x, k[1] - m.y); return gl3d.uv(A.c, A.ox + p[0], A.oy + p[1]); });
               gl3d.quad(loteDe(z <= geo.chao + 0.02 ? decais : fixos, A.c), q.map((k) => [k[0], k[1], z + 0.006]), t, [1, 1, 1, 1], [0, 0, 1], 0);
+              diag.deitados++;
               continue;
             }
             objetos.push({ m, info, cx, cy, z, estado, A });
+            diag.dePe++;
           }
           if (classesParede) for (const m of paredes.values()) {
             const info = classesParede.get(m.tipo);
@@ -434,6 +449,7 @@
             const t = q.map((k) => { const p = V.pixelDaParede(a.lado, k[0] - (r ? a.x : a.y), k[1] - a.z); return gl3d.uv(d.c, d.ox + p[0], d.oy + p[1]); });
             const pos = q.map((k) => (r ? [k[0], a.y + 0.008, k[1] * V.ALTURA] : [a.x + 0.008, k[0], k[1] * V.ALTURA]));
             gl3d.quad(loteDe(fixos, d.c), pos, t, [1, 1, 1, 1], r ? [0, 1, 0] : [1, 0, 0], 0);
+            diag.naParede++;
           }
         }
 
@@ -733,13 +749,15 @@
           if (!f && !s) {
             clearInterval(relogioAndar);
             relogioAndar = 0;
-            if (andandoPorTecla && m) andar(Math.round(m.p.para[0]), Math.round(m.p.para[1])); // soltou: termina o passo e para
+            if (andandoPorTecla && m) andar(Math.round(m.p.alvo[0]), Math.round(m.p.alvo[1])); // soltou: termina o passo e para
             andandoPorTecla = false;
             ultimoAlvo = null;
             return;
           }
           if (!m) return;
-          const alvo = V.pisoAFrente(geo, m.pos[0], m.pos[1], est.yaw + Math.atan2(s, f), 2.5);
+          // anda reto numa das 8 direções do jogo (a mais perto de para onde você olha), 3 pisos à frente de onde ele vai
+          const oito = Math.round((est.yaw + Math.atan2(s, f)) / (Math.PI / 4)) * (Math.PI / 4);
+          const alvo = V.pisoAFrente(geo, Math.round(m.p.alvo[0]), Math.round(m.p.alvo[1]), oito, 3);
           if (alvo && (!ultimoAlvo || alvo.x !== ultimoAlvo.x || alvo.y !== ultimoAlvo.y)) { andar(alvo.x, alvo.y); ultimoAlvo = alvo; andandoPorTecla = true; }
         }
         const ANDA = new Set(['frente', 'tras', 'esq', 'dir']);
@@ -891,10 +909,14 @@
       ctx.comando({
         nome: '3d',
         apelidos: ['visao3d'],
-        uso: '3d [primeira | terceira | sair]',
+        uso: '3d [primeira | terceira | sair | info]',
         descricao: 'Protótipo: mostra o quarto em 3D, em primeira pessoa (pelos olhos do seu avatar) ou em terceira pessoa (atrás dele). Só na sua tela.',
         executar(pedido) {
           const arg = String(pedido.args[0] || '').toLowerCase();
+          if (arg === 'info') { // diagnóstico: quantos mobis chegaram e quantos foram desenhados
+            camada.aviso('Visão 3D: ' + mobis.size + ' mobis no chão (' + diag.deitados + ' deitados, ' + diag.dePe + ' de pé, ' + diag.carregando + ' carregando, ' + diag.semDesenho + ' sem desenho, ' + diag.semClasse + ' sem classe) e ' + paredes.size + ' de parede (' + diag.naParede + ' desenhados)' + (diag.incompleta ? '; a lista veio cortada ' + diag.incompleta + ' vez(es)' : '') + '.');
+            return;
+          }
           if (arg === 'sair' || arg === 'fechar' || (!arg && visao)) { fechar(); return; }
           abrir(arg.indexOf('terc') === 0 || arg === '3' ? 'terceira' : 'primeira');
         },
