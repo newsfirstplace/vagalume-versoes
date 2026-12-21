@@ -34,7 +34,9 @@
       const a = dados.assets[id] || dados.assets[nome + '_64_' + LETRAS[i] + '_' + dir + '_0'];
       if (!a) continue;
       const cl = cor && vis.colors && vis.colors[cor] && vis.colors[cor].layers && vis.colors[cor].layers[i];
-      partes.push({ id, a, z: Number(lc.z) || 0, ordem: i, alfa: lc.alpha != null ? Number(lc.alpha) / 255 : 1, somar: String(lc.ink || '').toUpperCase() === 'ADD', tinta: cl && cl.color ? '#' + cl.color : null });
+      const ink = String(lc.ink == null ? '' : lc.ink).toUpperCase(); // o jogo lê "ADD" ou 33 como luz somada
+      if (ink === 'SUBTRACT' || ink === 'DARKEN') continue; // sem a mistura de cor do jogo, viram manchas pretas
+      partes.push({ id, a, z: Number(lc.z) || 0, ordem: i, alfa: lc.alpha != null ? Number(lc.alpha) / 255 : 1, somar: ink === 'ADD' || ink === '33', tinta: cl && cl.color ? '#' + cl.color : null });
     }
     partes.sort((p, q) => p.z - q.z || p.ordem - q.ordem);
     const quadros = (dados.spritesheet && dados.spritesheet.frames) || {};

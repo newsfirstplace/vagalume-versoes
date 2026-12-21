@@ -177,6 +177,67 @@
     caixa.caixa = fim.dentro > 0 && fim.fora <= 0.06 && fim.dentro * ponto >= 0.42 * fim.area;
     return caixa;
   }
+  // Pixel cheio (com 1 px de folga em volta) numa vista { w, h, alfa }.
+  function opacoEm(d, x, y) {
+    const cx = Math.round(x), cy = Math.round(y);
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+      const px = cx + i, py = cy + j;
+      if (px >= 0 && py >= 0 && px < d.w && py < d.h && d.alfa[py * d.w + px] > 100) return true;
+    }
+    return false;
+  }
+  // Mobi reconstruído em blocos, para ser visto de qualquer lado (inclusive de frente, na altura dos olhos): o casco
+  // dele visto em todas as direções que o jogo tem. vistas: [{ d: { w, h, ox, oy, alfa }, giro }], giro k = o
+  // desenho da direção + 2k (o mobi girado k·90°); giro 0 é a direção do mobi. Os pedacinhos que aparecem cheios em
+  // todas as vistas formam o casco; cada coluna vira um bloco do mais baixo ao mais alto (de 1/4 em 1/4 de unidade)
+  // e as colunas iguais vizinhas se juntam. Volta os blocos ({ x0, x1, y0, y1, z0, z1 } a partir do centro da
+  // pegada, z em unidades de altura) ou null se passar de `max` (forma confusa: fica a caixa única).
+  function cascoDoMobi(vistas, w, l, max) {
+    const alto = Math.max(0.125, (vistas[0].d.oy - 16) / 32), PZ = 0.125;
+    for (const PH of w * l <= 4 ? [0.125, 0.25] : [0.25]) {
+      const nx = Math.round(w / PH), ny = Math.round(l / PH), nz = Math.max(1, Math.ceil(alto / PZ));
+      const lo = new Int16Array(nx * ny).fill(-1), hi = new Int16Array(nx * ny).fill(-1);
+      for (let ix = 0; ix < nx; ix++) for (let iy = 0; iy < ny; iy++) {
+        const qx = -w / 2 + (ix + 0.5) * PH, qy = -l / 2 + (iy + 0.5) * PH;
+        for (let iz = 0; iz < nz; iz++) {
+          let cheio = true;
+          for (const v of vistas) { // girado k·90°: (x, y) -> (−y, x) a cada giro; a pegada troca de lado nos ímpares
+            const k = v.giro, g = k === 0 ? [qx, qy] : k === 1 ? [-qy, qx] : k === 2 ? [-qx, -qy] : [qy, -qx];
+            const p = pixelDoMobi(v.d, k % 2 ? l : w, k % 2 ? w : l, g[0], g[1], (iz + 0.5) * PZ);
+            if (!opacoEm(v.d, p[0], p[1])) { cheio = false; break; }
+          }
+          if (!cheio) continue;
+          const c = ix * ny + iy;
+          if (lo[c] < 0) lo[c] = iz;
+          hi[c] = iz;
+        }
+      }
+      const usado = new Uint8Array(nx * ny), caixas = [];
+      const nivel = (c) => [Math.floor(lo[c] / 2) * 2, Math.ceil((hi[c] + 1) / 2) * 2]; // de 1/4 em 1/4 de unidade
+      let demais = false;
+      for (let ix = 0; ix < nx && !demais; ix++) for (let iy = 0; iy < ny; iy++) {
+        const c = ix * ny + iy;
+        if (usado[c] || lo[c] < 0) continue;
+        const [a, b] = nivel(c);
+        const igual = (i, j) => { const q = i * ny + j; if (usado[q] || lo[q] < 0) return false; const n = nivel(q); return n[0] === a && n[1] === b; };
+        let jy = iy;
+        while (jy + 1 < ny && igual(ix, jy + 1)) jy++;
+        let jx = ix;
+        for (;;) {
+          if (jx + 1 >= nx) break;
+          let todos = true;
+          for (let j = iy; j <= jy; j++) if (!igual(jx + 1, j)) { todos = false; break; }
+          if (!todos) break;
+          jx++;
+        }
+        for (let i = ix; i <= jx; i++) for (let j = iy; j <= jy; j++) usado[i * ny + j] = 1;
+        caixas.push({ x0: -w / 2 + ix * PH, x1: -w / 2 + (jx + 1) * PH, y0: -l / 2 + iy * PH, y1: -l / 2 + (jy + 1) * PH, z0: a <= 2 ? 0 : a * PZ, z1: b * PZ });
+        if (caixas.length > max) { demais = true; break; }
+      }
+      if (!demais) return caixas.length ? caixas : null;
+    }
+    return null;
+  }
   // Transformação afim que leva o triângulo s (pixels de uma imagem) ao triângulo d (tela): [a, b, c, d, e, f].
   function afim(s0, s1, s2, d0, d1, d2) {
     const u1 = s1[0] - s0[0], v1 = s1[1] - s0[1], u2 = s2[0] - s0[0], v2 = s2[1] - s0[1];
@@ -280,7 +341,7 @@
     return null;
   }
 
-  const api = { PX, ALTURA, PAREDE, PAREDE_JOGO, PERTO, pixelDoMobi, formaDoMobi, localParede, pixelDoPiso, pisoDoPixel, pixelDaParede, ehPlano, ancoraMobi, ajustePostura, afim, lerMapa, geometria, camera, recortar, anguloDe, direcaoDoAngulo, direcaoVista, maisPerto, pisoNoRaio, lerAcoes, pisoAFrente };
+  const api = { PX, ALTURA, PAREDE, PAREDE_JOGO, PERTO, pixelDoMobi, formaDoMobi, cascoDoMobi, localParede, pixelDoPiso, pisoDoPixel, pixelDaParede, ehPlano, ancoraMobi, ajustePostura, afim, lerMapa, geometria, camera, recortar, anguloDe, direcaoDoAngulo, direcaoVista, maisPerto, pisoNoRaio, lerAcoes, pisoAFrente };
   raiz.VL = raiz.VL || {};
   raiz.VL.visao3d = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

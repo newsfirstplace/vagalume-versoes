@@ -103,7 +103,7 @@
     { id: 'interface', nome: 'Ajustes da tela', grupo: 'aparencia', resumo: 'Esconda botões da barra, a carteira ou a rádio, deixe partes translúcidas e mude a cor do quarto.' },
     { id: 'estilo', nome: 'Estilo personalizado', grupo: 'aparencia', resumo: 'Para quem sabe CSS: muda o visual do hotel com o seu próprio código.' },
     { id: 'zoom', nome: 'Zoom do quarto', grupo: 'aparencia', resumo: 'A roda do mouse aproxima e afasta o quarto, suave e rumo ao cursor.' },
-    { id: 'visao3d', nome: 'Visão 3D (protótipo)', grupo: 'aparencia', resumo: 'O quarto em 3D, em primeira pessoa (pelos olhos do seu avatar) ou em terceira pessoa (atrás dele), com os balões de fala em cima de cada pessoa: /3d. Só na sua tela.' },
+    { id: 'visao3d', nome: 'Visão 3D (protótipo)', grupo: 'aparencia', resumo: 'O quarto em 3D, em primeira pessoa (pelos olhos do seu avatar) ou em terceira pessoa (atrás dele), com os balões do jogo em cima de cada pessoa: /3d. Só na sua tela.' },
     { id: 'captura', nome: 'Captura de tela', grupo: 'aparencia', resumo: 'Salva ou copia uma imagem da aba do hotel.' },
     { id: 'contador', nome: 'Contador de FPS e ping', grupo: 'desempenho', resumo: 'Mostra no canto da tela os quadros por segundo do hotel e o ping até o servidor. Cada um liga e desliga nos ajustes.' },
     { id: 'fluido', nome: 'Jogo fluido', grupo: 'desempenho', resumo: 'Tira a trava de 60 quadros por segundo do Habblet: o jogo desenha a cada quadro da tela (144 Hz, 180 Hz…). Para limitar, use o Limite de quadros.', recarregar: true },
@@ -133,10 +133,11 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'Visão 3D: os balões de fala agora são os do próprio jogo (o estilo de cada pessoa, as cores e o rosto), em cima da cabeça; os mobis são remontados em blocos (assento, encosto, pernas, tampo) para ficarem certos também de perto, na 1ª pessoa; quartos com placar de cliques (como o Cafezinho) mostram todos os mobis; as bolas pretas de luz sumiram; o quarto que esconde as paredes fica sem elas; anda-se só pelo mouse, com o quadrado no piso mostrando para onde vai.',
     'Visão 3D: os mobis que o jogo manda pelo nome (comuns em quartos como o Cafezinho) agora aparecem, e com eles o resto do quarto; o andar ficou suave e as setas andam reto; /3d info mostra quantos mobis chegaram e quantos foram desenhados.',
     'Visão 3D em 3D de verdade: agora é desenhada pela placa de vídeo, com profundidade (o que está na frente tampa o que está atrás). Os mobis viram blocos 3D com o desenho do jogo nas faces, que giram com a câmera e têm perspectiva; árvores, plantas e o que é solto continuam de pé virados para você.',
     'Visão 3D melhor: os balões de fala aparecem em cima de cada pessoa, empilhados como no Roblox (com o "..." de quem está digitando), tapetes e pisos ficam deitados no chão, quadros e janelas aparecem na parede, quem está sentado senta no lugar certo e os avatares andam e dançam com animação.',
-    'Visão 3D (protótipo): digite /3d no chat e veja o quarto em 3D pelos olhos do seu avatar, ou /terceirapessoa para a câmera atrás dele. Arraste para olhar, ande com as setas ou W A S D e clique no chão para andar. Só você vê assim; os outros veem o jogo normal.',
+    'Visão 3D (protótipo): digite /3d no chat e veja o quarto em 3D pelos olhos do seu avatar, ou /terceirapessoa para a câmera atrás dele. Arraste para olhar e clique no chão para andar. Só você vê assim; os outros veem o jogo normal.',
     'Correção: a janela de Jogos voltou a fechar pelo × e pelo Esc.',
     'Minhas partidas: na lista de Jogos, o botão Minhas partidas mostra as suas últimas partidas em todos os jogos, com o resultado, contra quem, os pontos do ranking e o filtro por jogo. Fica só neste navegador.',
     'Revisão da partida de xadrez: no fim da partida (ou pelo histórico), Revisar partida analisa cada lance, marca imprecisões (?!), erros (?) e erros graves (??), mostra a precisão de cada lado e o melhor lance com uma seta verde. Dá também para baixar a partida em PGN e abrir em outros sites de xadrez.',
@@ -176,7 +177,7 @@
     'E mais: construção com a altura sem :up e a ferramenta do próprio hotel, /acompanhar entre quartos, tradução melhor, tela de carregamento na cor do seu tema e, nos efeitos e itens de mão, clicar de novo tira o que está usando.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.95' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.96' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

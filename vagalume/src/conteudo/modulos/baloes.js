@@ -29,7 +29,7 @@ html body .nitro-chat-style-selector-container .bg-transparent > .vl-dig-painel[
   nucleo.definirModulo({
     id: 'baloes',
     iniciar(ctx) {
-      const tirarCss = camada.estiloPagina('baloes-fala', B.cssPagina.replaceAll('.nitro-chat-widget',':is(.nitro-chat-widget,.nitro-chat-history,[class*="chat-history"],.vl-fixada)'));
+      const tirarCss = camada.estiloPagina('baloes-fala', B.cssPagina.replaceAll('.nitro-chat-widget',':is(.nitro-chat-widget,.nitro-chat-history,[class*="chat-history"],.vl-fixada,.vl-3d-baloes)'));
       const registros=VL.historicoBaloes?.criar();ctx.aoParar(()=>registros?.limpar());
       ctx.aoParar(tirarCss);
       ctx.aoParar(camada.estiloPagina('baloes-digitando', CSS_DIGITANDO));

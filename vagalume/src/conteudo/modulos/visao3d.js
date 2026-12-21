@@ -31,6 +31,10 @@
     '.vl-3d-tela { position: fixed; display: block; cursor: grab; touch-action: none; outline: none; background: linear-gradient(#1d2a45, #111a2b 55%, #0a0f19); }',
     '.vl-3d-sobre { position: fixed; display: block; pointer-events: none; }',
     '.vl-3d-tela.arrastando { cursor: grabbing; }',
+    '.vl-3d-baloes { position: fixed; pointer-events: none; overflow: hidden; }',
+    '.vl-3d-baloes .bubble-container.vl-3d-bolha { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; transition: none; width: max-content; max-width: 350px; }',
+    '.vl-3d-bolha > .chat-bubble { animation: vl3dPop .24s ease-out; transform-origin: 50% 100%; }',
+    '@keyframes vl3dPop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }',
   ].join('\n');
   const CSS_CAMADA = [
     '.vl-3d-hud { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; z-index: 4; }',
@@ -64,6 +68,7 @@
       const falas = new Map();      // índice -> [{ texto, tipo, t0, ate }]: as últimas falas, a mais nova no fim
       const digitando = new Map();  // índice -> até quando mostrar o "..." de quem está digitando
       let visao = null;             // a visão aberta
+      let semParedes = false;       // o quarto esconde as paredes (3547)
       let versaoQuarto = 0, versaoDesenhos = 0; // mudam quando o quarto ou os desenhos mudam (a cena fixa se refaz)
       const diag = { incompleta: 0, semClasse: 0, carregando: 0, semDesenho: 0, deitados: 0, dePe: 0, parede: 0, naParede: 0 }; // /3d info
       let porNome = null; // classe -> dados (mobi que vem pelo nome, com tipo negativo)
@@ -106,7 +111,9 @@
         posicao(p, agora);
         p.alvo = a.mv ? [a.mv.x, a.mv.y, a.mv.z] : [e.x, e.y, z];
       }
-      ouvir(ENTRADA.QUARTO_PRONTO, function () { mobis.clear(); paredes.clear(); gente.clear(); falas.clear(); digitando.clear(); if (visao) visao.quartoNovo(); }, true);
+      ouvir(ENTRADA.QUARTO_PRONTO, function () { mobis.clear(); paredes.clear(); gente.clear(); for (const l of falas.values()) for (const e of l) e.el.remove(); falas.clear(); digitando.clear(); if (visao) visao.quartoNovo(); }, true);
+      // O dono pode esconder as paredes do quarto (o Cafezinho faz as dele com mobis): aí o 3D também não as desenha.
+      ouvir(ENTRADA.ESPESSURA, function (l) { const e = codigos.lerEspessura(l); semParedes = e.esconderParedes === true; if (visao) visao.quartoNovo(); }, true);
       ouvir(ENTRADA.PLANTA, function (l) { const p = codigos.lerPlanta(l); geo = V.geometria(V.lerMapa(p.mapa), p.alturaParede); if (visao) visao.quartoNovo(); }, true);
       ouvir(ENTRADA.MOBIS_PAREDE, function (l) { for (const m of codigos.lerMobisParede(l)) paredes.set(m.id, m); }, true);
       ouvir(ENTRADA.MOBI_PAREDE_COLOCADO, function (l) { const m = codigos.lerMobiParede(l); paredes.set(m.id, m); }, true);
@@ -129,20 +136,33 @@
       ouvir(ENTRADA.ITEM_MAO, function (l) { const p = pessoa(l), n = l.inteiro(); if (p) p.item = numero(n, 10000); });
       ouvir(ENTRADA.INATIVO, function (l) { const p = pessoa(l), b = l.booleano(); if (p) p.dormindo = b; });
       ouvir(ENTRADA.DIGITANDO, function (l) { const i = l.inteiro(); if (l.inteiro()) digitando.set(i, performance.now() + 12000); else digitando.delete(i); });
-      for (const [codigo, tipo] of [[ENTRADA.FALA, 'fala'], [ENTRADA.GRITO, 'grito'], [ENTRADA.SUSSURRO, 'sussurro']]) {
+      for (const codigo of [ENTRADA.FALA, ENTRADA.GRITO, ENTRADA.SUSSURRO]) {
         ouvir(codigo, function (l) {
           const f = codigos.lerFala(l);
           if (!f.texto) return;
-          const agora = performance.now(), texto = String(f.texto).slice(0, 240);
-          const lista = falas.get(f.indice) || [];
-          lista.push({ texto, tipo, t0: agora, ate: agora + 9000 });
-          if (lista.length > 4) lista.shift();
-          falas.set(f.indice, lista);
           digitando.delete(f.indice);
           const p = gente.get(f.indice);
-          if (p) p.falandoAte = agora + Math.min(3200, 700 + texto.length * 45); // mexe a boca enquanto "fala"
+          if (p) p.falandoAte = performance.now() + Math.min(3200, 700 + String(f.texto).length * 45); // mexe a boca enquanto "fala"
         });
       }
+      // Balões: cópias dos que o próprio jogo cria para cada fala (o estilo de cada pessoa, as cores dos códigos @cor@,
+      // o rosto e o tema do Vagalume), presas em cima da cabeça de quem falou.
+      function aoFalaJogo(f) {
+        if (!visao || !f || f.historica || !f.el || !f.el.cloneNode) return;
+        const nome = String(f.autor || '').toLowerCase();
+        let p = null;
+        for (const q of gente.values()) if (String(q.nome || '').toLowerCase() === nome) { p = q; break; }
+        if (!p) return;
+        const copia = f.el.cloneNode(true);
+        copia.removeAttribute('style');
+        copia.classList.add('vl-3d-bolha');
+        for (const n of copia.querySelectorAll('.vl-acoes-fala, button')) n.remove();
+        const agora = performance.now(), lista = falas.get(p.indice) || [];
+        lista.push({ el: copia, src: f.el, t0: agora, ate: agora + 9000 });
+        while (lista.length > 4) lista.shift().el.remove();
+        falas.set(p.indice, lista);
+      }
+      if (VL.jogo && VL.jogo.observarFalas) ctx.aoParar(VL.jogo.observarFalas(aoFalaJogo));
 
       // ---------- imagens: mobis do arquivo do jogo, avatares do servidor de imagens ----------
       // As filas atendem primeiro o que está mais perto da câmera. Os mobis do quarto todo entram na fila assim que
@@ -284,6 +304,10 @@
         // Primeiros filhos do quarto: os menus do jogo (posicionados depois) continuam por cima.
         pai.insertBefore(sobre, pai.firstChild);
         pai.insertBefore(tela, sobre);
+        const baloesEl = document.createElement('div'); // os balões copiados do jogo (com as classes e o estilo dele)
+        baloesEl.className = 'vl-3d-baloes';
+        baloesEl.setAttribute('aria-hidden', 'true');
+        pai.insertBefore(baloesEl, sobre.nextSibling);
         const visivelAntes = jogo.style.visibility;
         jogo.style.visibility = 'hidden';
         html.setAttribute('data-vl-3d', '');
@@ -293,7 +317,6 @@
         let modo = MODOS[modoInicial] ? modoInicial : 'primeira';
         const est = { yaw: 0, pitch: { primeira: 0.12, terceira: 0.55 }, dist: 6, alvo: null, iniciado: false };
         const teclas = new Set();
-        let ultimoAlvo = null, andandoPorTecla = false, relogioAndar = 0;
         let cam = null, raf = 0, antes = performance.now();
         const alvos = [], rotulos = [];
 
@@ -321,8 +344,8 @@
           botoes.primeira.setAttribute('aria-pressed', String(m === 'primeira'));
           botoes.terceira.setAttribute('aria-pressed', String(m === 'terceira'));
           dica.textContent = m === 'primeira'
-            ? 'Arraste para olhar · ↑ ↓ ou W S andam · A D de lado · ← → ou Q E viram · clique no chão para andar · Enter para conversar · roda para trás: 3ª pessoa'
-            : 'Arraste para girar · roda aproxima e afasta · ↑ ↓ ou W S andam · ← → ou Q E giram · clique no chão para andar · dois cliques num mobi usam ele';
+            ? 'Arraste para olhar · ← → viram · clique no chão para andar · Enter para conversar · roda para trás: 3ª pessoa'
+            : 'Arraste para girar · roda aproxima e afasta · ← → giram · clique no chão para andar · dois cliques num mobi usam ele';
           dicaAte = performance.now() + 9000;
         }
         trocarModo(modo);
@@ -337,6 +360,7 @@
             c.width = Math.max(1, Math.round(W * dpr));
             c.height = Math.max(1, Math.round(H * dpr));
           }
+          Object.assign(baloesEl.style, { left: r.left + 'px', top: r.top + 'px', width: W + 'px', height: H + 'px' });
         }
 
         function eu(agora) {
@@ -379,7 +403,8 @@
         const MEIO = [[0.5, 0.5], [0.5, 0.5], [0.5, 0.5], [0.5, 0.5]];
         const cantosUV = (f) => [gl3d.uv(f, 0, 0), gl3d.uv(f, f.width, 0), gl3d.uv(f, f.width, f.height), gl3d.uv(f, 0, f.height)];
         const cor4 = (rgb, luz) => [rgb[0] / 255 * luz, rgb[1] / 255 * luz, rgb[2] / 255 * luz, 1];
-        const bordaL = gl3d.novoLote(), chaoL = gl3d.novoLote(), degrauL = gl3d.novoLote(), sombrasL = gl3d.novoLote();
+        const bordaL = gl3d.novoLote(), chaoL = gl3d.novoLote(), degrauL = gl3d.novoLote(), sombrasL = gl3d.novoLote(), cursorL = gl3d.novoLote();
+        const cursorImg = imagemLisa(64, 64, (x) => { x.strokeStyle = 'rgba(0, 0, 0, .5)'; x.lineWidth = 9; x.strokeRect(6, 6, 52, 52); x.strokeStyle = '#fff'; x.lineWidth = 4; x.strokeRect(6, 6, 52, 52); });
         const decais = new Map(), fixos = new Map(), dinamicos = new Map(); // imagem -> lote
         let objetos = [], caixasMundo = [], planos = new Set(), geoPlanos = null, feito = '', feitoEm = 0;
         function loteDe(mapa, fonte) {
@@ -477,6 +502,17 @@
           if (performance.now() > orcamento) return null; // sem tempo neste quadro: fica de pé por enquanto
           let forma;
           try { forma = V.formaDoMobi(alfaDe(A), C ? alfaDe(C) : null, w, l); } catch (erro) { forma = { caixa: false }; }
+          if (forma.caixa) { // a caixa vira blocos (assento, encosto, pernas, tampo…): o casco do mobi visto de todos os lados
+            const vistas = [{ d: alfaDe(A), giro: 0 }];
+            for (const dv of Array.isArray(dirs) ? dirs : []) {
+              const dif = ((dv - A.dir) % 8 + 8) % 8;
+              if (!dif || dif % 2) continue;
+              const D = desenhoMobi(info.classe, dv, estado, dist + 1);
+              if (!D) return null; // ainda chegando: fica de pé por enquanto
+              vistas.push({ d: alfaDe(D), giro: dif / 2 });
+            }
+            try { const b = V.cascoDoMobi(vistas, w, l, 40); if (b && b.length > 1) forma.blocos = b; } catch (erro) { /* fica a caixa */ }
+          }
           forma.w = w;
           forma.l = l;
           formas.set(k, forma);
@@ -495,20 +531,29 @@
           const impar = k % 2 === 1, W2 = impar ? f.l : f.w, L2 = impar ? f.w : f.l;
           const giro = (x, y) => (k === 0 ? [x, y] : k === 1 ? [y, -x] : k === 2 ? [-x, -y] : [-y, x]);  // mundo -> girado
           const volta = (x, y) => (k === 0 ? [x, y] : k === 1 ? [-y, x] : k === 2 ? [-x, -y] : [y, -x]); // girado -> mundo
-          const c1 = giro(f.x0, f.y0), c2 = giro(f.x1, f.y1);
-          const X0 = Math.min(c1[0], c2[0]), X1 = Math.max(c1[0], c2[0]), Y0 = Math.min(c1[1], c2[1]), Y1 = Math.max(c1[1], c2[1]);
           const mundo = (q) => { const v = volta(q[0], q[1]); return [cx + v[0], cy + v[1], z + q[2] * V.ALTURA]; };
           const textura = (q) => { const p = V.pixelDoMobi(d, W2, L2, q[0], q[1], q[2]); return gl3d.uv(d.c, p[0], p[1]); };
-          const l = loteDe(dinamicos, d.c);
-          for (const [q, n, luz] of [
-            [[[X0, Y0, f.z1], [X1, Y0, f.z1], [X1, Y1, f.z1], [X0, Y1, f.z1]], [0, 0, 1], 1],
-            [[[X1, Y0, f.z1], [X1, Y1, f.z1], [X1, Y1, f.z0], [X1, Y0, f.z0]], [1, 0, 0], 0.96],
-            [[[X1, Y1, f.z1], [X0, Y1, f.z1], [X0, Y1, f.z0], [X1, Y1, f.z0]], [0, 1, 0], 0.9],
-          ]) {
-            const nv = volta(n[0], n[1]);
-            gl3d.quad(l, q.map(mundo), q.map(textura), [luz, luz, luz, 1], [nv[0], nv[1], n[2]], 0);
+          const l = loteDe(dinamicos, d.c), partes = f.blocos || [f];
+          const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+          for (const b of partes) {
+            const c1 = giro(b.x0, b.y0), c2 = giro(b.x1, b.y1);
+            const X0 = Math.min(c1[0], c2[0]), X1 = Math.max(c1[0], c2[0]), Y0 = Math.min(c1[1], c2[1]), Y1 = Math.max(c1[1], c2[1]);
+            // as faces de trás também (de perto, na 1ª pessoa, a câmera passa ao lado dos blocos); a placa de vídeo
+            // descarta as que estão de costas
+            for (const [q, n, luz] of [
+              [[[X0, Y0, b.z1], [X1, Y0, b.z1], [X1, Y1, b.z1], [X0, Y1, b.z1]], [0, 0, 1], 1],
+              [[[X1, Y0, b.z1], [X1, Y1, b.z1], [X1, Y1, b.z0], [X1, Y0, b.z0]], [1, 0, 0], 0.96],
+              [[[X1, Y1, b.z1], [X0, Y1, b.z1], [X0, Y1, b.z0], [X1, Y1, b.z0]], [0, 1, 0], 0.9],
+              [[[X0, Y1, b.z1], [X0, Y0, b.z1], [X0, Y0, b.z0], [X0, Y1, b.z0]], [-1, 0, 0], 0.84],
+              [[[X0, Y0, b.z1], [X1, Y0, b.z1], [X1, Y0, b.z0], [X0, Y0, b.z0]], [0, -1, 0], 0.8],
+            ]) {
+              const nv = volta(n[0], n[1]);
+              gl3d.quad(l, q.map(mundo), q.map(textura), [luz, luz, luz, 1], [nv[0], nv[1], n[2]], 0);
+            }
+            min[0] = Math.min(min[0], b.x0); min[1] = Math.min(min[1], b.y0); min[2] = Math.min(min[2], b.z0);
+            max[0] = Math.max(max[0], b.x1); max[1] = Math.max(max[1], b.y1); max[2] = Math.max(max[2], b.z1);
           }
-          caixasMundo.push({ id: o.m.id, min: [cx + f.x0, cy + f.y0, z + f.z0 * V.ALTURA], max: [cx + f.x1, cy + f.y1, z + f.z1 * V.ALTURA] });
+          caixasMundo.push({ id: o.m.id, min: [cx + min[0], cy + min[1], z + min[2] * V.ALTURA], max: [cx + max[0], cy + max[1], z + max[2] * V.ALTURA] });
           return true;
         }
         // Figura de pé virada para a câmera (mobi solto como árvore e planta, e os avatares).
@@ -544,7 +589,7 @@
           orcamento = performance.now() + 6;
           const pl = loteDe(dinamicos, tinta); // paredes: de dentro inteiras; com a câmera do lado de fora, só um rodapé
           for (const f of geo.faces) {
-            if (f.tipo !== 'parede') continue;
+            if (f.tipo !== 'parede' || semParedes) continue;
             const mx = (f.a[0] + f.b[0]) / 2, my = (f.a[1] + f.b[1]) / 2;
             const fora = (cam.x - mx) * f.nx + (cam.y - my) * f.ny > 0;
             const z1 = fora ? f.z0 + 0.22 : f.z1;
@@ -588,101 +633,62 @@
           const solido = [[degrauL, tinta]];
           for (const [f, l] of fixos) solido.push([l, f]);
           for (const [f, l] of dinamicos) solido.push([l, f]);
-          gl3d.desenhar({ baixo, solido, sombras: [[sombrasL, sombraImg]] });
+          gl3d.zerar(cursorL);
+          if (mouse && !(arraste && arraste.mexeu)) { // o quadrado do piso em que o clique vai levar, como no jogo
+            const a = escolher(mouse[0], mouse[1]), d = a && a.tipo === 'avatar' ? null : destinoSob(mouse[0], mouse[1], a);
+            if (d) {
+              const z = d.z + 0.012;
+              gl3d.quad(cursorL, [[d.x - 0.5, d.y - 0.5, z], [d.x + 0.5, d.y - 0.5, z], [d.x + 0.5, d.y + 0.5, z], [d.x - 0.5, d.y + 0.5, z]], cantosUV(cursorImg), [1, 1, 1, 1], [0, 0, 1], 0);
+            }
+          }
+          gl3d.desenhar({ baixo, solido, sombras: [[sombrasL, sombraImg], [cursorL, cursorImg]] });
         }
 
-        // ---------- nomes e balões, como no Roblox: em cima da cabeça, a fala mais nova embaixo com o rabinho ----------
-        const BAL = { larg: 236, padX: 11, padY: 7, linha: 18, raio: 11, gap: 5, cauda: 7 };
-        const FONTE = { fala: '600 14px system-ui, sans-serif', grito: '800 15px system-ui, sans-serif', sussurro: 'italic 500 13px system-ui, sans-serif' };
-        const digitandoBalao = new Map(); // índice -> o balão do "..." (guarda a posição entre os quadros)
-        function linhasDe(texto, max, limite) {
-          const palavras = String(texto).split(/\s+/), linhas = [];
-          let atual = '';
-          for (let p of palavras) {
-            while (p.length > 1 && g.measureText(p).width > max) { // palavra enorme (kkkkkk…): quebra no meio
-              let n = p.length - 1;
-              while (n > 1 && g.measureText(p.slice(0, n)).width > max) n--;
-              if (atual) { linhas.push(atual); atual = ''; }
-              linhas.push(p.slice(0, n));
-              p = p.slice(n);
-            }
-            const teste = atual ? atual + ' ' + p : p;
-            if (g.measureText(teste).width > max && atual) { linhas.push(atual); atual = p; } else atual = teste;
+        // ---------- nomes, os balões do jogo e o "digitando" em cima da cabeça ----------
+        const digQuadros = []; // o balãozinho de "digitando" do próprio jogo, animado
+        try {
+          for (const q of (VL.digitando && VL.digitando.quadros('jogo')) || []) {
+            const c = document.createElement('canvas');
+            c.width = q.largura; c.height = q.altura;
+            c.getContext('2d').putImageData(new ImageData(q.pixels, q.largura, q.altura), 0, 0);
+            digQuadros.push(c);
           }
-          if (atual) linhas.push(atual);
-          if (linhas.length > limite) { linhas.length = limite; linhas[limite - 1] += '…'; }
-          return linhas;
+        } catch (erro) { /* sem o desenho: fica sem o "digitando" */ }
+        function desenharDigitando(x, yb, s, agora) {
+          if (!digQuadros.length) return;
+          const c = digQuadros[Math.floor(agora / ((VL.digitando && VL.digitando.PASSO_MS) || 110)) % digQuadros.length];
+          g.imageSmoothingEnabled = false;
+          g.drawImage(c, Math.round(x - c.width * s / 2), Math.round(yb - c.height * s), c.width * s, c.height * s);
         }
-        function prepararFala(f) {
-          if (!f.linhas) {
-            g.font = FONTE[f.tipo] || FONTE.fala;
-            f.linhas = linhasDe(f.texto, BAL.larg - BAL.padX * 2, 5);
-            let w = 0;
-            for (const l of f.linhas) w = Math.max(w, g.measureText(l).width);
-            f.w = Math.ceil(w) + BAL.padX * 2;
-            f.h = f.linhas.length * BAL.linha + BAL.padY * 2;
-          }
-          return f;
+        function sincronizarTema(e) { // o tema do Vagalume chega um pouco depois no balão do jogo
+          if (!e.src.isConnected) return;
+          const a = e.src.querySelector('.chat-bubble'), b = e.el.querySelector('.chat-bubble');
+          const t = a && a.getAttribute('data-vl-bolha');
+          if (!b || t === b.getAttribute('data-vl-bolha')) return;
+          if (t == null) b.removeAttribute('data-vl-bolha'); else b.setAttribute('data-vl-bolha', t);
+          e.w = 0; // medir de novo
         }
-        const voltar = (t) => { const c1 = 1.70158, u = t - 1; return 1 + (c1 + 1) * u * u * u + c1 * u * u; }; // cresce, passa um pouco e volta
-        function balao(f, x, yb, s, rabo, agora) {
-          g.setTransform(dpr * s, 0, 0, dpr * s, dpr * x, dpr * yb); // (0, 0) = ponta de baixo do balão
-          // perto da beira da tela o balão entra para dentro; o rabinho continua apontando para a cabeça
-          const meio = f.w * s / 2, dx = (Math.max(meio + 4, Math.min(W - meio - 4, x)) - x) / s;
-          const cauda = rabo ? BAL.cauda : 0, x0 = dx - f.w / 2, y0 = -f.h - cauda;
-          g.fillStyle = 'rgba(0, 0, 0, .2)';
-          g.beginPath(); g.roundRect(x0 + 1, y0 + 2, f.w, f.h, BAL.raio); g.fill();
-          g.beginPath(); g.roundRect(x0, y0, f.w, f.h, BAL.raio);
-          if (rabo) { const bx = Math.max(x0 + 14, Math.min(x0 + f.w - 14, 0)); g.moveTo(bx - 7, -cauda - 0.5); g.lineTo(0, 0); g.lineTo(bx + 7, -cauda - 0.5); g.closePath(); }
-          g.fillStyle = f.tipo === 'sussurro' ? 'rgba(232, 238, 255, .96)' : 'rgba(255, 255, 255, .97)';
-          g.fill();
-          if (f.digitando) {
-            g.fillStyle = '#7d8696';
-            for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(dx + (i - 1) * 9, y0 + f.h / 2 - Math.max(0, Math.sin(agora / 140 - i * 0.9)) * 3, 3, 0, Math.PI * 2); g.fill(); }
-          } else {
-            g.font = FONTE[f.tipo] || FONTE.fala;
-            g.fillStyle = f.tipo === 'sussurro' ? '#3c4a66' : '#1b1e24';
-            g.textAlign = 'center';
-            g.textBaseline = 'middle';
-            f.linhas.forEach((l, i) => g.fillText(l, dx, y0 + BAL.padY + BAL.linha * (i + 0.5)));
-          }
-          g.setTransform(dpr, 0, 0, dpr, 0, 0);
-        }
-        // A pilha de uma pessoa: até 3 falas e o "..." de quem digita; a mais nova entra crescendo e as outras sobem.
-        function pilha(indice, x, yb, esc, agora, dt) {
-          const itens = (falas.get(indice) || []).filter((f) => f.ate > agora).slice(-3).map(prepararFala);
-          if (digitando.get(indice) > agora) {
-            let b = digitandoBalao.get(indice);
-            if (!b) { b = { digitando: true, w: 46, h: 26, t0: agora, ate: Infinity }; digitandoBalao.set(indice, b); }
-            itens.push(b);
-          } else digitandoBalao.delete(indice);
-          if (!itens.length) return;
+        // A pilha de uma pessoa: até 3 falas, a mais nova embaixo; as outras sobem.
+        function baloesDe(indice, x, yb, s, agora, dt, vistos) {
+          const lista = (falas.get(indice) || []).filter((e) => e.ate > agora).slice(-3);
           let acum = 0;
-          for (let i = itens.length - 1; i >= 0; i--) {
-            const f = itens[i];
-            f.y = f.y == null ? acum : f.y + (acum - f.y) * Math.min(1, dt * 14);
-            acum += f.h + BAL.gap + (i === itens.length - 1 ? BAL.cauda : 0);
+          for (let i = lista.length - 1; i >= 0; i--) {
+            const e = lista[i];
+            if (e.el.parentNode !== baloesEl) baloesEl.appendChild(e.el);
+            sincronizarTema(e);
+            if (!e.w) { e.w = e.el.offsetWidth; e.h = e.el.offsetHeight; }
+            e.y = e.y == null ? acum : e.y + (acum - e.y) * Math.min(1, dt * 14);
+            acum += e.h + 3;
+            const meio = e.w * s / 2, cx = Math.max(meio + 4, Math.min(W - meio - 4, x)), idade = lista.length - 1 - i;
+            e.el.style.transform = 'translate(' + (cx - meio).toFixed(1) + 'px, ' + (yb - (e.y + e.h) * s).toFixed(1) + 'px) scale(' + s.toFixed(3) + ')';
+            e.el.style.opacity = String(Math.max(0, Math.min(1, (e.ate - agora) / 600)) * (idade ? (idade === 1 ? 0.92 : 0.8) : 1));
+            e.el.style.visibility = '';
+            vistos.add(e);
           }
-          for (let i = 0; i < itens.length; i++) {
-            const f = itens[i], idade = itens.length - 1 - i;
-            const pop = Math.min(1, (agora - f.t0) / 240);
-            g.globalAlpha = Math.max(0, Math.min(1, (f.ate - agora) / 600, pop * 2)) * (idade ? (idade === 1 ? 0.92 : 0.8) : 1);
-            balao(f, x, yb - f.y * esc, esc * (0.6 + 0.4 * voltar(pop)), idade === 0, agora);
-          }
-          g.globalAlpha = 1;
-        }
-        function mini(r, agora) { // longe: só um balãozinho de "..." quando a pessoa fala ou digita
-          const lista = falas.get(r.p.indice), ultima = lista && lista[lista.length - 1];
-          if (!(ultima && ultima.ate > agora) && !(digitando.get(r.p.indice) > agora)) return;
-          g.setTransform(dpr * 0.75, 0, 0, dpr * 0.75, dpr * r.x, dpr * (r.y - 6));
-          g.fillStyle = 'rgba(255, 255, 255, .9)';
-          g.beginPath(); g.roundRect(-14, -16, 28, 13, 6); g.moveTo(-4, -3.5); g.lineTo(0, 0); g.lineTo(4, -3.5); g.fill();
-          g.fillStyle = '#7d8696';
-          for (let i = -1; i <= 1; i++) { g.beginPath(); g.arc(i * 6, -9.5, 2, 0, Math.PI * 2); g.fill(); }
-          g.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
         function desenharRotulos(agora, dt) {
           rotulos.sort((a, b) => b.dist - a.dist); // os de perto por cima
+          const vistos = new Set();
           for (const r of rotulos) {
             const perto = r.dist < 14;
             if (perto) {
@@ -693,10 +699,18 @@
               g.fillStyle = '#fff'; g.fillText(r.p.nome, r.x, r.y - 4);
             }
             if (r.dist > 40) continue;
-            if (r.dist > 24) { mini(r, agora); continue; }
-            pilha(r.p.indice, r.x, r.y - (perto ? 22 : 8), Math.max(0.62, Math.min(1.05, 9 / r.dist)), agora, dt);
+            const topo = r.y - (perto ? 20 : 6), digita = digitando.get(r.p.indice) > agora;
+            if (digita) desenharDigitando(r.x, topo, r.dist > 24 ? 1 : 2, agora);
+            if (r.dist <= 24 && r.x > -80 && r.x < W + 80) baloesDe(r.p.indice, r.x, topo - (digita ? 38 : 0), Math.max(0.55, Math.min(1, 9 / r.dist)), agora, dt, vistos);
           }
-          if (modo === 'primeira') pilha(meuIndice(), W / 2, H - 96, 1, agora, dt); // na 1ª pessoa você não se vê: a sua fala fica embaixo
+          if (modo === 'primeira') baloesDe(meuIndice(), W / 2, H - 70, 1, agora, dt, vistos); // na 1ª pessoa você não se vê: a sua fala fica embaixo
+          for (const [indice, lista] of falas) {
+            for (let i = lista.length - 1; i >= 0; i--) {
+              const e = lista[i];
+              if (e.ate <= agora) { e.el.remove(); lista.splice(i, 1); } else if (!vistos.has(e) && e.el.parentNode) e.el.style.visibility = 'hidden';
+            }
+            if (!lista.length) falas.delete(indice);
+          }
         }
 
         let cargaTexto = '', cargaVez = 0;
@@ -742,26 +756,8 @@
           if (teclas.has('girarEsq')) est.yaw -= 1.9 * dt;
           if (teclas.has('girarDir')) est.yaw += 1.9 * dt;
         }
-        function passoDasTeclas() {
-          const f = (teclas.has('frente') ? 1 : 0) - (teclas.has('tras') ? 1 : 0);
-          const s = (teclas.has('dir') ? 1 : 0) - (teclas.has('esq') ? 1 : 0);
-          const m = geo ? eu(performance.now()) : null;
-          if (!f && !s) {
-            clearInterval(relogioAndar);
-            relogioAndar = 0;
-            if (andandoPorTecla && m) andar(Math.round(m.p.alvo[0]), Math.round(m.p.alvo[1])); // soltou: termina o passo e para
-            andandoPorTecla = false;
-            ultimoAlvo = null;
-            return;
-          }
-          if (!m) return;
-          // anda reto numa das 8 direções do jogo (a mais perto de para onde você olha), 3 pisos à frente de onde ele vai
-          const oito = Math.round((est.yaw + Math.atan2(s, f)) / (Math.PI / 4)) * (Math.PI / 4);
-          const alvo = V.pisoAFrente(geo, Math.round(m.p.alvo[0]), Math.round(m.p.alvo[1]), oito, 3);
-          if (alvo && (!ultimoAlvo || alvo.x !== ultimoAlvo.x || alvo.y !== ultimoAlvo.y)) { andar(alvo.x, alvo.y); ultimoAlvo = alvo; andandoPorTecla = true; }
-        }
-        const ANDA = new Set(['frente', 'tras', 'esq', 'dir']);
-        const TECLAS = { ArrowUp: 'frente', KeyW: 'frente', ArrowDown: 'tras', KeyS: 'tras', KeyA: 'esq', KeyD: 'dir', ArrowLeft: 'girarEsq', ArrowRight: 'girarDir', KeyQ: 'girarEsq', KeyE: 'girarDir' };
+        // Anda-se só pelo mouse: ← → viram a câmera; ↑ ↓ ficam presas para as setinhas não andarem no 3D.
+        const TECLAS = { ArrowLeft: 'girarEsq', ArrowRight: 'girarDir', ArrowUp: 'nada', ArrowDown: 'nada' };
         function emTexto(alvo) {
           if (!alvo || alvo.nodeType !== 1) return false;
           const tag = String(alvo.tagName).toLowerCase();
@@ -776,23 +772,19 @@
           }
           const acao = TECLAS[ev.code];
           if (!acao) return;
-          if (ev.type === 'keyup') { teclas.delete(acao); if (relogioAndar) passoDasTeclas(); return; }
+          if (ev.type === 'keyup') { teclas.delete(acao); return; }
           if (ev.altKey || ev.ctrlKey || ev.metaKey || camada.contem(ev) || !pai.offsetWidth) return;
-          // No Habblet qualquer letra abre o chat: W A S D Q E só valem com a visão 3D em foco (depois de clicar
-          // nela; Enter volta ao chat). As setas valem também com o chat vazio, como as setinhas.
-          const letra = ev.code.indexOf('Key') === 0;
-          if (letra ? document.activeElement !== tela : (VL.jogo && VL.jogo.campoOcupado ? VL.jogo.campoOcupado(ev.target) : emTexto(ev.target))) return;
+          if (VL.jogo && VL.jogo.campoOcupado ? VL.jogo.campoOcupado(ev.target) : emTexto(ev.target)) return; // escrevendo
           ev.preventDefault();
-          ev.stopImmediatePropagation(); // senão o jogo abre o chat com a letra e as setinhas também andam
+          ev.stopImmediatePropagation(); // senão as setinhas também andam
           teclas.add(acao);
-          if (ANDA.has(acao) && !relogioAndar) { relogioAndar = setInterval(passoDasTeclas, 220); passoDasTeclas(); }
         }
         window.addEventListener('keydown', tecla, true);
         window.addEventListener('keyup', tecla, true);
-        const soltarTudo = () => { teclas.clear(); if (relogioAndar) passoDasTeclas(); };
+        const soltarTudo = () => teclas.clear();
         window.addEventListener('blur', soltarTudo);
 
-        let arraste = null;
+        let arraste = null, mouse = null;
         // O que está sob o mouse: avatares e figuras de pé (retângulo na tela) e as caixas dos mobis (raio da câmera);
         // ganha o mais perto da câmera.
         function escolher(mx, my) {
@@ -838,10 +830,17 @@
             if (a.p.tipo === 1 && a.p.id && a.p.indice !== meuIndice()) conexao.enviar(SAIDA.PERFIL, [['i', a.p.id], ['b', true]]);
             return;
           }
+          const d = destinoSob(mx, my, a);
+          if (d) andar(d.x, d.y);
+        }
+        // O piso para onde um clique leva: o do chão sob o mouse ou, com um mobi na frente, o dele.
+        function destinoSob(mx, my, a) {
           const p = V.pisoNoRaio(geo, [cam.x, cam.y, cam.z], cam.raio(mx, my));
-          // mobi na frente do chão: anda até ele, como clicar num mobi no jogo (dois cliques usam)
-          if (a && a.piso && (!p || a.prof < cam.paraCamera(p.x, p.y, p.z)[2] - 0.2)) { andar(a.piso[0], a.piso[1]); return; }
-          if (p) andar(p.x, p.y);
+          if (a && a.piso && (!p || a.prof < cam.paraCamera(p.x, p.y, p.z)[2] - 0.2)) { // mobi na frente: anda até ele
+            const h = geo.mapa.em(a.piso[0], a.piso[1]);
+            return Number.isFinite(h) ? { x: a.piso[0], y: a.piso[1], z: h * V.ALTURA } : null;
+          }
+          return p;
         }
         function ponto(ev) { const r = tela.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
         const eventos = {
@@ -852,7 +851,7 @@
             ev.preventDefault();
           },
           pointermove(ev) {
-            if (!arraste) return;
+            if (!arraste) { mouse = ponto(ev); return; }
             const dx = ev.clientX - arraste.x, dy = ev.clientY - arraste.y;
             if (!arraste.mexeu && Math.hypot(dx, dy) < 5) return;
             arraste.mexeu = true;
@@ -868,6 +867,7 @@
             if (!a.mexeu && ev.button === 0) { const p = ponto(ev); clique(p[0], p[1]); }
           },
           pointercancel() { arraste = null; tela.classList.remove('arrastando'); },
+          pointerleave() { mouse = null; },
           dblclick(ev) {
             const p = ponto(ev);
             const a = escolher(p[0], p[1]);
@@ -888,15 +888,15 @@
         tela.focus({ preventScroll: true });
         return {
           modo: trocarModo,
-          quartoNovo() { ultimoAlvo = null; est.alvo = null; est.iniciado = false; feito = ''; },
+          quartoNovo() { est.alvo = null; est.iniciado = false; feito = ''; },
           parar() {
             cancelAnimationFrame(raf);
-            clearInterval(relogioAndar);
             window.removeEventListener('keydown', tecla, true);
             window.removeEventListener('keyup', tecla, true);
             window.removeEventListener('blur', soltarTudo);
             tela.remove();
             sobre.remove();
+            baloesEl.remove();
             gl3d.liberar();
             hud.remove();
             jogo.style.visibility = visivelAntes;

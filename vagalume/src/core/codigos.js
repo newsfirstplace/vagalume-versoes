@@ -351,10 +351,10 @@
         if (det) det.numeros = numeros;
         break;
       }
-      case 6: {
-        estado = l.texto(); l.inteiro(); l.inteiro();
+      case 6: { // placar: no Habblet vem nome, tipo, nomes das colunas e a pontuação em 8 bytes (lido no cliente)
+        estado = l.texto(); l.texto(); l.inteiro(); l.texto(); l.texto(); l.inteiro(); l.inteiro();
         const n = l.inteiro();
-        for (let i = 0; i < n; i++) { l.inteiro(); const m = l.inteiro(); for (let j = 0; j < m; j++) l.texto(); }
+        for (let i = 0; i < n; i++) { l.inteiro(); l.inteiro(); const m = l.inteiro(); for (let j = 0; j < m; j++) l.texto(); }
         break;
       }
       case 7: estado = l.texto(); l.inteiro(); l.inteiro(); break;
