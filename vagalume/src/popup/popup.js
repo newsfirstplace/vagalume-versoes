@@ -175,7 +175,7 @@
   function montarModulos() {
     const raiz = el('modulos');
     for (const grupo of GRUPOS) {
-      const itens = CATALOGO.filter((modulo) => modulo.grupo === grupo.id && !modulo.fixo);
+      const itens = CATALOGO.filter((modulo) => modulo.grupo === grupo.id && !modulo.fixo && !modulo.emBreve);
       if (!itens.length) continue;
       const secao = criar('section', 'grupo');
       secao.appendChild(criar('h2', '', grupo.nome));

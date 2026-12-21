@@ -1123,7 +1123,7 @@
       const ASSUNTOS = [
         { id: 'conversa', nome: 'Chat e conversa', desc: 'Balões, menções, bloquear, histórico e macros.', modulos: ['chat', 'mencoes', 'silenciar', 'historico', 'apelidos', 'macros', 'comandos', 'agrupar', 'notificacoes', 'digitando'] },
         { id: 'pessoas', nome: 'Pessoas e amigos', desc: 'Amigos, imagens e áudios, chamadas de voz.', modulos: ['amigos', 'midia', 'comunidade'] },
-        { id: 'quarto', nome: 'Quarto e avatar', desc: 'Andar com as setas, voltar ao quarto, visual, zoom e jogos.', modulos: ['conexao', 'visual', 'zoom', 'visao3d', 'jogos'] },
+        { id: 'quarto', nome: 'Quarto e avatar', desc: 'Andar com as setas, voltar ao quarto, visual, zoom e jogos.', modulos: ['conexao', 'visual', 'zoom', 'jogos'] },
         { id: 'construcao', nome: 'Construção e wired', desc: 'Mover, girar e copiar mobis; wired.', modulos: ['construcao', 'wired'] },
         { id: 'loja', nome: 'Loja e inventário', desc: 'Compras, repor mobis e o inventário.', modulos: ['loja'] },
         { id: 'aparencia', nome: 'Aparência', desc: 'Temas, perfil, janelas e o jeito da tela.', modulos: ['personalizacao', 'interface', 'janelas', 'perfil', 'estilo'] },
@@ -1167,7 +1167,7 @@
         const vista = el('div', { class: 'vl-vista' });
         const rodape = el('div', { class: 'vl-rodape-ajustes' });
         alvo.append(areaBusca, faixaRecarga, vista, rodape);
-        const catalogo = padroes.CATALOGO.filter(m => m.id !== 'digitando' && !m.fixo);
+        const catalogo = padroes.CATALOGO.filter(m => m.id !== 'digitando' && !m.fixo && !m.emBreve);
         const porId = new Map(catalogo.map((m) => [m.id, m]));
         const listados = new Set(ASSUNTOS.flatMap((a) => a.modulos).concat('musica'));
         const assuntos = ASSUNTOS.map((a) => Object.assign({}, a, { modulos: a.modulos.filter((id) => porId.has(id)) }));
