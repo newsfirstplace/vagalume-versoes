@@ -32,6 +32,11 @@
     '.vl-3d-sobre { position: fixed; display: block; pointer-events: none; }',
     '.vl-3d-tela.arrastando { cursor: grabbing; }',
     '.vl-3d-baloes { position: fixed; pointer-events: none; overflow: hidden; }',
+    '.vl-3d-montando { position: fixed; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: radial-gradient(#1d2a45, #0a0f19 70%); color: #e8edf2; font: 600 15px system-ui, sans-serif; pointer-events: none; }',
+    '.vl-3d-montando[hidden] { display: none; }',
+    '.vl-3d-montando i { display: block; width: 260px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .12); overflow: hidden; }',
+    '.vl-3d-montando b { display: block; height: 100%; width: 0; background: var(--vl-acento, #d6f24a); transition: width .25s; }',
+    '.vl-3d-montando small { font-weight: 500; opacity: .7; }',
     '.vl-3d-baloes .bubble-container.vl-3d-bolha { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; transition: none; width: max-content; max-width: 350px; }',
     '.vl-3d-bolha > .chat-bubble { animation: vl3dPop .24s ease-out; transform-origin: 50% 100%; }',
     '@keyframes vl3dPop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }',
@@ -308,6 +313,13 @@
         baloesEl.className = 'vl-3d-baloes';
         baloesEl.setAttribute('aria-hidden', 'true');
         pai.insertBefore(baloesEl, sobre.nextSibling);
+        // tela de carregamento: o quarto só aparece depois de montado (sem mobis surgindo e trocando de forma)
+        const montaEl = document.createElement('div'), montaBarra = document.createElement('b'), montaTexto = document.createElement('small');
+        montaEl.className = 'vl-3d-montando';
+        montaEl.append('Montando o quarto em 3D…', document.createElement('i'), montaTexto);
+        montaEl.querySelector('i').append(montaBarra);
+        pai.insertBefore(montaEl, baloesEl.nextSibling);
+        const montagem = { ativa: true, desde: performance.now(), total: 0, prontos: 0 };
         const visivelAntes = jogo.style.visibility;
         jogo.style.visibility = 'hidden';
         html.setAttribute('data-vl-3d', '');
@@ -360,7 +372,7 @@
             c.width = Math.max(1, Math.round(W * dpr));
             c.height = Math.max(1, Math.round(H * dpr));
           }
-          Object.assign(baloesEl.style, { left: r.left + 'px', top: r.top + 'px', width: W + 'px', height: H + 'px' });
+          for (const c of [baloesEl, montaEl]) Object.assign(c.style, { left: r.left + 'px', top: r.top + 'px', width: W + 'px', height: H + 'px' });
         }
 
         function eu(agora) {
@@ -660,7 +672,8 @@
           caixasMundo = [];
           doQuadro.length = 0;
           if (vez % 600 === 0) for (const [id, e] of lotesMobi) if (vez - e.vez > 600) { gl3d.liberarLote(e.lote); if (e.lote2) gl3d.liberarLote(e.lote2); lotesMobi.delete(id); }
-          orcamento = performance.now() + 6;
+          orcamento = performance.now() + (montagem.ativa ? 40 : 6); // montando (tela coberta), calcula mais por quadro
+          montagem.total = diag.carregando; montagem.prontos = 0;
           const pl = loteDe(dinamicos, tinta); // paredes: de dentro inteiras; com a câmera do lado de fora, só um rodapé
           for (const f of geo.faces) {
             if (f.tipo !== 'parede' || semParedes) continue;
@@ -673,6 +686,8 @@
             const dist = Math.hypot(o.cx - cam.x, o.cy - cam.y);
             if (dist > ALCANCE + 4) continue;
             const f = formaDe(o, dist);
+            montagem.total++;
+            if (f) montagem.prontos++;
             // um bloco que flutuava ou estava enterrado vai para onde pousa (os enfeites de pé ficam onde estão)
             const p = f && f.solido && o.aj ? Object.assign({}, o, { cx: o.cx + o.aj.x - o.m.x, cy: o.cy + o.aj.y - o.m.y, z: o.aj.h * V.ALTURA }) : o;
             if (f && f.carta) cartaNaCena(o, f, dist);
@@ -828,6 +843,12 @@
           montarDinamico(agora);
           desenharCena();
           desenharRotulos(agora, dt);
+          if (montagem.ativa) {
+            const pronto = classes && montagem.prontos >= montagem.total && filaMobis.size + baixandoMobis === 0;
+            montaBarra.style.width = Math.round(100 * (montagem.total ? montagem.prontos / montagem.total : classes ? 1 : 0)) + '%';
+            montaTexto.textContent = montagem.total ? montagem.prontos + ' de ' + montagem.total + ' mobis' : '';
+            if (pronto || agora - montagem.desde > 12000) { montagem.ativa = false; montaEl.hidden = true; }
+          }
           mostrarCarga(agora);
           puxarImagens();
         }
@@ -970,7 +991,7 @@
         tela.focus({ preventScroll: true });
         return {
           modo: trocarModo,
-          quartoNovo() { est.alvo = null; est.iniciado = false; feito = ''; },
+          quartoNovo() { montagem.ativa = true; montagem.desde = performance.now(); montaEl.hidden = false; est.alvo = null; est.iniciado = false; feito = ''; },
           parar() {
             cancelAnimationFrame(raf);
             window.removeEventListener('keydown', tecla, true);
@@ -979,6 +1000,7 @@
             tela.remove();
             sobre.remove();
             baloesEl.remove();
+            montaEl.remove();
             gl3d.liberar();
             hud.remove();
             jogo.style.visibility = visivelAntes;

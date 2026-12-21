@@ -133,6 +133,7 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'Visão 3D com tela de carregamento: ao abrir e ao trocar de quarto, o 3D monta o quarto inteiro antes de mostrar (sem mobis surgindo e trocando de forma na sua frente).',
     'Visão 3D: plantas, árvores, grades e coretos viram duas placas cruzadas com o desenho original do jogo (cores certas, presas no lugar), e os mobis cheios continuam em blocos.',
     'Visão 3D com todos os mobis presos no lugar: plantas, árvores, vidros e luminárias não giram mais junto com a câmera; viram blocos 3D (ou uma placa em pé, quando o jogo só tem um lado deles) e você anda em volta deles.',
     'Visão 3D mais fiel ao quarto: pisos e blocos que no jogo ficam no alto ou enterrados (o truque de altura que quem constrói usa para parecer que vão para trás ou para a frente) agora pousam no chão onde o desenho do jogo mostra; pisos na mesma altura não piscam mais um por cima do outro; a 1ª pessoa vê mais (campo de visão maior) e os nomes não se amontoam.',
@@ -180,7 +181,7 @@
     'E mais: construção com a altura sem :up e a ferramenta do próprio hotel, /acompanhar entre quartos, tradução melhor, tela de carregamento na cor do seu tema e, nos efeitos e itens de mão, clicar de novo tira o que está usando.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.1.99' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.2.0' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
