@@ -20,7 +20,7 @@
       display: block !important; overflow: hidden !important; padding: 0 !important;
       resize: both !important; color-scheme: dark;
     }
-    html body .user-profile[data-vl-perfil-ativo] > :not(.vl-perfil-host) { display: none !important; }
+    html body .user-profile[data-vl-perfil-ativo] > :not(.vl-perfil-host):not(.profile-frame-overlay) { display: none !important; }
     html body [data-vl-perfil-janela] { position:fixed !important; transform:none !important; left:var(--vl-perfil-x,12px) !important; top:var(--vl-perfil-y,12px) !important; transition:none !important; }
     .vl-perfil-host { display: block; width: 100%; height: 100%; }
   `;

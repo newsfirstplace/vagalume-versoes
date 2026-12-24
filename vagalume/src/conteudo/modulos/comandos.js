@@ -31,7 +31,7 @@
       // `.goldfish.fw-bold` (apelido), conferido ao vivo em 2026-11-14; fica guardado depois de fechar o quadro.
       let ultimaPessoa = '';
       function lerPessoaDoQuadro() {
-        for (const quadro of document.querySelectorAll('.nitro-infostand')) {
+        for (const quadro of document.querySelectorAll('.nitro-infostand:not(.user-customize *)')) {
           if (!quadro.querySelector('.body-image .avatar-image')) continue;
           const n = quadro.querySelector('.goldfish.fw-bold');
           const nome = n ? n.textContent.trim() : '';

@@ -392,7 +392,7 @@
       }
       function marcarPerfis() {
         if (!P) return;
-        document.querySelectorAll('.nitro-infostand').forEach(function (quadro) {
+        document.querySelectorAll('.nitro-infostand:not(.user-customize *)').forEach(function (quadro) {
           const antigo = quadro.querySelector('.vl-conexoes-perfil');
           const posicionar = function (linha) {
             // Logo depois da caixa da missão; sem ela, no fim do quadro, antes da música e dos atalhos.
@@ -551,7 +551,7 @@
       ctx.aoParar(function () { clearInterval(relogioTempo); temposJogo.clear(); document.querySelectorAll('.vl-jogo-cartao').forEach(function (e) { if (!e.closest('.vl-pf-jogo')) e.remove(); }); });
       // No miniperfil: logo acima do cartão da música; sem ela, antes dos atalhos; senão no fim do quadro.
       function marcarJogos() {
-        document.querySelectorAll('.nitro-infostand').forEach(function (quadro) {
+        document.querySelectorAll('.nitro-infostand:not(.user-customize *)').forEach(function (quadro) {
           let cartao = quadro.querySelector(':scope > .vl-jogo-cartao');
           const nomeEl = quadro.querySelector('.goldfish.fw-bold');
           const nome = nomeEl ? nomeEl.textContent.trim() : '';
@@ -733,7 +733,7 @@
       }
 
       const cancelar = [
-        conexao.ouvir('entrada', ENTRADA.QUARTO_PRONTO, function () { perfisDe.clear(); geracaoPerfil++; perguntouPerfil.clear(); }),
+        conexao.ouvir('entrada', ENTRADA.QUARTO_PRONTO, function () { perfisDe.clear(); perguntouPerfil.clear(); }),
         conexao.ouvir('entrada', ENTRADA.USUARIOS, function (l) {
           let lista;
           try { lista = codigos.lerUsuarios(l).lista; } catch (erro) { return; }

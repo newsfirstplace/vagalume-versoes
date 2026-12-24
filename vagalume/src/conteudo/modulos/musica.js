@@ -223,7 +223,7 @@
       function cuidar() {
         if (!confirmacaoCarregada) return;
         const ligado = ctx.secao().mostrar;
-        document.querySelectorAll('.nitro-infostand').forEach(function (quadro) {
+        document.querySelectorAll('.nitro-infostand:not(.user-customize *)').forEach(function (quadro) {
           const velho = quadro.querySelector(':scope > .vl-musica');
           const temAvatar = !!quadro.querySelector('.body-image .avatar-image');
           const nome = quadro.querySelector('.goldfish.fw-bold');

@@ -204,6 +204,23 @@
     }
     return null;
   }
+  // Escolhe uma peça pelo número, do jeito que o próprio editor faz ao clicar no quadradinho dela.
+  function escolherPeca(peca) {
+    const [tipo, id] = peca.split('-');
+    const el = document.querySelector('.nitro-avatar-editor .avatar-editor-figure-set-virtual-scroll');
+    const k = el && Object.keys(el).find((x) => x.startsWith('__reactFiber$'));
+    for (let f = k ? el[k] : null, n = 0; f && n < 30; f = f.return, n++) {
+      const pr = f.memoizedProps;
+      if (!pr || !pr.model || typeof pr.model.selectPart !== 'function' || !pr.category || pr.category.name !== tipo) continue;
+      const i = pr.category.parts.findIndex((x) => x && !x.isClear && Number(x.id) === Number(id));
+      if (i < 0) return false;
+      pr.model.selectPart(tipo, i);
+      const atual = pr.category.getCurrentPart && pr.category.getCurrentPart();
+      if (typeof pr.setMaxPaletteCount === 'function') pr.setMaxPaletteCount((atual && atual.maxColorIndex) || 1);
+      return true;
+    }
+    return false;
+  }
   document.addEventListener('vl:editor:pedir', function (ev) {
     let p = null;
     try { p = JSON.parse(String(ev.detail || '')); } catch (e) { return; }
@@ -217,7 +234,8 @@
         const g = String(d.gender || '').toUpperCase() === 'F' ? 'F' : 'M';
         if ((p.genero === 'F' ? 'F' : 'M') !== g) r.motivo = 'genero';
         else { d.loadAvatarData(p.figura, d.gender); if (typeof d.notify === 'function') d.notify(); r.ok = true; }
-      } else r.motivo = 'pedido';
+      } else if (p.acao === 'peca' && /^[a-z]{2}-\d{1,7}$/.test(String(p.figura || ''))) r.ok = escolherPeca(p.figura);
+      else r.motivo = 'pedido';
     } catch (e) { r.motivo = 'erro'; }
     responder('vl:editor:resposta', r);
   });

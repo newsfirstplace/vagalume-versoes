@@ -48,6 +48,7 @@
     + '.vl-gr-grade .button-container .btn { flex: 1; padding: 1px 2px; font-size: 11px; }'
     + '.vl-gr-data { position: absolute; left: 0; right: 0; bottom: 26px; z-index: 5; text-align: center; font-size: 10px; color: #fff; text-shadow: 0 1px 0 #000; }'
     + '.vl-gr-vazio { grid-column: 1 / -1; text-align: center; padding: 24px 8px; opacity: .8; font-size: 12px; }'
+    + '.vl-gr-slot .wardrobe-action-button.vl-apagado { opacity: .45; cursor: default; }'
     // peças favoritas: ficam no mesmo lugar da grade, marcadas com uma estrela pequena (o filtro "Só favoritas"
     // mostra só elas). A estrela de marcar fica dentro da peça, no canto, e acompanha a rolagem da grade.
     + '.nitro-avatar-editor .layout-grid-item[data-vl-peca] { position: relative; }'
@@ -55,11 +56,19 @@
     + '.vl-gr-estrela { position: absolute; top: 1px; right: 1px; z-index: 4; width: 13px; height: 13px; display: grid; place-items: center; padding: 0; border-radius: 3px; border: 1px solid rgba(0,0,0,.55); background: rgba(255,255,255,.9); color: #b8860b; font: 10px/1 system-ui, sans-serif; cursor: pointer; }'
     + '.vl-gr-estrela:hover { background: #fff; color: #f5a000; }'
     + '.vl-gr-estrela[hidden] { display: none; }'
-    // filtro "Só favoritas" em cima da grade de peças (a peça "nenhuma" continua, para poder tirar o item)
-    + '.nitro-avatar-editor [data-vl-so-fav] .layout-grid-item[data-vl-peca]:not([data-vl-fav]):not([data-vl-peca$="-x"]) { display: none !important; }'
-    + '.vl-gr-favbarra { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; flex: none; }'
+    // filtro "Só favoritas" em cima da lista de peças. A lista do jogo só desenha as fileiras à vista (rolagem
+    // virtual), então as favoritas aparecem num painel próprio no lugar dela.
+    + '.nitro-avatar-editor [data-vl-favcol] { display: flex !important; flex-direction: column !important; gap: 5px; }'
+    + '.nitro-avatar-editor [data-vl-favcol] > .avatar-editor-figure-set-virtual-scroll { flex: 1 1 0; height: auto !important; min-height: 0; }'
+    + '.nitro-avatar-editor [data-vl-favcol][data-vl-so-fav] > .avatar-editor-figure-set-virtual-scroll { display: none !important; }'
+    + '.vl-gr-favs { flex: 1 1 0; min-height: 0; overflow-y: auto; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(45px, 1fr)); grid-auto-rows: 50px; align-content: start; }'
+    + '.vl-gr-favpeca { position: relative; overflow: hidden; border-radius: 6px; border: 2px solid color-mix(in srgb, currentColor 25%, transparent); background: color-mix(in srgb, currentColor 8%, transparent); cursor: pointer; padding: 0; color: inherit; }'
+    + '.vl-gr-favpeca:hover, .vl-gr-favpeca:focus-visible { border-color: #f5c518; }'
+    + '.vl-gr-favpeca .avatar-image { position: absolute !important; left: 50% !important; top: 0 !important; width: 90px; height: 130px; background-repeat: no-repeat; image-rendering: pixelated; pointer-events: none; }'
+    + '.vl-gr-favpeca .vl-gr-estrela { display: none; } .vl-gr-favpeca:hover .vl-gr-estrela, .vl-gr-favpeca:focus-within .vl-gr-estrela { display: grid; }'
+    + '.vl-gr-favbarra { display: flex; flex-direction: row; align-items: center; gap: 6px; flex: none; }'
     + '.vl-gr-favbarra .btn { padding: 1px 8px; font-size: 12px; white-space: nowrap; }'
-    + '.vl-gr-favdica { display: flex; align-items: center; gap: 6px; width: 100%; box-sizing: border-box; padding: 4px 7px; border-radius: 6px;'
+    + '.vl-gr-favdica { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; box-sizing: border-box; padding: 3px 7px; border-radius: 6px;'
     + ' border: 1px dashed color-mix(in srgb, currentColor 35%, transparent); background: color-mix(in srgb, currentColor 7%, transparent); font-size: 10px; line-height: 1.25; }'
     + '.vl-gr-favdica b { flex: none; color: #f5c518; font: 14px/1 system-ui, sans-serif; text-shadow: 0 1px 0 rgba(0,0,0,.5); }'
     + '.vl-gr-favdica span { opacity: .85; }'
@@ -307,8 +316,25 @@
         b.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); fn(); });
         return b;
       };
-      const botoes = [botao('Salvar', function () { salvarEm(look); })];
-      if (look) botoes.push(botao(textoUsar(bc), function () { usar(look.f, look.g); }));
+      const apagar = async function () { dados.looks = dados.looks.filter((x) => x.id !== look.id); await gravar(); mudou(); };
+      // Desde o cliente de 2026-12-23 o jogo usa três ícones: salvar, usar e apagar. Copia os três com o mesmo desenho.
+      const icones = bc ? [...bc.querySelectorAll('.wardrobe-action-button')] : [];
+      const comIcones = icones.length >= 3;
+      const deIcone = function (i, titulo, fn) {
+        const b = icones[i].cloneNode(true);
+        b.classList.remove('disabled'); b.classList.toggle('vl-apagado', !fn);
+        b.title = titulo; b.setAttribute('aria-label', titulo); b.setAttribute('aria-disabled', String(!fn)); b.tabIndex = fn ? 0 : -1;
+        const agir = function (ev) { ev.preventDefault(); ev.stopPropagation(); if (fn) fn(); };
+        b.addEventListener('click', agir);
+        b.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') agir(ev); });
+        return b;
+      };
+      const botoes = comIcones ? [
+        deIcone(0, 'Salvar o visual aqui', function () { salvarEm(look); }),
+        deIcone(1, 'Usar', look ? function () { usar(look.f, look.g); } : null),
+        deIcone(2, 'Apagar', look ? async function () { if (await camada.confirmar('Apagar este visual do guarda-roupa?', { titulo: 'Apagar visual', sim: 'Apagar' })) await apagar(); } : null),
+      ] : [botao('Salvar', function () { salvarEm(look); })];
+      if (look && !comIcones) botoes.push(botao(textoUsar(bc), function () { usar(look.f, look.g); }));
       if (bc) {
         const copia = bc.cloneNode(true);
         const coluna = copia.querySelector('.btn') ? copia.querySelector('.btn').parentElement : copia;
@@ -321,9 +347,7 @@
         c.appendChild(icone('pasta', '📁', 'Mover para uma pasta', function (b) {
           abrirMenuPastas(b, async function (p) { look.p = p; await gravar(); mudou(); camada.aviso(p ? 'Movido para ' + nomePasta(p) + '.' : 'Tirado da pasta.'); });
         }));
-        c.appendChild(icone('apagar', '×', 'Apagar este visual', apagarComConfirmacao(async function () {
-          dados.looks = dados.looks.filter((x) => x.id !== look.id); await gravar(); mudou();
-        })));
+        if (!comIcones) c.appendChild(icone('apagar', '×', 'Apagar este visual', apagarComConfirmacao(apagar)));
         c.title = look.p ? 'Pasta: ' + nomePasta(look.p) : '';
       } else c.title = 'Espaço extra do Vagalume: monte o visual e clique em Salvar';
       return c;
@@ -415,12 +439,54 @@
       for (const it of document.querySelectorAll('.nitro-avatar-editor .layout-grid-item[data-vl-peca], .nitro-avatar-editor .layout-grid-item[data-vl-fav]')) {
         const sim = favs.has(it.getAttribute('data-vl-peca'));
         if (sim !== it.hasAttribute('data-vl-fav')) { if (sim) it.setAttribute('data-vl-fav', ''); else it.removeAttribute('data-vl-fav'); }
-        if (it.hasAttribute('data-vl-peca') && it.parentElement) grades.add(it.parentElement);
+        const lista = it.hasAttribute('data-vl-peca') && (it.closest('.avatar-editor-figure-set-virtual-scroll') || it.parentElement);
+        if (lista) grades.add(lista);
       }
       if (carregado) grades.forEach(barraFavs);
     }
+    // Onde fica a peça no boneco de 90 × 130 (canto de cima à esquerda do pedaço mostrado no quadradinho).
+    const RECORTE = { hd: -36, hr: -28, ha: -22, he: -26, ea: -40, fa: -42, ch: -66, cp: -66, cc: -66, ca: -62, wa: -80, lg: -84, sh: -92 };
+    const painelFavs = el('div', { class: 'vl-gr-favs' });
+    let chaveFavs = '';
+    async function desenharFavs(tipo) {
+      const lista = dados.fav.filter((x) => x.startsWith(tipo + '-'));
+      const chave = tipo + '|' + lista.join();
+      if (chave === chaveFavs) return;
+      chaveFavs = chave;
+      const base = await visualDoEditor();
+      if (chave !== chaveFavs) return;
+      painelFavs.textContent = '';
+      for (const peca of lista) {
+        const b = el('button', { type: 'button', class: 'vl-gr-favpeca', title: 'Usar esta peça' });
+        if (base) {
+          const antes = base.f.split('.').find((x) => x.startsWith(tipo + '-'));
+          const cores = antes ? antes.split('-').slice(2) : [];
+          const f = base.f.split('.').filter((x) => !x.startsWith(tipo + '-')).concat([peca].concat(cores).join('-')).join('.');
+          const img = avatarDe(f, base.g);
+          img.style.transform = 'translate(-45px, ' + (RECORTE[tipo] || -60) + 'px)';
+          b.appendChild(img);
+        }
+        const tirar = el('span', { class: 'vl-gr-estrela', role: 'button', title: 'Tirar dos favoritos', texto: '★' });
+        tirar.addEventListener('click', async function (ev) { ev.preventDefault(); ev.stopPropagation(); dados.fav = dados.fav.filter((x) => x !== peca); await gravar(); aplicarFavs(); });
+        b.appendChild(tirar);
+        b.addEventListener('click', async function () {
+          const r = await editor('peca', peca);
+          if (!r.ok) camada.aviso('Essa peça não está disponível para este corpo.', { tipo: 'erro' });
+        });
+        painelFavs.appendChild(b);
+      }
+    }
     function barraFavs(grade) {
-      if (soFavs !== grade.hasAttribute('data-vl-so-fav')) { if (soFavs) grade.setAttribute('data-vl-so-fav', ''); else grade.removeAttribute('data-vl-so-fav'); }
+      const coluna = grade.parentElement;
+      if (!coluna) return;
+      if (!coluna.hasAttribute('data-vl-favcol')) coluna.setAttribute('data-vl-favcol', '');
+      if (soFavs !== coluna.hasAttribute('data-vl-so-fav')) { if (soFavs) coluna.setAttribute('data-vl-so-fav', ''); else coluna.removeAttribute('data-vl-so-fav'); }
+      const marcada = grade.querySelector('[data-vl-peca]');
+      const tipo = marcada ? marcada.getAttribute('data-vl-peca').slice(0, 2) : '';
+      if (soFavs) {
+        if (painelFavs.previousElementSibling !== grade) grade.after(painelFavs);
+        if (tipo) desenharFavs(tipo);
+      } else if (painelFavs.isConnected) { painelFavs.remove(); chaveFavs = ''; }
       let barra = grade.previousElementSibling;
       if (!barra || !barra.classList.contains('vl-gr-favbarra')) {
         barra = el('div', { class: 'vl-gr-favbarra' }, [el('div', { class: 'btn btn-secondary', role: 'button', tabindex: '0' }), el('div', { class: 'vl-gr-favdica', hidden: true }, [el('b'), el('span')])]);
@@ -429,7 +495,7 @@
         barra.firstChild.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alternar(); } });
         grade.parentNode.insertBefore(barra, grade);
       }
-      const n = grade.querySelectorAll('.layout-grid-item[data-vl-fav]').length;
+      const n = dados.fav.filter((x) => tipo && x.startsWith(tipo + '-')).length;
       const botao = barra.firstChild;
       const texto = '★ Só favoritas' + (n ? ' (' + n + ')' : '');
       if (botao.textContent !== texto) botao.textContent = texto;
@@ -479,7 +545,8 @@
       observaPecas.disconnect(); estrela.remove();
       document.removeEventListener('mouseover', sobrePeca, true);
       document.querySelectorAll('[data-vl-fav]').forEach((e) => e.removeAttribute('data-vl-fav'));
-      document.querySelectorAll('[data-vl-so-fav]').forEach((e) => e.removeAttribute('data-vl-so-fav'));
+      document.querySelectorAll('[data-vl-favcol]').forEach((e) => { e.removeAttribute('data-vl-favcol'); e.removeAttribute('data-vl-so-fav'); });
+      painelFavs.remove();
       document.querySelectorAll('.vl-gr-favbarra').forEach((e) => e.remove());
     });
 

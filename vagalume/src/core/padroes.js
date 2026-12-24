@@ -133,6 +133,8 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'De volta ao normal: o hotel atualizou e algumas funções pararam de reconhecer as pessoas do quarto. Bloquear, copiar visual, achar, só amigos, placas e o ponto do Vagalume voltaram a funcionar.',
+    'Guarda-roupa novo do hotel: as peças favoritas, os espaços extras e o histórico já funcionam na janela nova.',
     'Navegador dentro do hotel: aperte Shift + Tab para abrir um navegador com abas por cima do jogo. Pesquise e abra sites sem sair do Habblet; a barra de endereço sugere pesquisas e os sites que você já visitou, cada aba pode ficar sem som e a janela muda de tamanho. Shift + Tab de novo volta ao jogo.',
     'Placas novas: no menu Sinais do seu avatar, em Placas do Vagalume, há placas novas como OI, KKK, GG, AFK, TOP, coroa, coração partido e fogo. O avatar levanta a placa como as do jogo para quem usa o Vagalume (quem não usa vê uma placa comum do jogo).',
     'TO MUTADO: quando o hotel te dá mute por mandar mensagens rápido demais, seu avatar levanta a placa TO MUTADO sozinho.',
@@ -147,7 +149,7 @@
     'Correções: janelas de jogos que não fechavam, vídeos que travavam no navegador e os botões da página inicial do hotel quando há um tema.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.2.1' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.2.2' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

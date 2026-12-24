@@ -611,7 +611,7 @@
     }
     function marcar() {
       const eu = VL.pessoas && VL.pessoas.eu ? VL.pessoas.eu() : null;
-      document.querySelectorAll('.nitro-infostand .motto-content > *').forEach(function (el) {
+      document.querySelectorAll('.nitro-infostand:not(.user-customize *) .motto-content > *').forEach(function (el) {
         const quadro = el.closest('.nitro-infostand');
         const url = eu && nomeDoQuadro(quadro) === eu ? null : enderecoDaMissao(el.textContent);
         if (url) { if (el.dataset.vlLink !== url) el.dataset.vlLink = url; } else if (el.dataset.vlLink) delete el.dataset.vlLink;
@@ -873,7 +873,7 @@
       // Fileira de ações sem quadro ao lado (o quadro fechou): sai.
       document.querySelectorAll('.vl-acoes-quadro').forEach(function (f) { if (!f.parentElement || !f.parentElement.querySelector(':scope > .nitro-infostand')) f.remove(); });
       // Cada quadro num try: um erro num quadro não pode levar junto os botões e a bússola dos outros.
-      document.querySelectorAll('.nitro-infostand').forEach(function (quadro) {
+      document.querySelectorAll('.nitro-infostand:not(.user-customize *)').forEach(function (quadro) {
         try { cuidarDoQuadro(quadro); } catch (erro) { console.warn('[Vagalume] Falha ao montar os botões do quadro:', erro); }
       });
     }

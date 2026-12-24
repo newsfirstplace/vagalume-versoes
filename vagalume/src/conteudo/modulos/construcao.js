@@ -1216,7 +1216,7 @@
           if(!ctx.secao().tipoNoQuadro||!m||linha.dataset.mobi!==String(m.id))linha.remove();
         }
         if (!ctx.secao().tipoNoQuadro || !m) return;
-        const quadro = [...document.querySelectorAll('.nitro-infostand')].find((q) => q.textContent.includes(String(m.id)));
+        const quadro = [...document.querySelectorAll('.nitro-infostand:not(.user-customize *)')].find((q) => q.textContent.includes(String(m.id)));
         if (!quadro) return;
         let linha = quadro.querySelector('.vl-tipo-mobi');
         if (!linha) {
@@ -1245,7 +1245,7 @@
       function botaoColocarMais() {
         const m = mobis.get(selecionado);
         if (!m) return;
-        const quadro = [...document.querySelectorAll('.nitro-infostand')].find((q) => q.textContent.includes(String(m.id)));
+        const quadro = [...document.querySelectorAll('.nitro-infostand:not(.user-customize *)')].find((q) => q.textContent.includes(String(m.id)));
         if (!quadro || quadro.querySelector('.vl-colocar-mais')) return;
         const compre = [...quadro.querySelectorAll('button, .btn')].find((b) => /compr/i.test(b.textContent));
         const b = document.createElement('button');

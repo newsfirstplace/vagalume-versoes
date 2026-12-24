@@ -462,13 +462,19 @@
       const nome = leitor.texto();
       const missao = leitor.texto();
       const visual = leitor.texto();
+      // Desde o cliente de 2026-12-23 toda entidade traz aqui a personalização do hotel (0 = nada).
+      const banner = leitor.inteiro();
+      const moldura = leitor.inteiro();
+      const rastro = leitor.inteiro();
+      const aura = leitor.inteiro();
+      const corNome = leitor.texto();
       const indice = leitor.inteiro();
       const x = leitor.inteiro();
       const y = leitor.inteiro();
       const z = Number(leitor.texto()) || 0; // altura
       const direcao = leitor.inteiro();
       const tipo = leitor.inteiro();
-      const entidade = { id, nome, indice, x, y, z, direcao, tipo, visual, genero: '', pontos: null, grupo: -1, grupoNome: '', missao, inicio, fim: null };
+      const entidade = { id, nome, indice, x, y, z, direcao, tipo, visual, genero: '', pontos: null, grupo: -1, grupoNome: '', missao, banner, moldura, rastro, aura, corNome, inicio, fim: null };
       lista.push(entidade);
       // 2 pet, 3 bot, 4 bot alugável: formatos lidos no cliente do jogo em 2026-11-13 (não vistos ao vivo).
       if (tipo === 2) {
@@ -520,12 +526,15 @@
   }
 
   // Cópia dos bytes de uma entidade do 374 com outra posição (x, y), para devolver alguém à tela onde
-  // ele está agora. Formato: i id, s nome, s missão, s visual, i índice, i x, i y, ...
+  // ele está agora. Formato: i id, s nome, s missão, s visual, i banner, i moldura,
+  // i rastro, i aura, s cor do nome, i índice, i x, i y, ...
   function trocarPosicao(bytes, x, y) {
     const b = Uint8Array.from(bytes);
     const v = new DataView(b.buffer);
     let p = 4;
     for (let i = 0; i < 3; i++) p += 2 + v.getUint16(p);
+    p += 16; // banner, moldura, rastro, aura
+    p += 2 + v.getUint16(p); // cor do nome
     p += 4; // índice
     v.setInt32(p, x);
     v.setInt32(p + 4, y);
