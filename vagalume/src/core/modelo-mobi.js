@@ -518,6 +518,22 @@
     const p = e ? { x0: o0, x1: o1, y0: m - 1, y1: m + 1, z0, z1, v: 1 } : { x0: m - 1, x1: m + 1, y0: o0, y1: o1, z0, z1, v: 1 };
     return Object.assign(C.pintar({ ps: [p], sim: null, ctx: { lados: reais.map((v) => C.olhar(v, w, l, 1)) } }), { tipo: 'chapa', s: { ps: [p], sim: null } });
   }
+  // Planta e folhagem: o desenho recortado em planos que se cruzam no pé dela. De qualquer lado aparece a planta como o jogo a
+  // desenha (inflada, a folhagem viraria papel amassado).
+  function cruzado(d0, w, l) {
+    const d = semBrilho(d0), { op: cheio } = limpar(d), W = d.w, H = d.h; let x0 = W, x1 = 0, y0 = H, y1 = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (cheio[y * W + x]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
+    if (x1 - x0 < 4 || y1 - y0 < 4) return null;
+    let s = 0, n = 0; for (let y = Math.max(y0, y1 - Math.max(3, Math.round((y1 - y0) * 0.12))); y < y1; y++) for (let x = x0; x < x1; x++) if (cheio[y * W + x]) { s += x + 0.5; n++; }
+    const eixo = Math.max(x0 + (x1 - x0) * 0.25, Math.min(x1 - (x1 - x0) * 0.25, s / n)), pe = Math.min(4, (y1 - y0) * 0.05), { cx, cy, z0 } = apoio(d, eixo, y1 - pe, w, l), PX = Math.SQRT2 / 64, faces = [], min = [1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9];
+    for (const g of [-45, 0, 45, 90]) {
+      const u = [Math.cos(g * Math.PI / 180), Math.sin(g * Math.PI / 180)], pt = (x, y) => [cx + u[0] * (x - eixo) * PX, cy + u[1] * (x - eixo) * PX, z0 + (y1 - pe - y) / 32], p = [pt(x0, y1), pt(x1, y1), pt(x1, y0), pt(x0, y0)];
+      for (const c of p) for (let i = 0; i < 3; i++) { min[i] = Math.min(min[i], c[i]); max[i] = Math.max(max[i], c[i]); }
+      faces.push({ p, n: [0, 0, 0], uv: [[x0, y1], [x1, y1], [x1, y0], [x0, y0]], ns: null });
+    }
+    const rgba = new Uint8ClampedArray(d.rgba); for (let i = 0; i < cheio.length; i++) rgba[i * 4 + 3] = cheio[i] ? 255 : 0;
+    return { faces, imagem: { w: W, h: H, rgba }, min, max };
+  }
   // vistas: [{ d: { w, h, ox, oy, rgba }, giro, suposta, espelhado }] (a primeira é a direção do mobi; suposta: lado que o
   // jogo não tem, tido como igual a outro); w × l a pegada; op.topo: altura de apoio do mobi (assento, tampo); op.so: as outras
   // direções do jogo são peças diferentes. Forma pronta de um mobi conhecido (core/formas-mobis.js): "sim:lxa:peças", com as peças separadas por ponto e vírgula e os
@@ -540,14 +556,14 @@
     const A = vistas[0], reais = vistas.filter((v) => !v.suposta), iguais = reais.map((v) => mesmoDesenho(A.d, v.d)), reto = Math.min(...reais.map((v) => retidao(v.d)));
     const solto = (m, tipo) => m && Object.assign(m, { cobertura: 1, passo: 0, reto, tipo: tipo || m.tipo });
     const bicho = op.bicho || (iguais.some((x) => x > 1) && op.uso !== 'planta' && !verde(A.d)), oposto = reais.find((v) => v.giro === 2), atras = oposto && !mesmoDesenho(A.d, oposto.d) ? oposto.d : null;
-    const inflado = () => fofo(A.d, w, l, { bicho, atras, fino: bicho ? 0.7 : 1 }), pecas = (centro, simples) => raiz.VL.caixasMobi.modelar(vistas, w, l, { centro, simples, topo: op.topo || 0, uso: op.uso || '', passam: op.passam, forca: op.forca, frente: { 0: [0, -1], 2: [1, 0], 4: [0, 1], 6: [-1, 0] }[op.base] });
+    const planta = !bicho && (op.uso === 'planta' || (reto < 0.38 && verde(A.d))), inflado = () => (planta && cruzado(A.d, w, l)) || fofo(A.d, w, l, { bicho, atras, fino: bicho ? 0.45 : 0.6 }), pecas = (centro, simples) => raiz.VL.caixasMobi.modelar(vistas, w, l, { centro, simples, topo: op.topo || 0, uso: op.uso || '', passam: op.passam, forca: op.forca, frente: { 0: [0, -1], 2: [1, 0], 4: [0, 1], 6: [-1, 0] }[op.base] });
     if (pronta && pronta.ps) return solto(raiz.VL.caixasMobi.comPecas(vistas, w, l, pronta.ps, { simetria: pronta.simetria }), 'caixas');
     const jeito = { torno: () => torno(A.d, w, l, { bicho }), fofo: inflado, chapa: () => chapa(reais, w, l, 0), caixas: () => pecas(reais.length === 1 && w === l && !op.so), simples: () => pecas(reais.length === 1 && w === l && !op.so, true) }[op.familia];
     if (jeito) return solto(jeito(), op.familia);
     const plana = chapa(reais, w, l, reto < 0.45 ? 0.8 : 0.95);
     if (plana) return solto(plana, 'chapa');
     const senta = op.uso === 'sentar' || op.uso === 'deitar', movel = Math.max(reto, comprido(A.d)), boa = (c, n, f) => c && c.faces.length && c.nota < n && c.fora < f;
-    if (senta) { const c = pecas(false); return boa(c, 0.52, 0.16) || (reto > 0.3 && boa(c, 9, 0.2)) ? solto(c, 'caixas') : solto(inflado() || c, 'fofo'); }
+    if (senta) { const c = pecas(false); return boa(c, 0.52, 0.16) || (reto > 0.3 && boa(c, 9, 0.2) && !(planta && c.nota > 0.6)) ? solto(c, 'caixas') : solto(inflado() || c, 'fofo'); }
     // redonda: igual em volta de um eixo em pé (o contorno de baixo ou o de cima é uma curva; caixa vista de quina, não)
     const C = raiz.VL.caixasMobi, vista = C.olhar(A, w, l, 2), baixo = C.pontaDe(vista, false), cima = C.pontaDe(vista, true), quadrada = baixo === 'quina' && cima === 'quina';
     // chata, de frente para a câmera do jogo (veneziana, quadro na diagonal)
@@ -556,15 +572,17 @@
     if (redonda > (reto > 0.5 ? 0.86 : bicho ? 0.75 : 0.5) && (reto <= 0.5 || (baixo !== 'quina' && cima !== 'quina'))) return solto(r, 'torno');
     // móvel: poucas peças limpas explicam o contorno; o resto (boneco, bicho, enfeite, planta) é inflado
     const unica = reais.length === 1 && w === l && !op.so, c = pecas(unica, movel <= 0.45);
-    if ((reto > 0.55 && (boa(c, 0.5, 0.2) || boa(c, 9, 0.16))) || (movel > 0.45 && c && c.nota + c.fora < (movel > 0.8 ? 0.62 : 0.55) && (!bicho || reto > 0.45 || c.nota < 0.42)) || (reto > 0.25 || A.d.w * A.d.h > 1400 ? boa(c && c.pecas < 3 ? c : null, 0.36, 0.06) : false)) return solto(c, 'caixas');
+    // estátua, dragão, bicho num pedestal: várias peças que mal batem com o desenho não são um móvel
+    const estatua = c && c.pecas > 1 && c.nota >= 0.33 && reto < 0.55;
+    if (!estatua && ((reto > 0.55 && (boa(c, 0.5, 0.2) || boa(c, 9, 0.16))) || (movel > 0.45 && c && c.nota + c.fora < (movel > 0.8 ? 0.62 : 0.55) && (!bicho || reto > 0.45 || c.nota < 0.42)) || (reto > 0.25 || A.d.w * A.d.h > 1400 ? boa(c && c.pecas < 3 ? c : null, 0.36, 0.06) : false))) return solto(c, 'caixas');
     if (op.uso === 'placa') return solto(fofo(A.d, w, l, { bicho, fino: 0.2 }), 'fofo'); // cavalete, letreiro: a frente é uma só
     if (redonda > 0.45 && !bicho) return solto(r, 'torno');
-    return solto(inflado() || c || r, 'fofo');
+    return solto(inflado() || c || r, planta ? 'cruzado' : 'fofo');
   }
   const verde = (d) => { let n = 0, v = 0; for (let i = 0; i < d.rgba.length; i += 4) if (d.rgba[i + 3] > 100) { n++; if (d.rgba[i + 1] >= d.rgba[i] * 0.98 && d.rgba[i + 1] > d.rgba[i + 2] * 1.15) v++; } return v > n * 0.2; };
 
   // versao: muda quando o jeito de montar muda (os modelos guardados de antes deixam de valer)
-  const api = { modelar, paridade, versao: 34, dentro: { limpar, paridade, bordas, mesmoDesenho, retidao, comprido, semDetalhe, semTextura } };
+  const api = { modelar, paridade, versao: 35, dentro: { limpar, paridade, bordas, mesmoDesenho, retidao, comprido, semDetalhe, semTextura } };
   raiz.VL = raiz.VL || {};
   raiz.VL.modeloMobi = api;
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; require('./caixas-mobi.js'); }
