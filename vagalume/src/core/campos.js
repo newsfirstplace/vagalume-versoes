@@ -135,9 +135,6 @@
       { tipo: 'chave', chave: 'missaoNaDica', grupo: 'Mensagens e avisos', rotulo: 'Mostrar a missão do amigo ao passar o mouse na lista de amigos' },
       { tipo: 'chave', chave: 'silenciarConvites', grupo: 'Mensagens e avisos', rotulo: 'Silenciar os convites para quartos que chegam pelo console' },
     ],
-    visao3d: [
-      { tipo: 'chave', chave: 'bonecos3d', rotulo: 'Pessoas em 3D', nota: 'Cada pessoa vira um boneco com volume, que anda, senta e dança. Desligado, elas aparecem como figuras de papel, com o desenho do jogo.' },
-    ],
     zoom: [
       { tipo: 'escolha', chave: 'modo', rotulo: 'Tipo de zoom da roda', nota: 'Câmera: aproxima aos poucos, na direção do mouse. Jogo: usa os dois níveis do botão de zoom do Habblet.', opcoes: [{ valor: 'camera', rotulo: 'Câmera (suave)' }, { valor: 'jogo', rotulo: 'Do jogo (dois níveis)' }] },
       { tipo: 'chave', chave: 'afastarAlem', rotulo: 'Afastar além do normal (o "zoom longe" do jogo)', nota: 'Girando a roda para afastar depois do tamanho normal, o quarto fica ainda mais distante, como no botão de zoom longe do Habblet. Girando para aproximar, volta.' },

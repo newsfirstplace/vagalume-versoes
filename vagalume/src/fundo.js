@@ -391,9 +391,6 @@ function avatar3d(m) {
   const gesto = m.gesto === 'spk' || m.gesto === 'eyb' ? m.gesto : '';
   const urlAvatar = 'https://imaging.habblet.city/avatarimage?figure=' + encodeURIComponent(figura) + '&size=l&direction=' + n(m.direcao, 7) + '&head_direction=' + n(m.cabeca, 7)
     + '&action=' + acao + (item ? ',crr=' + item : '') + (danca ? '&dance=' + danca : '') + (efeito ? '&effect=' + efeito : '') + (gesto ? '&gesture=' + gesto : '') + (quadro ? '&frame_num=' + quadro : '');
-  return desenhoAvatar(urlAvatar);
-}
-function desenhoAvatar(urlAvatar) {
   return fetch(urlAvatar, { credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(12000) }).then(async (r) => {
     if (!r.ok || !/^image\/png\b/i.test(r.headers.get('Content-Type') || '')) throw new Error('imagem indisponível');
     const buf = await r.arrayBuffer();
@@ -441,19 +438,6 @@ async function modelo3d(m) {
   if (!r || !r.ok) throw new Error('sem modelo');
   guardarModelo(chave, r.modelo).catch(() => {});
   return r.modelo;
-}
-
-// Os seis desenhos de que sai o boneco em 3D de um visual (core/boneco3d.js): de frente, de perfil e de costas, inteiro e só a
-// cabeça, do servidor público de imagens do Habblet. Ficam no banco dos modelos: da próxima vez não baixam de novo.
-async function boneco3d(m) {
-  const figura = m && m.figura;
-  if (!self.VL.avatarMiniatura.figuraValida(figura)) throw new Error('figura inválida');
-  const chave = 'boneco|1|' + figura;
-  try { const g = await pedidoBanco((await abrirModelos()).transaction('modelos').objectStore('modelos').get(chave)); if (g) return g.modelo; } catch (erro) { /* sem o que estava guardado: baixa de novo */ }
-  const base = 'https://imaging.habblet.city/avatarimage?figure=' + encodeURIComponent(figura), saida = {};
-  await Promise.all([3, 1, 7].flatMap((d) => ['f', 'h'].map(async (q) => { saida[q + d] = await desenhoAvatar(base + '&direction=' + d + '&head_direction=' + d + (q === 'h' ? '&headonly=1' : '')); })));
-  guardarModelo(chave, saida).catch(() => {});
-  return saida;
 }
 
 // Cabeça sem redução (só recortada), no desenho do servidor que fica mais perto de 22 px na tela.
@@ -560,11 +544,6 @@ chrome.runtime.onMessage.addListener(function (mensagem, remetente, responder) {
   if (mensagem.tipo === 'visao3d:avatar') {
     if (!remetente.tab || !/^https?:\/\/(?:[a-z\d-]+\.)*habblet\.city\/hotel(?:[/?#]|$)/i.test(remetente.url || '')) return undefined;
     avatar3d(mensagem).then((url) => responder({ ok: true, url }), () => responder({ ok: false }));
-    return true;
-  }
-  if (mensagem.tipo === 'visao3d:boneco') {
-    if (!remetente.tab || !/^https?:\/\/(?:[a-z\d-]+\.)*habblet\.city\/hotel(?:[/?#]|$)/i.test(remetente.url || '')) return undefined;
-    boneco3d(mensagem).then((desenhos) => responder({ ok: true, desenhos }), () => responder({ ok: false }));
     return true;
   }
   if (mensagem.tipo === 'visao3d:modelo') {
