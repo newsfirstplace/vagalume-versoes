@@ -90,6 +90,22 @@
   }
   const telinha = (w, h, rgba) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(new ImageData(rgba, w, h), 0, 0); c.modelo = true; return c; };
   // Mobi deitado (tapete, piso): o desenho visto de cima, 32 px por piso, com as linhas inclinadas de 2 por 1 retas.
+  // Está mesmo deitado? Tudo o que ele mostra cai dentro do lugar que ocupa no chão; ou é um piso grosso (o tampo levantado
+  // está todo cheio). Copos e garrafas em cima da mesa passam da beirada de trás.
+  function deitado(A, w, l) {
+    if (A.deitado === undefined) {
+      const d = pixels(A), cheio = (x, y) => x >= 0 && y >= 0 && x < d.w && y < d.h && d.rgba[(y * d.w + x) * 4 + 3] > 60;
+      let n = 0, fora = 0;
+      for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (cheio(x, y)) { const a = (x + 0.5 - d.ox) / 32, b = (y + 0.5 - d.oy) / 16; n++; if (Math.min(a + b, b - a) / 2 < -0.6) fora++; }
+      A.deitado = fora <= n * 0.03;
+      for (let dz = 3; dz <= 12 && !A.deitado; dz++) {
+        let tem = 0, todos = 0;
+        for (let i = 0.5; i < w * 8; i++) for (let j = 0.5; j < l * 8; j++) { todos++; if (cheio(Math.floor(d.ox + 4 * (i - j)), Math.floor(d.oy - 16 + 2 * (i + j) - dz))) tem++; }
+        A.deitado = tem >= todos * 0.93;
+      }
+    }
+    return A.deitado;
+  }
   function tapete(A, w, l) {
     if (A.reto) return A.reto;
     const d = pixels(A), par = VL.modeloMobi.paridade(d), W = w * 32, H = l * 32, o = new Uint8ClampedArray(W * H * 4);
@@ -183,5 +199,5 @@
       },
     };
   }
-  VL.visao3dModelo = { preparar, lote, tapete, quadro, decoracao, cenario };
+  VL.visao3dModelo = { preparar, lote, deitado, tapete, quadro, decoracao, cenario };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

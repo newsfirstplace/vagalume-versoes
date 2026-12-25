@@ -7,7 +7,9 @@
 // 2. As etiquetas de todos os lados viram um sólido de caixas: só os planos mais usados cortam o mobi, e um corte mínimo
 //    escolhe que caixas são cheias (faces que nenhum desenho mostra custam pela área; por isso o sólido sai limpo).
 // 3. Cada face ganha a própria textura, com o desenho endireitado (a linha de 2 por 1 sai reta) e o que nenhum desenho
-//    mostra (atrás, embaixo) com as cores do mobi naquela altura. Sem DOM: testes/modelo-mobi.test.js.
+//    mostra (atrás, embaixo) com as cores do mobi naquela altura.
+// O que não é feito de planos vira outra coisa: peça torneada (globo, mesa redonda), desenho inflado (planta, enfeite),
+// casco em cubinhos (bicho, estátua) ou chapa (vidro, placa, cordão de luzes). Sem DOM: testes/modelo-mobi.test.js.
 (function (raiz) {
   'use strict';
   const VAZIO = 1e6, MAX_VOXELS = 150000;
@@ -214,10 +216,10 @@
     for (let x = x0; x < x1; x++) if (t[yb * W + x] >= mb) { eixo += x + 0.5; n++; }
     eixo /= n || 1;
     for (let i = 0; i < t.length; i++) if (op[i]) soma += t[i];
-    const { cx, cy, z0 } = apoio(d, eixo, base, w, l), galho = soma / area < 0.2 * (x1 - x0) / 2, q = Math.max(2, Math.ceil(Math.sqrt(area / (galho ? 450 : 900)))), faces = [], min = [1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9], nos = new Map();
+    const { cx, cy, z0 } = apoio(d, eixo, base, w, l), galho = soma / area < 0.2 * (x1 - x0) / 2, q = Math.max(2, Math.ceil(Math.sqrt(area / (galho ? 400 : 650)))), faces = [], min = [1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9], nos = new Map();
     const no = (i, j) => { // o canto (i, j) da malha: deslocamento do eixo, espessura, altura e onde ele está no desenho
       const c = j * 4096 + i;
-      if (!nos.has(c)) { const x = i * q, y = Math.min(j * q, base), g = grosso(x, Math.round(y)); let s = g / 2; while (s > 0 && !cheio(x, Math.round(y + s))) s -= 0.5; nos.set(c, { u: x - eixo, g, z: z0 + (base - y) / 32, uv: [x, y + Math.max(0, s)] }); }
+      if (!nos.has(c)) { const x = i * q, y = Math.min(j * q, base), g = grosso(x, Math.round(y)); let s = g / 2; while (s > 0 && !cheio(x, Math.round(y + s))) s -= 0.5; nos.set(c, { u: x - eixo, g, y, z: z0 + (base - y) / 32, uv: [x, y + Math.max(0, s)] }); }
       return nos.get(c);
     };
     const por = (cantos, lado, gira) => {
@@ -226,7 +228,13 @@
       const f = gira ? [-lado, lado] : [lado, lado], g = Math.hypot(...m) || 1, s = m[0] * f[0] + m[1] * f[1] < 0 ? -1 : 1;
       m = m.map((k) => k * s / g);
       for (const c of p) for (let i = 0; i < 3; i++) { min[i] = Math.min(min[i], c[i]); max[i] = Math.max(max[i], c[i]); }
-      faces.push({ p, n: m, uv: cantos.map((k) => k.uv) });
+      // de lado, o desenho da frente só teria a beirada esticada: repete o desenho como se visto dali
+      let onde = cantos.map((k) => k.uv);
+      if (Math.abs(m[0] - m[1]) > Math.abs(m[0] + m[1]) !== !!gira) {
+        const outro = cantos.map((k) => { const x = eixo + lado * k.g; let r = Math.abs(k.u) / 2; while (r > 0 && !cheio(Math.floor(x), Math.floor(k.y + r))) r -= 0.5; return [x, k.y + Math.max(0, r)]; });
+        if (outro.every(([x, y]) => cheio(Math.floor(x), Math.floor(Math.min(y, H - 1))))) onde = outro;
+      }
+      faces.push({ p, n: m, uv: onde });
     };
     for (let j = 0; j * q < base; j++) for (let i = Math.floor(x0 / q); i * q < x1; i++) {
       let tem = false;
@@ -315,7 +323,7 @@
     }
     if (!planos.length) return null;
     const m = assar(r, planos);
-    return m.faces.length > 3500 ? null : m; // ponta demais: melhor inflar um dos desenhos
+    return m.faces.length > 2600 ? null : m; // ponta demais: melhor inflar um dos desenhos
   }
   // ---- peça chata em pé (vidro, placa, cortina, cordão de luzes): nos dois desenhos ela acompanha a inclinação do mesmo
   // plano, com as beiradas de cima e de baixo retas nele ou, no que é ralo, no rumo geral. Volta uma chapa com o desenho
@@ -345,11 +353,11 @@
     const ma = noMeio(a, pa), mb = noMeio(B.d, pb), det = pa.sx * pb.sy - pa.sy * pb.sx, lado = (e ? l : w) / 2, k = Math.max(-lado, Math.min(lado, e ? (pa.sx * mb - pb.sx * ma) / det : (ma * pb.sy - mb * pa.sy) / det));
     // no plano x = k (e = 0) ou y = k (e = 1): o outro eixo sai da coluna do pixel; a altura, da fileira
     const noPlano = (x, y) => { const o = ((x + 0.5 - pa.u0) / 32 - (e ? pa.sy : pa.sx) * k) / (e ? pa.sx : pa.sy), X = e ? o : k, Y = e ? k : o; return [X, Y, (pa.v0 + 16 * (pa.tx * X + pa.ty * Y) - y - 0.5) / 32]; };
-    const lim = [1e9, -1e9, 1e9, -1e9];
+    const lim = [1e9, -1e9, 1e9, -1e9], par = paridade(a), inclina = e ? pa.tx / pa.sx / 2 : pa.ty / pa.sy / 2;
     for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) if (ca.op[y * a.w + x]) { const p = noPlano(x, y), o = e ? p[0] : p[1]; lim[0] = Math.min(lim[0], o); lim[1] = Math.max(lim[1], o); lim[2] = Math.min(lim[2], p[2]); lim[3] = Math.max(lim[3], p[2]); }
     const o0 = lim[0] - 1 / 32, o1 = lim[1] + 1 / 32, z0 = lim[2] - 1 / 32, z1 = lim[3] + 1 / 32, W = Math.max(1, Math.round((o1 - o0) * 32)), H = Math.max(1, Math.round((z1 - z0) * 32)), rgba = new Uint8ClampedArray(W * H * 4);
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-      const o = o0 + (i + 0.5) / 32, z = z1 - (j + 0.5) / 32, [u, v] = pa.em(e ? o : k, e ? k : o, z), x = Math.floor(u), y = Math.floor(v);
+      const o = o0 + (i + 0.5) / 32, z = z1 - (j + 0.5) / 32, [u, v] = pa.em(e ? o : k, e ? k : o, z), x = Math.floor(u), y = Math.floor(v + (x - ((x - par) & 1) + 1 - u) * inclina - 0.25); // pelo degrau da linha de 2 por 1: a beirada sai reta
       if (x < 0 || y < 0 || x >= a.w || y >= a.h) continue;
       for (let c = 0; c < 4; c++) rgba[(j * W + i) * 4 + c] = a.rgba[(y * a.w + x) * 4 + c];
     }
@@ -373,7 +381,7 @@
     // sem linhas retas: com o mesmo desenho de todo lado é planta, árvore, globo (peça torneada ou, torta, inflada); com
     // desenhos diferentes ou espelhados é bicho, estátua (casco em cubinhos)
     const reais = vistas.filter((v) => !v.suposta), reto = Math.min(...reais.map((v) => retidao(v.d))), iguais = reais.map((v) => mesmoDesenho(vistas[0].d, v.d)), solto = (m) => m && Object.assign(m, { cobertura: 1, passo: 0, reto });
-    const plana = reto < 0.45 && chapa(reais, w, l, 0.8);
+    const plana = chapa(reais, w, l, reto < 0.45 ? 0.8 : 0.95);
     if (plana) return solto(plana);
     const { t: espessura, area, x0: esq, x1: dir } = grossura(vistas[0].d), ralo = espessura.reduce((n, x) => n + x, 0) / (area || 1) < 0.14 * (dir - esq);
     if (area < 500) return solto(torno(vistas[0].d, w, l) || fofo(vistas[0].d, w, l)); // garrafa, enfeite pequeno
@@ -396,7 +404,8 @@
       if (n > 0.88 || Date.now() - inicio > 3000) break;
     }
     g = G;
-    if (!melhor || melhor.n < 0.75) { const p = chapa(reais, w, l, 0.86); if (p || !melhor) return solto(p); } // vidro, placa
+    if (!melhor || melhor.n < 0.75) { const p = chapa(reais, w, l, 0.86) || (area < 1200 ? torno(vistas[0].d, w, l) || fofo(vistas[0].d, w, l) : null); if (p || !melhor) return solto(p); } // vidro, placa; garrafas e copos juntos
+    if (melhor.cobertura < 0.9 || melhor.n < 0.64) { const c = cubinhos(reais, w, l, P); if (c) return solto(c); } // os planos não deram conta do desenho
     r.S = melhor.S; // etiquetar cria arranjos novos a cada vez: os da melhor continuam inteiros
     r.vs.forEach((v, i) => Object.assign(v, melhor.vs[i]));
     r.em = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < r.nx && y < r.ny && z < r.nz && r.S[(x * r.ny + y) * r.nz + z] === 1;
@@ -1055,7 +1064,7 @@
   }
 
   // versao: muda quando o jeito de montar muda (os modelos guardados de antes deixam de valer)
-  const api = { modelar, paridade, versao: 14 };
+  const api = { modelar, paridade, versao: 19 };
   raiz.VL = raiz.VL || {};
   raiz.VL.modeloMobi = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

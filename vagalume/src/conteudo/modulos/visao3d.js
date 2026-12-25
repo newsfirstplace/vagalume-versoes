@@ -574,7 +574,7 @@
             const A = desenhoMobi(info.classe, m.direcao, estado, Math.hypot(cx - cam.x, cy - cam.y)); // a direção dele de verdade
             if (!A) { if (direcoesDe.get(info.classe) === 'erro') diag.semDesenho++; else diag.carregando++; continue; }
             const aj = ajustes.get(m.id) || null;
-            if (V.ehPlano(A)) { deitar.push({ m, A, w, l, x: aj ? aj.x : m.x, y: aj ? aj.y : m.y, h: aj ? aj.h : m.altura }); continue; }
+            if (V.ehPlano(A) && VL.visao3dModelo.deitado(A, w, l)) { deitar.push({ m, A, w, l, x: aj ? aj.x : m.x, y: aj ? aj.y : m.y, h: aj ? aj.h : m.altura }); continue; }
             objetos.push({ m, info, cx, cy, z, estado, A, aj });
             diag.dePe++;
           }
