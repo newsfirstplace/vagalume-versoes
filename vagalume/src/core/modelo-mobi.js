@@ -27,8 +27,10 @@
   function limpar(d) {
     if (d.limpo) return d.limpo;
     const { w, h, rgba } = d, n = w * h, op = new Uint8Array(n), linha = new Uint8Array(n), cor = new Uint8ClampedArray(rgba);
-    let escuros = 0;
-    for (let i = 0; i < n; i++) if (rgba[i * 4 + 3] > 100) op[i] = 1;
+    let escuros = 0, fortes = 0, vistos = 0;
+    for (let i = 0; i < n; i++) { if (rgba[i * 4 + 3] > 100) fortes++; if (rgba[i * 4 + 3] > 30) vistos++; }
+    const corte = fortes < 0.6 * vistos ? 30 : 100; // vidro: quase tudo é meio transparente
+    for (let i = 0; i < n; i++) if (rgba[i * 4 + 3] > corte) op[i] = 1;
     const lum = (i) => rgba[i * 4] + rgba[i * 4 + 1] + rgba[i * 4 + 2];
     const vazio = (x, y) => x < 0 || y < 0 || x >= w || y >= h || !op[y * w + x];
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -159,15 +161,227 @@
   // vistas: [{ d: { w, h, ox, oy, rgba }, giro, suposta, espelhado }] (a primeira é a direção do mobi; suposta: lado que o
   // jogo não tem, tido como igual a outro); w × l a pegada; op.topo: altura de apoio do mobi (assento, tampo).
   // Volta { faces: [{ p: 4 cantos [x, y, z], n, uv }], imagem: { w, h, rgba }, min, max, cobertura, passo } ou null.
+  // Onde a peça fica: 'base' é a fileira do desenho em que está o meio da base dela. Perto do piso, vale o lugar em que foi
+  // desenhada; muito acima dele (lustre, enfeite pendurado), fica suspensa no meio do lugar que ocupa.
+  function apoio(d, eixo, base, w, l) {
+    const meio = d.oy + 8 * (w + l - 2), alto = meio - base > 8 * (w + l) + 4, U = (eixo - d.ox) / 32 - (w - l) / 2, V = alto ? 0 : (base - meio) / 16;
+    return { cx: (U + V) / 2, cy: (V - U) / 2, z0: alto ? (meio - base) / 32 : 0 };
+  }
+
+  // ---- peça torta e sem simetria, com um desenho só (cacto, galho, enfeite): o desenho ganha volume. A espessura de cada
+  // ponto é a do cilindro mais largo que cabe no desenho ali; atrás vai o mesmo desenho, espelhado. O que é só galho
+  // (muito mais largo do que grosso) ganha outro igual atravessado.
+  function grossura(d) {
+    const { op } = limpar(d), W = d.w, H = d.h, L = W + 1, S = new Int32Array(L * (H + 1)), t = new Float32Array(W * H);
+    let y1 = 0, x0 = W, x1 = 0, area = 0;
+    for (let y = 0; y < H; y++) for (let x = 0, f = 0; x < W; x++) {
+      if (op[y * W + x]) { f++; area++; y1 = y + 1; x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); }
+      S[(y + 1) * L + x + 1] = S[y * L + x + 1] + f;
+    }
+    for (let R = 1; 2 * R <= x1 - x0; R = Math.max(R + 1, Math.round(R * 1.18))) {
+      const A = Math.max(1, Math.round(R * 0.6)), faixa = new Float32Array(W * H);
+      let algum = false;
+      for (let y = 0; y + A <= H; y++) for (let x = x0; x + 2 * R <= x1; x++) {
+        if (S[(y + A) * L + x + 2 * R] - S[y * L + x + 2 * R] - S[(y + A) * L + x] + S[y * L + x] < 2 * R * A * 0.95) continue;
+        algum = true;
+        for (let k = 0; k < 2 * R; k++) { const q = Math.sqrt(R * R - (k + 0.5 - R) ** 2), i = y * W + x + k; if (q > faixa[i]) faixa[i] = q; }
+      }
+      if (!algum) break;
+      for (let y = 0; y + A <= H; y++) for (let x = x0; x < x1; x++) { const q = faixa[y * W + x]; if (q) for (let j = 0; j < A; j++) { const i = (y + j) * W + x; if (q > t[i]) t[i] = q; } }
+    }
+    for (let x = x0; x < x1; x++) for (let y = 0, c = 0; y < H; y++) { // em cima arredonda (senão um arbusto vira um tambor)
+      const i = y * W + x;
+      c = op[i] ? c + 1 : 0;
+      if (c && c < 0.8 * t[i]) t[i] *= Math.sqrt(1 - (1 - c / (0.8 * t[i])) ** 2);
+    }
+    return { t, x0, x1, y1, area };
+  }
+  function fofo(d, w, l) {
+    if (!d.semBrilho) { // o brilho das luzinhas (meio transparente) em volta não é a peça
+      let cheio = 0, meio = 0;
+      for (let i = 3; i < d.rgba.length; i += 4) if (d.rgba[i] > 210) cheio++; else if (d.rgba[i] > 100) meio++;
+      if (meio && cheio > meio) { const rgba = new Uint8ClampedArray(d.rgba); for (let i = 3; i < rgba.length; i += 4) if (rgba[i] <= 210) rgba[i] = 0; return fofo({ w: d.w, h: d.h, ox: d.ox, oy: d.oy, rgba, semBrilho: true }, w, l); }
+    }
+    const { op, linha, cor } = limpar(d), W = d.w, H = d.h, { t, x0, x1, y1, area } = grossura(d);
+    if (area < 24) return null;
+    const cheio = (x, y) => x >= 0 && y >= 0 && x < W && y < H && op[y * W + x] === 1;
+    const grosso = (x, y) => { let n = 0; for (let j = -2; j < 2; j++) for (let i = -2; i < 2; i++) if (cheio(x + i, y + j)) n += t[(y + j) * W + x + i]; return cheio(x, y) && cheio(x - 1, y) && cheio(x, y - 1) && cheio(x - 1, y - 1) ? n / 16 : 0; };
+    const daFileira = (y) => { let m = 0; for (let x = x0; x < x1; x++) m = Math.max(m, t[y * W + x]); return m; };
+    let base = y1;
+    for (let k = 0; k < 6; k++) base = y1 - daFileira(Math.min(y1 - 1, Math.round(base))) / 2;
+    let eixo = 0, n = 0, soma = 0;
+    const yb = Math.min(y1 - 1, Math.round(base)), mb = daFileira(yb) * 0.9;
+    for (let x = x0; x < x1; x++) if (t[yb * W + x] >= mb) { eixo += x + 0.5; n++; }
+    eixo /= n || 1;
+    for (let i = 0; i < t.length; i++) if (op[i]) soma += t[i];
+    const { cx, cy, z0 } = apoio(d, eixo, base, w, l), galho = soma / area < 0.2 * (x1 - x0) / 2, q = Math.max(2, Math.ceil(Math.sqrt(area / (galho ? 450 : 900)))), faces = [], min = [1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9], nos = new Map();
+    const no = (i, j) => { // o canto (i, j) da malha: deslocamento do eixo, espessura, altura e onde ele está no desenho
+      const c = j * 4096 + i;
+      if (!nos.has(c)) { const x = i * q, y = Math.min(j * q, base), g = grosso(x, Math.round(y)); let s = g / 2; while (s > 0 && !cheio(x, Math.round(y + s))) s -= 0.5; nos.set(c, { u: x - eixo, g, z: z0 + (base - y) / 32, uv: [x, y + Math.max(0, s)] }); }
+      return nos.get(c);
+    };
+    const por = (cantos, lado, gira) => {
+      const p = cantos.map((k) => { const a = gira ? -lado * k.g : k.u, b = gira ? k.u : lado * k.g; return [cx + (a + b) / 64, cy + (b - a) / 64, k.z]; }), a = p[0].map((k, i) => p[2][i] - k), b = p[1].map((k, i) => p[3][i] - k);
+      let m = [b[1] * a[2] - b[2] * a[1], b[2] * a[0] - b[0] * a[2], b[0] * a[1] - b[1] * a[0]];
+      const f = gira ? [-lado, lado] : [lado, lado], g = Math.hypot(...m) || 1, s = m[0] * f[0] + m[1] * f[1] < 0 ? -1 : 1;
+      m = m.map((k) => k * s / g);
+      for (const c of p) for (let i = 0; i < 3; i++) { min[i] = Math.min(min[i], c[i]); max[i] = Math.max(max[i], c[i]); }
+      faces.push({ p, n: m, uv: cantos.map((k) => k.uv) });
+    };
+    for (let j = 0; j * q < base; j++) for (let i = Math.floor(x0 / q); i * q < x1; i++) {
+      let tem = false;
+      for (let y = j * q; y < (j + 1) * q && !tem; y++) for (let x = i * q; x < (i + 1) * q && !tem; x++) tem = cheio(x, y);
+      if (!tem) continue;
+      const k = [no(i, j), no(i + 1, j), no(i + 1, j + 1), no(i, j + 1)], volta = [k[1], k[0], k[3], k[2]];
+      por(k, 1); por(volta, -1);
+      if (!galho) continue;
+      const meio = Math.min(W - 1, Math.round(eixo)), dentro = Math.max(t[Math.min(H - 1, j * q) * W + meio], t[Math.min(H - 1, (j + 1) * q) * W + meio]) + 1;
+      if (Math.min(Math.abs(k[0].u), Math.abs(k[1].u)) >= dentro - q) { por(k, 1, true); por(volta, -1, true); }
+    }
+    const rgba = new Uint8ClampedArray(cor);
+    for (let i = 0; i < op.length; i++) { if (op[i] && linha[i] !== 1) for (let c = 0; c < 3; c++) rgba[i * 4 + c] = d.rgba[i * 4 + c]; rgba[i * 4 + 3] = op[i] ? 255 : 0; }
+    return { faces, imagem: { w: W, h: H, rgba }, min, max };
+  }
+
+  // ---- peça torta com mais de um lado desenhado (bicho, estátua): o casco em cubinhos, cada face com a cor do lado que a mostra
+  function espelhar(d) {
+    const rgba = new Uint8ClampedArray(d.rgba.length);
+    for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) for (let c = 0; c < 4; c++) rgba[(y * d.w + x) * 4 + c] = d.rgba[(y * d.w + d.w - 1 - x) * 4 + c];
+    return { w: d.w, h: d.h, ox: d.w - d.ox, oy: d.oy, rgba };
+  }
+  function cubinhos(reais, w, l, P) {
+    const vs = reais.slice();
+    for (const v of reais) if (!vs.some((o) => o.giro === (v.giro + 2) % 4)) vs.push({ d: espelhar(v.d), giro: (v.giro + 2) % 4, suposta: true }); // de trás, a silhueta é a mesma ao contrário
+    let r = casco(vs, w, l, P, {});
+    if (r && r.trocar) r = casco(reais, w, l, P, {});
+    if (!r) return null;
+    const { H, nx, ny, nz } = r, c = (x, y, z) => (x * ny + y) * nz + z, em = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < nx && y < ny && z < nz && H[c(x, y, z)] === 1;
+    // o casco é gordo (só tira o que os lados provam que não existe): fica o que cabe na grossura do desenho, em volta do meio
+    const fica = new Uint8Array(H.length);
+    for (const v of r.vs) {
+      if (v.suposta) continue;
+      const { t } = grossura(v.d);
+      let meio = new Float32Array(v.N).fill(-1);
+      const raio = (k, z) => { const x = Math.floor(v.fx[k] + v.r[0] * z), y = Math.floor(v.fy[k] + v.r[1] * z), h = Math.floor(z); return em(x, y, h) ? c(x, y, h) : -1; };
+      for (let k = 0; k < v.N; k++) { let a = -1, b = -1; for (let z = nz - 0.25; z > 0; z -= 0.5) if (raio(k, z) >= 0) { if (a < 0) a = z; b = z; } else if (a >= 0) break; if (a >= 0) meio[k] = (a + b) / 2; }
+      for (let volta = 0; volta < 2; volta++) meio = meio.map((m, k) => { if (m < 0) return m; let n = 0, q = 0; for (let j = -2; j <= 2; j++) for (let i = -1; i <= 1; i++) { const a = v.col[k * 2] + i, b = v.col[k * 2 + 1] + j, o = a >= 0 && b >= 0 && a < v.nw && b < v.nh ? v.no[b * v.nw + a] : -1; if (o >= 0 && meio[o] >= 0 && Math.abs(meio[o] - m) < 6) { n++; q += meio[o]; } } return q / n; });
+      for (let k = 0; k < v.N; k++) if (meio[k] >= 0) { const g = t[v.pix[k]] / (4.6 * r.Q) + 0.75; for (let z = meio[k] - g; z <= meio[k] + g; z += 0.5) { const o = raio(k, z); if (o >= 0) fica[o] = 1; } }
+    }
+    H.set(fica);
+    for (let x = 0; x < nx; x++) for (let y = 0; y < ny; y++) for (let z = 0; z < nz; z++) if (!fica[c(x, y, z)]) { let n = 0; for (const L of LADOS) { const a = x + L[0], b = y + L[1], h = z + L[2]; if (a >= 0 && b >= 0 && h >= 0 && a < nx && b < ny && h < nz && fica[c(a, b, h)]) n++; } if (n > 3) H[c(x, y, z)] = 1; }
+    const visto = new Uint8Array(H.length), grupos = []; // pedacinhos soltos somem
+    for (let i = 0; i < H.length; i++) {
+      if (!H[i] || visto[i]) continue;
+      const g = [i]; visto[i] = 1;
+      for (let k = 0; k < g.length; k++) { const z = g[k] % nz, xy = (g[k] - z) / nz, y = xy % ny, x = (xy - y) / ny; for (const L of LADOS) if (em(x + L[0], y + L[1], z + L[2])) { const j = c(x + L[0], y + L[1], z + L[2]); if (!visto[j]) { visto[j] = 1; g.push(j); } } }
+      grupos.push(g);
+    }
+    const maior = Math.max(...grupos.map((g) => g.length));
+    for (const g of grupos) if (g.length < maior * 0.02) for (const i of g) H[i] = 0;
+    // para onde a superfície está virada em volta de cada cubinho: escolhe o lado do desenho sem picotar
+    const rumos = new Map(), rumo = (x, y, z) => {
+      const k = c(x, y, z);
+      if (!rumos.has(k)) { let a = 0, b = 0; for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) for (let h = -3; h <= 3; h++) if (em(x + i, y + j, z + h)) { a -= i; b -= j; } const m = Math.hypot(a, b) || 1; rumos.set(k, [a / m, b / m]); }
+      return rumos.get(k);
+    };
+    const livre = (v, x, y, z) => { for (let k = 0.3; k < 2 * nz; k += 0.5) { const a = Math.floor(x + v.r[0] * k), b = Math.floor(y + v.r[1] * k), h = Math.floor(z + k); if (h >= nz || a < 0 || b < 0 || a >= nx || b >= ny) return true; if (H[c(a, b, h)]) return false; } return true; };
+    const planos = [], dim = [nx, ny, nz], T = 2;
+    for (let s = 0; s < 6; s++) {
+      const e = s >> 1, [u, wi] = [[1, 2], [0, 2], [0, 1]][e], F = LADOS[s], W = dim[u], A = dim[wi];
+      for (let k = 0; k < dim[e]; k++) {
+        const tem = new Uint8Array(W * A), TW = W * T, TA = A * T, q = [0, 0, 0], lista = [];
+        q[e] = k;
+        if (!(s === 5 && k === 0)) for (let a = 0; a < W; a++) for (let b = 0; b < A; b++) { q[u] = a; q[wi] = b; if (em(q[0], q[1], q[2]) && !em(q[0] + F[0], q[1] + F[1], q[2] + F[2])) { tem[b * W + a] = 1; lista.push([a, b]); } }
+        if (!lista.length) continue;
+        const cor = new Uint8Array(TW * TA * 4), alfa = new Uint8Array(TW * TA), risco = new Uint8Array(TW * TA * 4), pos = [0, 0, 0];
+        for (const [a, b] of lista) {
+          q[u] = a; q[wi] = b; pos[e] = k + (s % 2 ? 0 : 1); pos[u] = a + 0.5; pos[wi] = b + 0.5;
+          const m = rumo(q[0], q[1], q[2]);
+          let v = null, nota = -9;
+          for (const o of r.vs) { if (F[0] * o.r[0] + F[1] * o.r[1] + F[2] <= 0 || !livre(o, pos[0], pos[1], pos[2])) continue; const g = m[0] * o.r[0] + m[1] * o.r[1] + (o.suposta ? 0 : 0.35); if (g > nota) { nota = g; v = o; } }
+          if (!v) continue;
+          const { op, linha, cor: tinta } = v.limpo;
+          for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) {
+            pos[u] = a + (i + 0.5) / T; pos[wi] = b + (j + 0.5) / T;
+            const x = Math.floor(v.u0 + v.ux * pos[0] + v.uy * pos[1]), y = Math.floor(v.v0 + v.vx * pos[0] + v.vy * pos[1] + v.vz * pos[2] - 0.25), g = y * v.d.w + x;
+            if (x < 0 || y < 0 || x >= v.d.w || y >= v.d.h || !tinta[g * 4 + 3]) continue;
+            const fonte = op[g] && linha[g] !== 1 ? v.d.rgba : tinta, o = (b * T + j) * TW + a * T + i;
+            for (let h = 0; h < 3; h++) cor[o * 4 + h] = fonte[g * 4 + h];
+            cor[o * 4 + 3] = 255; alfa[o] = 255;
+          }
+        }
+        planos.push({ s, k, e, u, w: wi, W, A, T, TW, TA, tem, cor, alfa, risco });
+      }
+    }
+    if (!planos.length) return null;
+    const m = assar(r, planos);
+    return m.faces.length > 3500 ? null : m; // ponta demais: melhor inflar um dos desenhos
+  }
+  // ---- peça chata em pé (vidro, placa, cortina, cordão de luzes): nos dois desenhos ela acompanha a inclinação do mesmo
+  // plano, com as beiradas de cima e de baixo retas nele ou, no que é ralo, no rumo geral. Volta uma chapa com o desenho
+  // endireitado. O lugar dela sai do meio dos dois desenhos (o jogo costuma só espelhar um para fazer o outro).
+  function chapa(reais, w, l, certeza) {
+    const A = reais[0], B = reais.find((v) => (v.giro - A.giro) % 2);
+    if (!B) return null;
+    const tela = (v) => { // pixel do ponto (x, y, z) em ladrilhos e altura, a partir do meio do lugar que ocupa
+      const W = v.giro % 2 ? l : w, L = v.giro % 2 ? w : l, k = v.giro, sx = [1, -1, -1, 1][k], sy = [-1, -1, 1, 1][k], tx = [1, 1, -1, -1][k], ty = [1, -1, -1, 1][k], u0 = v.d.ox + 16 * (W - L), v0 = v.d.oy + 8 * (W + L - 2);
+      return { sx, sy, tx, ty, u0, v0, em: (x, y, z) => [u0 + 32 * (sx * x + sy * y), v0 + 16 * (tx * x + ty * y) - 32 * z] };
+    };
+    const reta = (d, inclina) => {
+      const { op } = limpar(d), { t, x0, x1, area } = grossura(d), tetos = [], pes = [];
+      let su = 0, sv = 0, uu = 0, uv = 0, soma = 0;
+      for (let x = x0; x < x1; x++) {
+        let alto = -1, baixo = -1;
+        for (let y = 0; y < d.h; y++) if (op[y * d.w + x]) { if (alto < 0) alto = y; baixo = y; su += x; sv += y; uu += x * x; uv += x * y; soma += t[y * d.w + x]; }
+        if (alto >= 0) { tetos.push(alto - inclina * x); pes.push(baixo - inclina * x); }
+      }
+      if (tetos.length < 12) return false;
+      const parte = (q) => { const m = q.slice().sort((c, f) => c - f)[q.length >> 1]; return q.filter((c) => Math.abs(c - m) <= 2).length / q.length; }, c = parte(tetos), f = parte(pes);
+      return Math.min(c, f) >= certeza || (certeza < 0.85 && ((Math.max(c, f) > 0.9 && Math.min(c, f) > 0.6) || ((uv - su * sv / area) / (uu - su * su / area || 1) / inclina > 0.62 && soma / area < 0.3 * (x1 - x0) / 2)));
+    };
+    const a = A.d, pa = tela(A), pb = tela(B), ca = limpar(a), noMeio = (d, p) => { const { x0, x1 } = grossura(d); return ((x0 + x1) / 2 - p.u0) / 32; };
+    const e = [0, 1].find((q) => reta(a, q ? pa.tx / pa.sx / 2 : pa.ty / pa.sy / 2) && reta(B.d, q ? pb.tx / pb.sx / 2 : pb.ty / pb.sy / 2));
+    if (e === undefined) return null;
+    const ma = noMeio(a, pa), mb = noMeio(B.d, pb), det = pa.sx * pb.sy - pa.sy * pb.sx, lado = (e ? l : w) / 2, k = Math.max(-lado, Math.min(lado, e ? (pa.sx * mb - pb.sx * ma) / det : (ma * pb.sy - mb * pa.sy) / det));
+    // no plano x = k (e = 0) ou y = k (e = 1): o outro eixo sai da coluna do pixel; a altura, da fileira
+    const noPlano = (x, y) => { const o = ((x + 0.5 - pa.u0) / 32 - (e ? pa.sy : pa.sx) * k) / (e ? pa.sx : pa.sy), X = e ? o : k, Y = e ? k : o; return [X, Y, (pa.v0 + 16 * (pa.tx * X + pa.ty * Y) - y - 0.5) / 32]; };
+    const lim = [1e9, -1e9, 1e9, -1e9];
+    for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) if (ca.op[y * a.w + x]) { const p = noPlano(x, y), o = e ? p[0] : p[1]; lim[0] = Math.min(lim[0], o); lim[1] = Math.max(lim[1], o); lim[2] = Math.min(lim[2], p[2]); lim[3] = Math.max(lim[3], p[2]); }
+    const o0 = lim[0] - 1 / 32, o1 = lim[1] + 1 / 32, z0 = lim[2] - 1 / 32, z1 = lim[3] + 1 / 32, W = Math.max(1, Math.round((o1 - o0) * 32)), H = Math.max(1, Math.round((z1 - z0) * 32)), rgba = new Uint8ClampedArray(W * H * 4);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const o = o0 + (i + 0.5) / 32, z = z1 - (j + 0.5) / 32, [u, v] = pa.em(e ? o : k, e ? k : o, z), x = Math.floor(u), y = Math.floor(v);
+      if (x < 0 || y < 0 || x >= a.w || y >= a.h) continue;
+      for (let c = 0; c < 4; c++) rgba[(j * W + i) * 4 + c] = a.rgba[(y * a.w + x) * 4 + c];
+    }
+    const P = (o, z, d) => (e ? [o, k + d, z] : [k + d, o, z]), faces = [], G = 1 / 48;
+    for (const d of [G, -G]) faces.push({ p: [P(o0, z1, d), P(o1, z1, d), P(o1, z0, d), P(o0, z0, d)], n: e ? [0, Math.sign(d), 0] : [Math.sign(d), 0, 0], uv: [[0, 0], [W, 0], [W, H], [0, H]] });
+    return { faces, imagem: { w: W, h: H, rgba }, min: P(o0, z0, -G), max: P(o1, z1, G) };
+  }
+  // o desenho é mais ou menos igual dos dois lados do meio (vaso, planta), ou está virado para um lado (bicho)?
+  function centrado(d) {
+    const { op } = limpar(d), q = [];
+    let s = 0, n = 0;
+    for (let y = 0; y < d.h; y++) { let a = -1, b = -1; for (let x = 0; x < d.w; x++) if (op[y * d.w + x]) { if (a < 0) a = x; b = x; s += x; n++; } if (a >= 0) q.push([a, b + 1]); }
+    const m = s / (n || 1) + 0.5;
+    return q.filter(([a, b]) => Math.abs((a + b) / 2 - m) <= Math.max(2, 0.12 * (b - a))).length > q.length * 0.7;
+  }
   function modelar(vistas, w, l, op) {
     op = op || {};
-    // de um lado só (ou sempre o mesmo desenho) e sem linhas retas: planta, árvore, globo. Vira uma peça torneada; sem simetria, fica em placas
-    const reais = vistas.filter((v) => !v.suposta), reto = Math.min(...reais.map((v) => retidao(v.d)));
-    if (reto < (reais.length === 1 ? 0.62 : 0.4) && reais.every((v) => mesmoDesenho(vistas[0].d, v.d))) { const t = torno(vistas[0].d, w, l); if (t || reais.length === 1) return t && Object.assign(t, { cobertura: 1, passo: 0, reto }); }
-    if (reto < 0.3) return null; // bicho, estátua: melhor em placas do que um bloco torto
     const topo = Math.max(...vistas.map((v) => v.d.oy / 32)) + (w + l) / 4;
     let P = 1 / 16;
     while ((w + 0.5) * (l + 0.5) * topo / (P * P * P) > MAX_VOXELS * 1.6 && P < 1 / 4) P *= 2;
+    // sem linhas retas: com o mesmo desenho de todo lado é planta, árvore, globo (peça torneada ou, torta, inflada); com
+    // desenhos diferentes ou espelhados é bicho, estátua (casco em cubinhos)
+    const reais = vistas.filter((v) => !v.suposta), reto = Math.min(...reais.map((v) => retidao(v.d))), iguais = reais.map((v) => mesmoDesenho(vistas[0].d, v.d)), solto = (m) => m && Object.assign(m, { cobertura: 1, passo: 0, reto });
+    const plana = reto < 0.45 && chapa(reais, w, l, 0.8);
+    if (plana) return solto(plana);
+    const { t: espessura, area, x0: esq, x1: dir } = grossura(vistas[0].d), ralo = espessura.reduce((n, x) => n + x, 0) / (area || 1) < 0.14 * (dir - esq);
+    if (area < 500) return solto(torno(vistas[0].d, w, l) || fofo(vistas[0].d, w, l)); // garrafa, enfeite pequeno
+    if (reto < (reais.length === 1 ? 0.62 : 0.4) && iguais.every((x) => x)) {
+      const t = torno(vistas[0].d, w, l) || (iguais.every((x) => x === 1) || ralo || centrado(vistas[0].d) ? fofo(vistas[0].d, w, l) : null);
+      if (t || reais.length === 1) return solto(t);
+    }
+    if (reto < 0.3) return solto(cubinhos(reais, w, l, P) || fofo(vistas[0].d, w, l));
     let r = casco(vistas, w, l, P, op);
     if (r && r.trocar) r = casco(vistas.filter((v) => !v.suposta), w, l, P, op);
     if (!r) return null;
@@ -182,7 +396,7 @@
       if (n > 0.88 || Date.now() - inicio > 3000) break;
     }
     g = G;
-    if (!melhor) return null;
+    if (!melhor || melhor.n < 0.75) { const p = chapa(reais, w, l, 0.86); if (p || !melhor) return solto(p); } // vidro, placa
     r.S = melhor.S; // etiquetar cria arranjos novos a cada vez: os da melhor continuam inteiros
     r.vs.forEach((v, i) => Object.assign(v, melhor.vs[i]));
     r.em = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < r.nx && y < r.ny && z < r.nz && r.S[(x * r.ny + y) * r.nz + z] === 1;
@@ -227,11 +441,11 @@
     let topo = y0, reto = false, yc = y0;
     while (yc < base - 2 && yc - y0 < meia[yc] / 2 - 0.5) yc++;
     if (meia[yc] > 5) { let erro = 0; const R = meia[yc]; for (let y = y0; y < yc; y++) erro += Math.abs(meia[y] - R * Math.sqrt(Math.max(0, 1 - ((yc - y) / (R / 2)) ** 2))) / R; if (erro / Math.max(1, yc - y0) < 0.09) { topo = yc; reto = true; } }
-    const U = (eixo - d.ox) / 32, V = (base - d.oy) / 16, cx = (U + V) / 2 - (w - 1) / 2, cy = (V - U) / 2 - (l - 1) / 2, N = 20, RT = 32 * Math.SQRT2, q = Math.SQRT1_2;
+    const { cx, cy, z0 } = apoio(d, eixo, base, w, l), N = 20, RT = 32 * Math.SQRT2, q = Math.SQRT1_2;
     const aneis = [];
     for (let y = base; y > topo + 1; y -= 3) aneis.push([y, raio(Math.min(y1 - 1, y))]);
     aneis.push([topo, reto ? meia[topo] - 0.5 : 0.8]);
-    const ponto = (a, k) => { const f = k / N * 2 * Math.PI, r = a[1] / RT; return [cx + r * q * (Math.cos(f) + Math.sin(f)), cy + r * q * (Math.cos(f) - Math.sin(f)), (base - a[0]) / 32]; };
+    const ponto = (a, k) => { const f = k / N * 2 * Math.PI, r = a[1] / RT; return [cx + r * q * (Math.cos(f) + Math.sin(f)), cy + r * q * (Math.cos(f) - Math.sin(f)), z0 + (base - a[0]) / 32]; };
     // atrás repete a frente espelhada; o desenho se abre em volta (senão as beiradas esticariam)
     const uv = (a, k) => { let f = k / N * 2 * Math.PI; if (f > Math.PI) f -= 2 * Math.PI; if (f > Math.PI / 2) f = Math.PI - f; else if (f < -Math.PI / 2) f = -Math.PI - f; return [eixo + a[1] * 0.94 * (0.5 * Math.sin(f) + f / Math.PI), a[0] + Math.cos(f) * a[1] / 2 * 0.94]; };
     const faces = [], min = [1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9];
@@ -240,7 +454,7 @@
       const a = aneis[i], b = aneis[i + 1], sobe = (a[0] - b[0]) / 32, cai = (a[1] - b[1]) / RT;
       for (let k = 0; k < N; k++) { const f = (k + 0.5) / N * 2 * Math.PI, m = Math.hypot(sobe, cai) || 1; por([ponto(b, k), ponto(b, k + 1), ponto(a, k + 1), ponto(a, k)], [q * (Math.cos(f) + Math.sin(f)) * sobe / m, q * (Math.cos(f) - Math.sin(f)) * sobe / m, cai / m], [uv(b, k), uv(b, k + 1), uv(a, k + 1), uv(a, k)]); }
     }
-    const a = aneis[aneis.length - 1], c = [cx, cy, (base - a[0]) / 32], chapa = (k) => { const f = k / N * 2 * Math.PI; return [eixo + a[1] * 0.96 * Math.sin(f), a[0] + a[1] * 0.96 * Math.cos(f) / 2]; };
+    const a = aneis[aneis.length - 1], c = [cx, cy, z0 + (base - a[0]) / 32], chapa = (k) => { const f = k / N * 2 * Math.PI; return [eixo + a[1] * 0.96 * Math.sin(f), a[0] + a[1] * 0.96 * Math.cos(f) / 2]; };
     for (let k = 0; k < N; k++) por([c, ponto(a, k), ponto(a, k + 1), ponto(a, k + 1)], [0, 0, 1], [[eixo, a[0]], chapa(k), chapa(k + 1), chapa(k + 1)]);
     return { faces, imagem: { w: d.w, h: d.h, rgba: cor }, min, max };
   }
@@ -841,7 +1055,7 @@
   }
 
   // versao: muda quando o jeito de montar muda (os modelos guardados de antes deixam de valer)
-  const api = { modelar, paridade, versao: 8 };
+  const api = { modelar, paridade, versao: 14 };
   raiz.VL = raiz.VL || {};
   raiz.VL.modeloMobi = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -465,6 +465,7 @@
         // As imagens de fundo que ficam na frente do piso (as de trás são só paisagem). O jogo desenha o piso na
         // profundidade 1000 e cada imagem na dela (offsetZ · √½).
         let fundoQuarto = null, fundoFeito = '';
+        let tomFrente = [1, 1, 1];
         const paredesFundo = new Map();
         function montarFundo() {
           const lista = [];
@@ -579,6 +580,18 @@
           }
           // baixos (tapete, piso, gelo): deitados, a imagem do jogo pintada na pegada. Na mesma altura, o que o jogo desenha
           // por cima fica um tiquinho mais alto (senão piscam um por cima do outro).
+          // as paredes da frente (que o jogo não tem) levam a cor do que está encostado nas de trás, quando elas estão cobertas
+          let x0 = Infinity, y0 = Infinity;
+          for (const p of geo.pisos) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); }
+          const cobertos = new Set(), soma = [0, 0, 0, 0];
+          for (const o of objetos) {
+            if (!o.A || (o.m.x > x0 + 1 && o.m.y > y0 + 1) || o.A.c.height < 60) continue;
+            cobertos.add(o.m.x <= x0 + 1 ? 'y' + o.m.y : 'x' + o.m.x);
+            if (!o.A.tom) { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 1; g.drawImage(o.A.c, 0, 0, 1, 1); o.A.tom = g.getImageData(0, 0, 1, 1).data; }
+            if (o.A.tom[3] > 20) { for (let i = 0; i < 3; i++) soma[i] += o.A.tom[i]; soma[3]++; }
+          }
+          const beiradas = geo.pisos.filter((p) => p.x === x0 || p.y === y0).length;
+          tomFrente = soma[3] && cobertos.size > beiradas * 0.4 ? soma.slice(0, 3).map((c) => c / soma[3] / 255) : [1, 1, 1];
           deitar.sort((a, b) => a.h - b.h || (a.x + a.y) - (b.x + b.y) || a.m.id - b.m.id);
           const camadas = new Map();
           for (const e of deitar) {
@@ -587,9 +600,16 @@
             for (let i = 0; i < e.w; i++) for (let j = 0; j < e.l; j++) { const k = Math.round(e.x + i) + ',' + Math.round(e.y + j) + ',' + nivel; chaves.push(k); camada = Math.max(camada, camadas.get(k) || 0); }
             for (const k of chaves) camadas.set(k, camada + 1);
             const { A, w, l } = e, z = e.h * V.ALTURA + 0.006 + Math.min(camada, 12) * 0.004;
-            const q = [[e.x - 0.5, e.y - 0.5], [e.x + w - 0.5, e.y - 0.5], [e.x + w - 0.5, e.y + l - 0.5], [e.x - 0.5, e.y + l - 0.5]];
-            const reto = VL.visao3dModelo.tapete(A, w, l), t = q.map((k) => gl3d.uv(reto, (k[0] - e.x + 0.5) * 32, (k[1] - e.y + 0.5) * 32));
+            const F = 0.503, q = [[e.x - F, e.y - F], [e.x + w - 1 + F, e.y - F], [e.x + w - 1 + F, e.y + l - 1 + F], [e.x - F, e.y + l - 1 + F]]; // um fio por cima do vizinho
+            const reto = VL.visao3dModelo.tapete(A, w, l), t = [[0, 0], [w * 32, 0], [w * 32, l * 32], [0, l * 32]].map((k) => gl3d.uv(reto, k[0], k[1]));
             gl3d.quad(loteDe(fixos, reto), q.map((k) => [k[0], k[1], z]), t, [1, 1, 1, 1], [0, 0, 1], 0);
+            // beiradas para baixo: entre dois pisos em alturas quase iguais não aparece o que está embaixo
+            const W = w * 32, L = l * 32, beira = [[[0, 0.5], [W, 0.5]], [[W - 0.5, 0], [W - 0.5, L]], [[W, L - 0.5], [0, L - 0.5]], [[0.5, L], [0.5, 0]]];
+            const pe = z - 0.08;
+            for (let i = 0; i < 4; i++) {
+              const a = q[i], b = q[(i + 1) % 4], [ta, tb] = beira[i].map((k) => gl3d.uv(reto, k[0], k[1]));
+              gl3d.quad(loteDe(fixos, reto), [[a[0], a[1], z], [b[0], b[1], z], [b[0], b[1], pe], [a[0], a[1], pe]], [ta, tb, tb, ta], [0.8, 0.8, 0.8, 1], [[0, -1, 0], [1, 0, 0], [0, 1, 0], [-1, 0, 0]][i], 0);
+            }
             diag.deitados++;
           }
           if (classesParede) for (const m of paredes.values()) {
@@ -724,7 +744,7 @@
             const z1 = fora ? f.z0 + 0.22 : f.z1;
             if (paredeL && !fora) { // o papel começa no alto da parede, como no jogo
               const u0 = (Math.abs(Math.floor(f.nx ? my : mx)) & 1) * 32, alto = Math.min(256, (f.z1 - f.z0) / V.ALTURA * 32), luz = f.nx ? 1 : 0.84;
-              gl3d.quad(paredeL, [[f.a[0], f.a[1], f.z0], [f.b[0], f.b[1], f.z0], [f.b[0], f.b[1], z1], [f.a[0], f.a[1], z1]], [gl3d.uv(papel, u0, alto), gl3d.uv(papel, u0 + 32, alto), gl3d.uv(papel, u0 + 32, 0), gl3d.uv(papel, u0, 0)], [luz, luz, luz, 1], [0, 0, 0], 0);
+              gl3d.quad(paredeL, [[f.a[0], f.a[1], f.z0], [f.b[0], f.b[1], f.z0], [f.b[0], f.b[1], z1], [f.a[0], f.a[1], z1]], [gl3d.uv(papel, u0, alto), gl3d.uv(papel, u0 + 32, alto), gl3d.uv(papel, u0 + 32, 0), gl3d.uv(papel, u0, 0)], (f.nx || f.ny) > 0 ? [...tomFrente.map((c) => c * luz), 1] : [luz, luz, luz, 1], [0, 0, 0], 0);
               continue;
             }
             gl3d.quad(pl, [[f.a[0], f.a[1], f.z0], [f.b[0], f.b[1], f.z0], [f.b[0], f.b[1], z1], [f.a[0], f.a[1], z1]], MEIO, cor4(fora ? CORES.corte : CORES.parede, f.nx ? 0.92 : 0.76), [0, 0, 0], 0);
