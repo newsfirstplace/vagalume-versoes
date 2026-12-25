@@ -102,8 +102,8 @@
   const pixelDaParede = (lado, s, dz) => [lado === 'r' ? 32 * s : -32 * s, 16 * s - 32 * dz];
   // Mobi baixo (tapete, piso, gelo): o desenho quase não passa do canto de trás da pegada (que fica 16 px acima
   // da origem). Vai deitado no chão em vez de ficar de pé.
-  // O que é menor que um piso só está deitado se for baixo como um losango (metade da largura): garrafa e caneca ficam de pé.
-  const ehPlano = (d) => !!d && d.oy - 16 <= 12 && (!d.c || d.c.height <= d.c.width / 2 + (d.c.width > 44 ? 9 : 4));
+  // O que é menor que um piso só está deitado se for mais largo do que alto (seta no chão, prato): garrafa e caneca ficam de pé.
+  const ehPlano = (d) => !!d && d.oy - 16 <= 12 && (!d.c || d.c.height <= (d.c.width > 44 ? d.c.width / 2 + 9 : Math.max(d.c.width / 2 + 4, d.c.width * 0.85)));
   // Pixel do desenho que fica no centro da pegada (w × l pisos na direção do desenho): é onde ele encosta no mundo.
   const ancoraMobi = (d, w, l) => [d.ox + 32 * ((w - 1) / 2 - (l - 1) / 2), d.oy + 16 * ((w - 1) / 2 + (l - 1) / 2)];
   // Sentado ou deitado: o jogo põe o avatar em z + altura do assento e desce o desenho uma unidade (postureOffset);

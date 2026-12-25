@@ -514,8 +514,8 @@
             if (chaoAtras) continue;
             const topo = fundoQuarto.parede(p.a, p.b, p.z0 / V.ALTURA);
             if (!topo) continue;
-            const z0 = p.z0 / V.ALTURA, uv = [[p.a, z0], [p.b, z0], [p.b, z0 + topo], [p.a, z0 + topo]].map(([k, z]) => { const q = fundoQuarto.ponto(k[0], k[1], z); return gl3d.uv(fundoQuarto.c, q[0], q[1]); });
-            const e = { uv, z1: (z0 + topo) * V.ALTURA };
+            const z0 = p.z0 / V.ALTURA, px = [[p.a, z0], [p.b, z0], [p.b, z0 + topo], [p.a, z0 + topo]].map(([k, z]) => fundoQuarto.ponto(k[0], k[1], z)), uv = px.map((q) => gl3d.uv(fundoQuarto.c, q[0], q[1]));
+            const e = { uv, px, z1: (z0 + topo) * V.ALTURA };
             paredesFundo.set(p, e);
             const k = p.nx ? 'x' + (p.a[1] + p.b[1]) / 2 : 'y' + (p.a[0] + p.b[0]) / 2;
             if (!paredesFundo.has(k)) paredesFundo.set(k, e);
@@ -529,13 +529,24 @@
             // a e b da face da frente vêm ao contrário das de trás: o desenho espelha, como do outro lado do quarto
             gl3d.quad(fundoL, [[p.a[0], p.a[1], p.z0], [p.b[0], p.b[1], p.z0], [p.b[0], p.b[1], e.z1], [p.a[0], p.a[1], e.z1]], e.uv, [1, 1, 1, 1], [-p.nx, -p.ny, 0], 0);
           }
-          for (const p of semDesenho) { // o canto que a imagem não mostra (a entrada): continua a beirada da parede mais perto
+          for (const p of semDesenho) { // o canto que a imagem não mostra (a entrada): a cor que mais aparece na parede mais perto
             const mx = (p.a[0] + p.b[0]) / 2, my = (p.a[1] + p.b[1]) / 2;
-            let melhor = null, perto = Infinity;
-            for (const [q, e] of comDesenho) for (const [ponta, i, j] of [[q.a, 0, 3], [q.b, 1, 2]]) { const d = Math.hypot(ponta[0] - mx, ponta[1] - my); if (d < perto) { perto = d; melhor = [e, i, j]; } }
-            if (!melhor) continue;
-            const [e, i, j] = melhor, dentro = (k, o) => [e.uv[k][0] + (e.uv[o][0] - e.uv[k][0]) * 0.1, e.uv[k][1] + (e.uv[o][1] - e.uv[k][1]) * 0.1], pe = dentro(i, i === 0 ? 1 : 0), alto = dentro(j, j === 3 ? 2 : 3);
-            if (e.z1 > p.z0) gl3d.quad(fundoL, [[p.a[0], p.a[1], p.z0], [p.b[0], p.b[1], p.z0], [p.b[0], p.b[1], e.z1], [p.a[0], p.a[1], e.z1]], [pe, pe, alto, alto], [0.9, 0.9, 0.9, 1], [-p.nx, -p.ny, 0], 0);
+            let e = null, perto = Infinity;
+            for (const [q, c] of comDesenho) { const d = Math.hypot((q.a[0] + q.b[0]) / 2 - mx, (q.a[1] + q.b[1]) / 2 - my); if (d < perto) { perto = d; e = c; } }
+            if (!e || e.z1 <= p.z0) continue;
+            if (!e.liso) {
+              const c = fundoQuarto.c, d = fundoQuarto.dados || (fundoQuarto.dados = c.getContext('2d').getImageData(0, 0, c.width, c.height).data), conta = new Map(), q = e.px;
+              let melhor = [0, q[0]];
+              for (let i = 0.05; i < 1; i += 0.1) for (let j = 0.02; j < 1; j += 0.02) {
+                const x = Math.floor((q[0][0] * (1 - i) + q[1][0] * i) * (1 - j) + (q[3][0] * (1 - i) + q[2][0] * i) * j), y = Math.floor((q[0][1] * (1 - i) + q[1][1] * i) * (1 - j) + (q[3][1] * (1 - i) + q[2][1] * i) * j), o = (y * c.width + x) * 4;
+                if (x < 0 || y < 0 || x >= c.width || y >= c.height || d[o + 3] < 200) continue;
+                const k = (d[o] >> 4) << 8 | (d[o + 1] >> 4) << 4 | d[o + 2] >> 4, n = (conta.get(k) || 0) + 1;
+                conta.set(k, n);
+                if (n > melhor[0]) melhor = [n, [x + 0.5, y + 0.5]];
+              }
+              e.liso = gl3d.uv(c, melhor[1][0], melhor[1][1]);
+            }
+            gl3d.quad(fundoL, [[p.a[0], p.a[1], p.z0], [p.b[0], p.b[1], p.z0], [p.b[0], p.b[1], e.z1], [p.a[0], p.a[1], e.z1]], [e.liso, e.liso, e.liso, e.liso], [0.92, 0.92, 0.92, 1], [-p.nx, -p.ny, 0], 0);
           }
           for (const p of geo.pisos) {
             const zp = p.z / V.ALTURA;

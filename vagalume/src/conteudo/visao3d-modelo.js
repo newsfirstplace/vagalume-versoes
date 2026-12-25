@@ -97,7 +97,7 @@
       const d = pixels(A), cheio = (x, y) => x >= 0 && y >= 0 && x < d.w && y < d.h && d.rgba[(y * d.w + x) * 4 + 3] > 60;
       let n = 0, fora = 0;
       for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (cheio(x, y)) { const a = (x + 0.5 - d.ox) / 32, b = (y + 0.5 - d.oy) / 16; n++; if (Math.min(a + b, b - a) / 2 < -0.6) fora++; }
-      A.deitado = fora <= n * 0.03;
+      A.deitado = fora <= n * (d.h <= d.w / 2 + 2 ? 0.2 : 0.03); // com o formato de um losango (seta pintada no chão), pode passar um pouco
       for (let dz = 3; dz <= 12 && !A.deitado; dz++) {
         let tem = 0, todos = 0;
         for (let i = 0.5; i < w * 8; i++) for (let j = 0.5; j < l * 8; j++) { todos++; if (cheio(Math.floor(d.ox + 4 * (i - j)), Math.floor(d.oy - 16 + 2 * (i + j) - dz))) tem++; }
