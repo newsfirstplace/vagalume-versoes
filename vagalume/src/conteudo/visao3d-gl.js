@@ -31,7 +31,7 @@
     '  if (uEtapa < 0.5) { if (c.a < 0.6) discard; c.a = 1.0; }',            // cheio
     '  else if (uEtapa < 1.5) { if (c.a >= 0.6 || c.a < 0.03) discard; }',   // só o meio transparente
     '  else if (c.a < 0.03) discard;',                                        // tudo (chão, sombras)
-    '  float n = clamp((vDist - 9.0) / 34.0, 0.0, 0.85);',
+    '  float n = clamp((vDist - 16.0) / 70.0, 0.0, 0.5);',
     '  gl_FragColor = vec4(mix(c.rgb, uFundo, n), c.a);',
     '}',
   ].join('\n');
@@ -81,6 +81,21 @@
     '  float a = max(f, min(1.0, max(0.0, quina - 1.0) * 0.5) * 0.16) * (1.0 - n);',
     '  if (a < 0.02) discard;',
     '  gl_FragColor = vec4(0.03, 0.03, 0.05, a);',
+    '}',
+  ].join('\n');
+  // O céu em volta do quarto: degradê a partir do horizonte (para cima e para baixo) e nuvens em quadradinhos, no jeito do jogo.
+  const VS_CEU = 'attribute vec2 aPos; varying vec2 vXY; void main() { vXY = aPos; gl_Position = vec4(aPos, 0.0, 1.0); }';
+  const FS_CEU = [
+    'precision highp float; uniform vec3 uR; uniform vec3 uU; uniform vec3 uF; varying vec2 vXY;',
+    'float sorte(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+    'float ruido(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(sorte(i), sorte(i + vec2(1.0, 0.0)), f.x), mix(sorte(i + vec2(0.0, 1.0)), sorte(i + vec2(1.0, 1.0)), f.x), f.y); }',
+    'void main() {',
+    '  vec3 d = normalize(uF + uR * vXY.x + uU * vXY.y); float h = abs(d.z), some = smoothstep(0.03, 0.22, h);',
+    '  vec3 c = mix(vec3(0.80, 0.91, 0.97), vec3(0.33, 0.62, 0.89), pow(h, 0.6));',
+    '  vec2 p = d.xy / (h + 0.22) * 2.2 + (d.z < 0.0 ? 40.0 : 0.0); p = floor(p * 18.0) / 18.0;',
+    '  float n = ruido(p) * 0.55 + ruido(p * 2.3 + 7.0) * 0.3 + ruido(p * 5.1 + 3.0) * 0.15;',
+    '  c = mix(c, vec3(0.90, 0.95, 0.99), step(0.56, n) * 0.55 * some); c = mix(c, vec3(1.0), step(0.62, n) * 0.75 * some);',
+    '  gl_FragColor = vec4(c, 1.0);',
     '}',
   ].join('\n');
   const POR = 14; // números por vértice: posição 3, textura 2, cor 4, normal 3, viés 1, lado 1 (para o contorno)
@@ -264,6 +279,29 @@
     }
 
     // Câmera do módulo (core/visao3d.js camera): F para a frente, R à direita, U para cima, f em pixels.
+    let ceu = null; // sem ele (placa antiga) fica o degradê do CSS
+    if (gl2) {
+      try {
+        const c = programa(VS_CEU, FS_CEU, ['uR', 'uU', 'uF']), vao = gl2.createVertexArray();
+        gl2.bindVertexArray(vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+        gl2.bindVertexArray(null);
+        ceu = function (R, U, F, t, a) {
+          const fundura = gl.isEnabled(gl.DEPTH_TEST), mistura = gl.isEnabled(gl.BLEND);
+          gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+          gl.useProgram(c.p); gl2.bindVertexArray(vao);
+          gl.uniform3f(c.un.uR, R[0] * t * a, R[1] * t * a, R[2] * t * a); gl.uniform3f(c.un.uU, U[0] * t, U[1] * t, U[2] * t); gl.uniform3f(c.un.uF, F[0], F[1], F[2]);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+          gl2.bindVertexArray(null); gl.useProgram(prog);
+          if (fundura) gl.enable(gl.DEPTH_TEST);
+          if (mistura) gl.enable(gl.BLEND);
+        };
+      } catch (erro) { ceu = null; }
+      gl.useProgram(prog);
+    }
     function comecar(cam, fundo) {
       relogio++;
       gl.viewport(0, 0, tela.width, tela.height);
@@ -275,6 +313,7 @@
       const v = new Float32Array([R[0], U[0], -F[0], 0, R[1], U[1], -F[1], 0, R[2], U[2], -F[2], 0, -pt(R, e), -pt(U, e), pt(F, e), 1]);
       const t = (cam.h / 2) / cam.f, a = cam.w / cam.h, n = 0.05, longe = 140;
       const p = new Float32Array([1 / (t * a), 0, 0, 0, 0, 1 / t, 0, 0, 0, 0, (longe + n) / (n - longe), -1, 0, 0, 2 * longe * n / (n - longe), 0]);
+      if (ceu) ceu(R, U, F, t, a);
       gl.uniformMatrix4fv(un.uVista, false, v); gl.uniformMatrix4fv(un.uProj, false, p);
       vista = { v, p, x: cam.x, y: cam.y, z: cam.z, f: cam.f * tela.height / cam.h };
       gl.uniform3f(un.uCam, cam.x, cam.y, cam.z);

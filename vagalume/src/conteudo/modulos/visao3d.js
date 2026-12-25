@@ -19,7 +19,7 @@
   const AV_L = 180, AV_A = 260, PE_Y = 236, ESC_AV = V.PX / 2;
   const OLHOS = 1.5;      // altura dos olhos acima dos pés
   const ALCANCE = 46;     // até onde desenhar
-  const FUNDO = [12, 17, 28];
+  const FUNDO = [204, 232, 247]; // a cor do céu no horizonte: o que está longe some nela
   const CORES = { piso: [152, 148, 124], degrau: [116, 111, 92], borda: [74, 70, 60], parede: [196, 203, 210], corte: [126, 134, 142] };
   const MODOS = { primeira: { fov: 1.32, pitch: [-0.95, 0.95] }, terceira: { fov: 0.98, pitch: [0.12, 1.25] } };
 
@@ -28,7 +28,7 @@
     // somem (o 3D mostra os seus). Cada balão do jogo tem visibility no próprio estilo, por isso vale para os filhos.
     ['.nitro-chat-widget', '.nitro-chat-widget *', '.nitro-context-menu', '.nitro-context-menu *', '.object-location', '.object-location *', '.vl-jg-sobre']
       .map((x) => 'html[data-vl-3d] ' + x).join(', ') + ' { visibility: hidden !important; }',
-    '.vl-3d-tela { position: fixed; display: block; cursor: grab; touch-action: none; outline: none; background: linear-gradient(#1d2a45, #111a2b 55%, #0a0f19); }',
+    '.vl-3d-tela { position: fixed; display: block; cursor: grab; touch-action: none; outline: none; background: linear-gradient(#549ee3, #cce8f7 55%, #8fc3ea); }',
     '.vl-3d-sobre { position: fixed; display: block; pointer-events: none; }',
     '.vl-3d-tela.arrastando { cursor: grabbing; }',
     '.vl-3d-baloes { position: fixed; pointer-events: none; overflow: hidden; }',
@@ -796,12 +796,14 @@
           const pl = loteDe(dinamicos, tinta); // paredes: de dentro inteiras; com a câmera do lado de fora, só um rodapé
           for (const f of geo.faces) {
             if (f.tipo !== 'parede' || semParedes || paredesFundo.size) continue;
+            // parede que o dono cobriu com mobis: por cima deles aparece o céu, e não um paredão da cor deles
+            if ((tomFundo || (f.nx || f.ny) > 0) && tomFrente.some((c) => c !== 1)) continue;
             const mx = (f.a[0] + f.b[0]) / 2, my = (f.a[1] + f.b[1]) / 2;
             const fora = (cam.x - mx) * f.nx + (cam.y - my) * f.ny > 0;
             const z1 = fora ? f.z0 + 0.22 : f.z1;
             if (paredeL && !fora) { // o papel começa no alto da parede, como no jogo
               const u0 = (Math.abs(Math.floor(f.nx ? my : mx)) & 1) * 32, alto = Math.min(256, (f.z1 - f.z0) / V.ALTURA * 32), luz = f.nx ? 1 : 0.84;
-              gl3d.quad(paredeL, [[f.a[0], f.a[1], f.z0], [f.b[0], f.b[1], f.z0], [f.b[0], f.b[1], z1], [f.a[0], f.a[1], z1]], [gl3d.uv(papel, u0, alto), gl3d.uv(papel, u0 + 32, alto), gl3d.uv(papel, u0 + 32, 0), gl3d.uv(papel, u0, 0)], tomFundo || (f.nx || f.ny) > 0 ? [...tomFrente.map((c) => c * luz), 1] : [luz, luz, luz, 1], [0, 0, 0], 0);
+              gl3d.quad(paredeL, [[f.a[0], f.a[1], f.z0], [f.b[0], f.b[1], f.z0], [f.b[0], f.b[1], z1], [f.a[0], f.a[1], z1]], [gl3d.uv(papel, u0, alto), gl3d.uv(papel, u0 + 32, alto), gl3d.uv(papel, u0 + 32, 0), gl3d.uv(papel, u0, 0)], [luz, luz, luz, 1], [0, 0, 0], 0);
               continue;
             }
             gl3d.quad(pl, [[f.a[0], f.a[1], f.z0], [f.b[0], f.b[1], f.z0], [f.b[0], f.b[1], z1], [f.a[0], f.a[1], z1]], MEIO, cor4(fora ? CORES.corte : CORES.parede, f.nx ? 0.92 : 0.76), [0, 0, 0], 0);
