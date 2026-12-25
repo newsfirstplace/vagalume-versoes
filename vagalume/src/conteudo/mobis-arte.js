@@ -85,7 +85,8 @@
       else g.drawImage(fonte, fx, fy, p.w, p.h, p.x - x0, p.y - y0, p.w, p.h);
       g.restore();
     }
-    return { c, ox: -x0, oy: -y0, dir };
+    const dim = dados.logic && dados.logic.model && dados.logic.model.dimensions; // apoio: a altura do assento ou do tampo
+    return { c, ox: -x0, oy: -y0, dir, espelhado: pecas.filter((p) => p.a.flipH).length * 2 > pecas.length, apoio: Number(dim && dim.z) || 0 };
   }
   // Promise com { c, ox, oy }: o mobi desenhado, com a origem do piso em (ox, oy) dentro do canvas.
   function desenhar(classe, op) {

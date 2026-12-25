@@ -87,8 +87,9 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); // pixel art de perto continua nítida
-      if (gl2 && fonte.repete) gl.generateMipmap(gl.TEXTURE_2D); // de longe as listras finas não tremem
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl2 && fonte.repete ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+      const mapas = gl2 && (fonte.repete || fonte.modelo); // de longe as listras finas não tremem
+      if (mapas) { if (fonte.modelo) gl.texParameteri(gl.TEXTURE_2D, gl2.TEXTURE_MAX_LEVEL, 2); gl.generateMipmap(gl.TEXTURE_2D); }
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mapas ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
       r = { t, meia, usada: relogio };
       texturas.set(fonte, r);
       return r;

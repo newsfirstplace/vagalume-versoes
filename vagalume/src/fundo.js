@@ -399,6 +399,45 @@ function avatar3d(m) {
   });
 }
 
+// Modelos 3D dos mobis (Visão 3D): montados pelos trabalhadores da página escondida (sala/modelos.js), em vários núcleos,
+// para o jogo não travar, e guardados neste computador (IndexedDB da extensão) para o quarto abrir na hora da próxima vez.
+const MAX_MODELOS = 1500;
+let bancoModelos = null;
+function abrirModelos() {
+  if (!bancoModelos) bancoModelos = new Promise((ok, falha) => {
+    const p = indexedDB.open('vagalume-modelos', 1);
+    p.onupgradeneeded = () => p.result.createObjectStore('modelos', { keyPath: 'chave' }).createIndex('quando', 'quando');
+    p.onsuccess = () => ok(p.result);
+    p.onerror = () => { bancoModelos = null; falha(p.error); };
+  });
+  return bancoModelos;
+}
+const pedidoBanco = (p) => new Promise((ok, falha) => { p.onsuccess = () => ok(p.result); p.onerror = () => falha(p.error); });
+async function guardarModelo(chave, modelo) {
+  const loja = (await abrirModelos()).transaction('modelos', 'readwrite').objectStore('modelos');
+  loja.put({ chave, quando: Date.now(), modelo });
+  if (await pedidoBanco(loja.count()) <= MAX_MODELOS) return;
+  let sobram = 200; // os mais antigos saem
+  loja.index('quando').openCursor().onsuccess = (e) => { const c = e.target.result; if (c && sobram-- > 0) { c.delete(); c.continue(); } };
+}
+async function modelo3d(m) {
+  const inteiro = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
+  if (typeof m.chave !== 'string' || m.chave.length > 200 || !inteiro(m.versao, 1, 9999) || !inteiro(m.w, 1, 20) || !inteiro(m.l, 1, 20) || !Array.isArray(m.desenhos) || !Array.isArray(m.vistas) || !m.desenhos.length || m.desenhos.length > 4 || !m.vistas.length || m.vistas.length > 4) throw new Error('pedido inválido');
+  let marca = 5381; // muda se o jogo trocar o desenho
+  for (const d of m.desenhos) {
+    if (!d || !inteiro(d.w, 1, 1500) || !inteiro(d.h, 1, 1500) || !inteiro(d.ox, -3000, 3000) || !inteiro(d.oy, -3000, 3000) || typeof d.rgba !== 'string' || d.rgba.length > 12000000) throw new Error('desenho inválido');
+    for (let i = 0; i < d.rgba.length; i += 7) marca = (marca * 33 + d.rgba.charCodeAt(i)) | 0;
+  }
+  const vistas = m.vistas.map((v) => { if (!v || !inteiro(v.d, 0, m.desenhos.length - 1) || !inteiro(v.giro, 0, 3)) throw new Error('pedido inválido'); return { d: v.d, giro: v.giro, suposta: v.suposta === true, espelhado: v.espelhado === true }; });
+  const chave = m.versao + '|' + marca + '|' + m.chave;
+  try { const g = await pedidoBanco((await abrirModelos()).transaction('modelos').objectStore('modelos').get(chave)); if (g) return g.modelo; } catch (erro) { /* sem o que estava guardado: monta de novo */ }
+  await garantirSala();
+  const r = await chrome.runtime.sendMessage({ alvo: 'modelos', pedido: { w: m.w, l: m.l, topo: Number(m.topo) || 0, vistas, desenhos: m.desenhos.map((d) => ({ w: d.w, h: d.h, ox: d.ox, oy: d.oy, rgba: d.rgba })) } });
+  if (!r || !r.ok) throw new Error('sem modelo');
+  guardarModelo(chave, r.modelo).catch(() => {});
+  return r.modelo;
+}
+
 // Cabeça sem redução (só recortada), no desenho do servidor que fica mais perto de 22 px na tela.
 // O conteúdo mostra cada pixel do desenho como um pixel físico: nada de ampliação borrada.
 const cacheNitidas = new Map();
@@ -503,6 +542,11 @@ chrome.runtime.onMessage.addListener(function (mensagem, remetente, responder) {
   if (mensagem.tipo === 'visao3d:avatar') {
     if (!remetente.tab || !/^https?:\/\/(?:[a-z\d-]+\.)*habblet\.city\/hotel(?:[/?#]|$)/i.test(remetente.url || '')) return undefined;
     avatar3d(mensagem).then((url) => responder({ ok: true, url }), () => responder({ ok: false }));
+    return true;
+  }
+  if (mensagem.tipo === 'visao3d:modelo') {
+    if (!remetente.tab || !/^https?:\/\/(?:[a-z\d-]+\.)*habblet\.city\/hotel(?:[/?#]|$)/i.test(remetente.url || '')) return undefined;
+    modelo3d(mensagem).then((modelo) => responder({ ok: true, modelo }), () => responder({ ok: false }));
     return true;
   }
   if (mensagem.tipo === 'avatar:miniatura') {

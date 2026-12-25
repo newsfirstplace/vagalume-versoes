@@ -519,12 +519,22 @@
             const k = p.nx ? 'x' + (p.a[1] + p.b[1]) / 2 : 'y' + (p.a[0] + p.b[0]) / 2;
             if (!paredesFundo.has(k)) paredesFundo.set(k, e);
           }
+          const semDesenho = [], comDesenho = [];
           if (paredesFundo.size) for (const p of geo.faces) {
             if (p.tipo !== 'parede') continue;
             const frente = (p.nx || p.ny) > 0, e = paredesFundo.get(frente ? (p.nx ? 'x' + (p.a[1] + p.b[1]) / 2 : 'y' + (p.a[0] + p.b[0]) / 2) : p);
-            if (!e) continue;
+            if (!e) { semDesenho.push(p); continue; }
+            comDesenho.push([p, e]);
             // a e b da face da frente vêm ao contrário das de trás: o desenho espelha, como do outro lado do quarto
             gl3d.quad(fundoL, [[p.a[0], p.a[1], p.z0], [p.b[0], p.b[1], p.z0], [p.b[0], p.b[1], e.z1], [p.a[0], p.a[1], e.z1]], e.uv, [1, 1, 1, 1], [-p.nx, -p.ny, 0], 0);
+          }
+          for (const p of semDesenho) { // o canto que a imagem não mostra (a entrada): continua a beirada da parede mais perto
+            const mx = (p.a[0] + p.b[0]) / 2, my = (p.a[1] + p.b[1]) / 2;
+            let melhor = null, perto = Infinity;
+            for (const [q, e] of comDesenho) for (const [ponta, i, j] of [[q.a, 0, 3], [q.b, 1, 2]]) { const d = Math.hypot(ponta[0] - mx, ponta[1] - my); if (d < perto) { perto = d; melhor = [e, i, j]; } }
+            if (!melhor) continue;
+            const [e, i, j] = melhor, dentro = (k, o) => [e.uv[k][0] + (e.uv[o][0] - e.uv[k][0]) * 0.1, e.uv[k][1] + (e.uv[o][1] - e.uv[k][1]) * 0.1], pe = dentro(i, i === 0 ? 1 : 0), alto = dentro(j, j === 3 ? 2 : 3);
+            if (e.z1 > p.z0) gl3d.quad(fundoL, [[p.a[0], p.a[1], p.z0], [p.b[0], p.b[1], p.z0], [p.b[0], p.b[1], e.z1], [p.a[0], p.a[1], e.z1]], [pe, pe, alto, alto], [0.9, 0.9, 0.9, 1], [-p.nx, -p.ny, 0], 0);
           }
           for (const p of geo.pisos) {
             const zp = p.z / V.ALTURA;
@@ -578,8 +588,8 @@
             for (const k of chaves) camadas.set(k, camada + 1);
             const { A, w, l } = e, z = e.h * V.ALTURA + 0.006 + Math.min(camada, 12) * 0.004;
             const q = [[e.x - 0.5, e.y - 0.5], [e.x + w - 0.5, e.y - 0.5], [e.x + w - 0.5, e.y + l - 0.5], [e.x - 0.5, e.y + l - 0.5]];
-            const t = q.map((k) => { const p = V.pixelDoPiso(k[0] - e.x, k[1] - e.y); return gl3d.uv(A.c, A.ox + p[0], A.oy + p[1]); });
-            gl3d.quad(loteDe(fixos, A.c), q.map((k) => [k[0], k[1], z]), t, [1, 1, 1, 1], [0, 0, 1], 0);
+            const reto = VL.visao3dModelo.tapete(A, w, l), t = q.map((k) => gl3d.uv(reto, (k[0] - e.x + 0.5) * 32, (k[1] - e.y + 0.5) * 32));
+            gl3d.quad(loteDe(fixos, reto), q.map((k) => [k[0], k[1], z]), t, [1, 1, 1, 1], [0, 0, 1], 0);
             diag.deitados++;
           }
           if (classesParede) for (const m of paredes.values()) {
@@ -597,9 +607,9 @@
             }
             const s0 = r ? a.x - d.ox / 32 : a.y - (lw - d.ox) / 32, s1 = r ? a.x + (lw - d.ox) / 32 : a.y + d.ox / 32;
             const q = [[s0, a.z + zt], [s1, a.z + zt], [s1, a.z + zb], [s0, a.z + zb]];
-            const t = q.map((k) => { const p = V.pixelDaParede(a.lado, k[0] - (r ? a.x : a.y), k[1] - a.z); return gl3d.uv(d.c, d.ox + p[0], d.oy + p[1]); });
+            const reto = VL.visao3dModelo.quadro(d, a.lado), t = q.map((k) => gl3d.uv(reto.c, d.ox + 32 * (r ? k[0] - a.x : a.y - k[0]), reto.altura(k[1] - a.z)));
             const pos = q.map((k) => (r ? [k[0], a.y + 0.008, k[1] * V.ALTURA] : [a.x + 0.008, k[0], k[1] * V.ALTURA]));
-            gl3d.quad(loteDe(fixos, d.c), pos, t, [1, 1, 1, 1], r ? [0, 1, 0] : [1, 0, 0], 0);
+            gl3d.quad(loteDe(fixos, reto.c), pos, t, [1, 1, 1, 1], r ? [0, 1, 0] : [1, 0, 0], 0);
             diag.naParede++;
           }
         }
@@ -616,7 +626,7 @@
           if (pronta) return pronta;
           if (performance.now() > orcamento) return null; // sem tempo neste quadro: fica de pé por enquanto
           const dirs = direcoesDe.get(info.classe);
-          const forma = VL.visao3dModelo.preparar({ classe: info.classe, dir: A.dir, dirs: Array.isArray(dirs) ? dirs : [A.dir], w, l, desenho: (d) => (d === A.dir ? A : desenhoMobi(info.classe, d, estado, dist + 1)) });
+          const forma = VL.visao3dModelo.preparar({ classe: info.classe, dir: A.dir, dirs: Array.isArray(dirs) ? dirs : [A.dir], w, l, estado, desenho: (d) => (d === A.dir ? A : desenhoMobi(info.classe, d, estado, dist + 1)) });
           if (!forma) return null; // desenho ainda chegando
           if (forma.imagem) { forma.lote = gl3d.novoLote(); VL.visao3dModelo.lote(gl3d, forma.lote, forma); forma.faces = null; }
           formas.set(k, forma);

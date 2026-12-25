@@ -56,7 +56,7 @@
     inicio=Date.now();
     relogio=setInterval(()=>{
       const senha=document.querySelector('form input[type="password"]');
-      if(feito||!ativado||Date.now()-inicio>300000){clearInterval(relogio);relogio=0;return;}
+      if(feito||!ativado){clearInterval(relogio);relogio=0;return;}// sem prazo: o captcha pode ser confirmado bem depois
       if(!senha)return;
       const c=captcha();
       if(c==='pendente'){mostrar('confirme o captcha');return;}

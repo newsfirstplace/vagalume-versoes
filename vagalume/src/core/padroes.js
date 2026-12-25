@@ -133,8 +133,9 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
-    'Primeira e terceira pessoa: ande pelo quarto vendo pelos olhos do seu avatar ou com a câmera atrás dele. Escreva /primeirapessoa ou /terceirapessoa no chat. Só na sua tela.',
+    'Primeira e terceira pessoa: ande pelo quarto vendo pelos olhos do seu avatar ou com a câmera atrás dele. Os mobis viraram objetos de verdade, com frente, lados e costas. Escreva /primeirapessoa ou /terceirapessoa no chat. Só na sua tela.',
     'De volta ao normal: o hotel atualizou e algumas funções pararam de reconhecer as pessoas do quarto. Bloquear, copiar visual, achar, só amigos, placas e o ponto do Vagalume voltaram a funcionar.',
+    'Login automático: agora ele continua esperando mesmo se você demorar para confirmar que é humano.',
     'Guarda-roupa novo do hotel: as peças favoritas, os espaços extras e o histórico já funcionam na janela nova.',
     'Navegador dentro do hotel: aperte Shift + Tab para abrir um navegador com abas por cima do jogo. Pesquise e abra sites sem sair do Habblet; a barra de endereço sugere pesquisas e os sites que você já visitou, cada aba pode ficar sem som e a janela muda de tamanho. Shift + Tab de novo volta ao jogo.',
     'Placas novas: no menu Sinais do seu avatar, em Placas do Vagalume, há placas novas como OI, KKK, GG, AFK, TOP, coroa, coração partido e fogo. O avatar levanta a placa como as do jogo para quem usa o Vagalume (quem não usa vê uma placa comum do jogo).',
@@ -150,7 +151,7 @@
     'Correções: janelas de jogos que não fechavam, vídeos que travavam no navegador e os botões da página inicial do hotel quando há um tema.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.2.3' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.2.4' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
