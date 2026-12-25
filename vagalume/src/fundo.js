@@ -429,10 +429,12 @@ async function modelo3d(m) {
     for (let i = 0; i < d.rgba.length; i += 7) marca = (marca * 33 + d.rgba.charCodeAt(i)) | 0;
   }
   const vistas = m.vistas.map((v) => { if (!v || !inteiro(v.d, 0, m.desenhos.length - 1) || !inteiro(v.giro, 0, 3)) throw new Error('pedido inválido'); return { d: v.d, giro: v.giro, suposta: v.suposta === true, espelhado: v.espelhado === true }; });
+  const receita = /^[\dxyna-z:;,.-]{0,2000}$/.test(String((m.dica || {}).receita || '')) ? String((m.dica || {}).receita || '') : ''; // a forma pronta (core/formas-mobis.js)
+  for (let i = 0; i < receita.length; i++) marca = (marca * 33 + receita.charCodeAt(i)) | 0;
   const chave = m.versao + '|' + marca + '|' + m.chave;
   try { const g = await pedidoBanco((await abrirModelos()).transaction('modelos').objectStore('modelos').get(chave)); if (g) return g.modelo; } catch (erro) { /* sem o que estava guardado: monta de novo */ }
   await garantirSala();
-  const r = await chrome.runtime.sendMessage({ alvo: 'modelos', pedido: { w: m.w, l: m.l, dica: { topo: Number((m.dica || {}).topo) || 0, uso: ['sentar', 'deitar', 'placa', 'planta'].includes((m.dica || {}).uso) ? m.dica.uso : '', base: inteiro((m.dica || {}).base, 0, 7) ? m.dica.base : 2, bicho: (m.dica || {}).bicho === true }, vistas, desenhos: m.desenhos.map((d) => ({ w: d.w, h: d.h, ox: d.ox, oy: d.oy, rgba: d.rgba })) } });
+  const r = await chrome.runtime.sendMessage({ alvo: 'modelos', pedido: { w: m.w, l: m.l, dica: { topo: Number((m.dica || {}).topo) || 0, uso: ['sentar', 'deitar', 'placa', 'planta'].includes((m.dica || {}).uso) ? m.dica.uso : '', base: inteiro((m.dica || {}).base, 0, 7) ? m.dica.base : 2, bicho: (m.dica || {}).bicho === true, so: (m.dica || {}).so === true, receita }, vistas, desenhos: m.desenhos.map((d) => ({ w: d.w, h: d.h, ox: d.ox, oy: d.oy, rgba: d.rgba })) } });
   if (!r || !r.ok) throw new Error('sem modelo');
   guardarModelo(chave, r.modelo).catch(() => {});
   return r.modelo;

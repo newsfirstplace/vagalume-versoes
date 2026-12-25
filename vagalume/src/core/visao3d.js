@@ -100,10 +100,6 @@
   const pixelDoPiso = (dx, dy) => [32 * (dx - dy), 16 * (dx + dy)];
   const pisoDoPixel = (du, dv) => [du / 64 + dv / 32, dv / 32 - du / 64];
   const pixelDaParede = (lado, s, dz) => [lado === 'r' ? 32 * s : -32 * s, 16 * s - 32 * dz];
-  // Mobi baixo (tapete, piso, gelo): o desenho quase não passa do canto de trás da pegada (que fica 16 px acima
-  // da origem). Vai deitado no chão em vez de ficar de pé.
-  // O que é menor que um piso só está deitado se for mais largo do que alto (seta no chão, prato): garrafa e caneca ficam de pé.
-  const ehPlano = (d) => !!d && d.oy - 16 <= 12 && (!d.c || d.c.height <= (d.c.width > 44 ? d.c.width / 2 + 9 : Math.max(d.c.width / 2 + 4, d.c.width * (d.c.width < 24 ? 0.7 : 0.95))));
   // Pixel do desenho que fica no centro da pegada (w × l pisos na direção do desenho): é onde ele encosta no mundo.
   const ancoraMobi = (d, w, l) => [d.ox + 32 * ((w - 1) / 2 - (l - 1) / 2), d.oy + 16 * ((w - 1) / 2 + (l - 1) / 2)];
   // Sentado ou deitado: o jogo põe o avatar em z + altura do assento e desce o desenho uma unidade (postureOffset);
@@ -342,7 +338,7 @@
     return null;
   }
 
-  const api = { PX, ALTURA, PAREDE, PAREDE_JOGO, PERTO, pixelDoMobi, formaDoMobi, assentarMobis, localParede, pixelDoPiso, pisoDoPixel, pixelDaParede, ehPlano, ancoraMobi, ajustePostura, corteCaixa, afim, lerMapa, geometria, camera, recortar, anguloDe, direcaoDoAngulo, direcaoVista, maisPerto, pisoNoRaio, lerAcoes, pisoAFrente };
+  const api = { PX, ALTURA, PAREDE, PAREDE_JOGO, PERTO, pixelDoMobi, formaDoMobi, assentarMobis, localParede, pixelDoPiso, pisoDoPixel, pixelDaParede, ancoraMobi, ajustePostura, corteCaixa, afim, lerMapa, geometria, camera, recortar, anguloDe, direcaoDoAngulo, direcaoVista, maisPerto, pisoNoRaio, lerAcoes, pisoAFrente };
   raiz.VL = raiz.VL || {};
   raiz.VL.visao3d = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

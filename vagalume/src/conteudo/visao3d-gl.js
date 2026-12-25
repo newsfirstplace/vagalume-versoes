@@ -8,11 +8,11 @@
   'use strict';
   const VL = (raiz.VL = raiz.VL || {});
   const VS = [
-    'attribute vec3 aPos; attribute vec2 aUV; attribute vec4 aCor; attribute vec3 aNorm; attribute float aVies;',
-    'uniform mat4 uVista; uniform mat4 uProj; uniform vec3 uCam; uniform vec3 uDesl;',
+    'attribute vec3 aPos; attribute vec2 aUV; attribute vec4 aCor; attribute vec3 aNorm; attribute float aVies; attribute vec4 aInst;',
+    'uniform mat4 uVista; uniform mat4 uProj; uniform vec3 uCam;',
     'varying vec2 vUV; varying vec4 vCor; varying float vDist;',
     'void main() {',
-    '  vec3 pos = aPos + uDesl;', // onde o mobi está (o mesmo modelo serve para todos os iguais)
+    '  vec3 pos = aPos + aInst.xyz;', // onde o mobi está (o mesmo modelo serve para todos os iguais, desenhados de uma vez)
     '  vec4 v = uVista * vec4(pos, 1.0);',
     '  gl_Position = uProj * v;',
     // face de costas para a câmera: some (a normal zero desenha dos dois lados)
@@ -38,27 +38,27 @@
   // O contorno preto do Habblet, em qualquer ângulo: a cena é desenhada de novo numa imagem em que cada pixel diz de que
   // mobi é, para que lado a face está virada e a que distância; onde o vizinho é outra coisa mais longe, é beirada.
   const VS_QUEM = [
-    'attribute vec3 aPos; attribute vec2 aUV; attribute vec4 aCor; attribute vec3 aNorm; attribute float aVies;',
-    'uniform mat4 uVista; uniform mat4 uProj; uniform vec3 uCam; uniform vec3 uDesl;',
-    'varying vec2 vUV; varying float vFundo; varying float vLado; varying float vA;',
+    'attribute vec3 aPos; attribute vec2 aUV; attribute vec4 aCor; attribute vec3 aNorm; attribute float aVies; attribute float aLado; attribute vec4 aInst;',
+    'uniform mat4 uVista; uniform mat4 uProj; uniform vec3 uCam;',
+    'varying vec2 vUV; varying float vFundo; varying float vLado; varying float vA; varying float vId;',
     'void main() {',
-    '  vec3 pos = aPos + uDesl;',
+    '  vec3 pos = aPos + aInst.xyz;',
     '  vec4 v = uVista * vec4(pos, 1.0);',
     '  gl_Position = uProj * v;',
     '  if (dot(aNorm, aNorm) > 0.0 && dot(aNorm, uCam - pos) <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);',
     '  else if (aVies > 0.0) { vec4 b = uProj * vec4(v.xy, min(v.z + aVies, -0.06), 1.0); gl_Position.z = b.z / b.w * gl_Position.w; }',
     '  vUV = aUV; vFundo = -v.z / 64.0; vA = aCor.a;',
-    '  vLado = 0.5 + 0.17 * aNorm.x + 0.09 * aNorm.y + 0.21 * aNorm.z;',
+    '  vLado = aLado; vId = aInst.w;',
     '}',
   ].join('\n');
   const FS_QUEM = [
     'precision mediump float;',
-    'uniform sampler2D uTex; uniform float uId;',
-    'varying vec2 vUV; varying float vFundo; varying float vLado; varying float vA;',
+    'uniform sampler2D uTex;',
+    'varying vec2 vUV; varying float vFundo; varying float vLado; varying float vA; varying float vId;',
     'void main() {',
     '  if (texture2D(uTex, vUV).a * vA < 0.6) discard;',
     '  float d = clamp(vFundo, 0.0, 0.999) * 255.0;',
-    '  gl_FragColor = vec4(uId, vLado, floor(d) / 255.0, fract(d));',
+    '  gl_FragColor = vec4(vId, vLado, floor(d) / 255.0, fract(d));',
     '}',
   ].join('\n');
   const VS_LINHA = 'attribute vec2 aPos; varying vec2 vT; void main() { vT = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }';
@@ -83,7 +83,7 @@
     '  gl_FragColor = vec4(0.03, 0.03, 0.05, a);',
     '}',
   ].join('\n');
-  const POR = 13; // números por vértice: posição 3, textura 2, cor 4, normal 3, viés 1
+  const POR = 14; // números por vértice: posição 3, textura 2, cor 4, normal 3, viés 1, lado 1 (para o contorno)
   const ORDEM = [0, 1, 2, 0, 2, 3];
 
   function criar(tela) {
@@ -96,7 +96,7 @@
       if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
       return s;
     }
-    const CAMPOS = ['aPos', 'aUV', 'aCor', 'aNorm', 'aVies'], at = {};
+    const CAMPOS = ['aPos', 'aUV', 'aCor', 'aNorm', 'aVies', 'aLado', 'aInst'], at = {}, LUGAR = CAMPOS.length - 1; // aInst: onde está e o número do mobi
     function programa(vs, fs, nomes) {
       const p = gl.createProgram(), un = {};
       gl.attachShader(p, sombreador(gl.VERTEX_SHADER, vs));
@@ -107,9 +107,9 @@
       for (const n of nomes) un[n] = gl.getUniformLocation(p, n);
       return { p, un };
     }
-    const { p: prog, un } = programa(VS, FS, ['uVista', 'uProj', 'uCam', 'uTex', 'uFundo', 'uEtapa', 'uDesl']);
+    const { p: prog, un } = programa(VS, FS, ['uVista', 'uProj', 'uCam', 'uTex', 'uFundo', 'uEtapa']);
     gl.useProgram(prog);
-    CAMPOS.forEach((n, i) => { at[n] = i; gl.enableVertexAttribArray(i); });
+    CAMPOS.forEach((n, i) => { at[n] = i; if (i !== LUGAR) gl.enableVertexAttribArray(i); });
     gl.uniform1i(un.uTex, 0);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
@@ -118,7 +118,7 @@
     // contorno: sem ele (placa antiga), a cena sai do mesmo jeito, só sem as linhas
     let traco = null, vista = null;
     try {
-      const quem = programa(VS_QUEM, FS_QUEM, ['uVista', 'uProj', 'uCam', 'uTex', 'uDesl', 'uId']), linha = programa(VS_LINHA, FS_LINHA, ['uQuem', 'uPx', 'uGrosso']);
+      const quem = programa(VS_QUEM, FS_QUEM, ['uVista', 'uProj', 'uCam', 'uTex']), linha = programa(VS_LINHA, FS_LINHA, ['uQuem', 'uPx', 'uGrosso']);
       const cheia = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, cheia); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       traco = { quem, linha, cheia, quadro: gl.createFramebuffer(), img: gl.createTexture(), fundo: gl.createRenderbuffer(), w: 0, h: 0 };
       gl.useProgram(quem.p); gl.uniform1i(quem.un.uTex, 0);
@@ -144,7 +144,8 @@
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.useProgram(quem.p);
       gl.uniformMatrix4fv(quem.un.uVista, false, vista.v); gl.uniformMatrix4fv(quem.un.uProj, false, vista.p); gl.uniform3f(quem.un.uCam, vista.x, vista.y, vista.z);
-      for (const [l, f, d, id] of solido) { gl.uniform1f(quem.un.uId, id ? (id % 250 + 3) / 255 : 0); desenharLote(l, textura(f), d, quem.un); }
+      for (const [l, f] of solido) desenharLote(l, textura(f));
+      for (const l of iguais) desenharIguais(l, textura(l.imagem));
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.useProgram(linha.p);
       gl.enable(gl.BLEND);
@@ -153,10 +154,10 @@
       gl.uniform2f(linha.un.uPx, 1 / w, 1 / h);
       gl.uniform1f(linha.un.uGrosso, vista.f / 32 * 0.8);
       gl.bindBuffer(gl.ARRAY_BUFFER, traco.cheia);
-      for (let i = 1; i < 5; i++) gl.disableVertexAttribArray(i);
+      for (let i = 1; i < LUGAR; i++) gl.disableVertexAttribArray(i);
       gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      for (let i = 1; i < 5; i++) gl.enableVertexAttribArray(i);
+      for (let i = 1; i < LUGAR; i++) gl.enableVertexAttribArray(i);
       gl.enable(gl.DEPTH_TEST);
       gl.useProgram(prog);
     }
@@ -199,8 +200,8 @@
     const novoLote = () => ({ dados: new Float32Array(POR * 6 * 16), n: 0, buf: null, mudou: true, meia: false });
     function zerar(l) { l.n = 0; l.mudou = true; l.meia = false; }
     // Um quadrilátero: 4 cantos no mundo (p), 4 pontos da textura (t), cor que multiplica a imagem, normal (zero
-    // = os dois lados) e viés de profundidade.
-    function quad(l, p, t, cor, normal, vies) {
+    // = os dois lados), viés de profundidade e, nas peças redondas, a normal de cada canto (o contorno não marca os pedaços).
+    function quad(l, p, t, cor, normal, vies, macias) {
       if ((l.n + 6) * POR > l.dados.length) { const d = new Float32Array(l.dados.length * 2); d.set(l.dados); l.dados = d; }
       const a = l.dados;
       for (let k = 0; k < 6; k++) {
@@ -210,16 +211,14 @@
         a[o + 5] = cor[0]; a[o + 6] = cor[1]; a[o + 7] = cor[2]; a[o + 8] = cor[3];
         a[o + 9] = normal[0]; a[o + 10] = normal[1]; a[o + 11] = normal[2];
         a[o + 12] = vies;
+        const m = macias ? macias[i] : normal;
+        a[o + 13] = 0.5 + 0.17 * m[0] + 0.09 * m[1] + 0.21 * m[2];
       }
       if (cor[3] < 1) l.meia = true;
       l.mudou = true;
     }
     function liberarLote(l) { if (l.buf) gl.deleteBuffer(l.buf); l.buf = null; }
-    const ZERO = [0, 0, 0];
-    function desenharLote(l, tex, desl, usa) {
-      if (!l.n) return;
-      const o = desl || ZERO;
-      gl.uniform3f((usa || un).uDesl, o[0], o[1], o[2]);
+    function prender(l, tex) {
       if (!l.buf) l.buf = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, l.buf);
       if (l.mudou) { gl.bufferData(gl.ARRAY_BUFFER, l.dados.subarray(0, l.n * POR), gl.DYNAMIC_DRAW); l.mudou = false; }
@@ -229,8 +228,39 @@
       gl.vertexAttribPointer(at.aCor, 4, gl.FLOAT, false, s, 20);
       gl.vertexAttribPointer(at.aNorm, 3, gl.FLOAT, false, s, 36);
       gl.vertexAttribPointer(at.aVies, 1, gl.FLOAT, false, s, 48);
+      gl.vertexAttribPointer(at.aLado, 1, gl.FLOAT, false, s, 52);
       gl.bindTexture(gl.TEXTURE_2D, tex.t);
-      gl.drawArrays(gl.TRIANGLES, 0, l.n);
+    }
+    function desenharLote(l, tex) { if (!l.n) return; prender(l, tex); gl.vertexAttrib4f(LUGAR, 0, 0, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, l.n); }
+    // Mobis iguais: um modelo só, desenhado de uma vez em todos os lugares do quadro (um quarto cheio tem milhares de mobis e
+    // umas centenas de modelos). lote.onde: [x, y, z, número] de cada um; as listas do quadro vão juntas para a placa.
+    const varios = gl2 ? { divisor: (i, n) => gl2.vertexAttribDivisor(i, n), desenhar: (n, k) => gl2.drawArraysInstanced(gl.TRIANGLES, 0, n, k) } : (() => { const e = gl.getExtension('ANGLE_instanced_arrays'); return e && { divisor: (i, n) => e.vertexAttribDivisorANGLE(i, n), desenhar: (n, k) => e.drawArraysInstancedANGLE(gl.TRIANGLES, 0, n, k) }; })();
+    const iguais = [], lugares = gl.createBuffer();
+    let guardados = new Float32Array(4096);
+    function por(l, imagem, x, y, z, id) {
+      if (!l.onde) l.onde = [];
+      if (!l.onde.length) { l.imagem = imagem; iguais.push(l); }
+      l.onde.push(x, y, z, id ? (id % 250 + 3) / 255 : 0);
+    }
+    function mandarLugares() {
+      let n = 0; for (const l of iguais) { l.comeco = n; n += l.onde.length; }
+      if (!varios || !n) return;
+      if (n > guardados.length) guardados = new Float32Array(n * 2);
+      for (const l of iguais) guardados.set(l.onde, l.comeco);
+      gl.bindBuffer(gl.ARRAY_BUFFER, lugares);
+      gl.bufferData(gl.ARRAY_BUFFER, guardados.subarray(0, n), gl.DYNAMIC_DRAW);
+    }
+    function desenharIguais(l, tex) {
+      if (!l.n) return;
+      prender(l, tex);
+      if (!varios) { for (let i = 0; i < l.onde.length; i += 4) { gl.vertexAttrib4f(LUGAR, l.onde[i], l.onde[i + 1], l.onde[i + 2], l.onde[i + 3]); gl.drawArrays(gl.TRIANGLES, 0, l.n); } return; }
+      gl.bindBuffer(gl.ARRAY_BUFFER, lugares);
+      gl.enableVertexAttribArray(LUGAR);
+      gl.vertexAttribPointer(LUGAR, 4, gl.FLOAT, false, 16, l.comeco * 4);
+      varios.divisor(LUGAR, 1);
+      varios.desenhar(l.n, l.onde.length / 4);
+      varios.divisor(LUGAR, 0);
+      gl.disableVertexAttribArray(LUGAR);
     }
 
     // Câmera do módulo (core/visao3d.js camera): F para a frente, R à direita, U para cima, f em pixels.
@@ -253,9 +283,10 @@
         for (const [f, r] of texturas) if (relogio - r.usada > 600) { gl.deleteTexture(r.t); texturas.delete(f); }
       }
     }
-    // cena: { baixo, solido, sombras }, cada um uma lista de [lote, imagem, deslocamento (opcional), número do mobi (opcional:
-    // quem tem ganha contorno)].
+    // cena: { baixo, solido, sombras }, cada um uma lista de [lote, imagem]; e os mobis postos com por() neste quadro (quem tem
+    // número ganha contorno).
     function desenhar(cena) {
+      mandarLugares();
       gl.enable(gl.BLEND);
       gl.depthMask(false);
       gl.uniform1f(un.uEtapa, 2);
@@ -263,15 +294,19 @@
       gl.disable(gl.BLEND);
       gl.depthMask(true);
       gl.uniform1f(un.uEtapa, 0);
-      for (const [l, f, d] of cena.solido) desenharLote(l, textura(f), d);
-      if (traco && cena.solido.some((x) => x[3])) contornar(cena.solido);
+      for (const [l, f] of cena.solido) desenharLote(l, textura(f));
+      for (const l of iguais) desenharIguais(l, textura(l.imagem));
+      if (traco && iguais.length) contornar(cena.solido);
       gl.enable(gl.BLEND);
       gl.depthMask(false);
       gl.uniform1f(un.uEtapa, 2);
       for (const [l, f] of cena.sombras) desenharLote(l, textura(f));
       gl.uniform1f(un.uEtapa, 1);
-      for (const [l, f, d] of cena.solido) { const t = textura(f); if (t.meia || l.meia) desenharLote(l, t, d); }
+      for (const [l, f] of cena.solido) { const t = textura(f); if (t.meia || l.meia) desenharLote(l, t); }
+      for (const l of iguais) { const t = textura(l.imagem); if (t.meia || l.meia) desenharIguais(l, t); }
       gl.depthMask(true);
+      for (const l of iguais) l.onde.length = 0;
+      iguais.length = 0;
     }
     function limpar() { gl.viewport(0, 0, tela.width, tela.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }
     function liberar() {
@@ -280,7 +315,7 @@
       const perder = gl.getExtension('WEBGL_lose_context');
       if (perder) perder.loseContext();
     }
-    return { uv, novoLote, zerar, quad, liberarLote, comecar, desenhar, limpar, liberar };
+    return { uv, novoLote, zerar, quad, por, liberarLote, comecar, desenhar, limpar, liberar };
   }
   VL.visao3dGL = { criar };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

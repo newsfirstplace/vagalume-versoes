@@ -133,7 +133,7 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
-    'Primeira e terceira pessoa: ande pelo quarto vendo pelos olhos do seu avatar ou com a câmera atrás dele. Os mobis viraram objetos de verdade, com frente, lados e costas, e com o mesmo contorno preto do jogo de qualquer ângulo. Escreva /primeirapessoa ou /terceirapessoa no chat. Só na sua tela.',
+    'Primeira e terceira pessoa: ande pelo quarto vendo pelos olhos do seu avatar ou com a câmera atrás dele. Cadeiras, mesas, telhados, plantas e bonecos têm frente, lados e costas certos de qualquer ângulo, os cenários gigantes aparecem atrás do quarto e tudo roda leve mesmo em quarto cheio. Escreva /primeirapessoa ou /terceirapessoa no chat. Só na sua tela.',
     'De volta ao normal: o hotel atualizou e algumas funções pararam de reconhecer as pessoas do quarto. Bloquear, copiar visual, achar, só amigos, placas e o ponto do Vagalume voltaram a funcionar.',
     'Login automático: agora ele continua esperando mesmo se você demorar para confirmar que é humano.',
     'Guarda-roupa novo do hotel: as peças favoritas, os espaços extras e o histórico já funcionam na janela nova.',
@@ -151,7 +151,7 @@
     'Correções: janelas de jogos que não fechavam, vídeos que travavam no navegador e os botões da página inicial do hotel quando há um tema.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.2.6' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.2.7' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

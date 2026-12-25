@@ -586,7 +586,7 @@
             const A = desenhoMobi(info.classe, m.direcao, estado, Math.hypot(cx - cam.x, cy - cam.y)); // a direção dele de verdade
             if (!A) { if (direcoesDe.get(info.classe) === 'erro') diag.semDesenho++; else diag.carregando++; continue; }
             const aj = ajustes.get(m.id) || null;
-            if (V.ehPlano(A) && VL.visao3dModelo.deitado(A, w, l)) { deitar.push({ m, A, w, l, x: aj ? aj.x : m.x, y: aj ? aj.y : m.y, h: aj ? aj.h : m.altura }); continue; }
+            if (VL.visao3dModelo.deitado(A, w, l, info.classe)) { deitar.push({ m, A, w, l, x: aj ? aj.x : m.x, y: aj ? aj.y : m.y, h: aj ? aj.h : m.altura }); continue; }
             objetos.push({ m, info, cx, cy, z, estado, A, aj });
             diag.dePe++;
           }
@@ -613,22 +613,24 @@
             for (let i = 0; i < e.w; i++) for (let j = 0; j < e.l; j++) { const k = Math.round(e.x + i) + ',' + Math.round(e.y + j) + ',' + nivel; chaves.push(k); camada = Math.max(camada, camadas.get(k) || 0); }
             for (const k of chaves) camadas.set(k, camada + 1);
             const { A, w, l } = e, z = e.h * V.ALTURA + 0.006 + Math.min(camada, 12) * 0.004;
-            const F = 0.503, q = [[e.x - F, e.y - F], [e.x + w - 1 + F, e.y - F], [e.x + w - 1 + F, e.y + l - 1 + F], [e.x - F, e.y + l - 1 + F]]; // um fio por cima do vizinho
-            const reto = VL.visao3dModelo.tapete(A, w, l), t = [[0, 0], [w * 32, 0], [w * 32, l * 32], [0, l * 32]].map((k) => gl3d.uv(reto, k[0], k[1]));
+            const pano = VL.visao3dModelo.tapete(A, w, l), reto = pano.c, W = reto.width, L = reto.height, F = 0.503; // um fio por cima do vizinho
+            const xa = e.x - F + pano.x0 / 32, xb = e.x - 1 + F + pano.x1 / 32, ya = e.y - F + pano.y0 / 32, yb = e.y - 1 + F + pano.y1 / 32;
+            const q = [[xa, ya], [xb, ya], [xb, yb], [xa, yb]], t = [[0, 0], [W, 0], [W, L], [0, L]].map((k) => gl3d.uv(reto, k[0], k[1]));
             gl3d.quad(loteDe(fixos, reto), q.map((k) => [k[0], k[1], z]), t, [1, 1, 1, 1], [0, 0, 1], 0);
             if (!reto.tom) { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 1; g.drawImage(reto, 0, 0, 1, 1); reto.tom = g.getImageData(0, 0, 1, 1).data; }
+            diag.deitados++;
+            if (pano.passa) continue; // tapete solto, neve: não é um piso inteiro
             if (reto.tom[3] > 220) for (let i = 0; i < w; i++) for (let j = 0; j < l; j++) {
               const x = Math.round(e.x) + i, y = Math.round(e.y) + j, h = geo.mapa.em(x, y);
               if (Number.isFinite(h)) gl3d.quad(cobertoL, [[x - 0.5, y - 0.5, h * V.ALTURA], [x + 0.5, y - 0.5, h * V.ALTURA], [x + 0.5, y + 0.5, h * V.ALTURA], [x - 0.5, y + 0.5, h * V.ALTURA]], MEIO, cor4(Array.from(reto.tom).slice(0, 3), 0.85), [0, 0, 1], 0);
             }
             // beiradas para baixo: entre dois pisos em alturas quase iguais não aparece o que está embaixo
-            const W = w * 32, L = l * 32, beira = [[[0, 0.5], [W, 0.5]], [[W - 0.5, 0], [W - 0.5, L]], [[W, L - 0.5], [0, L - 0.5]], [[0.5, L], [0.5, 0]]];
+            const beira = [[[0, 0.5], [W, 0.5]], [[W - 0.5, 0], [W - 0.5, L]], [[W, L - 0.5], [0, L - 0.5]], [[0.5, L], [0.5, 0]]];
             const pe = z - 0.08;
             for (let i = 0; i < 4; i++) {
               const a = q[i], b = q[(i + 1) % 4], [ta, tb] = beira[i].map((k) => gl3d.uv(reto, k[0], k[1]));
               gl3d.quad(loteDe(fixos, reto), [[a[0], a[1], z], [b[0], b[1], z], [b[0], b[1], pe], [a[0], a[1], pe]], [ta, tb, tb, ta], [0.8, 0.8, 0.8, 1], [[0, -1, 0], [1, 0, 0], [0, 1, 0], [-1, 0, 0]][i], 0);
             }
-            diag.deitados++;
           }
           if (classesParede) for (const m of paredes.values()) {
             const info = classesParede.get(m.tipo);
@@ -655,23 +657,50 @@
         // Forma (caixa) de cada mobi de pé: calculada uma vez por desenho, alguns por quadro (sem travar).
         const formas = new Map();
         let orcamento = 0;
-        function formaDe(o, dist) {
-          const { info, A, estado } = o;
-          const gA = A.dir === 2 || A.dir === 6;
+        // dir: só o desenho desta direção, girado para a direção do mobi (boneco visto de outro lado)
+        function formaDe(o, dist, dir) {
+          const { info, A, estado } = o, lado = dir === undefined ? A.dir : dir;
+          const gA = lado === 2 || lado === 6;
           const w = (gA ? info.comprimento : info.largura) || 1, l = (gA ? info.largura : info.comprimento) || 1;
-          const k = info.classe + '|' + A.dir + '|' + estado + '|' + w + '|' + l;
+          const k = info.classe + '|' + A.dir + (dir === undefined ? '' : '>' + dir) + '|' + estado + '|' + w + '|' + l;
           const pronta = formas.get(k);
           if (pronta) return pronta;
           if (performance.now() > orcamento) return null; // sem tempo neste quadro: fica de pé por enquanto
           const dirs = direcoesDe.get(info.classe);
-          const forma = VL.visao3dModelo.preparar({ classe: info.classe, dir: A.dir, dirs: Array.isArray(dirs) ? dirs : [A.dir], w, l, estado, uso: info.sentar ? 'sentar' : info.deitar ? 'deitar' : /placa|cavalete|letreiro|card[aá]pio|menu|lousa|cartaz/i.test((info.nome || '') + ' ' + info.classe) ? 'placa' : /planta|vaso|[aá]rvore|arbusto|flor(?!est)|palmeira|cacto|pinheiro|folha|samambaia|bonsai|buqu|grama|trepadeira|jardim|tree|plant|flower|bush|cactus|palm/i.test((info.nome || '') + ' ' + info.classe) ? 'planta' : '', desenho: (d) => (d === A.dir ? A : desenhoMobi(info.classe, d, estado, dist + 1)) });
+          const pedido = { classe: info.classe, dir: lado, dirs: dir !== undefined ? [dir] : Array.isArray(dirs) ? dirs : [A.dir], w, l, estado, so: dir !== undefined, bicho: dir !== undefined, uso: info.sentar ? 'sentar' : info.deitar ? 'deitar' : /placa|cavalete|letreiro|card[aá]pio|menu|lousa|cartaz/i.test((info.nome || '') + ' ' + info.classe) ? 'placa' : /planta|vaso|[aá]rvore|arbusto|flor(?!est)|palmeira|cacto|pinheiro|folha|samambaia|bonsai|buqu|grama|trepadeira|jardim|tree|plant|flower|bush|cactus|palm/i.test((info.nome || '') + ' ' + info.classe) ? 'planta' : '', desenho: (d) => (d === A.dir ? A : desenhoMobi(info.classe, d, estado, dist + 1)) };
+          let forma = VL.visao3dModelo.preparar(pedido);
           if (!forma) return null; // desenho ainda chegando
+          if (dir !== undefined) forma = VL.visao3dModelo.girar(forma, ((A.dir - dir) / 2 + 8) % 4);
           if (forma.imagem) { forma.lote = gl3d.novoLote(); VL.visao3dModelo.lote(gl3d, forma.lote, forma); forma.faces = null; }
           formas.set(k, forma);
           return forma;
         }
-        const lotesMobi = new Map(), doQuadro = []; // placas: id do mobi -> lotes; o que entra neste quadro
+        // Boneco, bicho, enfeite com frente: o jogo só o desenha de alguns lados. Cada desenho vira um volume de frente para o lado
+        // de onde foi feito, e vale o que está de frente (ou de costas) para a câmera: visto de qualquer canto, ele é o do jogo.
+        const ladoVisto = new Map(); // id do mobi -> direção do desenho em uso
+        function formaVista(o, dist) {
+          const f = o.forma || (o.forma = formaDe(o, dist)), dirs = f && f.frente ? direcoesDe.get(o.info.classe) : null;
+          if (!Array.isArray(dirs) || dirs.length < 2) return f;
+          const a = cam.x - o.cx, b = cam.y - o.cy, m = Math.hypot(a, b) || 1, antes = ladoVisto.get(o.m.id);
+          let melhor = o.A.dir, nota = -9;
+          for (const d of dirs) {
+            if (d % 2) continue;
+            const g = ((o.A.dir - d) / 2 + 8) % 4, [x, y] = [[1, 1], [-1, 1], [-1, -1], [1, -1]][g], de = (a * x + b * y) / m * Math.SQRT1_2;
+            const n = (de >= 0 ? de : dirs.includes((d + 4) % 8) ? -9 : -de) + (d === antes ? 0.08 : 0); // a folga evita ficar piscando na divisa
+            if (n > nota) { nota = n; melhor = d; }
+          }
+          ladoVisto.set(o.m.id, melhor);
+          return (melhor === o.A.dir ? f : formaDe(o, dist, melhor)) || f;
+        }
+        const lotesMobi = new Map(); // placas: id do mobi -> lotes
         const obstaculos = []; // 3ª pessoa: as caixas dos mobis do quadro anterior, para a câmera não ficar atrás de parede
+        // a esfera em volta da caixa toca o que a câmera vê?
+        function naVista(c) {
+          const x = (c.min[0] + c.max[0]) / 2 - cam.x, y = (c.min[1] + c.max[1]) / 2 - cam.y, z = (c.min[2] + c.max[2]) / 2 - cam.z, r = Math.hypot(c.max[0] - c.min[0], c.max[1] - c.min[1], c.max[2] - c.min[2]) / 2;
+          const pr = x * cam.F[0] + y * cam.F[1] + z * cam.F[2], kx = cam.w / 2 / cam.f, ky = cam.h / 2 / cam.f;
+          if (pr < -r) return false;
+          return Math.abs(x * cam.R[0] + y * cam.R[1] + z * cam.R[2]) <= pr * kx + r * Math.hypot(1, kx) && Math.abs(x * cam.U[0] + y * cam.U[1] + z * cam.U[2]) <= pr * ky + r * Math.hypot(1, ky);
+        }
         function modeloNaCena(o, f) {
           const { cx, cy, z } = o;
           // 3ª pessoa: o que fica entre a câmera e você some (como as paredes), para não tampar a visão
@@ -680,13 +709,17 @@
             obstaculos.push(caixa);
             if (V.corteCaixa(est.alvo, [cam.x, cam.y, cam.z], caixa.min, caixa.max)) return;
           }
+          if (!naVista(caixa)) return;
           caixasMundo.push(caixa);
-          doQuadro.push([f.lote, f.imagem, [cx, cy, z], o.m.id]);
+          gl3d.por(f.lote, f.imagem, cx, cy, z, o.m.id);
         }
         // Duas placas em pé, cruzadas no meio da pegada: cada uma de frente para um lado da câmera do jogo e com o desenho
         // daquele lado (vista de lá é igual ao jogo). Presas no lugar: não giram com a câmera.
         function cartaNaCena(o, f, dist) {
-          const { cx, cy, z, A, info, estado } = o;
+          const { A, info, estado } = o;
+          // cenário feito de uma imagem enorme (lua, céu): recua até atrás do quarto e desce o mesmo tanto, que visto do ângulo do
+          // jogo cai no mesmo lugar
+          const recuo = f.unica ? Math.max(0, (o.cx + o.cy - Math.min(...geo.pisos.map((p) => p.x + p.y)) + 2) / 2) : 0, cx = o.cx - recuo, cy = o.cy - recuo, z = o.z - recuo * V.ALTURA;
           const dirs = direcoesDe.get(info.classe), reais = Array.isArray(dirs) ? dirs : [A.dir];
           let d1 = (A.dir + 6) % 8; // o lado que a câmera vê girada 90°
           if (!reais.includes(d1)) d1 = reais.includes((d1 + 4) % 8) ? (d1 + 4) % 8 : A.dir;
@@ -711,12 +744,14 @@
               for (const p of w) for (let i = 0; i < 3; i++) { min[i] = Math.min(min[i], p[i]); max[i] = Math.max(max[i], p[i]); }
               const n = volta(Math.SQRT1_2, Math.SQRT1_2);
               gl3d.quad(lote, w, uv, [1, 1, 1, 1], [n[0], n[1], 0], 0);
-              gl3d.quad(lote, [w[1], w[0], w[3], w[2]], [uv[1], uv[0], uv[3], uv[2]], [1, 1, 1, 1], [-n[0], -n[1], 0], 0);
+              if (!f.unica) gl3d.quad(lote, [w[1], w[0], w[3], w[2]], [uv[1], uv[0], uv[3], uv[2]], [1, 1, 1, 1], [-n[0], -n[1], 0], 0);
             }
             e.caixa = { id: o.m.id, min, max };
           }
-          caixasMundo.push(e.caixa);
-          doQuadro.push([e.lote, A.c], [e.lote2, B.c]);
+          if (!naVista(e.caixa)) return;
+          if (!f.unica) caixasMundo.push(e.caixa); // no cenário não se clica
+          gl3d.por(e.lote, A.c, 0, 0, 0, 0);
+          if (!f.unica) gl3d.por(e.lote2, B.c, 0, 0, 0, 0);
         }
         // Figura de pé virada para a câmera (os avatares; um mobi só enquanto os desenhos dele chegam).
         function figura(fonte, x, y, base, esq, larg, alt, vies, alfa, alvo) {
@@ -749,7 +784,6 @@
           rotulos.length = 0;
           caixasMundo = [];
           obstaculos.length = 0;
-          doQuadro.length = 0;
           if (vez % 600 === 0) for (const [id, e] of lotesMobi) if (vez - e.vez > 600) { gl3d.liberarLote(e.lote); if (e.lote2) gl3d.liberarLote(e.lote2); lotesMobi.delete(id); }
           orcamento = performance.now() + (montagem.ativa ? 40 : 6); // montando (tela coberta), calcula mais por quadro
           montagem.total = diag.carregando; montagem.prontos = 0;
@@ -770,7 +804,7 @@
           for (const o of objetos) {
             const dist = Math.hypot(o.cx - cam.x, o.cy - cam.y);
             if (dist > ALCANCE + 4) continue;
-            const f = formaDe(o, dist);
+            const f = formaVista(o, dist);
             montagem.total++;
             if (f) montagem.prontos++;
             // um bloco que flutuava ou estava enterrado vai para onde pousa (os enfeites de pé ficam onde estão)
@@ -812,7 +846,6 @@
           const solido = [[degrauL, tinta]];
           for (const [f, l] of fixos) solido.push([l, f]);
           for (const [f, l] of dinamicos) solido.push([l, f]);
-          for (const x of doQuadro) solido.push(x);
           gl3d.zerar(cursorL);
           if (mouse && !(arraste && arraste.mexeu)) { // o quadrado do piso em que o clique vai levar, como no jogo
             const a = escolher(mouse[0], mouse[1]), d = a && a.tipo === 'avatar' ? null : destinoSob(mouse[0], mouse[1], a);

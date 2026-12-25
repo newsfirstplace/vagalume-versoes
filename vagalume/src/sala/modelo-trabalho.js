@@ -18,6 +18,6 @@ self.onmessage = async (e) => {
     const png = new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer());
     let t = '';
     for (let i = 0; i < png.length; i += 32768) t += String.fromCharCode.apply(null, png.subarray(i, i + 32768));
-    self.postMessage({ ok: true, modelo: { faces: r.faces.map((f) => ({ p: f.p.map((q) => q.map(curto)), n: f.n.map(curto), uv: f.uv.map((q) => q.map(curto)) })), min: r.min, max: r.max, cobertura: r.cobertura, frente: !!r.frente, imagem: 'data:image/png;base64,' + btoa(t) } });
+    self.postMessage({ ok: true, modelo: { faces: r.faces.map((f) => ({ p: f.p.map((q) => q.map(curto)), n: f.n.map(curto), uv: f.uv.map((q) => q.map(curto)), ns: f.ns ? f.ns.map((q) => q.map(curto)) : undefined })), min: r.min, max: r.max, cobertura: r.cobertura, frente: !!r.frente, sozinho: !!r.sozinho, imagem: 'data:image/png;base64,' + btoa(t) } });
   } catch (erro) { self.postMessage({ ok: false }); }
 };
