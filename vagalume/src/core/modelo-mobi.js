@@ -436,7 +436,11 @@
     // Entre um disco largo e um fino, o contorno só deixa caber discos que crescem 2 por fileira: é a face plana (o tampo da
     // mesa por baixo, o pires em volta da xícara), não um cone.
     const passos = [];
-    for (let y = ct + 1; y < cb; y++) {
+    // o contorno é um círculo: é uma bola de verdade (redonda também em cima e embaixo)
+    let maior = 0; for (let y = y0; y < y1; y++) maior = Math.max(maior, meia[y]);
+    const bola = maior > 4 && Math.abs(2 * maior - (y1 - y0)) <= Math.max(2, 0.1 * maior) && Math.abs(area / (Math.PI * maior * maior) - 1) < 0.07;
+    if (bola) { const yc = (y0 + y1) / 2, sobe = maior; ct = Math.round(yc - sobe); cb = Math.round(yc + sobe); for (let y = 0; y <= H; y++) raio[y] = maior * Math.sqrt(Math.max(0, 1 - ((y - yc) / sobe) ** 2)); plano = true; }
+    for (let y = ct + 1; y < cb && !bola; y++) {
       let e = y; const s = Math.sign(raio[y + 1] - raio[y]);
       if (!s) continue;
       while (e < cb && Math.sign(raio[e + 1] - raio[e]) === s && Math.abs(raio[e + 1] - raio[e]) >= 1) e++;
@@ -448,7 +452,8 @@
       const p = passos.find(([a, b, q]) => (q < 0 ? y === a : y === b));
       if (p) { const largo2 = raio[y] - 0.5, fino = Math.max(0.6, raio[p[2] < 0 ? y + 1 : y - 1] - 0.5); if (p[2] < 0) aneis.push([y, fino], [y, largo2]); else aneis.push([y, largo2], [y, fino]); } else if ((cb - y) % 2 === 0) aneis.push([y, q0(y)]);
     }
-    aneis.push([ct, Math.max(0.6, at - 0.5)]);
+    aneis.push([ct, bola ? 0.6 : Math.max(0.6, at - 0.5)]);
+    if (bola) aneis[0][1] = 0.6;
     if (!plano && at > 2) for (const k of [0.5, 0.8, 1]) aneis.push([ct - 0.232 * at * k, Math.max(0.3, (at - 0.5) * Math.sqrt(1 - k * k))]);
     // menos anéis onde o perfil é reto
     for (let i = 1; i + 1 < aneis.length;) { const [a, b, c] = [aneis[i - 1], aneis[i], aneis[i + 1]], r = a[1] + (c[1] - a[1]) * (b[0] - a[0]) / (c[0] - a[0] || 1); if (a[0] !== b[0] && b[0] !== c[0] && Math.abs(r - b[1]) < 0.35 && Math.abs(a[0] - c[0]) < 22) aneis.splice(i, 1); else i++; }
@@ -559,7 +564,7 @@
   const verde = (d) => { let n = 0, v = 0; for (let i = 0; i < d.rgba.length; i += 4) if (d.rgba[i + 3] > 100) { n++; if (d.rgba[i + 1] >= d.rgba[i] * 0.98 && d.rgba[i + 1] > d.rgba[i + 2] * 1.15) v++; } return v > n * 0.2; };
 
   // versao: muda quando o jeito de montar muda (os modelos guardados de antes deixam de valer)
-  const api = { modelar, paridade, versao: 33, dentro: { limpar, paridade, bordas, mesmoDesenho, retidao, comprido, semDetalhe, semTextura } };
+  const api = { modelar, paridade, versao: 34, dentro: { limpar, paridade, bordas, mesmoDesenho, retidao, comprido, semDetalhe, semTextura } };
   raiz.VL = raiz.VL || {};
   raiz.VL.modeloMobi = api;
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; require('./caixas-mobi.js'); }

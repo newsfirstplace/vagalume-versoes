@@ -62,6 +62,7 @@
     midia: { volume: 80, bloqueados: [] },
     visual: { manterEfeito: true, manterHanditem: false, sempreManterEfeito: false, sempreManterHanditem: false },
     amigos: { soAmigos: false, destacarLotado: true, lotado: 20, segundosLotado: 5, desconhecidos: 'fantasma', amigosNoNavegador: true, mencaoPorConsole: true, avisarMensagens: true, avisarOnline: false, silenciarConvites: false, missaoNaDica: true },
+    visao3d: { bonecos3d: true },
     zoom: { roda: true, modo: 'camera', afastarAlem: false, maximo: 4, passo: 15, aoEntrar: 'manter' }, // modo: camera ou jogo; aoEntrar: manter, perto, longe
     construcao: { ferramentaDoHotel: true, teclado: true, alturaScroll: true, passoAltura: 0.5, desfazer: true, tipoNoQuadro: true }, // segundos desde a última repetição // modo: 'esconder' ou 'esmaecer'
     janelas: { escFecha: true, minimizar: true, animar: true, lembrarTamanho: true, buscaInventario: true, ocultarQuartos: true, nomeInventario: true },
@@ -133,7 +134,8 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
-    'Primeira e terceira pessoa: ande pelo quarto vendo pelos olhos do seu avatar ou com a câmera atrás dele. Cadeiras, mesas, telhados, plantas e bonecos têm frente, lados e costas certos de qualquer ângulo, os cenários gigantes aparecem atrás do quarto e tudo roda leve mesmo em quarto cheio. Escreva /primeirapessoa ou /terceirapessoa no chat. Só na sua tela.',
+    'Primeira e terceira pessoa: ande pelo quarto vendo pelos olhos do seu avatar ou com a câmera atrás dele. As pessoas agora são bonecos em 3D de verdade, com o visual delas: andam, sentam, dançam e viram a cabeça. Escreva /primeirapessoa ou /terceirapessoa.',
+    'Mobis em 3D: bichos, plantas, bonecos, árvores, presentes, xícaras, guirlandas e enfeites ganharam formas próprias e dá para reconhecer cada um de qualquer lado. Os do Cafezinho foram feitos um a um.',
     'De volta ao normal: o hotel atualizou e algumas funções pararam de reconhecer as pessoas do quarto. Bloquear, copiar visual, achar, só amigos, placas e o ponto do Vagalume voltaram a funcionar.',
     'Login automático: agora ele continua esperando mesmo se você demorar para confirmar que é humano.',
     'Guarda-roupa novo do hotel: as peças favoritas, os espaços extras e o histórico já funcionam na janela nova.',
@@ -151,7 +153,7 @@
     'Correções: janelas de jogos que não fechavam, vídeos que travavam no navegador e os botões da página inicial do hotel quando há um tema.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.2.7' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.2.8' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -61,6 +61,11 @@
     '  gl_FragColor = vec4(vId, vLado, floor(d) / 255.0, fract(d));',
     '}',
   ].join('\n');
+  // Os bonecos (core/boneco3d.js): o viés de cada vértice é o número do osso dele, e cada osso tem uma matriz 3 × 4.
+  const comOssos = (vs) => vs.replace('void main() {', 'uniform vec4 uOsso[24];\nvoid main() {\n  int k = int(aVies + 0.5) * 3; vec4 q = vec4(aPos, 1.0);\n  vec3 nn = vec3(dot(uOsso[k].xyz, aNorm), dot(uOsso[k + 1].xyz, aNorm), dot(uOsso[k + 2].xyz, aNorm));')
+    .replace('vec3 pos = aPos + aInst.xyz;', 'vec3 pos = vec3(dot(uOsso[k], q), dot(uOsso[k + 1], q), dot(uOsso[k + 2], q));')
+    .replace('dot(aNorm, aNorm) > 0.0 && dot(aNorm, uCam - pos) <= 0.0', 'dot(aNorm, aNorm) > 0.0 && dot(nn, uCam - pos) <= 0.0').replace('else if (aVies > 0.0)', 'else if (false)')
+    .replace('vCor = aCor;', 'vCor = vec4(aCor.rgb * (0.88 + 0.12 * nn.z + 0.05 * nn.y - 0.04 * nn.x), aCor.a);');
   const VS_LINHA = 'attribute vec2 aPos; varying vec2 vT; void main() { vT = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }';
   const FS_LINHA = [
     'precision highp float;',
@@ -115,13 +120,15 @@
     gl.depthFunc(gl.LEQUAL);
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
+    let boneco = null; // sem ele, as pessoas continuam como figuras
+    try { boneco = programa(comOssos(VS), FS, ['uVista', 'uProj', 'uCam', 'uTex', 'uFundo', 'uEtapa', 'uOsso']); gl.useProgram(boneco.p); gl.uniform1i(boneco.un.uTex, 0); } catch (erro) { boneco = null; }
     // contorno: sem ele (placa antiga), a cena sai do mesmo jeito, só sem as linhas
     let traco = null, vista = null;
     try {
-      const quem = programa(VS_QUEM, FS_QUEM, ['uVista', 'uProj', 'uCam', 'uTex']), linha = programa(VS_LINHA, FS_LINHA, ['uQuem', 'uPx', 'uGrosso']);
+      const quem = programa(VS_QUEM, FS_QUEM, ['uVista', 'uProj', 'uCam', 'uTex']), quemBoneco = programa(comOssos(VS_QUEM), FS_QUEM, ['uVista', 'uProj', 'uCam', 'uTex', 'uOsso']), linha = programa(VS_LINHA, FS_LINHA, ['uQuem', 'uPx', 'uGrosso']);
       const cheia = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, cheia); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-      traco = { quem, linha, cheia, quadro: gl.createFramebuffer(), img: gl.createTexture(), fundo: gl.createRenderbuffer(), w: 0, h: 0 };
-      gl.useProgram(quem.p); gl.uniform1i(quem.un.uTex, 0);
+      traco = { quem, quemBoneco, linha, cheia, quadro: gl.createFramebuffer(), img: gl.createTexture(), fundo: gl.createRenderbuffer(), w: 0, h: 0 };
+      for (const q of [quem, quemBoneco]) { gl.useProgram(q.p); gl.uniform1i(q.un.uTex, 0); }
       gl.useProgram(linha.p); gl.uniform1i(linha.un.uQuem, 0);
     } catch (erro) { traco = null; }
     gl.useProgram(prog);
@@ -146,6 +153,7 @@
       gl.uniformMatrix4fv(quem.un.uVista, false, vista.v); gl.uniformMatrix4fv(quem.un.uProj, false, vista.p); gl.uniform3f(quem.un.uCam, vista.x, vista.y, vista.z);
       for (const [l, f] of solido) desenharLote(l, textura(f));
       for (const l of iguais) desenharIguais(l, textura(l.imagem));
+      desenharBonecos(traco.quemBoneco);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.useProgram(linha.p);
       gl.enable(gl.BLEND);
@@ -263,6 +271,18 @@
       gl.disableVertexAttribArray(LUGAR);
     }
 
+    // Um boneco neste quadro: o lote dele (com o osso de cada face no lugar do viés), a imagem e as 8 matrizes da pose.
+    const bonecos = [];
+    function por3d(l, imagem, ossos, id) { bonecos.push({ l, imagem, ossos, id: id ? (id % 250 + 3) / 255 : 0 }); }
+    function desenharBonecos({ p, un: u }) {
+      if (!bonecos.length) return;
+      gl.useProgram(p);
+      gl.uniformMatrix4fv(u.uVista, false, vista.v); gl.uniformMatrix4fv(u.uProj, false, vista.p); gl.uniform3f(u.uCam, vista.x, vista.y, vista.z);
+      if (u.uFundo) { gl.uniform3f(u.uFundo, vista.fundo[0] / 255, vista.fundo[1] / 255, vista.fundo[2] / 255); gl.uniform1f(u.uEtapa, 0); }
+      for (const b of bonecos) { prender(b.l, textura(b.imagem)); gl.uniform4fv(u.uOsso, b.ossos); gl.vertexAttrib4f(LUGAR, 0, 0, 0, b.id); gl.drawArrays(gl.TRIANGLES, 0, b.l.n); }
+      gl.useProgram(prog);
+    }
+
     // Câmera do módulo (core/visao3d.js camera): F para a frente, R à direita, U para cima, f em pixels.
     function comecar(cam, fundo) {
       relogio++;
@@ -276,7 +296,7 @@
       const t = (cam.h / 2) / cam.f, a = cam.w / cam.h, n = 0.05, longe = 140;
       const p = new Float32Array([1 / (t * a), 0, 0, 0, 0, 1 / t, 0, 0, 0, 0, (longe + n) / (n - longe), -1, 0, 0, 2 * longe * n / (n - longe), 0]);
       gl.uniformMatrix4fv(un.uVista, false, v); gl.uniformMatrix4fv(un.uProj, false, p);
-      vista = { v, p, x: cam.x, y: cam.y, z: cam.z, f: cam.f * tela.height / cam.h };
+      vista = { v, p, x: cam.x, y: cam.y, z: cam.z, f: cam.f * tela.height / cam.h, fundo };
       gl.uniform3f(un.uCam, cam.x, cam.y, cam.z);
       gl.uniform3f(un.uFundo, fundo[0] / 255, fundo[1] / 255, fundo[2] / 255);
       if (relogio % 300 === 0) { // texturas que ninguém usa há uns 10 s saem da placa
@@ -296,7 +316,8 @@
       gl.uniform1f(un.uEtapa, 0);
       for (const [l, f] of cena.solido) desenharLote(l, textura(f));
       for (const l of iguais) desenharIguais(l, textura(l.imagem));
-      if (traco && iguais.length) contornar(cena.solido);
+      if (boneco) desenharBonecos(boneco);
+      if (traco && (iguais.length || bonecos.length)) contornar(cena.solido);
       gl.enable(gl.BLEND);
       gl.depthMask(false);
       gl.uniform1f(un.uEtapa, 2);
@@ -307,6 +328,7 @@
       gl.depthMask(true);
       for (const l of iguais) l.onde.length = 0;
       iguais.length = 0;
+      bonecos.length = 0;
     }
     function limpar() { gl.viewport(0, 0, tela.width, tela.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }
     function liberar() {
@@ -315,7 +337,7 @@
       const perder = gl.getExtension('WEBGL_lose_context');
       if (perder) perder.loseContext();
     }
-    return { uv, novoLote, zerar, quad, por, liberarLote, comecar, desenhar, limpar, liberar };
+    return { temBonecos: !!boneco, uv, novoLote, zerar, quad, por, por3d, liberarLote, comecar, desenhar, limpar, liberar };
   }
   VL.visao3dGL = { criar };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

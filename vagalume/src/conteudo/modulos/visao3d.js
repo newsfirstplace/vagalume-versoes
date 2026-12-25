@@ -131,6 +131,7 @@
           const passo = Math.min(d, (d > 1.2 ? 3.4 : 2.15) * dt);
           p.pos[0] += dx / d * passo;
           p.pos[1] += dy / d * passo;
+          p.passos = (p.passos || 0) + passo;
         }
         p.pos[2] += (p.alvo[2] - p.pos[2]) * Math.min(1, dt * 12);
         return p.pos;
@@ -294,6 +295,62 @@
         const quadro = perto && andando ? Math.floor(agora / 120) % 4 : perto && danca ? 2 * (Math.floor(agora / 170) % 4) : 0;
         const params = { figura: p.visual, direcao: dir, cabeca: cab, acao, item: p.item || 0, danca, efeito: p.efeito || 0, gesto, quadro };
         return { chave: [p.visual, dir, cab, acao, params.item, danca, params.efeito, gesto, quadro].join('|'), params };
+      }
+
+      // ---------- pessoas em 3D (core/boneco3d.js) ----------
+      // De cada visual, seis desenhos (de frente, de perfil e de costas, inteiro e só a cabeça). Quem desenha é o próprio jogo, na
+      // hora e sem rede (principal/avatar.js); se ele não responder, o servidor de imagens, pelo fundo. O boneco é montado aqui,
+      // um por quadro, e serve para todos com o mesmo visual. Quem tem efeito, segura algo ou está deitado continua como figura:
+      // o desenho do jogo mostra coisas que o boneco não tem.
+      const bonecos = new Map(), LADOS_3D = ['f3', 'f1', 'f7', 'h3', 'h1', 'h7'], doMotor = new Map(), vazias = {};
+      let baixandoBonecos = 0, numeroBoneco = 0, vezMotor = 0, semMotor = false;
+      ctx.aoConfig(function () { /* o ajuste vale no próximo quadro, sem fechar a visão */ });
+      const pixelsDe = (url) => new Promise((ok, falha) => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); ok({ w: c.width, h: c.height, rgba: g.getImageData(0, 0, c.width, c.height).data }); }; img.onerror = falha; img.src = url; });
+      function bonecoDe(visual, prio) {
+        let r = bonecos.get(visual);
+        if (!r) { r = { visual, prio, vez, visto: performance.now(), onde: 'espera', urls: {}, mudou: 0, pedido: 0, desenhos: null, forma: null, lote: null, volta: 0 }; bonecos.set(visual, r); }
+        r.vez = vez; r.prio = prio;
+        return r;
+      }
+      function pedirAoMotor(figura, guarda) {
+        const n = ++numeroBoneco, itens = LADOS_3D.map((k) => ({ chave: 'b3d-' + n + '-' + k, figura, genero: 'auto', direcao: Number(k[1]), cabeca: k[0] === 'h' }));
+        for (const it of itens) doMotor.set(it.chave, [guarda, it.chave.slice(-2)]);
+        while (doMotor.size > 960) doMotor.delete(doMotor.keys().next().value);
+        document.dispatchEvent(new CustomEvent('vl:avatar:lote', { detail: JSON.stringify({ itens }) }));
+      }
+      // enquanto baixa a roupa de alguém, o jogo desenha um boneco branco (o mesmo de um visual que não existe): esse não vale
+      function aoDesenho(ev) {
+        let p; try { p = JSON.parse(String(ev.detail || '')); } catch (erro) { return; }
+        const e = p && doMotor.get(p.chave); if (!e || typeof p.url !== 'string' || !p.url.startsWith('data:image/')) return;
+        const [b, k] = e;
+        if (b === vazias) { vazias[k] = p.url; return; }
+        if (p.url === vazias[k] || b.urls[k] === p.url) return;
+        b.urls[k] = p.url; b.mudou = performance.now(); if (b.onde === 'pronto') b.onde = 'motor'; // a roupa chegou depois: monta de novo
+      }
+      const motorFalhou = () => { semMotor = true; };
+      document.addEventListener('vl:avatar:miniatura', aoDesenho);
+      document.addEventListener('vl:avatar:falhou', motorFalhou);
+      ctx.aoParar(function () { document.removeEventListener('vl:avatar:miniatura', aoDesenho); document.removeEventListener('vl:avatar:falhou', motorFalhou); });
+      function decodificar(b, urls, falhou) { b.onde = 'lendo'; Promise.all(LADOS_3D.map((k) => pixelsDe(urls[k]))).then((d) => { b.desenhos = Object.fromEntries(LADOS_3D.map((k, i) => [k, d[i]])); if (b.onde === 'lendo') b.onde = 'pronto'; }).catch(falhou); }
+      function puxarBonecos(agora) {
+        let motor = null, rede = null;
+        for (const b of bonecos.values()) {
+          if (b.onde === 'motor') { if (LADOS_3D.every((k) => b.urls[k]) && agora - b.mudou > 120) decodificar(b, b.urls, () => { b.onde = 'rede'; }); else if (agora - b.pedido > 2500 && !b.forma) b.onde = 'rede'; }
+          if (b.vez < vez - 2 || b.volta > agora) continue;
+          if (b.onde === 'espera' && (!motor || b.prio < motor.prio)) motor = b;
+          if (b.onde === 'rede' && (!rede || b.prio < rede.prio)) rede = b;
+        }
+        if (motor && semMotor) motor.onde = 'rede';
+        else if (motor && agora - vezMotor > 50) { // um por vez, para o jogo não engasgar
+          if (!vezMotor) pedirAoMotor('hd-99999-99999', vazias);
+          vezMotor = agora; motor.onde = 'motor'; motor.pedido = motor.mudou = agora; pedirAoMotor(motor.visual, motor);
+        }
+        if (rede && baixandoBonecos < 3) {
+          const b = rede, falhou = () => { b.onde = 'rede'; b.volta = performance.now() + 15000; };
+          b.onde = 'baixando'; baixandoBonecos++;
+          let pedido; try { pedido = Promise.resolve(chrome.runtime.sendMessage({ tipo: 'visao3d:boneco', figura: b.visual })); } catch (erro) { pedido = Promise.reject(erro); }
+          pedido.finally(() => { baixandoBonecos--; }).then((resp) => { if (!resp || !resp.ok || !resp.desenhos) throw new Error('sem desenho'); decodificar(b, resp.desenhos, falhou); }).catch(falhou);
+        }
       }
 
       // ---------- a visão ----------
@@ -566,7 +623,7 @@
             const q = [[f.a[0], f.a[1], f.z0], [f.b[0], f.b[1], f.z0], [f.b[0], f.b[1], f.z1], [f.a[0], f.a[1], f.z1]];
             gl3d.quad(f.tipo === 'borda' ? bordaL : degrauL, q, MEIO, cor4(corDe[f.tipo], f.nx ? 0.92 : 0.76), [f.nx, f.ny, 0], 0);
           }
-          Object.assign(diag, { semClasse: 0, carregando: 0, semDesenho: 0, deitados: 0, dePe: 0, parede: paredes.size, naParede: 0 });
+          Object.assign(diag, { semClasse: 0, carregando: 0, semDesenho: 0, deitados: 0, dePe: 0, debaixo: 0, parede: paredes.size, naParede: 0 });
           // quem flutua ou está enterrado escorrega pela linha de visão do jogo até pousar (ver V.assentarMobis)
           const base = geo.chao / V.ALTURA, lista = [];
           if (classes) for (const m of mobis.values()) {
@@ -585,8 +642,13 @@
             const estado = estadoNum(m.estado);
             const A = desenhoMobi(info.classe, m.direcao, estado, Math.hypot(cx - cam.x, cy - cam.y)); // a direção dele de verdade
             if (!A) { if (direcoesDe.get(info.classe) === 'erro') diag.semDesenho++; else diag.carregando++; continue; }
-            const aj = ajustes.get(m.id) || null;
-            if (VL.visao3dModelo.deitado(A, w, l, info.classe)) { deitar.push({ m, A, w, l, x: aj ? aj.x : m.x, y: aj ? aj.y : m.y, h: aj ? aj.h : m.altura }); continue; }
+            const aj = ajustes.get(m.id) || null, chaoLa = aj ? geo.mapa.em(Math.round(aj.x), Math.round(aj.y)) : NaN;
+            // o que veio de baixo do piso fica no nível do chão, por baixo de tudo o que está em cima dele
+            const altura = !aj ? m.altura : aj.h - m.altura > 0.3 && Number.isFinite(chaoLa) ? Math.min(aj.h, chaoLa) : aj.h;
+            if (VL.visao3dModelo.deitado(A, w, l, info.classe)) { deitar.push({ m, A, w, l, x: aj ? aj.x : m.x, y: aj ? aj.y : m.y, h: altura, fundo: altura - m.altura > 0.3 }); continue; }
+            const chaoAqui = geo.mapa.em(m.x, m.y);
+            // de pé debaixo do piso (o fundo de um aquário, a parede escondida): fica pintado no chão, por baixo do que está mais alto, como o jogo mostra
+            if ((Number.isFinite(chaoAqui) ? chaoAqui : base) - m.altura >= 1.5) { diag.debaixo++; if (aj) deitar.push({ m, A, w, l, x: aj.x, y: aj.y, h: altura, fundo: true }); continue; }
             objetos.push({ m, info, cx, cy, z, estado, A, aj });
             diag.dePe++;
           }
@@ -605,7 +667,7 @@
           const beiradas = geo.pisos.filter((p) => p.x === x0 || p.y === y0).length;
           tomFundo = cobertos.size > beiradas * 0.75;
           tomFrente = soma[3] && cobertos.size > beiradas * 0.4 ? soma.slice(0, 3).map((c) => c / soma[3] / 255) : [1, 1, 1];
-          deitar.sort((a, b) => a.h - b.h || (a.x + a.y) - (b.x + b.y) || a.m.id - b.m.id);
+          deitar.sort((a, b) => a.h - b.h || a.m.altura - b.m.altura || (a.x + a.y) - (b.x + b.y) || a.m.id - b.m.id);
           const camadas = new Map();
           for (const e of deitar) {
             const nivel = Math.round(e.h * 10), chaves = [];
@@ -613,13 +675,13 @@
             for (let i = 0; i < e.w; i++) for (let j = 0; j < e.l; j++) { const k = Math.round(e.x + i) + ',' + Math.round(e.y + j) + ',' + nivel; chaves.push(k); camada = Math.max(camada, camadas.get(k) || 0); }
             for (const k of chaves) camadas.set(k, camada + 1);
             const { A, w, l } = e, z = e.h * V.ALTURA + 0.006 + Math.min(camada, 12) * 0.004;
-            const pano = VL.visao3dModelo.tapete(A, w, l), reto = pano.c, W = reto.width, L = reto.height, F = 0.503; // um fio por cima do vizinho
+            const pano = VL.visao3dModelo.tapete(A, w, l), reto = pano.c, W = reto.width, L = reto.height, F = e.fundo ? 0.5 : 0.503; // um fio por cima do vizinho
             const xa = e.x - F + pano.x0 / 32, xb = e.x - 1 + F + pano.x1 / 32, ya = e.y - F + pano.y0 / 32, yb = e.y - 1 + F + pano.y1 / 32;
             const q = [[xa, ya], [xb, ya], [xb, yb], [xa, yb]], t = [[0, 0], [W, 0], [W, L], [0, L]].map((k) => gl3d.uv(reto, k[0], k[1]));
             gl3d.quad(loteDe(fixos, reto), q.map((k) => [k[0], k[1], z]), t, [1, 1, 1, 1], [0, 0, 1], 0);
             if (!reto.tom) { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 1; g.drawImage(reto, 0, 0, 1, 1); reto.tom = g.getImageData(0, 0, 1, 1).data; }
             diag.deitados++;
-            if (pano.passa) continue; // tapete solto, neve: não é um piso inteiro
+            if (pano.passa || e.fundo) continue; // tapete solto, neve, o que está debaixo do piso: não é um piso inteiro
             if (reto.tom[3] > 220) for (let i = 0; i < w; i++) for (let j = 0; j < l; j++) {
               const x = Math.round(e.x) + i, y = Math.round(e.y) + j, h = geo.mapa.em(x, y);
               if (Number.isFinite(h)) gl3d.quad(cobertoL, [[x - 0.5, y - 0.5, h * V.ALTURA], [x + 0.5, y - 0.5, h * V.ALTURA], [x + 0.5, y + 0.5, h * V.ALTURA], [x - 0.5, y + 0.5, h * V.ALTURA]], MEIO, cor4(Array.from(reto.tom).slice(0, 3), 0.85), [0, 0, 1], 0);
@@ -758,7 +820,9 @@
           const rx = cam.R[0], ry = cam.R[1];
           const x0 = x - rx * esq, y0 = y - ry * esq, x1 = x0 + rx * larg, y1 = y0 + ry * larg;
           gl3d.quad(loteDe(dinamicos, fonte), [[x0, y0, base + alt], [x1, y1, base + alt], [x1, y1, base], [x0, y0, base]], cantosUV(fonte), [1, 1, 1, alfa], [0, 0, 0], vies);
-          if (!alvo) return;
+          if (alvo) alvoNaTela(x, y, base, esq, larg, alt, alvo);
+        }
+        function alvoNaTela(x, y, base, esq, larg, alt, alvo) { // o lugar na tela em que o clique pega
           const a = cam.paraCamera(x, y, base);
           if (a[2] < 0.25) return;
           const t = cam.paraCamera(x, y, base + alt), pa = cam.naTela(a), esc = cam.f / a[2];
@@ -773,7 +837,35 @@
           const anc = V.ancoraMobi(d, (gd ? info.comprimento : info.largura) || 1, (gd ? info.largura : info.comprimento) || 1);
           figura(d.c, cx, cy, z - (d.c.height - anc[1]) * V.PX, anc[0] * V.PX, d.c.width * V.PX, d.c.height * V.PX, 0.15, 1, { tipo: 'mobi', id: m.id, c: d.c, piso: [Math.round(cx), Math.round(cy)] });
         }
+        // A pessoa em 3D. Volta false enquanto o boneco dela não está pronto (ou se está colada na câmera: a figura fica transparente).
+        function bonecoNaCena(p, pos, dist, agora, meu) {
+          const b = bonecoDe(p.visual, dist), z = pos[2] * V.ALTURA, c = cam.paraCamera(pos[0], pos[1], z + 0.9);
+          if (b.desenhos && !(performance.now() > orcamento && bonecoFeito)) {
+            bonecoFeito = true;
+            try { b.forma = VL.boneco3d.montar(b.desenhos); } catch (erro) { b.forma = { faces: [] }; }
+            b.desenhos = null; if (b.lote && b.dono === gl3d) gl3d.liberarLote(b.lote); b.lote = null;
+            if (b.forma.faces.length) { const t = document.createElement('canvas'), q = b.forma.imagem; t.width = q.w; t.height = q.h; t.getContext('2d').putImageData(new ImageData(q.rgba, q.w, q.h), 0, 0); t.modelo = true; b.c = t; }
+          }
+          if (!b.forma) return b.onde !== 'rede' && b.onde !== 'baixando' && agora - b.visto < 1500; // o boneco já vem: não busca a figura à toa
+          if (!b.forma.faces.length) return false;
+          if (p.indice !== meu && c[2] > -0.5 && c[2] < (modo === 'terceira' ? 2 : 0.8) && Math.abs(c[0]) < 1.2) return false;
+          if (!b.lote || b.dono !== gl3d) { b.lote = gl3d.novoLote(); b.dono = gl3d; for (const f of b.forma.faces) gl3d.quad(b.lote, f.p, f.uv.map((q) => gl3d.uv(b.c, q[0], q[1])), [1, 1, 1, 1], f.n, f.osso, f.ns); }
+          // vira aos poucos, como quem se move de verdade
+          const dt = Math.min(0.2, Math.max(0, (agora - (p.tBoneco || agora)) / 1000)), k = 1 - Math.exp(-dt * 12), volta = (a) => ((a + 180) % 360 + 360) % 360 - 180, corpo = (p.dir - 2) * 45, cab = Math.max(-65, Math.min(65, volta((p.cabeca - p.dir) * 45)));
+          p.giro3d = p.giro3d == null ? corpo : p.giro3d + volta(corpo - p.giro3d) * k; p.cab3d = p.cab3d == null ? cab : p.cab3d + (cab - p.cab3d) * k; p.tBoneco = agora;
+          const andando = Math.hypot(p.alvo[0] - p.pos[0], p.alvo[1] - p.pos[1]) > 0.04, sentado = p.sentar == null ? null : p.sentar * V.ALTURA, s = agora / 1000 + p.indice * 0.37;
+          p.ossos = VL.boneco3d.pose({ x: pos[0], y: pos[1], z, giro: p.giro3d, cabeca: p.cab3d, abaixa: p.dormindo ? 20 : p.falandoAte > agora ? 4 * Math.sin(s * 9) : 0, andando: andando && sentado === null, sentado, danca: sentado === null && !andando ? p.danca : 0, tempo: andando ? (p.passos || 0) * 0.56 : s }, p.ossos);
+          if (c[2] > -1.5) gl3d.por3d(b.lote, b.c, p.ossos, p.indice + 1);
+          if (sentado === null) { const zc = z + 0.012; gl3d.quad(sombrasL, [[pos[0] - 0.36, pos[1] - 0.36, zc], [pos[0] + 0.36, pos[1] - 0.36, zc], [pos[0] + 0.36, pos[1] + 0.36, zc], [pos[0] - 0.36, pos[1] + 0.36, zc]], cantosUV(sombraImg), [1, 1, 1, 1], [0, 0, 1], 0); }
+          const pe = pesDaImagem(p, pos); alvoNaTela(pos[0], pos[1], pe - (AV_A - PE_Y) * ESC_AV, AV_L / 2 * ESC_AV, AV_L * ESC_AV, AV_A * ESC_AV, { tipo: 'avatar', p });
+          const h = cam.paraCamera(pos[0], pos[1], (sentado === null ? z : pe) + b.forma.altura + 0.08);
+          if (h[2] > 0.25) { const q = cam.naTela(h); rotulos.push({ p, x: q[0], y: q[1], dist: h[2] }); }
+          return true;
+        }
+        let bonecoFeito = false;
         function montarDinamico(agora) {
+          bonecoFeito = false; puxarBonecos(agora);
+          if (vez % 600 === 0 && bonecos.size > 200) for (const [v, b] of bonecos) if (vez - b.vez > 1200 && ['pronto', 'espera', 'rede', 'motor'].includes(b.onde)) { if (b.lote && b.dono === gl3d) gl3d.liberarLote(b.lote); bonecos.delete(v); }
           for (const [f, l] of dinamicos) { // lote parado há uns 10 s (imagem que não aparece mais) sai da placa
             if (l.n) l.parado = 0;
             else if (++l.parado > 600) { gl3d.liberarLote(l); dinamicos.delete(f); continue; }
@@ -814,13 +906,14 @@
             else if (f) cartaNaCena(o, f, dist);
             else figuraNaCena(o, dist);
           }
-          const meu = meuIndice();
+          const meu = meuIndice(), em3d = gl3d.temBonecos && (ctx.config().visao3d || {}).bonecos3d !== false;
           for (const p of gente.values()) {
             if (p.tipo === 2 || !p.visual) continue; // bichos: o servidor de imagens não desenha
             if (p.indice === meu && modo === 'primeira') continue;
             const pos = posicao(p, agora);
             const dist = Math.hypot(pos[0] - cam.x, pos[1] - cam.y);
             if (dist > ALCANCE) continue;
+            if (em3d && !p.efeito && !p.item && p.deitar == null && bonecoNaCena(p, pos, dist, agora, meu)) continue;
             const ped = pedidoAvatar(p, V.direcaoVista(p.dir, pos[0], pos[1], cam.x, cam.y), V.direcaoVista(p.cabeca, pos[0], pos[1], cam.x, cam.y), agora, dist);
             let img = imagemAvatar(ped, dist + (ped.params.quadro ? 3 : 0));
             if (img) p.ultima = img; else img = p.ultima; // enquanto a nova chega, fica a anterior (sem piscar)

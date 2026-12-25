@@ -44,8 +44,15 @@
   // op: { classe, dir, dirs, w, l, estado, uso: 'sentar' | 'deitar' | 'placa' | 'planta' | '', desenho(dir) } (desenho: o do jogo naquela direção, ou null se ainda está chegando).
   // Volta null (esperando), { carta: true } (sem forma: fica em placas), { nada: true } (só luz ou sombra) ou { imagem, faces, min, max, solido… }.
   // O modelo é montado uma vez, numa direção só, e girado para as outras: o mesmo mobi fica igual de todo jeito que estiver virado.
-  // a forma pronta deste mobi, se houver (a cor não muda a forma: "sofa*3" usa a de "sofa")
-  const formaPronta = (classe) => { const f = VL.formasMobis || {}, nome = String(classe || '').replace(/\*\d+$/, ''); return Object.prototype.hasOwnProperty.call(f, nome) ? f[nome] : ''; };
+  // a forma pronta deste mobi, se houver (a cor não muda a forma: "sofa*3" usa a de "sofa"; a escultura tem as cores dela)
+  const formaPronta = (classe) => { const f = VL.formasMobis || {}, nome = String(classe || '').replace(/\*\d+$/, ''), r = Object.prototype.hasOwnProperty.call(f, nome) ? f[nome] : ''; return nome !== classe && /^m:/.test(r) ? '' : r; };
+  // feito à mão ("m:lxa:partes", core/escultura-mobi.js): rápido, montado aqui mesmo; vale enquanto o jogo não trocar o desenho
+  // (o tamanho só confere com o mobi desligado: ligado, o desenho pode ser maior)
+  function escultura(forma, d, estado) {
+    const [, tam, partes] = forma.split(':'), [lw, lh] = tam.split('x').map(Number);
+    if (!estado && (Math.abs(lw - d.w) > 2 || Math.abs(lh - d.h) > 2)) return null;
+    try { const r = VL.esculturaMobi.montar(partes); return Object.assign(r, { imagem: telinha(r.imagem.w, r.imagem.h, r.imagem.rgba), cobertura: 1, solido: false }); } catch (erro) { console.warn('[Vagalume] Modelo 3D:', erro); return null; }
+  }
   function preparar(op) {
     const V = VL.visao3d, forma = formaPronta(op.classe), porLado = forma && typeof forma === 'object';
     if (porLado && op.dirs.length > 1) return preparar(Object.assign({}, op, { dirs: [op.dir], so: true }));
@@ -66,6 +73,8 @@
       return Object.assign({}, pronto, { w: op.w, l: op.l }, pronto.faces ? girado(pronto, giro) : null);
     }
     if (pronto === null) return null;
+    const feito = typeof forma === 'string' && /^m:/.test(forma) ? escultura(forma, { w: A.c.width, h: A.c.height }, op.estado) : null;
+    if (feito) { feitos.set(chave, feito); return preparar(op); }
     // imagem enorme (cenário feito de um mobi só): uma placa de frente para o lado de onde foi desenhada
     if (A.c.width * A.c.height > 300000 || A.c.width > 1400 || A.c.height > 1400) { feitos.set(chave, { carta: true, unica: true, solido: false }); return preparar(op); }
     // luz e sombra soltas (quase tudo transparente): só fazem sentido pintadas por cima da tela do jogo
