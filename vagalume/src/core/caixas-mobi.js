@@ -72,8 +72,10 @@
     for (const p of ps) {
       if (n > 60) break;
       por(p, p.x0, p.x1, p.y0, p.y1);
-      if (sim === 'y' && (p.y0 >= 0 || p.y1 <= 0)) por(p, p.x0, p.x1, -p.y1, -p.y0);
-      if (sim === 'x' && (p.x0 >= 0 || p.x1 <= 0)) por(p, -p.x1, -p.x0, p.y0, p.y1);
+      const gy = (sim === 'y' || sim === 'xy') && (p.y0 >= 0 || p.y1 <= 0), gx = (sim === 'x' || sim === 'xy') && (p.x0 >= 0 || p.x1 <= 0);
+      if (gy) por(p, p.x0, p.x1, -p.y1, -p.y0);
+      if (gx) por(p, -p.x1, -p.x0, p.y0, p.y1);
+      if (gx && gy) por(p, -p.x1, -p.x0, -p.y1, -p.y0);
     }
     return n;
   }
@@ -251,10 +253,11 @@
   }
 
   function arrumar(ctx, p, mexida) {
-    if (ctx.sim === 'y') { if (p.y0 >= 0 && p.y0 <= 1) p.y0 = -p.y1; else if (p.y1 <= 0 && p.y1 >= -1) p.y1 = -p.y0; }
-    if (ctx.sim === 'x') { if (p.x0 >= 0 && p.x0 <= 1) p.x0 = -p.x1; else if (p.x1 <= 0 && p.x1 >= -1) p.x1 = -p.x0; }
-    if (ctx.sim === 'y' && p.y0 < 0 && p.y1 > 0) { if (mexida === 'y0') p.y1 = -p.y0; else p.y0 = -p.y1; }
-    if (ctx.sim === 'x' && p.x0 < 0 && p.x1 > 0) { if (mexida === 'x0') p.x1 = -p.x0; else p.x0 = -p.x1; }
+    const simY = ctx.sim === 'y' || ctx.sim === 'xy', simX = ctx.sim === 'x' || ctx.sim === 'xy';
+    if (simY) { if (p.y0 >= 0 && p.y0 <= 1) p.y0 = -p.y1; else if (p.y1 <= 0 && p.y1 >= -1) p.y1 = -p.y0; }
+    if (simX) { if (p.x0 >= 0 && p.x0 <= 1) p.x0 = -p.x1; else if (p.x1 <= 0 && p.x1 >= -1) p.x1 = -p.x0; }
+    if (simY && p.y0 < 0 && p.y1 > 0) { if (mexida === 'y0') p.y1 = -p.y0; else p.y0 = -p.y1; }
+    if (simX && p.x0 < 0 && p.x1 > 0) { if (mexida === 'x0') p.x1 = -p.x0; else p.x0 = -p.x1; }
     if (p.c) { const m = p.x1 - p.x0; if (mexida && mexida[0] === 'y') { const c = (p.x0 + p.x1) / 2, r = (p.y1 - p.y0) / 2; p.x0 = Math.round(c - r); p.x1 = p.x0 + (p.y1 - p.y0); } else { const c = (p.y0 + p.y1) / 2; p.y0 = Math.round(c - m / 2); p.y1 = p.y0 + m; } }
     const { mx, my, mz } = ctx, h = p.z1 - p.z0;
     if (p.ix || p.iy) {
@@ -373,6 +376,7 @@
     let sim = null;
     const usar = [A];
     for (const v of reais.slice(1)) { const m = mesmoDesenho(A.d, v.d), g = (v.giro - A.giro + 4) % 4; if (m === 2 && g % 2) sim = g === 1 ? 'y' : 'x'; else if (m !== 1) usar.push(v); }
+    if (op.centro && !sim && usar.length === 1) sim = 'xy'; // o jogo só tem um lado: igual em volta do meio
     if (op.uso === 'sentar' && !sim && usar.length === 1) sim = op.frente && op.frente[0] ? 'y' : 'x';
     const area = usar.reduce((n, v) => { for (let i = 3; i < v.d.rgba.length; i += 4) if (v.d.rgba[i] > 100) n++; return n; }, 0), Q = Math.max(1, Math.ceil(Math.sqrt(area / 2 / 3600) - 0.15)), QG = Math.max(Q + 1, Math.ceil(Math.sqrt(area / 2 / 1000) - 0.15));
     const criar = (q) => { const lados = usar.map((v) => olhar(v, w, l, q)), K = agrupar(lados, 5); for (const o of lados) o.peso = q * q; const apoio = op.uso === 'sentar' ? op.topo - 0.6 : op.uso === 'deitar' ? op.topo - 1.3 : op.topo; return { lados, K, sim, mu: new Float32Array(K * 5).fill(-1), soma: new Float32Array(K * 10), apoio: apoio > 0.1 ? apoio : 0, mx: Math.round(w * 16 + 2), my: Math.round(l * 16 + 2), mz: 0, peca: G.peca, livre: null, X: w * 16, Y: l * 16, pilha: op.uso ? 0 : Math.round(op.topo * 32) }; };
@@ -416,7 +420,7 @@
     // olhando do ponto para a câmera do lado o, alguma peça tapa?
     const tapado = (o, x, y, z) => { const X = x - o.tx * z, Y = y - o.ty * z; for (let i = 0; i < n; i++) if (cruza(plano, i * NP, X, Y, o.tx, o.ty) && alto > z + 0.012 && baixo < alto - 0.002) return true; return false; };
     // os lados desenhados e, quando a peça é igual dos dois lados do meio, os mesmos lados pelo espelho
-    const olhos = []; for (const o of s.ctx.lados) { olhos.push({ o, ex: 1, ey: 1 }); if (s.sim) olhos.push({ o, ex: s.sim === 'x' ? -1 : 1, ey: s.sim === 'y' ? -1 : 1 }); }
+    const olhos = []; for (const o of s.ctx.lados) for (const ex of s.sim === 'x' || s.sim === 'xy' ? [1, -1] : [1]) for (const ey of s.sim === 'y' || s.sim === 'xy' ? [1, -1] : [1]) olhos.push({ o, ex, ey });
     const faces = [];
     P.forEach((q, i) => {
       const [c, x0, x1, y0, y1, z0, z1, ix, iy] = q, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, R = (x1 - x0) / 2, h = z1 - z0;

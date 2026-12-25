@@ -375,9 +375,9 @@
     if (plana) return solto(plana);
     const { t: espessura, area, x0: esq, x1: dir } = grossura(vistas[0].d), ralo = espessura.reduce((n, x) => n + x, 0) / (area || 1) < 0.14 * (dir - esq);
     if (area < 500) return solto(torno(vistas[0].d, w, l, bicho) || fofo(vistas[0].d, w, l, bicho)); // garrafa, enfeite pequeno
-    const pecas = () => raiz.VL.caixasMobi.modelar(vistas, w, l, { topo: op.topo || 0, uso: op.uso || '', frente: { 0: [0, -1], 2: [1, 0], 4: [0, 1], 6: [-1, 0] }[op.base] });
+    const pecas = (centro) => raiz.VL.caixasMobi.modelar(vistas, w, l, { centro, topo: op.topo || 0, uso: op.uso || '', frente: { 0: [0, -1], 2: [1, 0], 4: [0, 1], 6: [-1, 0] }[op.base] });
     let c = null;
-    if (reto > 0.4 && reto < 0.62 && !bicho && op.uso !== 'planta') { c = pecas(); if (c.faces.length && c.nota < 0.36) return solto(c); } // mesa redonda: disco e pé
+    if (reto > 0.5 && reto < 0.62 && !bicho && op.uso !== 'planta') { c = pecas(reais.length === 1 && w === l); if (c.faces.length && c.nota < 0.47) return solto(c); } // mesa redonda: disco e pé
     if (reto < (reais.length === 1 ? 0.62 : 0.4) && iguais.every((x) => x)) {
       const t = torno(vistas[0].d, w, l, bicho) || (iguais.every((x) => x === 1) || ralo || centrado(vistas[0].d) ? fofo(vistas[0].d, w, l, bicho) : null);
       if (t || reais.length === 1) return solto(t);
@@ -599,7 +599,7 @@
   }
 
   // versao: muda quando o jeito de montar muda (os modelos guardados de antes deixam de valer)
-  const api = { modelar, paridade, versao: 28, dentro: { limpar, paridade, bordas, mesmoDesenho, retidao } };
+  const api = { modelar, paridade, versao: 31, dentro: { limpar, paridade, bordas, mesmoDesenho, retidao } };
   raiz.VL = raiz.VL || {};
   raiz.VL.modeloMobi = api;
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; require('./caixas-mobi.js'); }
