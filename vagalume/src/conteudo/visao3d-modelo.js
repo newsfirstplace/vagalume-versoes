@@ -107,6 +107,12 @@
       const q = dif(0, 1) <= dif(2, 3) ? (v[0] < 0 ? v[1] : v[0]) : (v[2] < 0 ? v[3] : v[2]);
       if (q >= 0) o.copyWithin((j * W + i) * 4, q * 4, q * 4 + 4);
     }
+    const cheio = (i, j) => o[(j * W + i) * 4 + 3] > 100; // beirada que o desenho não alcança: continua a de dentro (senão aparece um fio entre dois pisos)
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const di = i < 3 ? 1 : i >= W - 3 ? -1 : 0, dj = j < 3 ? 1 : j >= H - 3 ? -1 : 0;
+      if ((!di && !dj) || cheio(i, j)) continue;
+      for (let k = 1; k < 5; k++) if (cheio(i + di * k, j + dj * k)) { const q = ((j + dj * k) * W + i + di * k) * 4; o.copyWithin((j * W + i) * 4, q, q + 4); break; }
+    }
     return (A.reto = telinha(W, H, o));
   }
   // Mobi de parede: cada par de colunas sobe ou desce para a linha de cima sair reta. altura(dz) diz a fileira da imagem.
