@@ -416,7 +416,8 @@
           if (m) pos = [m.pos[0], m.pos[1], pesDaImagem(m.p, m.pos)];
           else if (geo && geo.pisos.length) { const p = geo.pisos[Math.floor(geo.pisos.length / 2)]; pos = [p.x, p.y, p.z]; }
           else pos = [0, 0, 0];
-          if (!est.iniciado && m) { est.yaw = V.anguloDe(m.p.dir); est.iniciado = true; }
+          // a 3ª pessoa começa olhando como o jogo (de frente para as paredes do fundo); a 1ª, para onde você está virado
+          if (!est.iniciado && m) { est.yaw = modo === 'terceira' ? -Math.PI * 0.75 : V.anguloDe(m.p.dir); est.iniciado = true; }
           const ajuste = MODOS[modo];
           const pitch = Math.max(ajuste.pitch[0], Math.min(ajuste.pitch[1], est.pitch[modo]));
           est.pitch[modo] = pitch;
@@ -452,7 +453,7 @@
         const MEIO = [[0.5, 0.5], [0.5, 0.5], [0.5, 0.5], [0.5, 0.5]];
         const cantosUV = (f) => [gl3d.uv(f, 0, 0), gl3d.uv(f, f.width, 0), gl3d.uv(f, f.width, f.height), gl3d.uv(f, 0, f.height)];
         const cor4 = (rgb, luz) => [rgb[0] / 255 * luz, rgb[1] / 255 * luz, rgb[2] / 255 * luz, 1];
-        const bordaL = gl3d.novoLote(), chaoL = gl3d.novoLote(), degrauL = gl3d.novoLote(), sombrasL = gl3d.novoLote(), cursorL = gl3d.novoLote();
+        const bordaL = gl3d.novoLote(), chaoL = gl3d.novoLote(), degrauL = gl3d.novoLote(), cobertoL = gl3d.novoLote(), sombrasL = gl3d.novoLote(), cursorL = gl3d.novoLote();
         const cursorImg = imagemLisa(64, 64, (x) => { x.strokeStyle = 'rgba(0, 0, 0, .5)'; x.lineWidth = 9; x.strokeRect(6, 6, 52, 52); x.strokeStyle = '#fff'; x.lineWidth = 4; x.strokeRect(6, 6, 52, 52); });
         const decais = new Map(), fixos = new Map(), dinamicos = new Map(); // imagem -> lote
         let imagemPiso = ladrilho;
@@ -465,7 +466,7 @@
         // As imagens de fundo que ficam na frente do piso (as de trás são só paisagem). O jogo desenha o piso na
         // profundidade 1000 e cada imagem na dela (offsetZ · √½).
         let fundoQuarto = null, fundoFeito = '';
-        let tomFrente = [1, 1, 1];
+        let tomFrente = [1, 1, 1], tomFundo = false;
         const paredesFundo = new Map();
         function montarFundo() {
           const lista = [];
@@ -491,7 +492,7 @@
           if (chave === feito || agora - feitoEm < 300) return;
           feito = chave;
           feitoEm = agora;
-          for (const l of [bordaL, chaoL, degrauL]) gl3d.zerar(l);
+          for (const l of [bordaL, chaoL, degrauL, cobertoL]) gl3d.zerar(l);
           for (const m of [decais, fixos]) for (const l of m.values()) gl3d.zerar(l);
           objetos = [];
           if (geoPlanos !== geo) { // as paredes de trás (as que levam mobis de parede)
@@ -602,6 +603,7 @@
             if (o.A.tom[3] > 20) { for (let i = 0; i < 3; i++) soma[i] += o.A.tom[i]; soma[3]++; }
           }
           const beiradas = geo.pisos.filter((p) => p.x === x0 || p.y === y0).length;
+          tomFundo = cobertos.size > beiradas * 0.75;
           tomFrente = soma[3] && cobertos.size > beiradas * 0.4 ? soma.slice(0, 3).map((c) => c / soma[3] / 255) : [1, 1, 1];
           deitar.sort((a, b) => a.h - b.h || (a.x + a.y) - (b.x + b.y) || a.m.id - b.m.id);
           const camadas = new Map();
@@ -614,6 +616,11 @@
             const F = 0.503, q = [[e.x - F, e.y - F], [e.x + w - 1 + F, e.y - F], [e.x + w - 1 + F, e.y + l - 1 + F], [e.x - F, e.y + l - 1 + F]]; // um fio por cima do vizinho
             const reto = VL.visao3dModelo.tapete(A, w, l), t = [[0, 0], [w * 32, 0], [w * 32, l * 32], [0, l * 32]].map((k) => gl3d.uv(reto, k[0], k[1]));
             gl3d.quad(loteDe(fixos, reto), q.map((k) => [k[0], k[1], z]), t, [1, 1, 1, 1], [0, 0, 1], 0);
+            if (!reto.tom) { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 1; g.drawImage(reto, 0, 0, 1, 1); reto.tom = g.getImageData(0, 0, 1, 1).data; }
+            if (reto.tom[3] > 220) for (let i = 0; i < w; i++) for (let j = 0; j < l; j++) {
+              const x = Math.round(e.x) + i, y = Math.round(e.y) + j, h = geo.mapa.em(x, y);
+              if (Number.isFinite(h)) gl3d.quad(cobertoL, [[x - 0.5, y - 0.5, h * V.ALTURA], [x + 0.5, y - 0.5, h * V.ALTURA], [x + 0.5, y + 0.5, h * V.ALTURA], [x - 0.5, y + 0.5, h * V.ALTURA]], MEIO, cor4(Array.from(reto.tom).slice(0, 3), 0.85), [0, 0, 1], 0);
+            }
             // beiradas para baixo: entre dois pisos em alturas quase iguais não aparece o que está embaixo
             const W = w * 32, L = l * 32, beira = [[[0, 0.5], [W, 0.5]], [[W - 0.5, 0], [W - 0.5, L]], [[W, L - 0.5], [0, L - 0.5]], [[0.5, L], [0.5, 0]]];
             const pe = z - 0.08;
@@ -657,7 +664,7 @@
           if (pronta) return pronta;
           if (performance.now() > orcamento) return null; // sem tempo neste quadro: fica de pé por enquanto
           const dirs = direcoesDe.get(info.classe);
-          const forma = VL.visao3dModelo.preparar({ classe: info.classe, dir: A.dir, dirs: Array.isArray(dirs) ? dirs : [A.dir], w, l, estado, desenho: (d) => (d === A.dir ? A : desenhoMobi(info.classe, d, estado, dist + 1)) });
+          const forma = VL.visao3dModelo.preparar({ classe: info.classe, dir: A.dir, dirs: Array.isArray(dirs) ? dirs : [A.dir], w, l, estado, uso: info.sentar ? 'sentar' : info.deitar ? 'deitar' : /placa|cavalete|letreiro|card[aá]pio|menu|lousa|cartaz/i.test((info.nome || '') + ' ' + info.classe) ? 'placa' : /planta|vaso|[aá]rvore|arbusto|flor(?!est)|palmeira|cacto|pinheiro|folha|samambaia|bonsai|buqu|grama|trepadeira|jardim|tree|plant|flower|bush|cactus|palm/i.test((info.nome || '') + ' ' + info.classe) ? 'planta' : '', desenho: (d) => (d === A.dir ? A : desenhoMobi(info.classe, d, estado, dist + 1)) });
           if (!forma) return null; // desenho ainda chegando
           if (forma.imagem) { forma.lote = gl3d.novoLote(); VL.visao3dModelo.lote(gl3d, forma.lote, forma); forma.faces = null; }
           formas.set(k, forma);
@@ -674,7 +681,7 @@
             if (V.corteCaixa(est.alvo, [cam.x, cam.y, cam.z], caixa.min, caixa.max)) return;
           }
           caixasMundo.push(caixa);
-          doQuadro.push([f.lote, f.imagem, [cx, cy, z]]);
+          doQuadro.push([f.lote, f.imagem, [cx, cy, z], o.m.id]);
         }
         // Duas placas em pé, cruzadas no meio da pegada: cada uma de frente para um lado da câmera do jogo e com o desenho
         // daquele lado (vista de lá é igual ao jogo). Presas no lugar: não giram com a câmera.
@@ -755,7 +762,7 @@
             const z1 = fora ? f.z0 + 0.22 : f.z1;
             if (paredeL && !fora) { // o papel começa no alto da parede, como no jogo
               const u0 = (Math.abs(Math.floor(f.nx ? my : mx)) & 1) * 32, alto = Math.min(256, (f.z1 - f.z0) / V.ALTURA * 32), luz = f.nx ? 1 : 0.84;
-              gl3d.quad(paredeL, [[f.a[0], f.a[1], f.z0], [f.b[0], f.b[1], f.z0], [f.b[0], f.b[1], z1], [f.a[0], f.a[1], z1]], [gl3d.uv(papel, u0, alto), gl3d.uv(papel, u0 + 32, alto), gl3d.uv(papel, u0 + 32, 0), gl3d.uv(papel, u0, 0)], (f.nx || f.ny) > 0 ? [...tomFrente.map((c) => c * luz), 1] : [luz, luz, luz, 1], [0, 0, 0], 0);
+              gl3d.quad(paredeL, [[f.a[0], f.a[1], f.z0], [f.b[0], f.b[1], f.z0], [f.b[0], f.b[1], z1], [f.a[0], f.a[1], z1]], [gl3d.uv(papel, u0, alto), gl3d.uv(papel, u0 + 32, alto), gl3d.uv(papel, u0 + 32, 0), gl3d.uv(papel, u0, 0)], tomFundo || (f.nx || f.ny) > 0 ? [...tomFrente.map((c) => c * luz), 1] : [luz, luz, luz, 1], [0, 0, 0], 0);
               continue;
             }
             gl3d.quad(pl, [[f.a[0], f.a[1], f.z0], [f.b[0], f.b[1], f.z0], [f.b[0], f.b[1], z1], [f.a[0], f.a[1], z1]], MEIO, cor4(fora ? CORES.corte : CORES.parede, f.nx ? 0.92 : 0.76), [0, 0, 0], 0);
@@ -800,7 +807,7 @@
         }
         function desenharCena() {
           gl3d.comecar(cam, FUNDO);
-          const baixo = [[bordaL, tinta], [chaoL, imagemPiso]];
+          const baixo = [[bordaL, tinta], [chaoL, imagemPiso], [cobertoL, tinta]];
           for (const [f, l] of decais) baixo.push([l, f]);
           const solido = [[degrauL, tinta]];
           for (const [f, l] of fixos) solido.push([l, f]);

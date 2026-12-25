@@ -432,7 +432,7 @@ async function modelo3d(m) {
   const chave = m.versao + '|' + marca + '|' + m.chave;
   try { const g = await pedidoBanco((await abrirModelos()).transaction('modelos').objectStore('modelos').get(chave)); if (g) return g.modelo; } catch (erro) { /* sem o que estava guardado: monta de novo */ }
   await garantirSala();
-  const r = await chrome.runtime.sendMessage({ alvo: 'modelos', pedido: { w: m.w, l: m.l, topo: Number(m.topo) || 0, vistas, desenhos: m.desenhos.map((d) => ({ w: d.w, h: d.h, ox: d.ox, oy: d.oy, rgba: d.rgba })) } });
+  const r = await chrome.runtime.sendMessage({ alvo: 'modelos', pedido: { w: m.w, l: m.l, dica: { topo: Number((m.dica || {}).topo) || 0, uso: ['sentar', 'deitar', 'placa', 'planta'].includes((m.dica || {}).uso) ? m.dica.uso : '', base: inteiro((m.dica || {}).base, 0, 7) ? m.dica.base : 2, bicho: (m.dica || {}).bicho === true }, vistas, desenhos: m.desenhos.map((d) => ({ w: d.w, h: d.h, ox: d.ox, oy: d.oy, rgba: d.rgba })) } });
   if (!r || !r.ok) throw new Error('sem modelo');
   guardarModelo(chave, r.modelo).catch(() => {});
   return r.modelo;

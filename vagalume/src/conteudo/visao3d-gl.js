@@ -35,6 +35,54 @@
     '  gl_FragColor = vec4(mix(c.rgb, uFundo, n), c.a);',
     '}',
   ].join('\n');
+  // O contorno preto do Habblet, em qualquer ângulo: a cena é desenhada de novo numa imagem em que cada pixel diz de que
+  // mobi é, para que lado a face está virada e a que distância; onde o vizinho é outra coisa mais longe, é beirada.
+  const VS_QUEM = [
+    'attribute vec3 aPos; attribute vec2 aUV; attribute vec4 aCor; attribute vec3 aNorm; attribute float aVies;',
+    'uniform mat4 uVista; uniform mat4 uProj; uniform vec3 uCam; uniform vec3 uDesl;',
+    'varying vec2 vUV; varying float vFundo; varying float vLado; varying float vA;',
+    'void main() {',
+    '  vec3 pos = aPos + uDesl;',
+    '  vec4 v = uVista * vec4(pos, 1.0);',
+    '  gl_Position = uProj * v;',
+    '  if (dot(aNorm, aNorm) > 0.0 && dot(aNorm, uCam - pos) <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);',
+    '  else if (aVies > 0.0) { vec4 b = uProj * vec4(v.xy, min(v.z + aVies, -0.06), 1.0); gl_Position.z = b.z / b.w * gl_Position.w; }',
+    '  vUV = aUV; vFundo = -v.z / 64.0; vA = aCor.a;',
+    '  vLado = 0.5 + 0.17 * aNorm.x + 0.09 * aNorm.y + 0.21 * aNorm.z;',
+    '}',
+  ].join('\n');
+  const FS_QUEM = [
+    'precision mediump float;',
+    'uniform sampler2D uTex; uniform float uId;',
+    'varying vec2 vUV; varying float vFundo; varying float vLado; varying float vA;',
+    'void main() {',
+    '  if (texture2D(uTex, vUV).a * vA < 0.6) discard;',
+    '  float d = clamp(vFundo, 0.0, 0.999) * 255.0;',
+    '  gl_FragColor = vec4(uId, vLado, floor(d) / 255.0, fract(d));',
+    '}',
+  ].join('\n');
+  const VS_LINHA = 'attribute vec2 aPos; varying vec2 vT; void main() { vT = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }';
+  const FS_LINHA = [
+    'precision highp float;',
+    'uniform sampler2D uQuem; uniform vec2 uPx; uniform float uGrosso; varying vec2 vT;',
+    'float longe(vec4 c) { return c.b + c.a > 0.0 ? (c.b + c.a / 255.0) * 64.0 : 64.0; }',
+    'void main() {',
+    '  vec4 p = texture2D(uQuem, vT);',
+    '  if (p.r < 0.002) discard;', // a sala e as pessoas não ganham contorno (as pessoas já vêm com o delas)
+    '  float z = longe(p), r = clamp(uGrosso / z, 0.9, 5.0), fora = 0.0, quina = 0.0;',
+    '  for (int i = 0; i < 8; i++) {',
+    '    float a = float(i) * 0.7853982; vec2 d = vec2(cos(a), sin(a)) * r * uPx;',
+    '    vec4 q = texture2D(uQuem, vT + d); float zq = longe(q), zo = longe(texture2D(uQuem, vT - d));',
+    '    if (abs(q.r - p.r) > 0.002) { if (zq > z + 0.03) fora += 1.0; }',
+    '    else if (zq - z > 0.09 && zq + zo - 2.0 * z > 0.07) fora += 0.8;',
+    '    else if (abs(q.g - p.g) > 0.03) quina += 1.0;',
+    '  }',
+    '  float f = min(1.0, max(0.0, fora - 0.5) * 0.7), n = clamp((z - 12.0) / 30.0, 0.0, 0.8);',
+    '  float a = max(f, min(1.0, max(0.0, quina - 1.0) * 0.5) * 0.16) * (1.0 - n);',
+    '  if (a < 0.02) discard;',
+    '  gl_FragColor = vec4(0.03, 0.03, 0.05, a);',
+    '}',
+  ].join('\n');
   const POR = 13; // números por vértice: posição 3, textura 2, cor 4, normal 3, viés 1
   const ORDEM = [0, 1, 2, 0, 2, 3];
 
@@ -48,19 +96,70 @@
       if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
       return s;
     }
-    const prog = gl.createProgram();
-    gl.attachShader(prog, sombreador(gl.VERTEX_SHADER, VS));
-    gl.attachShader(prog, sombreador(gl.FRAGMENT_SHADER, FS));
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    const CAMPOS = ['aPos', 'aUV', 'aCor', 'aNorm', 'aVies'], at = {};
+    function programa(vs, fs, nomes) {
+      const p = gl.createProgram(), un = {};
+      gl.attachShader(p, sombreador(gl.VERTEX_SHADER, vs));
+      gl.attachShader(p, sombreador(gl.FRAGMENT_SHADER, fs));
+      CAMPOS.forEach((n, i) => gl.bindAttribLocation(p, i, n)); // os mesmos lugares em todos
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      for (const n of nomes) un[n] = gl.getUniformLocation(p, n);
+      return { p, un };
+    }
+    const { p: prog, un } = programa(VS, FS, ['uVista', 'uProj', 'uCam', 'uTex', 'uFundo', 'uEtapa', 'uDesl']);
     gl.useProgram(prog);
-    const at = {}, un = {};
-    for (const n of ['aPos', 'aUV', 'aCor', 'aNorm', 'aVies']) { at[n] = gl.getAttribLocation(prog, n); gl.enableVertexAttribArray(at[n]); }
-    for (const n of ['uVista', 'uProj', 'uCam', 'uTex', 'uFundo', 'uEtapa', 'uDesl']) un[n] = gl.getUniformLocation(prog, n);
+    CAMPOS.forEach((n, i) => { at[n] = i; gl.enableVertexAttribArray(i); });
     gl.uniform1i(un.uTex, 0);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+    // contorno: sem ele (placa antiga), a cena sai do mesmo jeito, só sem as linhas
+    let traco = null, vista = null;
+    try {
+      const quem = programa(VS_QUEM, FS_QUEM, ['uVista', 'uProj', 'uCam', 'uTex', 'uDesl', 'uId']), linha = programa(VS_LINHA, FS_LINHA, ['uQuem', 'uPx', 'uGrosso']);
+      const cheia = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, cheia); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      traco = { quem, linha, cheia, quadro: gl.createFramebuffer(), img: gl.createTexture(), fundo: gl.createRenderbuffer(), w: 0, h: 0 };
+      gl.useProgram(quem.p); gl.uniform1i(quem.un.uTex, 0);
+      gl.useProgram(linha.p); gl.uniform1i(linha.un.uQuem, 0);
+    } catch (erro) { traco = null; }
+    gl.useProgram(prog);
+    function contornar(solido) {
+      const w = tela.width, h = tela.height, { quem, linha } = traco;
+      if (!w || !h) return;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, traco.quadro);
+      if (traco.w !== w || traco.h !== h) {
+        traco.w = w; traco.h = h;
+        gl.bindTexture(gl.TEXTURE_2D, traco.img);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+        gl.bindRenderbuffer(gl.RENDERBUFFER, traco.fundo);
+        gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, traco.img, 0);
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, traco.fundo);
+        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); traco = null; return; }
+      }
+      gl.disable(gl.BLEND);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.useProgram(quem.p);
+      gl.uniformMatrix4fv(quem.un.uVista, false, vista.v); gl.uniformMatrix4fv(quem.un.uProj, false, vista.p); gl.uniform3f(quem.un.uCam, vista.x, vista.y, vista.z);
+      for (const [l, f, d, id] of solido) { gl.uniform1f(quem.un.uId, id ? (id % 250 + 3) / 255 : 0); desenharLote(l, textura(f), d, quem.un); }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.useProgram(linha.p);
+      gl.enable(gl.BLEND);
+      gl.disable(gl.DEPTH_TEST);
+      gl.bindTexture(gl.TEXTURE_2D, traco.img);
+      gl.uniform2f(linha.un.uPx, 1 / w, 1 / h);
+      gl.uniform1f(linha.un.uGrosso, vista.f / 32 * 0.8);
+      gl.bindBuffer(gl.ARRAY_BUFFER, traco.cheia);
+      for (let i = 1; i < 5; i++) gl.disableVertexAttribArray(i);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      for (let i = 1; i < 5; i++) gl.enableVertexAttribArray(i);
+      gl.enable(gl.DEPTH_TEST);
+      gl.useProgram(prog);
+    }
 
     // Cada imagem vira uma textura com 1 px transparente em volta (a borda não escorre); `meia` diz se ela tem
     // pixels meio transparentes (só essas voltam na etapa do transparente).
@@ -117,10 +216,10 @@
     }
     function liberarLote(l) { if (l.buf) gl.deleteBuffer(l.buf); l.buf = null; }
     const ZERO = [0, 0, 0];
-    function desenharLote(l, tex, desl) {
+    function desenharLote(l, tex, desl, usa) {
       if (!l.n) return;
       const o = desl || ZERO;
-      gl.uniform3f(un.uDesl, o[0], o[1], o[2]);
+      gl.uniform3f((usa || un).uDesl, o[0], o[1], o[2]);
       if (!l.buf) l.buf = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, l.buf);
       if (l.mudou) { gl.bufferData(gl.ARRAY_BUFFER, l.dados.subarray(0, l.n * POR), gl.DYNAMIC_DRAW); l.mudou = false; }
@@ -143,16 +242,19 @@
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       const e = [cam.x, cam.y, cam.z], R = cam.R, U = cam.U, F = cam.F;
       const pt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-      gl.uniformMatrix4fv(un.uVista, false, new Float32Array([R[0], U[0], -F[0], 0, R[1], U[1], -F[1], 0, R[2], U[2], -F[2], 0, -pt(R, e), -pt(U, e), pt(F, e), 1]));
+      const v = new Float32Array([R[0], U[0], -F[0], 0, R[1], U[1], -F[1], 0, R[2], U[2], -F[2], 0, -pt(R, e), -pt(U, e), pt(F, e), 1]);
       const t = (cam.h / 2) / cam.f, a = cam.w / cam.h, n = 0.05, longe = 140;
-      gl.uniformMatrix4fv(un.uProj, false, new Float32Array([1 / (t * a), 0, 0, 0, 0, 1 / t, 0, 0, 0, 0, (longe + n) / (n - longe), -1, 0, 0, 2 * longe * n / (n - longe), 0]));
+      const p = new Float32Array([1 / (t * a), 0, 0, 0, 0, 1 / t, 0, 0, 0, 0, (longe + n) / (n - longe), -1, 0, 0, 2 * longe * n / (n - longe), 0]);
+      gl.uniformMatrix4fv(un.uVista, false, v); gl.uniformMatrix4fv(un.uProj, false, p);
+      vista = { v, p, x: cam.x, y: cam.y, z: cam.z, f: cam.f * tela.height / cam.h };
       gl.uniform3f(un.uCam, cam.x, cam.y, cam.z);
       gl.uniform3f(un.uFundo, fundo[0] / 255, fundo[1] / 255, fundo[2] / 255);
       if (relogio % 300 === 0) { // texturas que ninguém usa há uns 10 s saem da placa
         for (const [f, r] of texturas) if (relogio - r.usada > 600) { gl.deleteTexture(r.t); texturas.delete(f); }
       }
     }
-    // cena: { baixo, solido, sombras }, cada um uma lista de [lote, imagem, deslocamento (opcional)].
+    // cena: { baixo, solido, sombras }, cada um uma lista de [lote, imagem, deslocamento (opcional), número do mobi (opcional:
+    // quem tem ganha contorno)].
     function desenhar(cena) {
       gl.enable(gl.BLEND);
       gl.depthMask(false);
@@ -162,6 +264,7 @@
       gl.depthMask(true);
       gl.uniform1f(un.uEtapa, 0);
       for (const [l, f, d] of cena.solido) desenharLote(l, textura(f), d);
+      if (traco && cena.solido.some((x) => x[3])) contornar(cena.solido);
       gl.enable(gl.BLEND);
       gl.depthMask(false);
       gl.uniform1f(un.uEtapa, 2);

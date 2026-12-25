@@ -14,8 +14,8 @@
   // vezes; sem ele (prévia, extensão recarregada), aqui mesmo.
   const feitos = new Map(); // chave -> forma, ou null enquanto espera
   let esperando = 0;
-  function pedir(chave, vistas, w, l, topo) {
-    const aqui = () => { let r = null; try { r = VL.modeloMobi.modelar(vistas, w, l, { topo }); } catch (erro) { console.warn('[Vagalume] Modelo 3D:', chave, erro); } if (r) { const c = document.createElement('canvas'); c.width = r.imagem.w; c.height = r.imagem.h; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(r.imagem.rgba), c.width, c.height), 0, 0); r.imagem = c; } return r; };
+  function pedir(chave, vistas, w, l, dica) {
+    const aqui = () => { let r = null; try { r = VL.modeloMobi.modelar(vistas, w, l, dica); } catch (erro) { console.warn('[Vagalume] Modelo 3D:', chave, erro); } if (r) { const c = document.createElement('canvas'); c.width = r.imagem.w; c.height = r.imagem.h; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(r.imagem.rgba), c.width, c.height), 0, 0); r.imagem = c; } return r; };
     const guardar = (r) => { if (r && r.imagem) r.imagem.modelo = true; feitos.set(chave, r && r.faces && r.faces.length && r.cobertura >= 0.6 ? r : { carta: true }); };
     const rt = raiz.chrome && raiz.chrome.runtime;
     if (!rt || !rt.sendMessage || !rt.id) { guardar(aqui()); return; }
@@ -26,7 +26,7 @@
     const acabar = (f) => { if (fim) return; fim = true; esperando--; clearTimeout(prazo); f(); };
     const prazo = setTimeout(() => acabar(() => guardar(aqui())), 45000);
     rt.sendMessage({
-      tipo: 'visao3d:modelo', versao: VL.modeloMobi.versao, chave, w, l, topo,
+      tipo: 'visao3d:modelo', versao: VL.modeloMobi.versao, chave, w, l, dica,
       desenhos: unicos.map((d) => ({ w: d.w, h: d.h, ox: d.ox, oy: d.oy, rgba: paraTexto(d.rgba) })),
       vistas: vistas.map((v) => ({ d: unicos.indexOf(v.d), giro: v.giro, suposta: !!v.suposta, espelhado: !!v.espelhado })),
     }).then((r) => {
@@ -39,7 +39,7 @@
     }).catch(() => acabar(() => guardar(aqui())));
   }
 
-  // op: { classe, dir, dirs, w, l, estado, desenho(dir) } (desenho: o do jogo naquela direção, ou null se ainda está chegando).
+  // op: { classe, dir, dirs, w, l, estado, uso: 'sentar' | 'deitar' | 'placa' | 'planta' | '', desenho(dir) } (desenho: o do jogo naquela direção, ou null se ainda está chegando).
   // Volta null (esperando), { carta: true } (sem forma: fica em placas), { nada: true } (só luz ou sombra) ou { imagem, faces, min, max, solido… }.
   // O modelo é montado uma vez, numa direção só, e girado para as outras: o mesmo mobi fica igual de todo jeito que estiver virado.
   function preparar(op) {
@@ -48,6 +48,7 @@
     const w = giro % 2 ? op.l : op.w, l = giro % 2 ? op.w : op.l, A = op.desenho(base);
     if (!A) return null;
     const chave = op.classe + '|' + base + '|' + (op.estado || 0) + '|' + w + '|' + l, pronto = feitos.get(chave);
+    if (pronto && pronto.frente && giro) return preparar(Object.assign({}, op, { dirs: [dir], bicho: true })); // bicho, boneco: girar o modelo mostraria as costas
     if (pronto) {
       if (pronto.solido === undefined) { // sólido: bloco de verdade (pode pousar; ver V.assentarMobis)
         const alfa = (d) => { const p = pixels(d), a = new Uint8Array(p.w * p.h); for (let i = 0; i < a.length; i++) a[i] = p.rgba[i * 4 + 3]; return { w: p.w, h: p.h, ox: p.ox, oy: p.oy, alfa: a }; };
@@ -74,7 +75,7 @@
       vistas.push({ d: pixels(D), giro: g, suposta: dv !== certo, espelhado: D.espelhado });
     }
     if (esperando >= 8) return null; // poucos de cada vez: os de perto passam na frente
-    pedir(chave, vistas, w, l, A.apoio || 0);
+    pedir(chave, vistas, w, l, { topo: A.apoio || 0, uso: op.uso || '', base, bicho: !!op.bicho });
     return feitos.get(chave) ? preparar(op) : null;
   }
   // O modelo visto da direção do mobi: girado giro·90° em volta do meio da pegada.
