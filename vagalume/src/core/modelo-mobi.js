@@ -362,6 +362,18 @@
     const m = s / (n || 1) + 0.5;
     return q.filter(([a, b]) => Math.abs((a + b) / 2 - m) <= Math.max(2, 0.12 * (b - a))).length > q.length * 0.7;
   }
+  // várias coisas soltas no mesmo desenho (copos, latas)? Não é um boneco: por trás também são copos
+  function soltas(d) {
+    const { op } = limpar(d), visto = new Uint8Array(op.length);
+    let n = 0;
+    for (let s = 0; s < op.length; s++) {
+      if (!op[s] || visto[s]) continue;
+      const fila = [s]; visto[s] = 1;
+      for (let k = 0; k < fila.length; k++) { const x = fila[k] % d.w, y = (fila[k] - x) / d.w; for (const [a, b] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) if (a >= 0 && b >= 0 && a < d.w && b < d.h && op[b * d.w + a] && !visto[b * d.w + a]) { visto[b * d.w + a] = 1; fila.push(b * d.w + a); } }
+      if (fila.length > 24) n++;
+    }
+    return n > 1;
+  }
   function modelar(vistas, w, l, op) {
     op = op || {};
     const topo = Math.max(...vistas.map((v) => v.d.oy / 32)) + (w + l) / 4;
@@ -369,7 +381,7 @@
     while ((w + 0.5) * (l + 0.5) * topo / (P * P * P) > MAX_VOXELS * 1.6 && P < 1 / 4) P *= 2;
     // sem linhas retas: com o mesmo desenho de todo lado é planta, árvore, globo (peça torneada ou, torta, inflada); com
     // desenhos diferentes ou espelhados é bicho, estátua (casco em cubinhos)
-    const reais = vistas.filter((v) => !v.suposta), reto = Math.min(...reais.map((v) => retidao(v.d))), iguais = reais.map((v) => mesmoDesenho(vistas[0].d, v.d)), solto = (m) => m && Object.assign(m, { cobertura: 1, passo: 0, reto }), bicho = op.bicho || (iguais.some((x) => x === 2) && op.uso !== 'planta' && !verde(vistas[0].d));
+    const reais = vistas.filter((v) => !v.suposta), reto = Math.min(...reais.map((v) => retidao(v.d))), iguais = reais.map((v) => mesmoDesenho(vistas[0].d, v.d)), solto = (m) => m && Object.assign(m, { cobertura: 1, passo: 0, reto }), bicho = op.bicho || (iguais.some((x) => x === 2) && op.uso !== 'planta' && !verde(vistas[0].d) && !soltas(vistas[0].d));
     if (op.uso === 'placa' && reto < 0.6) return solto(fofo(vistas[0].d, w, l, bicho, 0.2)); // cavalete, letreiro: a frente é uma só
     const plana = chapa(reais, w, l, reto < 0.45 ? 0.8 : 0.95);
     if (plana) return solto(plana);
@@ -599,7 +611,7 @@
   }
 
   // versao: muda quando o jeito de montar muda (os modelos guardados de antes deixam de valer)
-  const api = { modelar, paridade, versao: 31, dentro: { limpar, paridade, bordas, mesmoDesenho, retidao } };
+  const api = { modelar, paridade, versao: 32, dentro: { limpar, paridade, bordas, mesmoDesenho, retidao } };
   raiz.VL = raiz.VL || {};
   raiz.VL.modeloMobi = api;
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; require('./caixas-mobi.js'); }
