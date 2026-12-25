@@ -9,16 +9,17 @@
   const VL = (raiz.VL = raiz.VL || {});
   const VS = [
     'attribute vec3 aPos; attribute vec2 aUV; attribute vec4 aCor; attribute vec3 aNorm; attribute float aVies;',
-    'uniform mat4 uVista; uniform mat4 uProj; uniform vec3 uCam;',
+    'uniform mat4 uVista; uniform mat4 uProj; uniform vec3 uCam; uniform vec3 uDesl;',
     'varying vec2 vUV; varying vec4 vCor; varying float vDist;',
     'void main() {',
-    '  vec4 v = uVista * vec4(aPos, 1.0);',
+    '  vec3 pos = aPos + uDesl;', // onde o mobi está (o mesmo modelo serve para todos os iguais)
+    '  vec4 v = uVista * vec4(pos, 1.0);',
     '  gl_Position = uProj * v;',
     // face de costas para a câmera: some (a normal zero desenha dos dois lados)
-    '  if (dot(aNorm, aNorm) > 0.0 && dot(aNorm, uCam - aPos) <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);',
+    '  if (dot(aNorm, aNorm) > 0.0 && dot(aNorm, uCam - pos) <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);',
     // viés: a profundidade é contada mais perto da câmera (o avatar sentado fica na frente do sofá)
     '  else if (aVies > 0.0) { vec4 b = uProj * vec4(v.xy, min(v.z + aVies, -0.06), 1.0); gl_Position.z = b.z / b.w * gl_Position.w; }',
-    '  vUV = aUV; vCor = aCor; vDist = distance(aPos.xy, uCam.xy);',
+    '  vUV = aUV; vCor = aCor; vDist = distance(pos.xy, uCam.xy);',
     '}',
   ].join('\n');
   const FS = [
@@ -38,7 +39,7 @@
   const ORDEM = [0, 1, 2, 0, 2, 3];
 
   function criar(tela) {
-    const gl = tela.getContext('webgl', { alpha: true, premultipliedAlpha: false, antialias: true });
+    const op = { alpha: true, premultipliedAlpha: false, antialias: true }, gl2 = tela.getContext('webgl2', op), gl = gl2 || tela.getContext('webgl', op);
     if (!gl) return null;
     function sombreador(tipo, fonte) {
       const s = gl.createShader(tipo);
@@ -55,7 +56,7 @@
     gl.useProgram(prog);
     const at = {}, un = {};
     for (const n of ['aPos', 'aUV', 'aCor', 'aNorm', 'aVies']) { at[n] = gl.getAttribLocation(prog, n); gl.enableVertexAttribArray(at[n]); }
-    for (const n of ['uVista', 'uProj', 'uCam', 'uTex', 'uFundo', 'uEtapa']) un[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['uVista', 'uProj', 'uCam', 'uTex', 'uFundo', 'uEtapa', 'uDesl']) un[n] = gl.getUniformLocation(prog, n);
     gl.uniform1i(un.uTex, 0);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
@@ -72,6 +73,8 @@
       c.width = fonte.width + 2;
       c.height = fonte.height + 2;
       const g = c.getContext('2d', { willReadFrequently: true });
+      // piso e papel de parede se repetem: a borda continua o desenho (senão aparece um risco entre os pedaços)
+      if (fonte.repete) for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(fonte, 1 + x * fonte.width, 1 + y * fonte.height);
       g.drawImage(fonte, 1, 1);
       let meia = false;
       try {
@@ -84,7 +87,8 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); // pixel art de perto continua nítida
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      if (gl2 && fonte.repete) gl.generateMipmap(gl.TEXTURE_2D); // de longe as listras finas não tremem
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl2 && fonte.repete ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
       r = { t, meia, usada: relogio };
       texturas.set(fonte, r);
       return r;
@@ -111,8 +115,11 @@
       l.mudou = true;
     }
     function liberarLote(l) { if (l.buf) gl.deleteBuffer(l.buf); l.buf = null; }
-    function desenharLote(l, tex) {
+    const ZERO = [0, 0, 0];
+    function desenharLote(l, tex, desl) {
       if (!l.n) return;
+      const o = desl || ZERO;
+      gl.uniform3f(un.uDesl, o[0], o[1], o[2]);
       if (!l.buf) l.buf = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, l.buf);
       if (l.mudou) { gl.bufferData(gl.ARRAY_BUFFER, l.dados.subarray(0, l.n * POR), gl.DYNAMIC_DRAW); l.mudou = false; }
@@ -144,7 +151,7 @@
         for (const [f, r] of texturas) if (relogio - r.usada > 600) { gl.deleteTexture(r.t); texturas.delete(f); }
       }
     }
-    // cena: { baixo, solido, sombras }, cada um uma lista de [lote, imagem].
+    // cena: { baixo, solido, sombras }, cada um uma lista de [lote, imagem, deslocamento (opcional)].
     function desenhar(cena) {
       gl.enable(gl.BLEND);
       gl.depthMask(false);
@@ -153,13 +160,13 @@
       gl.disable(gl.BLEND);
       gl.depthMask(true);
       gl.uniform1f(un.uEtapa, 0);
-      for (const [l, f] of cena.solido) desenharLote(l, textura(f));
+      for (const [l, f, d] of cena.solido) desenharLote(l, textura(f), d);
       gl.enable(gl.BLEND);
       gl.depthMask(false);
       gl.uniform1f(un.uEtapa, 2);
       for (const [l, f] of cena.sombras) desenharLote(l, textura(f));
       gl.uniform1f(un.uEtapa, 1);
-      for (const [l, f] of cena.solido) { const t = textura(f); if (t.meia || l.meia) desenharLote(l, t); }
+      for (const [l, f, d] of cena.solido) { const t = textura(f); if (t.meia || l.meia) desenharLote(l, t, d); }
       gl.depthMask(true);
     }
     function limpar() { gl.viewport(0, 0, tela.width, tela.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }

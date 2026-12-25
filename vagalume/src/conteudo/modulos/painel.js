@@ -1123,7 +1123,7 @@
       const ASSUNTOS = [
         { id: 'conversa', nome: 'Chat e conversa', desc: 'Balões, menções, bloquear, histórico e macros.', modulos: ['chat', 'mencoes', 'silenciar', 'historico', 'apelidos', 'macros', 'comandos', 'agrupar', 'notificacoes', 'digitando'] },
         { id: 'pessoas', nome: 'Pessoas e amigos', desc: 'Amigos, imagens e áudios, chamadas de voz.', modulos: ['amigos', 'midia', 'comunidade'] },
-        { id: 'quarto', nome: 'Quarto e avatar', desc: 'Andar com as setas, voltar ao quarto, visual, zoom e jogos.', modulos: ['conexao', 'visual', 'zoom', 'jogos'] },
+        { id: 'quarto', nome: 'Quarto e avatar', desc: 'Primeira e terceira pessoa, voltar ao quarto, visual, zoom e jogos.', modulos: ['visao3d', 'conexao', 'visual', 'zoom', 'jogos'] },
         { id: 'construcao', nome: 'Construção e wired', desc: 'Mover, girar e copiar mobis; wired.', modulos: ['construcao', 'wired'] },
         { id: 'loja', nome: 'Loja e inventário', desc: 'Compras, repor mobis e o inventário.', modulos: ['loja'] },
         { id: 'aparencia', nome: 'Aparência', desc: 'Temas, perfil, janelas e o jeito da tela.', modulos: ['personalizacao', 'interface', 'janelas', 'perfil', 'estilo'] },

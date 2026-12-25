@@ -111,6 +111,7 @@
       return [...saida.values()].sort((a, b) => a.id - b.id);
     });
   }
+  const ENDERECO_QUARTO = 'https://images.habblet.city/habblet-asset-bundles/libraries/generic/room.nitro';
   const ENDERECO_BIBLIOTECA='https://images.habblet.city/habblet-asset-bundles/libraries/furniture/';
   let pedidoBiblioteca;
   function biblioteca(){if(!pedidoBiblioteca){
@@ -121,14 +122,19 @@
   // com os desenhos. Público, sem cookies; fica só na memória da aba.
   const nitros = new Map();
   async function inflar(bytes) {
-    const fluxo = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
+    const fluxo = new Blob([bytes]).stream().pipeThrough(new DecompressionStream(bytes[0] === 0x1f && bytes[1] === 0x8b ? 'gzip' : 'deflate'));
     return new Uint8Array(await new Response(fluxo).arrayBuffer());
   }
   function mobiNitro(classe) {
     const nome = String(classe || '').split('*')[0];
     if (!/^[\w.-]{1,90}$/.test(nome)) return Promise.reject(new Error('Mobi inválido'));
+    return nitro(nome, ENDERECO_BIBLIOTECA + encodeURIComponent(nome) + '.nitro');
+  }
+  // Os desenhos do piso e do papel de parede dos quartos.
+  const quartoNitro = () => nitro('/quarto', ENDERECO_QUARTO);
+  function nitro(nome, endereco) {
     if (!nitros.has(nome)) {
-      const pedidoNitro = fetch(ENDERECO_BIBLIOTECA + encodeURIComponent(nome) + '.nitro', { credentials: 'omit', cache: 'force-cache' })
+      const pedidoNitro = fetch(endereco, { credentials: 'omit', cache: 'force-cache' })
         .then(async (r) => {
           if (!r.ok) throw new Error('HTTP ' + r.status);
           const b = new Uint8Array(await r.arrayBuffer());
@@ -156,5 +162,5 @@
   function efeitos() { return listaVisual('efeitos', /^fx_(\d+)$/, 'Efeito'); }
   function itensDeMao() { return listaVisual('itens', /^handitem(\d+)$/, 'Item'); }
 
-  VL.dadosJogo = { textos, biblioteca, efeitos, itensDeMao, mobis, figuras, iconeDe, mobiNitro, ENDERECO_TEXTOS, ENDERECO_MOBIS, ENDERECO_FIGURAS };
+  VL.dadosJogo = { textos, biblioteca, efeitos, itensDeMao, mobis, figuras, iconeDe, mobiNitro, quartoNitro, ENDERECO_TEXTOS, ENDERECO_MOBIS, ENDERECO_FIGURAS };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

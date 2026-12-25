@@ -33,7 +33,7 @@
       construcao: true,
       notificacoes: true,
       zoom: true,
-      visao3d: false,
+      visao3d: true,
       amigos: true,
       loja: true,
       visual: true,
@@ -103,7 +103,7 @@
     { id: 'interface', nome: 'Ajustes da tela', grupo: 'aparencia', resumo: 'Esconda botões da barra, a carteira ou a rádio, deixe partes translúcidas e mude a cor do quarto.' },
     { id: 'estilo', nome: 'Estilo personalizado', grupo: 'aparencia', resumo: 'Para quem sabe CSS: muda o visual do hotel com o seu próprio código.' },
     { id: 'zoom', nome: 'Zoom do quarto', grupo: 'aparencia', resumo: 'A roda do mouse aproxima e afasta o quarto, suave e rumo ao cursor.' },
-    { id: 'visao3d', nome: 'Visão 3D (protótipo)', grupo: 'aparencia', emBreve: true, resumo: 'O quarto em 3D, em primeira pessoa (pelos olhos do seu avatar) ou em terceira pessoa (atrás dele), com os balões do jogo em cima de cada pessoa: /3d. Só na sua tela.' },
+    { id: 'visao3d', nome: 'Primeira e terceira pessoa', grupo: 'aparencia', resumo: 'O quarto em 3D, em primeira pessoa (pelos olhos do seu avatar) ou em terceira pessoa (atrás dele), com os balões do jogo em cima de cada pessoa: /3d. Só na sua tela.' },
     { id: 'captura', nome: 'Captura de tela', grupo: 'aparencia', resumo: 'Salva ou copia uma imagem da aba do hotel.' },
     { id: 'contador', nome: 'Contador de FPS e ping', grupo: 'desempenho', resumo: 'Mostra no canto da tela os quadros por segundo do hotel e o ping até o servidor. Cada um liga e desliga nos ajustes.' },
     { id: 'fluido', nome: 'Jogo fluido', grupo: 'desempenho', resumo: 'Tira a trava de 60 quadros por segundo do Habblet: o jogo desenha a cada quadro da tela (144 Hz, 180 Hz…). Para limitar, use o Limite de quadros.', recarregar: true },
@@ -133,6 +133,7 @@
 
   // Novidades mostradas uma vez quando a versão instalada muda (o usuário pode desligar o aviso nas opções do módulo Comandos).
   const NOVIDADES = [
+    'Primeira e terceira pessoa: ande pelo quarto vendo pelos olhos do seu avatar ou com a câmera atrás dele. Escreva /primeirapessoa ou /terceirapessoa no chat. Só na sua tela.',
     'De volta ao normal: o hotel atualizou e algumas funções pararam de reconhecer as pessoas do quarto. Bloquear, copiar visual, achar, só amigos, placas e o ponto do Vagalume voltaram a funcionar.',
     'Guarda-roupa novo do hotel: as peças favoritas, os espaços extras e o histórico já funcionam na janela nova.',
     'Navegador dentro do hotel: aperte Shift + Tab para abrir um navegador com abas por cima do jogo. Pesquise e abra sites sem sair do Habblet; a barra de endereço sugere pesquisas e os sites que você já visitou, cada aba pode ficar sem som e a janela muda de tamanho. Shift + Tab de novo volta ao jogo.',
@@ -149,7 +150,7 @@
     'Correções: janelas de jogos que não fechavam, vídeos que travavam no navegador e os botões da página inicial do hotel quando há um tema.',
   ];
 
-  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.2.2' };
+  const api = { PADROES, CATALOGO, GRUPOS, NOVIDADES, ESQUEMA: 1, VERSAO: '0.2.3' };
   raiz.VL = raiz.VL || {};
   raiz.VL.padroes = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
