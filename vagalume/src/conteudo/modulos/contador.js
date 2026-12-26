@@ -131,8 +131,9 @@
 
       const relogio = setInterval(function () {
         // Preferência: quadros que o jogo desenhou (ponte do jogo fluido); depois, o limitador.
+        // Na visão 3D vale o que ela desenha (um por quadro da tela): o jogo, escondido atrás, anda devagar.
         const jogoFps = html.getAttribute('data-vl-fps-jogo');
-        const medido = jogoFps != null && jogoFps !== '' ? jogoFps : html.getAttribute('data-vl-fps-medido');
+        const medido = html.hasAttribute('data-vl-3d') ? null : jogoFps != null && jogoFps !== '' ? jogoFps : html.getAttribute('data-vl-fps-medido');
         const valor = medido != null && medido !== '' ? Number(medido) : quadros;
         quadros = 0;
         mostrarFps(valor, html.getAttribute('data-vl-fps'));

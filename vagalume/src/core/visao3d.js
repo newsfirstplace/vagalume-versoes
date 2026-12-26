@@ -182,7 +182,9 @@
   // (até 0,3) só assenta; longe demais (mais de 16) fica onde está (escondido de propósito). lista: [{ id, x, y, w, l, h,
   // topo }] (h e topo em unidades de altura; sem topo, conta h); chaoEm(x, y) = altura do piso (NaN fora do quarto);
   // base = a altura do chão fora do quarto. Volta Map id -> { x, y, h } só dos que mudam (x, y podem ser quebrados).
-  function assentarMobis(lista, chaoEm, base) {
+  function assentarMobis(lista, chaoEm, base) { const a = assentando(lista, chaoEm, base); let r = a.next(); while (!r.done) r = a.next(); return r.value; }
+  // A mesma conta em pedaços: para a cada mobi (yield), para quem não pode parar o jogo.
+  function* assentando(lista, chaoEm, base) {
     const porPiso = new Map();
     for (const m of lista) {
       const topo = Number.isFinite(m.topo) ? m.topo : m.h;
@@ -206,6 +208,7 @@
     }
     const saida = new Map();
     for (const m of lista) {
+      yield;
       const s0 = apoio(m, m.x, m.y, m.h), d = m.h - s0;
       if (Math.abs(d) <= 0.05 || Math.abs(d) > 16) continue;
       if (Math.abs(d) <= 0.3) { saida.set(m.id, { x: m.x, y: m.y, h: s0 }); continue; }
@@ -338,7 +341,7 @@
     return null;
   }
 
-  const api = { PX, ALTURA, PAREDE, PAREDE_JOGO, PERTO, pixelDoMobi, formaDoMobi, assentarMobis, localParede, pixelDoPiso, pisoDoPixel, pixelDaParede, ancoraMobi, ajustePostura, corteCaixa, afim, lerMapa, geometria, camera, recortar, anguloDe, direcaoDoAngulo, direcaoVista, maisPerto, pisoNoRaio, lerAcoes, pisoAFrente };
+  const api = { PX, ALTURA, PAREDE, PAREDE_JOGO, PERTO, pixelDoMobi, formaDoMobi, assentarMobis, assentando, localParede, pixelDoPiso, pisoDoPixel, pixelDaParede, ancoraMobi, ajustePostura, corteCaixa, afim, lerMapa, geometria, camera, recortar, anguloDe, direcaoDoAngulo, direcaoVista, maisPerto, pisoNoRaio, lerAcoes, pisoAFrente };
   raiz.VL = raiz.VL || {};
   raiz.VL.visao3d = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

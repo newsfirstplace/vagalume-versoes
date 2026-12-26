@@ -166,6 +166,15 @@
     const ua = u0 + 32 * (Math.min(sx * xa, sx * xb) + Math.min(sy * ya, sy * yb)), ub = u0 + 32 * (Math.max(sx * xa, sx * xb) + Math.max(sy * ya, sy * yb)), va = v0 + 16 * (Math.min(tx * xa, tx * xb) + Math.min(ty * ya, ty * yb)) - 32 * P[a + 6], vb = v0 + 16 * (Math.max(tx * xa, tx * xb) + Math.max(ty * ya, ty * yb)) - 32 * P[a + 5];
     onde[0] = Math.max(0, Math.floor((ua - c0) / cx - 0.5)); onde[1] = Math.min(nw - 1, Math.ceil((ub - c0) / cx)); onde[2] = Math.max(0, Math.floor((va - l0) / Q - 0.5)); onde[3] = Math.min(nh - 1, Math.ceil((vb - l0) / Q));
   }
+  // alguma peça passa longe do desenho (a grade só vai até onde ele vai)?
+  function passa(o, n) {
+    const P = plana, { sx, sy, tx, ty, u0, v0 } = o, u1 = o.c0 + o.nw * 2 * o.Q, v1 = o.l0 + o.nh * o.Q;
+    for (let i = 0, a = 0; i < n; i++, a += NP) {
+      const x = [P[a + 1], P[a + 2]], y = [P[a + 3], P[a + 4]], u = [], v = []; for (const p of x) for (const q of y) { u.push(u0 + 32 * (sx * p + sy * q)); v.push(v0 + 16 * (tx * p + ty * q)); }
+      if (Math.min(...u) < o.c0 - 6 || Math.max(...u) > u1 + 6 || Math.min(...v) - 32 * P[a + 6] < o.l0 - 8 || Math.max(...v) - 32 * P[a + 5] > v1 + 8) return true;
+    }
+    return false;
+  }
   function lancar(o, n, r) { // r: só este pedaço da grade [coluna, até, linha, até]
     const { X, Y, tx, ty, nw, nh, eixo, plano, de, prof } = o, P = plana, r0 = r ? r[0] : 0, r1 = r ? r[1] : nw - 1, r2 = r ? r[2] : 0, r3 = r ? r[3] : nh - 1;
     for (let b = r2; b <= r3; b++) { const i = b * nw + r0, j = b * nw + r1 + 1; eixo.fill(-1, i, j); prof.fill(-0.001, i, j); de.fill(-1, i, j); }
@@ -549,17 +558,43 @@
     if (op.simetria !== undefined) { sim = op.simetria; if (!sim) for (const v of reais.slice(1)) if (!usar.includes(v) && mesmoDesenho(A.d, v.d) > 1) usar.push(v); }
     return { usar, pintam: sim ? pintam : [], sim };
   }
-  // O modelo com as peças já sabidas (core/formas-mobis.js): só falta pintar.
+  // As peças vistas de outra direção do jogo: g quartos de volta e, antes disso, espelhadas ou não (y troca de lado).
+  function virar(ps, sim, g, espelho) {
+    const um = (p) => {
+      let q = p; const f = p.f || 0;
+      if (espelho) q = Object.assign({}, q, { y0: -p.y1, y1: -p.y0, dy: -(p.dy || 0), f: p.c === CUNHA ? 3 - f : f % 2 ? (f + 2) % 4 : f });
+      for (let k = 0; k < g; k++) q = Object.assign({}, q, { c: q.c === TORA_X ? TORA_Y : q.c === TORA_Y ? TORA_X : q.c, x0: -q.y1, x1: -q.y0, y0: q.x0, y1: q.x1, ix: q.c ? q.ix : q.iy, iy: q.c ? q.iy : q.ix, dx: -(q.dy || 0), dy: q.dx || 0, f: ((q.f || 0) + 1) % 4 });
+      return q;
+    };
+    return { ps: ps.map(um), sim: g % 2 && sim && sim !== 'xy' ? (sim === 'x' ? 'y' : 'x') : sim };
+  }
+  // Leva as peças, inteiras, para onde o desenho está: o meio dele e o pé.
+  function noLugar(ps, o) {
+    const { op, d } = o; let a = d.w, b = 0, pe = 0; for (let i = 0; i < op.length; i++) if (op[i]) { const x = i % d.w; if (x < a) a = x; if (x >= b) b = x + 1; pe = (i - x) / d.w; }
+    const de = Math.min(...ps.map((p) => p.x0 - p.y1)), ate1 = Math.max(...ps.map((p) => p.x1 - p.y0)), m = (a + b) / 2 - o.u0 - (de + ate1) / 2, n = pe - o.v0 - Math.max(...ps.map((p) => (p.x1 + p.y1) / 2 - p.z0)), dx = Math.round(n + m / 2), dy = Math.round(n - m / 2);
+    return ps.map((p) => Object.assign({}, p, { x0: p.x0 + dx, x1: p.x1 + dx, y0: p.y0 + dy, y1: p.y1 + dy }));
+  }
+  // A forma foi medida numa direção; nas outras o jogo gira o mobi ou só espelha o desenho: fica o que encaixa neste. (g = 4: não
+  // se sabe para que lado ele está virado)
+  function encaixar(vistas, w, l, ps, sim, g) {
+    if (!g) return { ps, sim };
+    const A = [vistas[0]], prova = (q, e) => { const s = virar(ps, sim, q, e), ctx = contexto(A, w, l, { simetria: s.sim, uso: '', topo: 0 }).ctx; if (g > 3) s.ps = noLugar(s.ps, ctx.lados[0]); s.E = custo(ctx, s.ps); return s; };
+    return (g < 4 ? [[g, false], [g, true]] : [[0, false], [1, false], [0, true], [1, true]]).map(([q, e]) => prova(q, e)).reduce((a, b) => (b.E < a.E * 0.985 ? b : a));
+  }
+  // O modelo com as peças já sabidas (src/formas): só falta pintar.
   function comPecas(vistas, w, l, ps, op) {
     const { usar, pintam, sim } = leitura(vistas, w, l, op), ver = (v) => olhar(v, w, l, 1), s = { ps, sim, ctx: { lados: usar.map(ver), pintam: pintam.map(ver) } }, n = espalhar(ps, sim);
-    let fora = 0; for (const o of s.ctx.lados) { lancar(o, n, null); fora = Math.max(fora, erro(o)); }
-    return Object.assign(pintar(s), { nota: 0, fora, pecas: ps.length, s });
+    let fora = 0, sobra = 0; for (const o of s.ctx.lados) { lancar(o, n, null); fora = Math.max(fora, erro(o)); let a = 0, b = 0; for (let i = 0; i < o.N; i++) { if (o.est[i]) b++; else if (o.eixo[i] >= 0) a++; } sobra = Math.max(sobra, a / (b || 1)); if (passa(o, n)) fora = sobra = 1; }
+    return Object.assign(pintar(s), { nota: 0, fora, sobra, pecas: ps.length, s }); // sobra: quanto das peças cai fora do desenho
   }
-  function procurar(vistas, w, l, op) {
+  // Tudo o que a procura precisa saber do desenho: a grade de pontos (grossa em ctx, com todos os pixels em apurado()), as
+  // medidas do lugar e o que se sabe do mobi (altura do assento, base redonda ou quadrada).
+  function contexto(vistas, w, l, op) {
     const { usar, pintam, sim } = leitura(vistas, w, l, op);
     const area = usar.reduce((n, v) => { for (let i = 3; i < v.d.rgba.length; i += 4) if (v.d.rgba[i] > 100) n++; return n; }, 0), Q = Math.max(1, Math.ceil(Math.sqrt(area / 2 / 3600) - 0.15)), QG = area / usar.length < 1100 ? Q : Math.max(Q + 1, Math.ceil(Math.sqrt(area / 2 / 1000) - 0.15));
-    const criar = (q) => { const lados = usar.map((v) => olhar(v, w, l, q)), K = agrupar(lados, 5); for (const o of lados) o.peso = q * q; const apoio = op.uso === 'sentar' ? op.topo - 0.6 : op.uso === 'deitar' ? op.topo - 1.3 : op.topo; return { lados, K, sim, mu: new Float32Array(K * 5).fill(-1), soma: new Float32Array(K * 10), apoio: apoio > 0.1 ? apoio : 0, mx: Math.round(w * 16 + 4), my: Math.round(l * 16 + 4), mz: 0, peca: G.peca, livre: null, X: w * 16, Y: l * 16, pilha: op.uso ? 0 : Math.round(op.topo * 32) }; };
-    const ctx = criar(QG), o = ctx.lados[0], d = o.d, X = w * 16, Y = l * 16, f = op.frente || [1, 0];
+    // de longe, com o contorno preto (sem ele a perna fina some na grade grossa); de perto, sem
+    const criar = (q, bruto) => { const lados = usar.map((v) => olhar(bruto && v.bruto ? Object.assign({}, v, { d: v.bruto }) : v, w, l, q)), K = agrupar(lados, 5); for (const o of lados) o.peso = q * q; const apoio = op.uso === 'sentar' ? op.topo - 0.6 : op.uso === 'deitar' ? op.topo - 1.3 : op.topo; return { lados, K, sim, mu: new Float32Array(K * 5).fill(-1), soma: new Float32Array(K * 10), apoio: apoio > 0.1 ? apoio : 0, mx: Math.round(w * 16 + 4), my: Math.round(l * 16 + 4), mz: 0, peca: G.peca, livre: null, X: w * 16, Y: l * 16, pilha: op.uso ? 0 : Math.round(op.topo * 32) }; };
+    const ctx = criar(QG, true), o = ctx.lados[0], d = o.d, X = w * 16, Y = l * 16, f = op.frente || [1, 0];
     let alto = 1e9; for (let i = 0; i < d.w * d.h && alto > 1e8; i++) if (o.op[i]) alto = Math.floor(i / d.w);
     ctx.mz = Math.round(o.v0 + 8 * (w + l) - alto) + 2;
     // desenho mais largo que o lugar que ocupa (árvore, trenó): as peças podem passar dele
@@ -569,7 +604,11 @@
       ctx.livre = f[0] > 0 ? [-X + b, X, -Y + c, Y - c, s, s + 40] : f[0] < 0 ? [-X, X - b, -Y + c, Y - c, s, s + 40] : f[1] > 0 ? [-X + c, X - c, -Y + b, Y, s, s + 40] : [-X + c, X - c, -Y, Y - b, s, s + 40]; }
     if (op.uso === 'deitar' && ctx.apoio) { const s = Math.round(ctx.apoio * 32); ctx.livre = [-X + 8, X - 8, -Y + 8, Y - 8, s + 7, s + 60]; }
     ctx.base = op.uso !== 'deitar' ? pontaDe(o, false) : ''; ctx.cima = op.uso ? '' : pontaDe(o, true); { let a = 1e9, b = 0; for (let i = 0; i < o.op.length; i++) if (o.op[i]) { const x = i % d.w; if (x < a) a = x; if (x >= b) b = x + 1; } ctx.largura = b - a; }
-    const r = sorteio(op.semente || 7), forca = op.forca || 1, menor = (a, b) => a.E - b.E;
+    const apurado = () => { const fino = criar(Q); for (const k of ['mz', 'peca', 'livre', 'mx', 'my', 'base', 'cima', 'largura']) fino[k] = ctx[k]; fino.pintam = pintam.map((v) => olhar(v, w, l, Q)); return fino; };
+    return { ctx, apurado, sim };
+  }
+  function procurar(vistas, w, l, op) {
+    const { ctx, apurado, sim } = contexto(vistas, w, l, op), r = sorteio(op.semente || 7), forca = op.forca || 1, menor = (a, b) => a.E - b.E;
     const formas = modelos(ctx, op).map((ps, i) => { if ((op.soJeito !== undefined && op.soJeito !== i) || (op.simples && (ps.length > 1 || ps[0].v))) return []; for (const p of ps) arrumar(ctx, p, null); const q = ps.filter((p) => arrumar(ctx, p, null)); q.jeito = i; return q; }).filter((ps) => ps.length);
     const provar = (ps, voltas, quente) => Object.assign(temperar(ctx, ps, Math.round(voltas * forca), quente, 1, r), { jeito: ps.jeito });
     // uma peça só, quase como saiu do contorno: se já encaixa, é ela (e entra na disputa final de todo jeito)
@@ -579,11 +618,10 @@
     if (!provas.length && !unicas.length) return null;
     if (!op.simples && !op.uso && Math.min(provas[0].E, unicas.length ? unicas[0].E : 1e18) > 0.58 * area1) return null; // não é feito de peças: nem adianta insistir
     const fortes = provas.slice(0, op.passam || G.passam).map((s) => Object.assign(temperar(ctx, s.ps, Math.round(G.voltas * forca), 6, 0.5, r), { jeito: s.jeito })).sort(menor).slice(0, op.passam ? 6 : 2).map((s) => Object.assign(afinar(ctx, s), { jeito: s.jeito }));
-    const fino = criar(Q); fino.mz = ctx.mz; fino.peca = ctx.peca; fino.livre = ctx.livre; fino.mx = ctx.mx; fino.my = ctx.my; fino.base = ctx.base; fino.cima = ctx.cima; fino.largura = ctx.largura;
+    const fino = apurado();
     // de perto (todos os pixels): os melhores de cada etapa; os dois da frente ainda procuram um pouco mais
     const finos = fortes.concat(provas.slice(0, 1), unicas.slice(0, 1)).map((s) => Object.assign(afinar(fino, s), { jeito: s.jeito })).sort(menor);
     const achados = finos.concat(finos.slice(0, 2).map((s) => Object.assign(afinar(fino, temperar(fino, s.ps, Math.round(G.voltas * (op.simples ? 0.1 : 0.6) * forca), 2.5, 0.3, r)), { jeito: s.jeito }))).sort(menor).slice(0, 3).map((s) => Object.assign(alinhar(fino, s), { jeito: s.jeito })).sort(menor);
-    fino.pintam = pintam.map((v) => olhar(v, w, l, Q));
     const m = achados[0], total = fino.lados.reduce((n, q) => { let k = 0; for (let i = 0; i < q.N; i++) if (q.est[i]) k++; return n + k * q.peso; }, 0);
     custo(fino, m.ps);
     return { ps: m.ps, sim, E: m.E, nota: m.E / total, fora: Math.max(...fino.lados.map(erro)), jeito: m.jeito, ctx: fino };
@@ -595,7 +633,8 @@
     return e / (n || 1);
   }
 
-  // ---- a pintura: cada face recebe o desenho endireitado, visto do lado que a mostra melhor
+  // ---- a pintura: cada face recebe o desenho endireitado, visto do lado que a mostra melhor. f.de: de que pixel do primeiro
+  // desenho cada ponto veio (2 × o pixel, + 1 se é a cor crua dele, sem limpar), ou -1; é com isso que o mobi se anima.
   function arco(q) { // o círculo de um painel curvo: p no rumo em que ele abre, q de lado
     const [, x0, x1, y0, y1, , , , , , , t, f] = q, noX = f % 2 === 0, si = f < 2 ? 1 : -1, p0 = noX ? (si > 0 ? x0 : -x1) : si > 0 ? y0 : -y1, p1 = noX ? (si > 0 ? x1 : -x0) : si > 0 ? y1 : -y0, m = noX ? (y1 - y0) / 2 : (x1 - x0) / 2, s = p1 - p0, R = (m * m + s * s) / (2 * s);
     const mundo = (p, k, z) => (noX ? [si * p, k, z] : [k, si * p, z]);
@@ -659,7 +698,7 @@
     const faces = P.flatMap(facesDe).filter((f) => f.larg > 0.015 && f.alt > 0.015 && !(f.tipo === 'fundo' && f.z <= 0.02));
     for (const f of faces) {
       const W = f.W = Math.max(1, Math.round(f.larg * 32)), H = f.H = Math.max(1, Math.round(f.alt * 32));
-      f.cor = new Uint8ClampedArray(W * H * 4); f.tem = new Uint8Array(W * H); f.usa = new Uint8Array(W * H); f.sabe = 0; f.tudo = 0; // tem: 1 cor sabida, 2 furo
+      f.cor = new Uint8ClampedArray(W * H * 4); f.tem = new Uint8Array(W * H); f.usa = new Uint8Array(W * H); f.de = new Int32Array(W * H).fill(-1); f.sabe = 0; f.tudo = 0; // tem: 1 cor sabida, 2 furo
       const pos = (i, j) => f.pos((i + 0.5) / W, (j + 0.5) / H), nor = (i, j) => { const m = f.nor((i + 0.5) / W, (j + 0.5) / H), g = Math.hypot(m[0], m[1], m[2]) || 1; return [m[0] / g, m[1] / g, m[2] / g]; };
       for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { // onde a face aparece (não está dentro de outra peça nem repete a de outra)
         if (f.disco && (2 * (i + 0.5) / W - 1) ** 2 + (2 * (j + 0.5) / H - 1) ** 2 > 1.12) continue;
@@ -677,15 +716,21 @@
         if (vistos) opcoes.push({ olho, ve, vistos: vistos * (ex * ey < 0 ? 0.98 : 1) });
       }
       opcoes.sort((a, b) => b.vistos - a.vistos);
-      for (const { olho, ve } of opcoes) amostrar(f, olho, ve, pos);
+      for (const { olho, ve } of opcoes) amostrar(f, olho, ve, pos, olho.o === s.ctx.lados[0]);
       for (let k = 0; k < W * H; k++) if (f.usa[k] && f.tem[k]) f.sabe++;
     }
     completar(faces, P);
+    // o pedaço da face que está coberto por outra peça fica furado: no mesmo plano (o vidro na moldura da janela) as duas brigariam
+    // para aparecer. Um ponto de folga na beirada, para não abrir fresta.
+    for (const f of faces) {
+      if (f.v || f.malha || f.disco || f.tudo === f.W * f.H) continue; const { W, H, usa } = f;
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { let perto = false; for (let b = -1; b <= 1 && !perto; b++) for (let a = -1; a <= 1; a++) { const x = i + a, y = j + b; if (x >= 0 && y >= 0 && x < W && y < H && usa[y * W + x]) { perto = true; break; } } if (!perto) { f.cor[(j * W + i) * 4 + 3] = 0; f.de[j * W + i] = -1; } }
+    }
     return montar(faces, P);
   }
   const mesmaFace = (q, f, a) => (f.inclinada || f.malha || q[0] > 1 || q[7] || q[8] || q[9] || q[10] ? false : f.tipo === 'topo' ? Math.abs(q[6] - a[2]) < 0.004 : f.tipo === 'fundo' ? Math.abs(q[5] - a[2]) < 0.004 : f.tipo === 'lado' && !q[0] ? (f.e ? Math.min(Math.abs(q[3] - a[1]), Math.abs(q[4] - a[1])) : Math.min(Math.abs(q[1] - a[0]), Math.abs(q[2] - a[0]))) < 0.004 : false);
-  function amostrar(f, olho, ve, pos) {
-    const { o, ex, ey } = olho, { W, H } = f, { d, op, linha, cor, par } = o, img = new Uint8Array(W * H * 4), tem = new Uint8Array(W * H), topo = f.tipo === 'topo' && !f.malha;
+  function amostrar(f, olho, ve, pos, primeiro) {
+    const { o, ex, ey } = olho, { W, H } = f, { d, op, linha, cor, par } = o, img = new Uint8Array(W * H * 4), tem = new Uint8Array(W * H), donde = new Int32Array(W * H).fill(-1), topo = f.tipo === 'topo' && !f.malha;
     const tela = (i, j) => { const a = pos(i, j), x = a[0] * ex, y = a[1] * ey; return [o.u0 + 32 * (o.sx * x + o.sy * y), o.v0 + 16 * (o.tx * x + o.ty * y) - 32 * a[2]]; };
     const visto = (i, j) => i < 0 || j < 0 || i >= W || j >= H || ve[j * W + i];
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
@@ -697,13 +742,13 @@
       else { const q = tela(i + 1, j), incl = Math.abs(q[0] - u) > 0.05 ? (q[1] - v) / (q[0] - u) : 0; px = Math.floor(u); py = Math.floor(v + (px - ((px - par) & 1) + 1 - u) * Math.max(-0.5, Math.min(0.5, incl)) - 0.25); }
       const fora = px < 0 || py < 0 || px >= d.w || py >= d.h;
       let g = py * d.w + px;
-      if (f.v && (fora || !op[g])) { tem[n] = 2; if (!fora) for (let h = 0; h < 4; h++) img[k + h] = d.rgba[g * 4 + h]; continue; } // vazado: o que está vazio no desenho é furo (ou vidro)
+      if (f.v && (fora || !op[g])) { tem[n] = 2; if (!fora) { donde[n] = 2 * g + 1; for (let h = 0; h < 4; h++) img[k + h] = d.rgba[g * 4 + h]; } continue; } // vazado: o que está vazio no desenho é furo (ou vidro)
       if (fora) continue;
       if (linha[g] === 1 && !f.v && px + 1 < d.w && !linha[g + 1] && op[g + 1]) g++;
       if (!cor[g * 4 + 3]) continue;
       // linha preta de dentro: é do desenho (a fresta de uma gaveta) se está no meio da face; na beirada, é o contorno
       const meio = linha[g] === 2 && (f.v || (i > 3 && i < W - 4 && j > 3 && j < H - 4 && visto(i - 4, j) && visto(i + 4, j) && visto(i, j - 4) && visto(i, j + 4))), t = meio && op[g] ? d.rgba : cor;
-      img[k] = t[g * 4]; img[k + 1] = t[g * 4 + 1]; img[k + 2] = t[g * 4 + 2]; img[k + 3] = 255; tem[n] = 1;
+      img[k] = t[g * 4]; img[k + 1] = t[g * 4 + 1]; img[k + 2] = t[g * 4 + 2]; img[k + 3] = cor[g * 4 + 3]; tem[n] = 1; donde[n] = 2 * g + (t === cor ? 0 : 1); // cor: a transparência do vidro
     }
     if (topo) for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { // ponto do meio: segue a linha que continua dos dois lados
       const n = j * W + i, k = n * 4;
@@ -711,10 +756,10 @@
       const z = [[i - 1, j], [i + 1, j], [i, j - 1], [i, j + 1]].map(([a, b]) => (a >= 0 && b >= 0 && a < W && b < H && tem[b * W + a] && tem[b * W + a] < 3 ? (b * W + a) * 4 : -1));
       const dif = (a, b) => (z[a] < 0 || z[b] < 0 ? 999 : Math.abs(img[z[a]] - img[z[b]]) + Math.abs(img[z[a] + 1] - img[z[b] + 1]) + Math.abs(img[z[a] + 2] - img[z[b] + 2]));
       const de = dif(0, 1), df = dif(2, 3), q = de <= df && de < 999 ? z[0] : df < 999 ? z[2] : z.find((x) => x >= 0);
-      if (q >= 0) { for (let h = 0; h < 4; h++) img[k + h] = img[q + h]; tem[n] = 2 + tem[q / 4]; }
+      if (q >= 0) { for (let h = 0; h < 4; h++) img[k + h] = img[q + h]; tem[n] = 2 + tem[q / 4]; donde[n] = donde[q / 4]; }
     }
     if (f.tipo !== 'volta' && !f.v) for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if ((W > 7 && (i === 0 || i === W - 1)) || (H > 7 && (j === 0 || j === H - 1))) tem[j * W + i] = 0; // a beirada (contorno, sobra da face vizinha) repete a de dentro
-    for (let k = 0; k < W * H; k++) if (tem[k] && !f.tem[k]) { for (let h = 0; h < 4; h++) f.cor[k * 4 + h] = img[k * 4 + h]; f.tem[k] = tem[k] > 2 ? tem[k] - 2 : tem[k]; }
+    for (let k = 0; k < W * H; k++) if (tem[k] && !f.tem[k]) { for (let h = 0; h < 4; h++) f.cor[k * 4 + h] = img[k * 4 + h]; f.tem[k] = tem[k] > 2 ? tem[k] - 2 : tem[k]; if (primeiro) f.de[k] = donde[k]; }
   }
   // o que nenhum lado mostra: a face do outro lado da mesma peça, os vizinhos ou a cor mais comum do mobi naquela altura
   function completar(faces, P) {
@@ -730,17 +775,17 @@
     const media = topos.length ? [0, 1, 2].map((h) => topos.reduce((n, c) => n + c[h], 0) / topos.length) : null, altura = (z) => { for (let d = 0; d < 200; d++) for (const g of [z - d, z + d]) { const m = porZ.get(g); if (m) { let b = null; for (const c of m.values()) if (!b || c[0] > b[0]) b = c; let todas = 0; for (const c of m.values()) todas += c[0]; return b[0] > todas * 0.55 ? b.slice(1) : comum; } } return comum; };
     // a face oposta da mesma peça (a de trás de uma parede, a de dentro de um encosto curvo)
     const oposta = (f) => faces.find((g) => g !== f && g.i === f.i && g.tipo === f.tipo && !!g.aberta === !!f.aberta && (f.tipo !== 'lado' || g.e === f.e) && (f.aberta || (g.W === f.W && g.H === f.H)) && g.sabe > g.tudo * 0.5);
-    const copiar = (f, g, cor, tem, espelho) => { for (let j = 0; j < f.H; j++) for (let i = 0; i < f.W; i++) { const a = j * f.W + i, x = Math.min(g.W - 1, Math.floor((i + 0.5) / f.W * g.W)), y = Math.min(g.H - 1, Math.floor((j + 0.5) / f.H * g.H)), b = y * g.W + (espelho ? g.W - 1 - x : x); if (tem[b]) { for (let h = 0; h < 4; h++) f.cor[a * 4 + h] = cor[b * 4 + h]; f.tem[a] = tem[b]; } } };
+    const copiar = (f, g, cor, tem, espelho) => { for (let j = 0; j < f.H; j++) for (let i = 0; i < f.W; i++) { const a = j * f.W + i, x = Math.min(g.W - 1, Math.floor((i + 0.5) / f.W * g.W)), y = Math.min(g.H - 1, Math.floor((j + 0.5) / f.H * g.H)), b = y * g.W + (espelho ? g.W - 1 - x : x); if (tem[b]) { for (let h = 0; h < 4; h++) f.cor[a * 4 + h] = cor[b * 4 + h]; f.tem[a] = tem[b]; f.de[a] = cor === g.cor ? g.de[b] : -1; } } };
     for (const f of faces) {
       const { W, H, tem } = f, n = W * H;
       if (f.tipo === 'fundo') { for (let k = 0; k < n; k++) { const c = altura(Math.round(P[f.i][5] * 32)); for (let h = 0; h < 3; h++) f.cor[k * 4 + h] = c[h] * 0.6; tem[k] = 1; } continue; }
       if (f.sabe < f.tudo * 0.3) { // quase nada: a oposta (um padrão, uma parede fina), ou ela sem os detalhes (puxador, tela)
         const g = oposta(f), fina = g && f.tipo === 'lado' && (f.e ? P[f.i][4] - P[f.i][3] : P[f.i][2] - P[f.i][1]) < 0.3;
-        tem.fill(0);
+        tem.fill(0); f.de.fill(-1);
         if (g && (f.v || f.aberta)) copiar(f, g, g.cor, g.tem, false);
         else if (g && (fina || igualada(g))) copiar(f, g, g.cor, g.tem, true);
         else if (g && f.tipo === 'lado') { // folhas, tijolos: um padrão, que atrás continua; rosto, gaveta, tela: só a cor de fundo
-          const liso = semDetalhe(g.cor, g.W, g.H, g.tem); let n = 0, muda = 0;
+          const liso = semDetalhe(g.cor, g.W, g.H, g.tem).saida; let n = 0, muda = 0;
           for (let k = 0; k < g.W * g.H; k++) if (g.tem[k] === 1) { n++; if (Math.abs(liso[k * 4] - g.cor[k * 4]) + Math.abs(liso[k * 4 + 1] - g.cor[k * 4 + 1]) + Math.abs(liso[k * 4 + 2] - g.cor[k * 4 + 2]) > 60) muda++; }
           copiar(f, g, muda > n * 0.3 ? g.cor : liso, g.tem, true);
         }
@@ -750,12 +795,12 @@
         const conhece = new Uint8Array(W); let c = 0, s = 0;
         for (const k of fila) if (!conhece[k % W]) { conhece[k % W] = 1; c += Math.cos((k % W) / W * 2 * Math.PI); s += Math.sin((k % W) / W * 2 * Math.PI); }
         const a0 = Math.atan2(s, c) / (2 * Math.PI) * W;
-        for (let i = 0; i < W; i++) if (!conhece[i]) { const q = ((Math.round(2 * a0 + W / 2 - i) % W) + W) % W; if (conhece[q]) for (let j = 0; j < H; j++) { const a = j * W + i, b = j * W + q; if (tem[b] === 1) { for (let h = 0; h < 4; h++) f.cor[a * 4 + h] = f.cor[b * 4 + h]; tem[a] = 1; } } }
+        for (let i = 0; i < W; i++) if (!conhece[i]) { const q = ((Math.round(2 * a0 + W / 2 - i) % W) + W) % W; if (conhece[q]) for (let j = 0; j < H; j++) { const a = j * W + i, b = j * W + q; if (tem[b] === 1) { for (let h = 0; h < 4; h++) f.cor[a * 4 + h] = f.cor[b * 4 + h]; tem[a] = 1; f.de[a] = f.de[b]; } } }
         fila = []; for (let k = 0; k < n; k++) if (tem[k] === 1) fila.push(k);
       }
       const alcance = f.sabe > f.tudo * 0.55 || fila.length > n * 0.5 ? 1e9 : 5; // conhecida pela metade: o resto é da cor das laterais naquela altura
-      for (let d = 0; d < alcance && fila.length; d++) { const nova = []; for (const k of fila) { const x = k % W, y = (k - x) / W; for (let q = 0; q < 4; q++) { const a = x + (q === 0 ? 1 : q === 1 ? -1 : 0), b = y + (q === 2 ? 1 : q === 3 ? -1 : 0); if (a < 0 || b < 0 || a >= W || b >= H) continue; const j = b * W + a; if (tem[j]) continue; for (let h = 0; h < 4; h++) f.cor[j * 4 + h] = f.cor[k * 4 + h]; tem[j] = 1; nova.push(j); } } fila = nova; }
-      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const q = j * W + i, k = q * 4; if (tem[q] === 2) continue; if (!tem[q]) { const c = f.tipo === 'topo' && media ? media : altura(f.tipo === 'topo' ? Math.round(f.z * 32) : naAltura(f, j)); for (let h = 0; h < 3; h++) f.cor[k + h] = c[h]; tem[q] = 1; } f.cor[k + 3] = 255; }
+      for (let d = 0; d < alcance && fila.length; d++) { const nova = []; for (const k of fila) { const x = k % W, y = (k - x) / W; for (let q = 0; q < 4; q++) { const a = x + (q === 0 ? 1 : q === 1 ? -1 : 0), b = y + (q === 2 ? 1 : q === 3 ? -1 : 0); if (a < 0 || b < 0 || a >= W || b >= H) continue; const j = b * W + a; if (tem[j]) continue; for (let h = 0; h < 4; h++) f.cor[j * 4 + h] = f.cor[k * 4 + h]; tem[j] = 1; f.de[j] = f.de[k]; nova.push(j); } } fila = nova; }
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const q = j * W + i, k = q * 4; if (tem[q] === 2) continue; if (!tem[q]) { const c = f.tipo === 'topo' && media ? media : altura(f.tipo === 'topo' ? Math.round(f.z * 32) : naAltura(f, j)); for (let h = 0; h < 3; h++) f.cor[k + h] = c[h]; f.cor[k + 3] = 255; tem[q] = 1; } if (!f.cor[k + 3]) f.cor[k + 3] = 255; }
     }
     // painel vazado: a grossura some onde a frente tem furo
     for (const f of faces) {
@@ -780,7 +825,7 @@
     const ordem = faces.slice().sort((a, b) => b.H - a.H || b.W - a.W); let area = 0; for (const f of faces) area += (f.W + 2) * (f.H + 2);
     const larg = Math.max(32, Math.ceil(Math.sqrt(area) * 1.1), ...faces.map((f) => f.W + 2)); let x = 0, y = 0, alt = 0;
     for (const f of ordem) { if (x + f.W + 2 > larg) { x = 0; y += alt; alt = 0; } f.x = x + 1; f.y = y + 1; x += f.W + 2; alt = Math.max(alt, f.H + 2); }
-    const Hi = y + alt, rgba = new Uint8ClampedArray(larg * Hi * 4), saida = [], min = [1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9];
+    const Hi = y + alt, rgba = new Uint8ClampedArray(larg * Hi * 4), origem = new Int32Array(larg * Hi).fill(-1), saida = [], min = [1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9];
     const por = (p, m, uv, ns) => { // a normal, no mundo (a altura do jogo é mais baixa que um ladrilho), virada para m
       const a = [0, 1, 2].map((k) => (p[2][k] - p[0][k]) * (k === 2 ? 1 / REDONDO : 1)), b = [0, 1, 2].map((k) => (p[3][k] - p[1][k]) * (k === 2 ? 1 / REDONDO : 1)), n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], g = Math.hypot(...n);
       if (g < 1e-7) return;
@@ -791,7 +836,7 @@
     const uni = (m) => { const g = Math.hypot(m[0], m[1], m[2]) || 1; return [m[0] / g, m[1] / g, m[2] / g]; };
     for (const f of faces) {
       const { W, H } = f, uv = (i, j) => [f.x + i, f.y + j], c = (i, j) => f.pos(i / W, j / H);
-      for (let j = -1; j <= H; j++) for (let i = -1; i <= W; i++) { const a = (Math.max(0, Math.min(H - 1, j)) * W + Math.max(0, Math.min(W - 1, i))) * 4, b = ((f.y + j) * larg + f.x + i) * 4; for (let h = 0; h < 4; h++) rgba[b + h] = f.cor[a + h]; }
+      for (let j = -1; j <= H; j++) for (let i = -1; i <= W; i++) { const a = (Math.max(0, Math.min(H - 1, j)) * W + Math.max(0, Math.min(W - 1, i))) * 4, b = ((f.y + j) * larg + f.x + i) * 4; for (let h = 0; h < 4; h++) rgba[b + h] = f.cor[a + h]; origem[b / 4] = f.de[a / 4]; }
       if (f.malha) { // superfície curva: pedaços, com a normal macia (o contorno não marca cada pedaço)
         const [N, M] = f.malha, usado = (i0, i1, j0, j1) => { for (let j = Math.floor(j0); j < j1; j++) for (let i = Math.floor(i0); i < i1; i++) if (f.usa[j * W + i]) return true; return false; };
         for (let k = 0; k < N; k++) for (let q = 0; q < M; q++) {
@@ -826,7 +871,7 @@
         i = k;
       }
     }
-    return { faces: saida, imagem: { w: larg, h: Hi, rgba }, min, max };
+    return { faces: saida, imagem: { w: larg, h: Hi, rgba, de: origem }, min, max };
   }
   // Três leituras do mesmo mobi, quando a primeira não encaixa bem: igual dos dois lados; sem essa simetria; ou cada direção do
   // jogo é uma peça diferente (o telhado que numa direção é um bloco e em outra uma quina): aí só vale o desenho desta.
@@ -841,7 +886,7 @@
   }
   function modelar(vistas, w, l, op) { ate = Date.now() + (op.limite || 15000); const s = resolver(vistas, w, l, op); return s && Object.assign(pintar(s), { nota: s.nota, fora: s.fora, pecas: s.ps.length, sozinho: !!s.sozinho, s }); }
 
-  const api = { modelar, comPecas, pintar, procurar, pontaDe, espalhar, lancar, olhar, custo, temperar, afinar, alinhar, sorteio, plana: () => plana, NP, G };
+  const api = { modelar, comPecas, virar, encaixar, noLugar, pintar, procurar, contexto, tons, erro, simetrico, pontaDe, espalhar, lancar, olhar, custo, temperar, afinar, alinhar, sorteio, plana: () => plana, NP, G };
   raiz.VL = raiz.VL || {};
   raiz.VL.caixasMobi = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

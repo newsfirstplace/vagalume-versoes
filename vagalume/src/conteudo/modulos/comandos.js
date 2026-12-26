@@ -507,7 +507,7 @@
           linhas.push('Jogo: ' + r.fps + ' FPS em média; ' + r.lentos + ' quadros lentos (mais de 34 ms); o pior levou ' + r.pior + ' ms.');
           linhas.push('');
           linhas.push('Vagalume (extensão): ' + r.extensaoMs + ' ms no total = ' + r.porSegundo + ' ms por segundo (' + (r.porSegundo / 10).toFixed(1) + '% do tempo).');
-          for (const x of r.lista.slice(0, 10)) linhas.push('  ' + x.ms + ' ms · ' + x.onde + ' · ' + x.vezes + 'x');
+          for (const x of r.lista.slice(0, 10)) linhas.push('  ' + x.ms + ' ms · ' + x.onde + ' · ' + x.vezes + 'x · maior ' + x.pior + ' ms');
           if (ponte) {
             linhas.push('');
             linhas.push('Ponte da conexão (na página do jogo): ' + ponte.ms + ' ms; ' + ponte.mensagens + ' mensagens do jogo; ' + kb(ponte.bytes) + ' repassados à extensão.');

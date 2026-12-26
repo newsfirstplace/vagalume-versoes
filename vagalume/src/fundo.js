@@ -401,7 +401,7 @@ function avatar3d(m) {
 
 // Modelos 3D dos mobis (Visão 3D): montados pelos trabalhadores da página escondida (sala/modelos.js), em vários núcleos,
 // para o jogo não travar, e guardados neste computador (IndexedDB da extensão) para o quarto abrir na hora da próxima vez.
-const MAX_MODELOS = 1500;
+const MAX_MODELOS = 2500;
 let bancoModelos = null;
 function abrirModelos() {
   if (!bancoModelos) bancoModelos = new Promise((ok, falha) => {
@@ -420,6 +420,18 @@ async function guardarModelo(chave, modelo) {
   let sobram = 200; // os mais antigos saem
   loja.index('quando').openCursor().onsuccess = (e) => { const c = e.target.result; if (c && sobram-- > 0) { c.delete(); c.continue(); } };
 }
+// As formas prontas dos mobis (src/formas): o catálogo inteiro em 256 pedaços. O quarto recebe só as dos mobis que estão nele.
+const pedacosFormas = new Map(); // número -> Promise com { classe: forma, 'classe@estado': forma }
+const pedacoDe = (nome) => { let h = 0; for (let i = 0; i < nome.length; i++) h = (h * 31 + nome.charCodeAt(i)) >>> 0; return h % 256; };
+async function formasDe(classes) {
+  const nomes = [...new Set((Array.isArray(classes) ? classes : []).filter((c) => typeof c === 'string' && /^[\w.-]{1,90}$/.test(c)))].slice(0, 3000), saida = {};
+  await Promise.all([...new Set(nomes.map(pedacoDe))].map(async (n) => {
+    if (!pedacosFormas.has(n)) { if (pedacosFormas.size > 200) pedacosFormas.clear(); pedacosFormas.set(n, fetch(chrome.runtime.getURL('src/formas/' + n + '.json')).then((r) => r.json()).catch(() => { pedacosFormas.delete(n); return {}; })); }
+    const p = await pedacosFormas.get(n), daqui = new Set(nomes.filter((c) => pedacoDe(c) === n));
+    for (const k of Object.keys(p)) if (daqui.has(k.split('@')[0])) saida[k] = p[k];
+  }));
+  return saida;
+}
 async function modelo3d(m) {
   const inteiro = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
   if (typeof m.chave !== 'string' || m.chave.length > 200 || !inteiro(m.versao, 1, 9999) || !inteiro(m.w, 1, 20) || !inteiro(m.l, 1, 20) || !Array.isArray(m.desenhos) || !Array.isArray(m.vistas) || !m.desenhos.length || m.desenhos.length > 4 || !m.vistas.length || m.vistas.length > 4) throw new Error('pedido inválido');
@@ -429,12 +441,16 @@ async function modelo3d(m) {
     for (let i = 0; i < d.rgba.length; i += 7) marca = (marca * 33 + d.rgba.charCodeAt(i)) | 0;
   }
   const vistas = m.vistas.map((v) => { if (!v || !inteiro(v.d, 0, m.desenhos.length - 1) || !inteiro(v.giro, 0, 3)) throw new Error('pedido inválido'); return { d: v.d, giro: v.giro, suposta: v.suposta === true, espelhado: v.espelhado === true }; });
-  const receita = /^[\dxyna-z:;,.-]{0,2000}$/.test(String((m.dica || {}).receita || '')) ? String((m.dica || {}).receita || '') : ''; // a forma pronta (core/formas-mobis.js)
+  // a animação: em cada quadro, só os pixels que mudam em relação ao primeiro desenho
+  const quadros = m.quadros === undefined ? undefined : (Array.isArray(m.quadros) ? m.quadros : []).map((q) => { if (!q || typeof q.i !== 'string' || typeof q.c !== 'string' || q.i.length > 3000000 || q.c.length !== q.i.length) throw new Error('quadro inválido'); for (const t of [q.i, q.c]) for (let i = 0; i < t.length; i += 7) marca = (marca * 33 + t.charCodeAt(i)) | 0; return { i: q.i, c: q.c }; });
+  if (quadros && quadros.length > 31) throw new Error('quadros demais');
+  const tam = Array.isArray((m.dica || {}).tam) && m.dica.tam.length === 2 && m.dica.tam.every((v) => inteiro(v, 1, 1500)) ? m.dica.tam : undefined;
+  const receita = /^[\dxyna-z:;,.-]{0,2000}$/.test(String((m.dica || {}).receita || '')) ? String((m.dica || {}).receita || '') : ''; // a forma pronta (src/formas)
   for (let i = 0; i < receita.length; i++) marca = (marca * 33 + receita.charCodeAt(i)) | 0;
   const chave = m.versao + '|' + marca + '|' + m.chave;
   try { const g = await pedidoBanco((await abrirModelos()).transaction('modelos').objectStore('modelos').get(chave)); if (g) return g.modelo; } catch (erro) { /* sem o que estava guardado: monta de novo */ }
   await garantirSala();
-  const r = await chrome.runtime.sendMessage({ alvo: 'modelos', pedido: { w: m.w, l: m.l, dica: { topo: Number((m.dica || {}).topo) || 0, uso: ['sentar', 'deitar', 'placa', 'planta'].includes((m.dica || {}).uso) ? m.dica.uso : '', base: inteiro((m.dica || {}).base, 0, 7) ? m.dica.base : 2, bicho: (m.dica || {}).bicho === true, so: (m.dica || {}).so === true, receita }, vistas, desenhos: m.desenhos.map((d) => ({ w: d.w, h: d.h, ox: d.ox, oy: d.oy, rgba: d.rgba })) } });
+  const r = await chrome.runtime.sendMessage({ alvo: 'modelos', pedido: { w: m.w, l: m.l, dica: { topo: Number((m.dica || {}).topo) || 0, uso: ['sentar', 'deitar', 'mesa', 'carro', 'quiosque', 'escada', 'caixa', 'placa', 'planta'].includes((m.dica || {}).uso) ? m.dica.uso : '', movel: Math.sign(Number((m.dica || {}).movel) || 0), telhado: (m.dica || {}).telhado === true, arvore: (m.dica || {}).arvore === true, ligado: (m.dica || {}).ligado === true, base: inteiro((m.dica || {}).base, 0, 7) ? m.dica.base : 2, giro: inteiro((m.dica || {}).giro, 0, 4) ? m.dica.giro : 0, bicho: (m.dica || {}).bicho === true, so: (m.dica || {}).so === true, receita, tam }, vistas, quadros, desenhos: m.desenhos.map((d) => ({ w: d.w, h: d.h, ox: d.ox, oy: d.oy, rgba: d.rgba })) } });
   if (!r || !r.ok) throw new Error('sem modelo');
   guardarModelo(chave, r.modelo).catch(() => {});
   return r.modelo;
@@ -544,6 +560,11 @@ chrome.runtime.onMessage.addListener(function (mensagem, remetente, responder) {
   if (mensagem.tipo === 'visao3d:avatar') {
     if (!remetente.tab || !/^https?:\/\/(?:[a-z\d-]+\.)*habblet\.city\/hotel(?:[/?#]|$)/i.test(remetente.url || '')) return undefined;
     avatar3d(mensagem).then((url) => responder({ ok: true, url }), () => responder({ ok: false }));
+    return true;
+  }
+  if (mensagem.tipo === 'visao3d:formas') {
+    if (!remetente.tab || !/^https?:\/\/(?:[a-z\d-]+\.)*habblet\.city\/hotel(?:[/?#]|$)/i.test(remetente.url || '')) return undefined;
+    formasDe(mensagem.classes).then((formas) => responder({ ok: true, formas }), () => responder({ ok: false }));
     return true;
   }
   if (mensagem.tipo === 'visao3d:modelo') {

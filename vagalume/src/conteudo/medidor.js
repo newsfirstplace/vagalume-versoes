@@ -23,8 +23,8 @@
     return 'outros';
   }
   function contar(onde, ms) {
-    const t = tempos.get(onde) || { ms: 0, vezes: 0 };
-    t.ms += ms; t.vezes++;
+    const t = tempos.get(onde) || { ms: 0, vezes: 0, pior: 0 };
+    t.ms += ms; t.vezes++; if (ms > t.pior) t.pior = ms;
     tempos.set(onde, t);
   }
   function envolver(fn, onde) {
@@ -44,10 +44,11 @@
     };
   }
   // Intervalos: sempre (também nascem na partida). Atrasos e quadros: só durante a medição.
-  const si = raiz.setInterval, st = raiz.setTimeout, raf = raiz.requestAnimationFrame;
+  const si = raiz.setInterval, st = raiz.setTimeout, raf = raiz.requestAnimationFrame, ric = raiz.requestIdleCallback;
   raiz.setInterval = function (fn, ms, ...resto) { return si.call(raiz, envolver(fn, origem() + ' (intervalo)'), ms, ...resto); };
   raiz.setTimeout = function (fn, ms, ...resto) { return st.call(raiz, ativo ? envolver(fn, origem() + ' (atraso)') : fn, ms, ...resto); };
   if (typeof raf === 'function') raiz.requestAnimationFrame = function (fn) { return raf.call(raiz, ativo ? envolver(fn, origem() + ' (quadro)') : fn); };
+  if (typeof ric === 'function') raiz.requestIdleCallback = function (fn, op) { return ric.call(raiz, ativo ? envolver(fn, origem() + ' (folga)') : fn, op); };
   // Ouvintes de eventos: sempre envolvidos, com o removeEventListener achando o envolvido.
   const proto = raiz.EventTarget && raiz.EventTarget.prototype;
   if (proto) {
@@ -85,7 +86,7 @@
       st.call(raiz, function () {
         ativo = false;
         const total = agora() - inicio;
-        const lista = [...tempos.entries()].map(([onde, t]) => ({ onde, ms: Math.round(t.ms), vezes: t.vezes })).sort((a, b) => b.ms - a.ms);
+        const lista = [...tempos.entries()].map(([onde, t]) => ({ onde, ms: Math.round(t.ms), vezes: t.vezes, pior: Math.round(t.pior) })).sort((a, b) => b.ms - a.ms);
         const soma = lista.reduce((s, x) => s + x.ms, 0);
         const intervalos = quadros.slice(1);
         const fps = intervalos.length ? Math.round(1000 / (intervalos.reduce((s, x) => s + x, 0) / intervalos.length)) : 0;

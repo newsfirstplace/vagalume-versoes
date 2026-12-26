@@ -11,14 +11,29 @@
   const pedidos = new Map();
   const chaveDe = (classe, op) => classe + '|' + (op.dir == null ? 2 : op.dir) + '|' + (op.estado || 0) + '|' + (op.quadro || 0) + (op.sombra === false ? '|s' : '');
 
+  // Os quadros de uma camada num estado: [{ id, x, y }], com fr (quantos tiques do jogo cada um fica) e uma (toca uma vez e para no
+  // último).
   function sequencia(vis, camada, estado) {
-    const an = vis.animations && vis.animations[estado];
-    const seq = an && an.layers && an.layers[camada] && an.layers[camada].frameSequences && an.layers[camada].frameSequences['0'];
-    if (!seq || !seq.frames) return [0];
-    const lista = Object.keys(seq.frames).sort((a, b) => a - b).map((k) => Number(seq.frames[k].id) || 0);
-    return lista.length ? lista : [0];
+    const an = vis.animations && vis.animations[estado], l = an && an.layers && an.layers[camada], seq = l && l.frameSequences && l.frameSequences['0'];
+    const lista = seq && seq.frames ? Object.keys(seq.frames).sort((a, b) => a - b).map((k) => ({ id: Number(seq.frames[k].id) || 0, x: Number(seq.frames[k].x) || 0, y: Number(seq.frames[k].y) || 0 })) : [];
+    return Object.assign(lista.length ? lista : [{ id: 0, x: 0, y: 0 }], { fr: Math.max(1, Number(l && l.frameRepeat) || 1), uma: Number(l && l.loopCount) === 1 });
   }
-  function montar(dados, folha, classe, op) {
+  // A animação de um estado: os quadros diferentes que aparecem (em cada um, o que vai em cada camada) e a ordem deles no tempo, um
+  // número por tique do jogo (24 por segundo). null se fica parado. No máximo 32 quadros e 20 segundos; daí ela recomeça.
+  function tempos(vis, estado) {
+    const seqs = []; for (let i = 0; i < (Number(vis.layerCount) || 0); i++) seqs.push(sequencia(vis, i, estado));
+    const vivas = seqs.filter((s) => !s.uma && s.some((q) => q.id !== s[0].id || q.x !== s[0].x || q.y !== s[0].y)); if (!vivas.length) return null;
+    const passos = [], quadros = [], vistos = new Map();
+    for (let t = 0; t < 480; t++) {
+      if (t && vivas.every((s) => t % (s.length * s.fr) === 0)) break;
+      const q = seqs.map((s) => s[s.uma ? s.length - 1 : Math.floor(t / s.fr) % s.length]), k = q.map((e) => e.id + ',' + e.x + ',' + e.y).join(' ');
+      if (!vistos.has(k)) { if (quadros.length >= 32) break; vistos.set(k, quadros.length); quadros.push(q); }
+      passos.push(vistos.get(k));
+    }
+    return { passos, quadros };
+  }
+  // As imagens do mobi, de trás para a frente, e onde cada uma fica. op.camadas: o quadro de cada camada (na animação).
+  function pecasDe(dados, classe, op) {
     const vis = (dados.visualizations || []).find((v) => Number(v.size) === 64);
     if (!vis) throw new Error('Mobi sem desenho de 64');
     const dirs = Object.keys(vis.directions || { 0: {} }).map(Number);
@@ -29,38 +44,49 @@
     for (let i = 0; i < (Number(vis.layerCount) || 0); i++) {
       // a camada pode ter ajustes próprios da direção (tinta de brilho, transparência…), por cima dos gerais
       const ld = vis.directions && vis.directions[dir] && vis.directions[dir].layers && vis.directions[dir].layers[i];
-      const lc = Object.assign({}, (vis.layers && vis.layers[i]) || {}, ld || {}), seq = sequencia(vis, i, op.estado || 0);
-      const id = nome + '_64_' + LETRAS[i] + '_' + dir + '_' + seq[(op.quadro || 0) % seq.length];
-      const a = dados.assets[id] || dados.assets[nome + '_64_' + LETRAS[i] + '_' + dir + '_0'];
+      const lc = Object.assign({}, (vis.layers && vis.layers[i]) || {}, ld || {}), seq = sequencia(vis, i, op.estado || 0), q = op.camadas ? op.camadas[i] : seq[op.quadro == null && seq.uma ? seq.length - 1 : (op.quadro || 0) % seq.length];
+      const id = nome + '_64_' + LETRAS[i] + '_' + dir + '_' + q.id;
+      const a = dados.assets[id]; // sem imagem para este quadro, o jogo esconde a camada (a luz apagada do pisca-pisca)
       if (!a) continue;
       const cl = cor && vis.colors && vis.colors[cor] && vis.colors[cor].layers && vis.colors[cor].layers[i];
       const ink = String(lc.ink == null ? '' : lc.ink).toUpperCase(); // o jogo lê "ADD" ou 33 como luz somada
       if (ink === 'SUBTRACT' || ink === 'DARKEN') continue; // sem a mistura de cor do jogo, viram manchas pretas
-      partes.push({ id, a, z: Number(lc.z) || 0, ordem: i, alfa: lc.alpha != null ? Number(lc.alpha) / 255 : 1, somar: ink === 'ADD' || ink === '33', tinta: cl && cl.color ? '#' + cl.color : null });
+      partes.push({ id, a, dx: (Number(lc.x) || 0) + q.x, dy: (Number(lc.y) || 0) + q.y, z: Number(lc.z) || 0, ordem: i, alfa: lc.alpha != null ? Number(lc.alpha) / 255 : 1, somar: ink === 'ADD' || ink === '33', tinta: cl && cl.color ? '#' + cl.color : null });
     }
     partes.sort((p, q) => p.z - q.z || p.ordem - q.ordem);
     const quadros = (dados.spritesheet && dados.spritesheet.frames) || {};
     const pecas = [];
     for (const p of partes) {
-      const f = quadros[nome + '_' + (p.a.source || p.id) + '.png'];
+      const arq = nome + '_' + (p.a.source || p.id), f = quadros[arq + '.png'] || quadros[arq]; // uns mobis não têm o ".png" no nome
       if (!f || f.rotated) continue;
-      const w = f.frame.w, h = f.frame.h, s = f.spriteSourceSize || { x: 0, y: 0 };
+      const w = Math.floor(f.frame.w), h = Math.floor(f.frame.h), s = f.spriteSourceSize || { x: 0, y: 0 };
       // espelhada (flipH): a imagem gira em volta da linha vertical da origem
-      const x = (p.a.flipH ? -((f.sourceSize ? f.sourceSize.w : w) - Number(p.a.x)) : -Number(p.a.x)) + (p.a.flipH ? 0 : s.x), y = -Number(p.a.y) + s.y;
+      const ax = Number(p.a.x) || 0, ay = Number(p.a.y) || 0, x = Math.round((p.a.flipH ? -((f.sourceSize ? f.sourceSize.w : w) - ax) : -ax + s.x) + (p.dx || 0)), y = Math.round(-ay + s.y + (p.dy || 0));
       pecas.push(Object.assign({}, p, { f, w, h, x, y }));
     }
-    if (!pecas.length) throw new Error('Mobi sem imagens');
-    const x0 = Math.min(...pecas.map((p) => p.x)), y0 = Math.min(...pecas.map((p) => p.y));
-    const x1 = Math.max(...pecas.map((p) => p.x + p.w)), y1 = Math.max(...pecas.map((p) => p.y + p.h));
+    const dim = dados.logic && dados.logic.model && dados.logic.model.dimensions; // apoio: a altura do assento ou do tampo
+    return { pecas, vis, dir, espelhado: pecas.filter((p) => p.a.flipH).length * 2 > pecas.length, apoio: Number(dim && dim.z) || 0 };
+  }
+  const caixaDe = (pecas) => [Math.min(...pecas.map((p) => p.x)), Math.min(...pecas.map((p) => p.y)), Math.max(...pecas.map((p) => p.x + p.w)), Math.max(...pecas.map((p) => p.y + p.h))];
+  function montar(dados, folha, classe, op) {
+    const m = pecasDe(dados, classe, op); if (!m.pecas.length) throw new Error('Mobi sem imagens');
+    return pintar(folha, m, caixaDe(m.pecas));
+  }
+  const camadasFeitas = new WeakMap(); // imagem da folha -> cor|brilho -> a camada pronta
+  const folga = () => new Promise((r) => (raiz.requestIdleCallback ? raiz.requestIdleCallback(r, { timeout: 400 }) : setTimeout(r, 0))); // só quando o jogo está parado entre dois quadros
+  function pintar(folha, { pecas, dir, espelhado, apoio }, [x0, y0, x1, y1]) {
     const c = document.createElement('canvas');
     c.width = x1 - x0; c.height = y1 - y0;
-    const g = c.getContext('2d');
+    const g = c.getContext('2d', { willReadFrequently: true });
     g.imageSmoothingEnabled = false;
     for (const p of pecas) {
       let fonte = folha, fx = p.f.frame.x, fy = p.f.frame.y;
+      // a camada com cor ou brilho é preparada uma vez: os quadros da animação repetem quase todas
+      const feitas = camadasFeitas.get(p.f) || camadasFeitas.set(p.f, new Map()).get(p.f), qual = p.tinta + '|' + p.somar, feita = feitas.get(qual);
+      if (feita) { fonte = feita; fx = 0; fy = 0; } else {
       if (p.tinta) { // cor da variação (mobi*N): multiplica a cor e mantém o recorte da imagem
         const t = document.createElement('canvas'); t.width = p.w; t.height = p.h;
-        const gt = t.getContext('2d');
+        const gt = t.getContext('2d', { willReadFrequently: true });
         gt.drawImage(folha, fx, fy, p.w, p.h, 0, 0, p.w, p.h);
         gt.globalCompositeOperation = 'multiply'; gt.fillStyle = p.tinta; gt.fillRect(0, 0, p.w, p.h);
         gt.globalCompositeOperation = 'destination-in'; gt.drawImage(folha, fx, fy, p.w, p.h, 0, 0, p.w, p.h);
@@ -79,14 +105,29 @@
         }
         gt.putImageData(d, 0, 0); fonte = t; fx = 0; fy = 0;
       }
+      if (fonte !== folha) feitas.set(qual, fonte);
+      }
       g.save();
       g.globalAlpha = p.alfa;
       if (p.a.flipH) { g.translate(p.x - x0 + p.w, p.y - y0); g.scale(-1, 1); g.drawImage(fonte, fx, fy, p.w, p.h, 0, 0, p.w, p.h); }
       else g.drawImage(fonte, fx, fy, p.w, p.h, p.x - x0, p.y - y0, p.w, p.h);
       g.restore();
     }
-    const dim = dados.logic && dados.logic.model && dados.logic.model.dimensions; // apoio: a altura do assento ou do tampo
-    return { c, ox: -x0, oy: -y0, dir, espelhado: pecas.filter((p) => p.a.flipH).length * 2 > pecas.length, apoio: Number(dim && dim.z) || 0 };
+    return { c, ox: -x0, oy: -y0, dir, espelhado, apoio };
+  }
+  // Promise com a animação do mobi naquele estado, ou null se ele fica parado: { quadros: [desenhos, todos na mesma folha], passos }.
+  // Um desenho por vez, com uma folga entre eles, para não travar o jogo.
+  const animacoes = new Map();
+  function animacao(classe, op) {
+    const k = chaveDe(classe, op);
+    if (!animacoes.has(k)) animacoes.set(k, VL.dadosJogo.mobiNitro(classe).then(async ({ dados, folha }) => {
+      const base = pecasDe(dados, classe, op), t = tempos(base.vis, op.estado || 0); if (!t) return null;
+      const partes = t.quadros.map((camadas) => pecasDe(dados, classe, Object.assign({}, op, { camadas }))), caixa = caixaDe(partes.flatMap((p) => p.pecas)), quadros = [];
+      if (!(caixa[2] > caixa[0]) || (caixa[2] - caixa[0]) * (caixa[3] - caixa[1]) > 120000) return null; // cenário grande: fica parado, para não pesar
+      for (const p of partes) { await folga(); quadros.push(pintar(folha, p, caixa)); }
+      return { quadros, passos: t.passos };
+    }).catch(() => null));
+    return animacoes.get(k);
   }
   // Promise com { c, ox, oy }: o mobi desenhado, com a origem do piso em (ox, oy) dentro do canvas.
   function desenhar(classe, op) {
@@ -94,7 +135,7 @@
     const k = chaveDe(classe, op);
     if (prontos.has(k)) return Promise.resolve(prontos.get(k));
     if (!pedidos.has(k)) {
-      const p = VL.dadosJogo.mobiNitro(classe).then(({ dados, folha }) => { const r = montar(dados, folha, classe, op); prontos.set(k, r); return r; });
+      const p = VL.dadosJogo.mobiNitro(classe).then(({ dados, folha }) => { const r = Object.assign(montar(dados, folha, classe, op), { estado: op.estado || 0 }); prontos.set(k, r); return r; });
       pedidos.set(k, p);
       p.catch(() => pedidos.delete(k));
     }
@@ -115,7 +156,11 @@
   async function direcoes(classe) {
     const { dados } = await VL.dadosJogo.mobiNitro(classe);
     const vis = (dados.visualizations || []).find((v) => Number(v.size) === 64);
-    return Object.keys((vis && vis.directions) || { 0: {} }).map(Number).sort((a, b) => a - b);
+    // só as que têm imagem mesmo (uns mobis dizem ter a direção 64, ou uma que ninguém desenhou)
+    const lista = Object.keys((vis && vis.directions) || { 0: {} }).map(Number).sort((a, b) => a - b), tem = new Set();
+    for (const id of Object.keys(dados.assets || {})) { const m = /_64_[a-z]_(\d+)_\d+$/.exec(id); if (m) tem.add(Number(m[1])); }
+    const boas = lista.filter((d) => d < 8 && tem.has(d));
+    return boas.length ? boas : lista;
   }
-  VL.mobisArte = { desenhar, pronto, quadros, direcoes };
+  VL.mobisArte = { desenhar, pronto, quadros, direcoes, animacao, tempos, folga };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

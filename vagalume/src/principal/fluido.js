@@ -6,6 +6,8 @@
 // Com <html data-vl-fluido> presente (módulo "fluido"), o limite do relógio vira 0 (sem limite):
 // o jogo desenha a cada quadro da tela. Quem quiser limitar usa o módulo "Limite de quadros", que
 // espaça os quadros da página e vale também para o jogo. Sem o atributo, volta o limite do jogo.
+// Com a visão 3D aberta (<html data-vl-3d>) o jogo fica escondido atrás dela, e desenhar o quarto duas vezes derrubava os quadros
+// pela metade: o jogo passa a desenhar só 10 por segundo, o bastante para seguir em dia, e volta ao normal ao sair.
 // Também publica em <html data-vl-fps-jogo> quantos quadros o jogo desenhou no último segundo, para o
 // contador (só quando ele pede, com <html data-vl-contador>).
 (function () {
@@ -37,6 +39,7 @@
   let tentativas = 0;
 
   function ligado() { return !!html && html.hasAttribute('data-vl-fluido'); }
+  const limite = (pedido) => (html && html.hasAttribute('data-vl-3d') ? 10 : ligado() ? 0 : pedido);
 
   function acharPixi() {
     if (pixi) return pixi;
@@ -65,7 +68,7 @@
       get() { return original.get.call(this); },
       set(valor) {
         pedidos.set(this, valor);
-        original.set.call(this, ligado() ? 0 : valor);
+        original.set.call(this, limite(valor));
       },
     });
     return true;
@@ -80,7 +83,7 @@
   }
   function aplicarEm(t) {
     if (!pedidos.has(t)) pedidos.set(t, original.get.call(t));
-    original.set.call(t, ligado() ? 0 : pedidos.get(t));
+    original.set.call(t, limite(pedidos.get(t)));
   }
   // Também conta os passos que desenharam de verdade (o Pixi só muda lastTime quando roda), para o
   // contador mostrar o FPS do jogo e não o da página.
@@ -108,7 +111,7 @@
     if (!instalar()) return;
     vigiar();
     aplicar();
-    new MutationObserver(aplicar).observe(html, { attributes: true, attributeFilter: ['data-vl-fluido'] });
+    new MutationObserver(aplicar).observe(html, { attributes: true, attributeFilter: ['data-vl-fluido', 'data-vl-3d'] });
     // Publica os quadros do ticker que mais desenhou (o do jogo) no último segundo.
     setInterval(function () {
       let maior = 0;
